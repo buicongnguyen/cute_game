@@ -79,7 +79,6 @@ export default {
   'The Mushroom King takes his hat off to you': 'Vua Nấm ngả mũ chào bạn',
   '💎 Upgrade while they grow': '💎 Nâng cấp trong lúc chờ',
   'The stone hand warms the beds. Crops for the pot are nearly ripe!': 'Bàn tay đá sưởi ấm luống đất. Rau củ cho nồi sắp chín rồi!',
-  '🚀 Your starship': '🚀 Tàu vũ trụ của bạn',
   'Take the rocket': 'Lên tên lửa',
   'Warm': 'Ấm áp',
   'Cold': 'Lạnh giá',
