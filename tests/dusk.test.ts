@@ -60,7 +60,7 @@ test('lamplight falls at the bridge, the camp and the heart tree', () => {
 });
 
 test('the sweep crosses the view in its two and a half seconds and then the whole world', () => {
-  assert.equal(sweepReach(0), 0); assert.ok(sweepReach(.5) > 4 && sweepReach(1.2) > 14 && sweepReach(1.2) < 25); assert.ok(Math.abs(sweepReach(SWEEP) - 45) < 1e-9); assert.ok(sweepReach(SWEEP + 1.4) > 300);
+  assert.equal(sweepReach(0), 0); assert.ok(sweepReach(.5) > 3 && sweepReach(1.2) > 11 && sweepReach(1.2) < 16); assert.ok(Math.abs(sweepReach(SWEEP) - 32) < 1e-9); assert.ok(sweepReach(SWEEP + 1.4) > 300);
 });
 
 test('the hand stands at the heart of the village as the Ember well, and everyone who arrives stands beside it', () => {

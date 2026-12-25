@@ -55,7 +55,7 @@ export function paint(data: Uint8Array, channel: 0 | 1 | 2, field: Float32Array)
 }
 /** The lamps of the map: every lantern, fire and glowing tree of the places and bridges (home.ts), as glows. */
 // The camp's fire is out: only its embers show.
-const LAMPS: Record<string, readonly [reach: number, strength: number, dz?: number]> = { lantern_post: [6, .85], campfire: [5, .4], tree_heart: [10, 1, 2.2], log_gate: [5.5, .7] };
+const LAMPS: Record<string, readonly [reach: number, strength: number, dz?: number]> = { lantern_post: [6, .85], campfire: [6.5, .6], tree_heart: [10, 1, 2.2], log_gate: [5.5, .7] };
 export function mapGlows({ data }: BakedMap): Glow[] {
   const out: Glow[] = [];
   for (const p of data.places) for (const [model, dx, dz] of p.props ?? []) { const l = LAMPS[model]; if (l) out.push([p.x + dx, p.z + dz + (l[2] ?? 0), l[0], l[1]]); }
@@ -68,9 +68,9 @@ const VILLAGE: readonly Glow[] = [[0, -3.9, 6.5, 1], [-3.2, -6, 4.5, .7], [3.2, 
 /** The friends' keepsake lamps round the hand, inside the ground HOME_CLEARANCE keeps free; the fourth spot waits for a friend to come. */
 export const FRIEND_LAMPS = [['pepper', 2.05, 1.4], ['sprout', -2.05, 1.4], ['clover', -2.2, -1.45]] as const;
 
-/** Seconds of the sweep, and how far its edge has come (m) after `t`: 45 m in the time it is watched, then off to the end of the world. */
+/** Seconds of the sweep, and how far its edge has come (m) after `t`: 32 m, as far as a screen shows, in the time it is watched, then off to the end of the world. */
 export const SWEEP = 2.5;
-export const sweepReach = (t: number) => t < SWEEP ? 45 * (t / SWEEP) ** 1.25 : 45 + 320 * ((t - SWEEP) / 1.4) ** 2;
+export const sweepReach = (t: number) => t < SWEEP ? 32 * (t / SWEEP) ** 1.25 : 32 + 330 * ((t - SWEEP) / 1.4) ** 2;
 const DONE = SWEEP + 1.4, FADE = 1.2;
 
 const FIREFLY = { n: 1, color: ['#ffe08a', '#c8ff8a'], glow: true, speed: .5, up: .5, size: .09, life: 2.6, gravity: -.12, y: .7 };
