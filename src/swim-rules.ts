@@ -9,7 +9,7 @@
  *
  * Creatures never step in (their scenery keeps the pond solid), so they wait at the shore, and shots fly over water.
  */
-export interface Pool { id?: string; x: number; z: number; r: number; /** A pond that must stay a barrier (none today). */ noSwim?: boolean }
+export interface Pool { id?: string; x: number; z: number; r: number; /** A pond that must stay a barrier (none today). */ noSwim?: boolean; /** A piece of the river (maps/bake.ts Solid): the direction across it, so its shore is straight. */ nx?: number; nz?: number }
 export type SwimMode = 'land' | 'wade' | 'swim';
 
 export const SWIM = {
@@ -59,6 +59,7 @@ export function modeAt(pools: readonly Pool[], x: number, z: number, margin = 0)
 /** The point on the shore nearest to (x, z), just outside where the collider stops the explorer. */
 export function shorePoint(pool: Pool, x: number, z: number, extra = .12) {
   const dx = x - pool.x, dz = z - pool.z, d = Math.hypot(dx, dz) || 1, r = shoreStop(pool) + extra;
+  if (pool.nx !== undefined && pool.nz !== undefined) { const across = dx * pool.nx + dz * pool.nz, by = (across < 0 ? -r : r) - across; return { x: x + pool.nx * by, z: z + pool.nz * by }; }
   return { x: pool.x + dx / d * r, z: pool.z + dz / d * r };
 }
 
@@ -142,7 +143,7 @@ export class SwimState {
       if (pool && pushesIn(pool, x, z, input.pushX, input.pushZ)) pushing = true;
       const press = input.press;
       if (!pushing && pool && press && press.age <= SWIM.pressFresh) {
-        const inWater = Math.hypot(press.x - pool.x, press.z - pool.z) < pool.r;
+        const inWater = input.pools.some(o => Math.hypot(press.x - o.x, press.z - o.z) < o.r);
         if (inWater && pushesIn(pool, x, z, press.x - x, press.z - z)) { pushing = true; to = { x: press.x, z: press.z }; }
       }
       this.pushT = pushing ? this.pushT + dt : 0;

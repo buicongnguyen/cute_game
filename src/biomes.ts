@@ -1,5 +1,8 @@
 import type { PlanetId } from './model.ts';
 import { terrainHeight, zoneAt, type EnvironmentLayout } from './environments.ts';
+import { HOME_CREATURES, STOOD } from './maps/home-spawns.ts';
+import { homeScenery } from './maps/fill.ts';
+import { homeMap, roadDistance, type BakedMap } from './maps/bake.ts';
 
 /**
  * What grows where. Each home region and each planet has its own mix of scenery, with
@@ -7,13 +10,15 @@ import { terrainHeight, zoneAt, type EnvironmentLayout } from './environments.ts
  * outside the walkable circle. Placement is seeded and never depends on whether a model
  * file has loaded, so every player gets the same trees and the same obstacles.
  */
-export type KitName = 'scenery' | 'wilds' | 'bright' | 'harsh' | 'dressing';
+export type KitName = 'scenery' | 'wilds' | 'bright' | 'harsh' | 'dressing' | 'places';
 export interface DecorKind {
   kit: KitName;
   /** Small ground cover: no shadow, and thinned on low graphics (it never blocks). */
   cover?: boolean;
   /** Takes the planet's recolour of the shared scenery materials. */
   tint?: boolean;
+  /** How far round its middle this piece hides the explorer (metres at scale 1; 0: never fades), where its outline is no guide: a bridge, a gate. */
+  hides?: number;
   /** Tiny ground dressing (pebbles, shells, sprinkles): cover that low graphics leaves out entirely. */
   dressing?: boolean;
 }
@@ -30,6 +35,9 @@ export const DECOR: Record<string, DecorKind> = {
   lava_rock: { kit: 'harsh' }, obsidian: { kit: 'harsh' }, ash_tree: { kit: 'harsh' }, mini_volcano: { kit: 'harsh' }, deadtree: { kit: 'harsh' },
   pebbles: { kit: 'dressing', cover: true, dressing: true }, sprinkles: { kit: 'dressing', cover: true, dressing: true }, toy_bits: { kit: 'dressing', cover: true, dressing: true },
   sky_bloom: { kit: 'dressing', cover: true, dressing: true }, jungle_bloom: { kit: 'dressing', cover: true, dressing: true }, shells: { kit: 'dressing', cover: true, dressing: true },
+  // The places along the road west (places-west.glb), loaded after Start (features/home-map.ts).
+  bridge_wood: { kit: 'places', hides: 0 }, tree_heart: { kit: 'places' }, thicket: { kit: 'places', hides: 1 }, thicket_low: { kit: 'places' }, tent_camp: { kit: 'places' }, campfire: { kit: 'places' }, campfire_flame: { kit: 'places' },
+  lantern_post: { kit: 'places' }, signpost: { kit: 'places' }, log_gate: { kit: 'places', hides: 1.7 }, stump_seat: { kit: 'places' }, stone_step: { kit: 'scenery' },
   ice_shards: { kit: 'dressing', cover: true, dressing: true }, embers: { kit: 'dressing', cover: true, dressing: true }, glow_shrooms: { kit: 'dressing', cover: true, dressing: true },
 };
 /**
@@ -81,6 +89,8 @@ export interface DecorContext {
   ponds?: readonly { x: number; z: number; r: number }[];
   /** Creature spawn points, planned first: scenery leaves a clearing around each (CC-7). */
   clearings?: readonly { x: number; z: number; type?: string }[];
+  /** Home: another map than the game's own (tests add a place to it). */
+  map?: BakedMap;
 }
 /**
  * Clearings around creature spawn points. A creature wanders up to 2 m from its spawn point, so trees and rocks (pieces
@@ -113,13 +123,13 @@ export const LOOKALIKES: Readonly<Record<string, readonly string[]>> = {
 function clearingGrid(points: readonly { x: number; z: number; type?: string }[]) {
   const cells = new Map<string, { x: number; z: number; type?: string }[]>(), key = (x: number, z: number) => `${Math.floor(x / 8)}|${Math.floor(z / 8)}`;
   for (const p of points) { const k = key(p.x, p.z); const list = cells.get(k) ?? []; list.push(p); cells.set(k, list); }
-  return (type: string, x: number, z: number) => {
+  return (type: string, x: number, z: number, tight = 1) => {
     const kind = DECOR[type], twins = LOOKALIKES[type];
     if (kind?.cover && !twins) return false;
     for (let i = Math.floor(x / 8) - 1; i <= Math.floor(x / 8) + 1; i++) for (let j = Math.floor(z / 8) - 1; j <= Math.floor(z / 8) + 1; j++)
       for (const p of cells.get(`${i}|${j}`) ?? []) {
         const d = Math.hypot(p.x - x, p.z - z);
-        if (twins?.includes(p.type ?? '') ? d < CLEARING.lookalike : !kind?.cover && d < (blocking(type) ? CLEARING.blocking : CLEARING.low)) return true;
+        if (twins?.includes(p.type ?? '') ? d < CLEARING.lookalike : !kind?.cover && d < (blocking(type) ? CLEARING.blocking : CLEARING.low) * tight) return true;
       }
     return false;
   };
@@ -127,7 +137,9 @@ function clearingGrid(points: readonly { x: number; z: number; type?: string }[]
 /** Pieces that block movement (trees, rocks, spires): the rules give them a collision radius. */
 const BLOCKING = new Set([...Object.values(HOME_DECOR).flat(), ...Object.values(PLANET_DECOR).flatMap(p => p?.decor ?? [])].filter(r => (r[2] ?? 0) > 0).map(r => r[0]));
 function blocking(type: string) { return BLOCKING.has(type); }
-/** Where the home trails run: winding sand paths from the four gates out to the border. */
+/** Metres to the nearest home road: the west ones as the map draws them, the other three out of the gates as trailDistance has them. */
+export function homeRoad(x: number, z: number) { const d = roadDistance(x, z); return x < 0 && Math.abs(x) > Math.abs(z) ? d : Math.min(d, trailDistance(x, z)); }
+/** Where the home trails ran before the map: winding sand paths from the four gates out to the border (the frozen scenery keeps off them). */
 export function trailDistance(x: number, z: number) {
   if (Math.hypot(x, z) < 17) return Infinity;
   return Math.min(Math.abs(z - trailOffset(Math.abs(x))), Math.abs(x - trailOffset(Math.abs(z))));
@@ -189,10 +201,10 @@ class Occupancy {
  */
 const HOME_SEEDS = { village: 1626260564, forest: -1964480201, meadow: -1964177331, swamp: -530696892, canyon: 1756454669, rim: -583430030 } as const;
 
-export function planDecor({ planet, layout, random, free, ponds = [], clearings = [] }: DecorContext): DecorPlacement[] {
+export function planDecor({ planet, layout, random, free, ponds = [], clearings = [], map }: DecorContext): DecorPlacement[] {
   const home = planet === 'home', from = (part: keyof typeof HOME_SEEDS) => { if (home) random = seeded(HOME_SEEDS[part]); };
   from('village');
-  const out: DecorPlacement[] = [], taken = new Occupancy(), between = (a: number, b: number) => a + random() * (b - a), cleared = clearingGrid(clearings);
+  const out: DecorPlacement[] = [], taken = new Occupancy(), between = (a: number, b: number) => a + random() * (b - a), cleared = clearingGrid(home ? HOME_CREATURES.slice(0, 157).map(([i, type, x, z]) => ({ type, x: STOOD[i]?.[0] ?? x, z: STOOD[i]?.[1] ?? z })) : clearings);
   // Sea pieces (coral) sit on the sea floor; everything else stands on the land.
   const place = (type: string, x: number, z: number, radius: number, scale = between(.8, 1.25), sea = false) => {
     out.push({ type, x, z, y: sea ? terrainHeight(layout, { x, z }) : Math.max(0, terrainHeight(layout, { x, z })), rotation: random() * Math.PI * 2, scale, radius: radius * scale });
@@ -223,7 +235,9 @@ export function planDecor({ planet, layout, random, free, ponds = [], clearings 
       place(kind < .35 ? 'flowers' : kind < .85 ? 'tuft' : 'bush', x, z, 0, kind < .85 ? between(.8, 1.25) : between(.6, .9));
     }
     for (const [zone, rules] of Object.entries(HOME_DECOR) as [keyof typeof HOME_DECOR, DecorRule[]][]) {
-      from(zone); for (const rule of rules) scatterRule(rule, SECTORS[zone], zone, 21);
+      // The old forest is still counted out, so its neighbours find the same ground taken, and then left out: fill.ts plants the new one.
+      const start = out.length; from(zone); for (const rule of rules) scatterRule(rule, SECTORS[zone], zone, 21);
+      if (zone === 'forest') out.length = start;
     }
   } else for (const rule of PLANET_DECOR[planet]?.decor ?? []) scatterRule(rule);
   // The border: three loose rows of tall pieces just outside the walkable circle.
@@ -249,5 +263,6 @@ export function planDecor({ planet, layout, random, free, ponds = [], clearings 
     if (planet === 'ocean' ? terrainHeight(layout, { x, z }) < -.3 || !layout.islands.some(i => Math.hypot(x - i.x, z - i.z) < i.r - 1) : hazardAt(layout, x, z, .3)) continue;
     out.push({ type, x, z, y: Math.max(0, terrainHeight(layout, { x, z })), rotation, scale, radius: 0 }); taken.add(x, z, .4); placed++;
   }
+  if (home) return homeScenery(out, { free, cleared: clearingGrid(clearings), map: map ?? homeMap() });
   return out;
 }

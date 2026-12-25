@@ -1,7 +1,7 @@
 import * as T from 'three';
 import { PLANETS, type PlanetId } from './model.ts';
 import { zoneAt, type EnvironmentLayout } from './environments.ts';
-import { trailDistance, smoothstep, RIM_START } from './biomes.ts';
+import { homeRoad, smoothstep, RIM_START } from './biomes.ts';
 import { toonMaterial } from './toon.ts';
 import { groundKeep } from './look.ts';
 import { PALETTE, type HomeZone } from './planet-palette.ts';
@@ -108,7 +108,8 @@ export function groundColor(planet: PlanetId, x: number, z: number, ponds: reado
     out.multiplyScalar(1 / SAMPLES.length);
     out.offsetHSL(0, 0, (noise2(x * .15, z * .15) * .7 + noise2(x * .6, z * .6) * .3 - .5) * .09);
     if (detail) enrichGround(planet, x, z, detail, out);
-    const trail = trailDistance(x, z);
+    // The west road is a ribbon of its own (features/home-map.ts): here only the grass beside it is a little worn.
+    const west = x < 0 && -x > Math.abs(z), trail = homeRoad(x, z) + (west ? 2.3 : 0);
     // The richer trail is worn: trodden grass fades in from further out, and the sand itself is warmer.
     if (detail && trail < 5 && r < RIM_START - 3) out.lerp(scratch.set(zoneAt({ x, z }) === 'canyon' ? '#dd9858' : '#c9c078'), (1 - smoothstep(trail, 1.6, 5)) * .4);
     if (trail < 2.2 && r < RIM_START - 3) out.lerp(scratch.set(zoneAt({ x, z }) === 'canyon' ? (detail ? '#e8a060' : '#e8a868') : detail ? '#ecd090' : '#e8cf92'), 1 - smoothstep(trail, 1.2, 2.2));

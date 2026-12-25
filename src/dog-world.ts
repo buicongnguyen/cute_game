@@ -3,6 +3,7 @@ import { coatOf, PEN, type SaveState } from './model.ts';
 import { dogWorn } from './pet-slots.ts';
 import { farmKit, type FarmPenView } from './farm-view.ts';
 import { DogFollowView, type DogPose } from './dog-follow.ts';
+import { offHedge } from './maps/bake.ts';
 import { DogTossView } from './dog-toss-view.ts';
 import { dogFollows, leashSpot, newDogLink, stepDog, trailSpot, DOG_FAR, type DogLink } from './guard-dog.ts';
 
@@ -49,6 +50,7 @@ export class GuardDogs {
       const follow = dogWorn(h.state.gear) && dogFollows(h.planet, h.position, !!h.interior); // only a dog worn as a pet comes along
       const leash = pen ? leashSpot(PEN, h.state.farm?.speciesPens?.dog) : null;
       const place = stepDog(this.link, dt, follow, h.position, h.facing, pen && this.link.place === 'pen' ? pen.dogSpot() : null, leash);
+      if (place === 'follow' && h.planet === 'home') offHedge(this.link);
       // Sent home from far away (a respawn at home): it is simply back at its pen.
       if (place === 'return' && leash && Math.hypot(this.link.x - leash.x, this.link.z - leash.z) > DOG_FAR * 1.6) { this.link.place = 'pen'; this.link.x = leash.x; this.link.z = leash.z; }
       pen?.setDogAway(this.link.place !== 'pen', this.link);
