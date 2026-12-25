@@ -40,7 +40,7 @@ export function mount(s: GameServices) {
   let known: SaveState | null = null, clock = 0, cropCount = 0, stored = '', fallen = 0, callClock = 3, callTurn = 0, foe: Enemy | null = null, hail: { e: Enemy; sight: number; until: number } | null = null, gifts = false;
 
   // ---- the player's crops, for Pepper's pot ----
-  const stock = () => Object.keys(rules.CROPS).map(id => ({ id, count: rules.pantry(save(), id) })).filter(x => x.count > 0).sort((a, b) => (rules.ITEMS[a.id]?.sell ?? 0) - (rules.ITEMS[b.id]?.sell ?? 0));
+  const stock = () => Object.keys(rules.CROPS).flatMap(id => [id, 'cooked_' + id]).map(id => ({ id, count: rules.pantry(save(), id) })).filter(x => x.count > 0).sort((a, b) => (rules.ITEMS[a.id]?.sell ?? 0) - (rules.ITEMS[b.id]?.sell ?? 0));
   const countCrops = () => mealWanted(save()) ? stock().reduce((n, x) => n + x.count, 0) : 0;
 
   // ---- faces ----
@@ -134,7 +134,7 @@ export function mount(s: GameServices) {
       case 'plot': {
         const now = Date.now(); let ripe = -1, empty = -1, best = Infinity, near = Infinity;
         st.plots.forEach((p, i) => { const b = rules.bedPosition(st, i), d = Math.hypot(b.x - w.position.x, b.z - w.position.z); if (p.crop) { if (rules.cropProgress(p, now) >= 1 && d < best) { best = d; ripe = i; } } else if (d < near) { near = d; empty = i; } });
-        const growing = st.plots.some(p => p.crop), i = ripe >= 0 ? ripe : growing && 'harvests' in deed.finish ? -1 : empty;
+        const growing = st.plots.filter(p => p.crop).length, i = ripe >= 0 ? ripe : growing + cropCount >= ('harvests' in deed.finish ? 1 : CROPS_FOR_MEAL) ? -1 : empty; // enough is growing: nothing to walk to
         return i < 0 ? null : go(find(e => e.kind === 'plot' && e.index === i), i === ripe ? '🧺 Ripe! Harvest here' : s.touch() ? '🌱 Tap a bed to plant' : '🌱 Click a bed to plant');
       }
       case 'shop': return go(find(e => e.kind === 'shop'), '🗡️ Buy or craft here');
@@ -258,7 +258,7 @@ export function mount(s: GameServices) {
         const before = st.tale?.notes.length ?? 0; if (!w.interior && w.planet === 'home') { visit(st, w.position.x, w.position.z); approach(); fight(step); }
         if (due(st).length) finish(); else if ((st.tale?.notes.length ?? 0) !== before) g.change(() => {});
         keep();
-        if (shown && bar.open) bar.face(face(shown.lines[0][0])); // the model may have arrived meanwhile
+        if (shown && bar.open) { bar.face(face(shown.lines[0][0])); bar.settle(); } // the model may have arrived meanwhile
       }
     }
     if (queue.busy || bar.open) turn(dt);

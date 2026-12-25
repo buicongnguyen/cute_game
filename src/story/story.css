@@ -15,6 +15,8 @@
 @keyframes talk-more { to { translate: 3px 0; } }
 #app #hud .talk-skip { min-width: 48px; min-height: 44px; align-self: stretch; padding: 0 9px; border: 0; border-left: 2px solid #ffe1b0; border-radius: 0 15px 15px 0; background: #fff1d6; color: #7a4a1c; font: 800 13px/1 inherit; font-family: inherit; cursor: pointer; }
 #app #hud .talk-next:focus-visible, #app #hud .talk-skip:focus-visible { outline: 3px solid #2f6bff; outline-offset: 1px; }
+body.talking #app #toasts { top: auto; bottom: calc(100vh - var(--talk-top, 60vh) + 6px); bottom: calc(100dvh - var(--talk-top, 60dvh) + 6px); }
+body.talking #app #guide-pointer .gp-label { visibility: hidden; }
 #app #hud .quest-tracker.waiting { visibility: hidden; }
 @media (min-width: 900px) { #app #hud .talk-lines { font-size: 16px; } #app #hud .talk-face { width: 60px; height: 60px; } }
 @media (prefers-reduced-motion: reduce) { #app #hud .talk-bar.in, #app #hud .talk-more { animation: none; } }

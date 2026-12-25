@@ -25,6 +25,8 @@ export const FIRST_SEEN = ['cards', 'tip:plant', 'tip:harvest', 'tip:fight', 'ti
 export type FirstSeen = typeof FIRST_SEEN[number];
 export const isFirstSeen = (v: unknown): v is FirstSeen => (FIRST_SEEN as readonly unknown[]).includes(v);
 export const TUTORIAL_PLANTS = 3;
+/** With the plantings for Pepper's soup (the deed c1.soup), which grow as fast, so nobody stands beside a bed for minutes. */
+export const SOUP_PLANTS = 12;
 export const TUTORIAL_GROW_MS = 20_000;
 /** From this level on the HUD is always full. */
 export const CALM_UNTIL_LEVEL = 3;
@@ -37,7 +39,7 @@ export function freshStart<T extends { firstRun?: FirstRun }>(s: T): T { s.first
 export function parseFirstRun(v: unknown): FirstRun | undefined {
   if (!v || typeof v !== 'object' || Array.isArray(v)) return undefined;
   const r = v as Record<string, unknown>, out: FirstRun = {};
-  if (Number.isSafeInteger(r.plants) && (r.plants as number) > 0) out.plants = Math.min(TUTORIAL_PLANTS, r.plants as number);
+  if (Number.isSafeInteger(r.plants) && (r.plants as number) > 0) out.plants = Math.min(SOUP_PLANTS, r.plants as number);
   if (r.fought === 1) out.fought = 1;
   if (r.food === 1) out.food = 1;
   if (Array.isArray(r.seen)) { const seen = FIRST_SEEN.filter(id => (r.seen as unknown[]).includes(id)); if (seen.length) out.seen = seen; }
@@ -70,7 +72,8 @@ export function tutorialPreview(s: RunSave, crop: string, duration: number) { co
 /** The grow time for a planting: 20 s for one of the first three level-1 crops of a new save, else `duration` unchanged. Counts the tutorial planting. */
 export function tutorialGrow(s: RunSave, crop: string, duration: number): number {
   const run = s.firstRun, def = Object.hasOwn(CROPS, crop) ? CROPS[crop] : undefined;
-  if (!run || !def || def.level > 1 || s.level > 1 || s.progression.story.index > 0 || s.counters.harvests >= TUTORIAL_PLANTS || (run.plants ?? 0) >= TUTORIAL_PLANTS || !(duration > TUTORIAL_GROW_MS)) return duration;
+  const soup = !!s.tale?.done.includes('c1.strong') && !s.tale.done.includes('c1.soup');
+  if (!run || !def || def.level > 1 || (run.plants ?? 0) >= (soup ? SOUP_PLANTS : TUTORIAL_PLANTS) || !soup && (s.level > 1 || s.progression.story.index > 0 || s.counters.harvests >= TUTORIAL_PLANTS) || !(duration > TUTORIAL_GROW_MS)) return duration;
   run.plants = (run.plants ?? 0) + 1;
   return TUTORIAL_GROW_MS;
 }

@@ -26,7 +26,7 @@ export function findSpot(view: { width: number; height: number }, sizes: readonl
 const KEEP_CLEAR = '.skills > button, .attack-pad, .jump-pad, #movement-joystick, .home-button, .pair-swap, #context-prompt button, #reel-button, #fish-hint, #quick-eat, .quick-eat-pick, .tracker-panels > *, #tracker-chip, .minimap, .top-actions button, .player-card, #boss-bar, #target-frame, #placement-bar, #touch-controls, #keys-guide';
 
 export interface TalkPage { key: string; name: string; face: string; icon: string; lines: readonly string[]; more: boolean; said: string }
-export interface TalkBar { show(page: TalkPage | null): void; face(url: string): void; readonly open: boolean }
+export interface TalkBar { show(page: TalkPage | null): void; face(url: string): void; /** Moves the bar when something it must not cover has come up since. */ settle(): void; readonly open: boolean }
 
 export function mountTalkBar(o: { hud: HTMLElement; next(): void; skip(): void; t(text: string): string; hero(): Box }): TalkBar {
   const bar = document.createElement('section'); bar.id = 'talk-bar'; bar.className = 'talk-bar'; bar.hidden = true; bar.dataset.beat = 'line';
@@ -37,14 +37,14 @@ export function mountTalkBar(o: { hud: HTMLElement; next(): void; skip(): void; 
   // A press that was meant for the game a moment ago must not turn a page nobody has seen yet.
   const fresh = () => performance.now() - upAt < 350;
   next.addEventListener('click', () => { if (!fresh()) o.next(); }); skip.addEventListener('click', () => o.skip());
+  const taken = () => { const out: Box[] = []; o.hud.querySelectorAll<HTMLElement>(KEEP_CLEAR).forEach(el => { const b = el.getBoundingClientRect(); if (b.width > 1 && b.height > 1 && getComputedStyle(el).visibility !== 'hidden') out.push(b); }); return out; };
   function place() {
     if (bar.hidden) return;
     const view = { width: innerWidth, height: innerHeight }, sizes: { width: number; height: number }[] = [];
     for (const width of [460, 400, 340, 290, 250]) { const w = Math.min(width, view.width - 12); if (sizes.at(-1)?.width === w) continue; bar.style.width = w + 'px'; sizes.push({ width: w, height: bar.offsetHeight }); }
-    const hard: Box[] = [];
-    for (const el of Array.from(o.hud.querySelectorAll<HTMLElement>(KEEP_CLEAR))) { const b = el.getBoundingClientRect(); if (b.width > 1 && b.height > 1 && getComputedStyle(el).visibility !== 'hidden') hard.push(b); }
-    const at = findSpot(view, sizes, hard, [o.hero()]) ?? { left: 6, top: view.height * .3, right: Math.min(view.width - 6, 296), bottom: 0 };
+    const at = findSpot(view, sizes, taken(), [o.hero()]) ?? { left: 6, top: view.height * .3, right: Math.min(view.width - 6, 296), bottom: 0 };
     bar.style.width = at.right - at.left + 'px'; bar.style.left = at.left + 'px'; bar.style.top = at.top + 'px';
+    document.body.style.setProperty('--talk-top', at.top + 'px'); // the small notices move up over the bar (story.css)
   }
   addEventListener('resize', () => requestAnimationFrame(place));
   // First in line for the keyboard: while a page is up these keys are the bar's.
@@ -57,14 +57,15 @@ export function mountTalkBar(o: { hud: HTMLElement; next(): void; skip(): void; 
   }, true);
   return {
     get open() { return !bar.hidden; },
+    settle() { const mine = bar.getBoundingClientRect(); if (!bar.hidden && taken().some(b => hits(mine, b, 0))) place(); },
     show(page) {
-      if (!page) { if (!bar.hidden) { bar.hidden = true; key = ''; } return; }
+      if (!page) { if (!bar.hidden) { bar.hidden = true; key = ''; document.body.classList.remove('talking'); } return; }
       if (page.key === key && !bar.hidden) return;
       key = page.key; upAt = performance.now(); bar.dataset.beatId = page.key;
       q('.talk-name').textContent = page.name; q('.talk-name').hidden = !page.name; q('.talk-face i').textContent = page.icon;
       q('.talk-lines').replaceChildren(...page.lines.map(line => { const p = document.createElement('span'); p.textContent = line; return p; }));
       this.face(page.face); skip.textContent = o.t('Skip'); skip.setAttribute('aria-label', o.t('Skip the talk')); next.setAttribute('aria-label', `${page.said}. ${o.t('Go on')}`);
-      bar.classList.toggle('last', !page.more); bar.hidden = false; bar.classList.remove('in'); void bar.offsetWidth; bar.classList.add('in');
+      bar.classList.toggle('last', !page.more); bar.hidden = false; document.body.classList.add('talking'); bar.classList.remove('in'); void bar.offsetWidth; bar.classList.add('in');
       place();
     },
     face(url) { if (img.getAttribute('src') !== url) { if (url) img.src = url; else img.removeAttribute('src'); } img.hidden = !url; },
