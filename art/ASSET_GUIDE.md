@@ -41,7 +41,7 @@ Built with Blender by headless generators (5.2.5 LTS since 2026-11-27; earlier m
 | `workshop.glb` | Workbench, pegboard tools, anvil on a stump, striped awning | 3,364 | 100 KB |
 | `kitchen.glb` | Cauldron of soup over glowing embers | 2,440 | 60 KB |
 | `scenery.glb` | 11 pieces: blossom, round and pine trees, bush, flowers, grass tuft, rock, stepping stone, fence, gate, mushroom | 36–598 each | 82 KB |
-| `crops.glb` | A sprout plus one mature model for each of the 19 crops | 97–370 each | 197 KB |
+| `crops.glb`, `crops-later.glb` | A sprout plus one mature model for each of the 19 crops (the second file: crops from level 5 on) | 97–370 each | 197 KB |
 | `fish.glb` | 18 fish and a boot, each with a separately wagging tail, plus the bobber, lily pad, lily flower and reeds | 148–450 each | 308 KB |
 | `hero.glb` | The explorer: `body`, `head` (with the `head-leaf` sprout), both arms with hand grips, both legs | 3,304 | 77 KB |
 | `gear-wear.glb` | 19 hats that follow the head, 17 outfits whose sleeves follow the arms, and 5 pairs of boots that follow the legs | 324–1,072 each | 680 KB |

@@ -342,8 +342,9 @@ export async function plainGlb(input, keep = () => true) {
   json.bufferViews = views; json.buffers = [{ byteLength: body }]; const merged = Buffer.alloc(body); for (const { at, data } of chunks) merged.set(data, at);
   return writeGlb(json, merged);
 }
-/** Files cut in parts: the models named here go to a file of their own ('': nothing in the game shows them, they go nowhere). Creatures no one meets at home wait for a flight (src/creature-art.ts). */
-export const SPLITS = { 'creatures.glb': { 'creatures-away.glb': ['gummy', 'jelly', 'snowball', 'penguin', 'icebloom', 'magmaslime', 'minislime', 'firelizard', 'magmacrab', 'chameleon', 'flytrap', 'cloudsheep', 'yeti', 'mammoth'] }, 'farm.glb': { '': ['egg_basket'] }, 'fish.glb': { '': ['lily_pad'] } };
+/** Files cut in parts: the models named here go to a file of their own ('': nothing in the game shows them, they go nowhere). Creatures no one meets at home wait for a flight (src/creature-art.ts), crops from level 5 on for their first seed (world.ts syncCrops). */
+export const SPLITS = { 'creatures.glb': { 'creatures-away.glb': ['gummy', 'jelly', 'snowball', 'penguin', 'icebloom', 'magmaslime', 'minislime', 'firelizard', 'magmacrab', 'chameleon', 'flytrap', 'cloudsheep', 'yeti', 'mammoth'] },
+  'crops.glb': { 'crops-later.glb': ['bean', 'star', 'berry', 'coffee', 'moonflower', 'magnetmelon', 'melon', 'clover', 'glowshroom', 'iceberry', 'goldcorn', 'dragonfruit', 'rainbowrose'].map(id => `crop_${id}`) }, 'farm.glb': { '': ['egg_basket'] }, 'fish.glb': { '': ['lily_pad'] } };
 
 const kb = n => `${(n / 1024).toFixed(1)} KB`;
 async function main(args) {

@@ -33,6 +33,7 @@ export const KIT_FILES = {
   scenery: modelUrl('scenery.glb'),
   crops: modelUrl('crops.glb'),
   fruitCrops: modelUrl('fruit_crops.glb'),
+  laterCrops: modelUrl('crops-later.glb'),
   fish: modelUrl('fish.glb'),
   wear: modelUrl('gear-wear.glb'),
   weapons: modelUrl('gear-weapons.glb'),
@@ -481,7 +482,7 @@ export class HeroLibrary {
 
 export const refinedAssets = new RefinedAssetLibrary();
 export const sceneryKit = new KitLibrary([KIT_FILES.scenery]);
-/** The garden's crops; the fruit trees (fruitCrops) join with the first one planted (world.ts syncCrops). */
+/** The first levels' crops; those from level 5 on (laterCrops) and the fruit trees (fruitCrops) join with the first one planted (world.ts syncCrops). */
 export const cropKit = new KitLibrary([KIT_FILES.crops]);
 export const fishKit = new KitLibrary([KIT_FILES.fish]);
 export const heroKit = new HeroLibrary();

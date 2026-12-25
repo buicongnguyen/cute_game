@@ -1219,7 +1219,7 @@ export class World {
     if(this.plotMeshes.length<this.state.plots.length){for(let i=this.plotMeshes.length;i<this.state.plots.length;i++)this.makePlot(i);this.syncBeds();}else this.syncBeds();// level pips (signature-checked)
     const cards=this.cardsReady();
     this.state.plots.forEach((p,i)=>{
-      if(p.crop&&M.isTreeCrop(p.crop))this.more(cropKit,KIT_FILES.fruitCrops);
+      if(p.crop&&(M.isTreeCrop(p.crop)||M.CROPS[p.crop].level>=5))this.more(cropKit,M.isTreeCrop(p.crop)?KIT_FILES.fruitCrops:KIT_FILES.laterCrops);
       // One crop per bed with the reference's stages (G2D-2); the cards draw it when they are baked, else a 3D model does.
       const stage=cropStage(p.crop,cropProgress(p)),modelled=!!p.crop&&cropKit.has('crop_'+p.crop),carded=cards&&(!p.crop||!stage||this.cropCards!.has(stage===1?'sprout':p.crop)),signature=carded?'cards':p.crop+':'+stage+(modelled?':kit':'');
       if(this.cropSignatures[i]===signature)return;this.cropSignatures[i]=signature;const g=this.plotMeshes[i];this.disposeTree(g);g.clear();
