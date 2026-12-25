@@ -80,7 +80,10 @@ How it is wired, and how to add a chapter:
 - `src/story/play.ts` (after Start, solo play only) runs the rules on the page. The start code asks it through `world.story` (`src/story/seam.ts`): the tracker, the walking target, a tap on a thing, the moment before the hero wakes at home. Without it the game shows the old steps as before.
 - A chapter opens by itself once every place of its deeds is in `src/maps/home.ts`. Until then the tracker ends with "More roads will open". What a player does there early is paid when it opens.
 - To add one: deeds in `src/story/deeds.ts`, lines in `src/story/lines.ts`, their moments in `src/story/scenes.ts`, Vietnamese in `src/features-vi/story.ts`. `tests/tale.test.ts` fails for a missing word, a line over 90 characters or a goal too long for a phone's tracker.
-- A calm guardian (`src/story/calm.ts`) leaves `world.enemies` and stands there as a thing of kind `guardian`; a cold one starts with a smaller `maxHp` and says so in `part`.
+- A calm guardian (`src/story/calm.ts`) leaves `world.enemies` and stands there as a thing of kind `guardian`; a cold one starts with a smaller `maxHp` and says so in `part`. Beaten away from its place it kneels, then walks home; only there is it solid. Its face (`calm-face.ts`) is a copy of the model's shape with the eyes shut: no extra draw.
+- The feast (`src/story/feast.ts`) lays its table on the free ground before the hand and seats the friends through `world.story.seats`; it goes once the player has left after the last deed.
+- While Pepper waits for crops and every bed holds a slow one, the stone hand ripens what the pot lacks (`warmBeds` in `deeds.ts`, three times a meal).
+- After the last deed the tracker, the arrow and the star on the map lead to the rocket until another planet has been visited.
 - A copy of the story record lies under `<save key>-tale`; only this build writes it, and it is read when a save comes back without one.
 
 ## Phases
