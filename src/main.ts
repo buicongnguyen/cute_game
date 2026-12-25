@@ -138,6 +138,7 @@ import { toonMaterial, TOON_RAMP } from './toon.ts';
 import { GUARDIANS, warmPlaces } from './warmth.ts';
 import { DUSK_SKY } from './dusk.ts';
 import { lightHand } from './ember-hand.ts';
+import { creatureKit } from './creature-art.ts';
 import { outlineMaterial } from './outline.ts';
 import { groundKeep, skyTexture } from './look.ts';
 import { produceLots, sellProduce, upgradeCards, cookSellPlan } from './item-views.ts';
@@ -1027,7 +1028,7 @@ function cooking(){if(!M.kitchenOpen(state)&&!Tester.isTester(state)){openDialog
  * With nothing waiting, either interaction opens the pen panel.
  */
 const farmUi:FarmUi={art,esc,mini,chips:materialChips,effect:effectText};let penShown='';
-function penDialog(){if(visiting)return;penShown=penSignature(state);const built=M.penBuilt(state);openDialog('pen',built?'Your animal pen':'A spot for an animal pen',penHtml(state,farmUi),built?'ANIMAL PEN':'PEN SITE',built?'🐔':'🪧');}
+function penDialog(){if(visiting)return;world.wantFarm();penShown=penSignature(state);const built=M.penBuilt(state);openDialog('pen',built?'Your animal pen':'A spot for an animal pen',penHtml(state,farmUi),built?'ANIMAL PEN':'PEN SITE',built?'🐔':'🪧');}
 /** Asks before feeding a crop that sells for more than the time it saves (farm.ts feedLoses); "Feed anyway" re-sends the button. */
 function feedConfirm(crop:string,action:string,id?:string){const item=M.ITEMS[crop];openDialog('feed-confirm','Feed this crop?',`<p class="intro">${esc(t('{crop} sells for ϟ {sell} at the market, more than feeding it saves. Feed it anyway?',{crop:t(item.name),sell:M.sellPrice(state,crop)}))}</p><div class="button-row"><button class="soft-button" data-action="pen-menu">${esc(t('Keep it'))}</button><button class="primary" data-action="${action}" ${id?`data-id="${esc(id)}"`:''} data-sure="1">${esc(t('Feed anyway'))}</button></div>`,'ANIMAL PEN',item.icon);}
 /** Buys the pen: the yard and coop pop up on the plot with a burst, then the panel offers animals. */
@@ -1475,7 +1476,7 @@ stockPonds();
 // Ponds out of sight keep their code stand-ins and cost no download.
 {let fishKitAt=0;
 frameListeners.add(()=>{if(fishKit.requested)return;const now=performance.now();if(now<fishKitAt&&!fishGame)return;fishKitAt=now+400;
-  const p=world.position;if(!fishGame&&!world.outdoorEntities.some(e=>e.kind==='fish'&&Math.hypot(e.x-p.x,e.z-p.z)<e.radius+30))return;
+  const p=world.position;if(!started||!fishGame&&!world.outdoorEntities.some(e=>e.kind==='fish'&&Math.hypot(e.x-p.x,e.z-p.z)<e.radius+30))return;
   void fishKit.load().then(()=>{if(fishKit.ready&&!fishGame)stockPonds();});});}
 // The Blender explorer, gear and pets stream in after the world is playable.
 // Gear and pet files load on demand as the explorer puts them on (see World.kitFor).
@@ -2187,7 +2188,9 @@ const SCENERY_KITS={scenery:sceneryKit,wilds:wildsKit,bright:brightKit,harsh:har
 shipSequence=new ShipSequence(world,tone);const ship=shipSequence;
 const spaceView=new SpaceView($('#space-labels'),spaceKit);const spaceHome=mountSpaceHome($('#space-hud'));
 const spaceKeys=new Set<string>(),boostPointers=new Set<number>();let spacePointer:{pointerId:number;x:number;y:number}|null=null,boostHeld=false;
-const prefetch=(id:M.PlanetId)=>{for(const name of kitsFor(id))void SCENERY_KITS[name].load();};
+/** The files another planet shows: its scenery, and the creatures that live away from home. */
+const planetArt=(id:M.PlanetId)=>Promise.all([...kitsFor(id).map(name=>SCENERY_KITS[name].load()),...(id==='home'?[]:[creatureKit.also(KIT_FILES.creaturesAway)])]);
+const prefetch=(id:M.PlanetId)=>void planetArt(id);
 function leaveWorld(){if(house.inside)house.house.leave();/* the globe's Fly here starts indoors */closeDialog();resetCombat();cancelPlacement();endFishing();world.destination=null;world.route=[];world.selected=null;world.marker.visible=false;world.ring.visible=false;movement.clear();}
 async function launch(){
   if(ship.busy||flight||arriving||launchPending)return;launchPending=true;const launchingState=state;
@@ -2250,7 +2253,7 @@ async function arrive(id:M.PlanetId){
     if(state!==arrivingState)return;
     const arrived=await perform<{cleansed?:number}|boolean>(id==='home'?'returnHome':'travel',{id});if(state!==arrivingState)return;
     if(!arrived){homeQueued=false;if(journey&&flight===journey){journey.landing=null;journey.autopilot=null;}else ship.reset();return;}
-    await Promise.race([Promise.all(kitsFor(id).map(name=>SCENERY_KITS[name].load())),new Promise(resolve=>setTimeout(resolve,2500))]);
+    await Promise.race([planetArt(id),new Promise(resolve=>setTimeout(resolve,2500))]);
     if(state!==arrivingState)return;
     if(flight)exitSpace();
     ship.reset();world.build(id);world.refreshPlayer();world.applyRefinedAssets();updateLabels();settle();
@@ -2579,7 +2582,7 @@ if(import.meta.env.DEV||import.meta.env.VITE_PERF_HOOK)Object.assign(window,{__r
 {
   const prefetchModes=()=>{if(!modes)void loadModes().catch(()=>{/* Offline and uncached: Play and the next tap try again. */});};
   if(import.meta.env.DEV||import.meta.env.VITE_PERF_HOOK)prefetchModes(); // the dev hooks (window.__vault, __ctf, __rescue, __zoo.colossus) exist as soon as the page does
-  else setTimeout(()=>{if(typeof requestIdleCallback==='function')requestIdleCallback(prefetchModes,{timeout:4000});else prefetchModes();},2000);
+  else{const ask=()=>{if(!started)setTimeout(ask,1000);else if(typeof requestIdleCallback==='function')requestIdleCallback(prefetchModes,{timeout:4000});else prefetchModes();};setTimeout(ask,2000);} // not before Start: nothing on the title needs them
   addEventListener('online',prefetchModes);
   // A tap on the leaderboard button before its chunk has arrived waits for it (the module binds its own click handler on mount).
   const rankingTap=()=>{if(!modes)void loadModes().then(()=>rankingApi?.open()).catch(()=>{});};
