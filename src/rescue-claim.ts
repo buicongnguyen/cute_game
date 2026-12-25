@@ -8,7 +8,7 @@
  */
 import * as Game from './model.ts';
 import { PLANETS } from './content.ts';
-import { MISSIONS, RESCUE_REWARD, type MissionId } from './rescue-content.ts';
+import { MISSION_PAY, RESCUE_REWARD, type MissionId } from './rescue-pay.ts';
 import type { RescueSave } from './rescue-save.ts';
 
 /** Rescue days turn at midnight in Vietnam (UTC+7), like the vault's and Flag Rush's. */
@@ -18,10 +18,10 @@ const today = (s: { rescue?: RescueSave }, now: number) => (s.rescue && s.rescue
 export function fullWinsLeft(s: { rescue?: RescueSave }, now: number) { return Math.max(0, RESCUE_REWARD.winsPerDay - (today(s, now)?.wins ?? 0)); }
 /** Waves that still pay EXP and energy today. */
 export function wavesLeft(s: { rescue?: RescueSave }, now: number) { return Math.max(0, RESCUE_REWARD.wavesPerDay - (today(s, now)?.waves ?? 0)); }
-export const isMission = (id: unknown): id is MissionId => typeof id === 'string' && Object.hasOwn(MISSIONS, id);
+export const isMission = (id: unknown): id is MissionId => typeof id === 'string' && Object.hasOwn(MISSION_PAY, id);
 /** What a claim would pay before the daily caps: EXP and energy for `waves` waves of `mission` (and the win bonus). */
 export function wavePay(mission: MissionId, waves: number) {
-  const L = MISSIONS[mission].level, R = RESCUE_REWARD;
+  const L = MISSION_PAY[mission].level, R = RESCUE_REWARD;
   return { xp: waves * (R.xpPerWave.base + R.xpPerWave.perLevel * L), energy: waves * (R.energyPerWave.base + R.energyPerWave.perLevel * L) };
 }
 export interface RescueClaim { runId: string; mission: string; waves: number; won: boolean; seconds: number }
@@ -29,7 +29,7 @@ export interface RescueClaimResult { xp: number; energy: number; gift: Array<{ i
 export function claimRescue(s: Game.SaveState, c: RescueClaim, now: number, random: () => number): RescueClaimResult | false {
   if (!/^[\w-]{4,64}$/.test(c.runId) || !isMission(c.mission) || typeof c.won !== 'boolean') return false;
   if (!Number.isInteger(c.waves) || !Number.isInteger(c.seconds) || c.waves < 0 || c.seconds < 0) return false;
-  const mission = MISSIONS[c.mission], total = mission.waves.length;
+  const mission = MISSION_PAY[c.mission], total = mission.waveCount;
   if (c.waves > total || c.won !== (c.waves === total)) return false;
   // The planet must be open to the explorer: its landing level.
   if (s.level < PLANETS[mission.planet].level) return false;

@@ -12,7 +12,8 @@
  * trust boundary for a co-op PvE room whose rewards are paced and capped by the shared rules.
  */
 import { randomBytes } from 'node:crypto';
-import { LobbyCountdown, DUNGEON, runsLeft, inLobby, STAGE_COUNT } from '../src/dungeon-rules.ts';
+import { DUNGEON, runsLeft, inLobby, STAGE_COUNT } from '../src/dungeon-rules.ts';
+import { LobbyCountdown } from '../src/dungeon-flow.ts';
 
 const RUN_MS = (DUNGEON.timeLimit + 120) * 1000;
 export function createDungeonLobby({ peers, rooms, parties, join, send, arrived, now = () => Date.now() }) {

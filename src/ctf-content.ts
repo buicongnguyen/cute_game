@@ -112,3 +112,13 @@ export function heroStats(id: string, level: number = CTF.level) {
   return { hp: Math.round(h.hp + h.hpL * k), atk: Math.round((h.atk + h.atkL * k) * 10) / 10, def: Math.round((h.def + h.defL * k) * 10) / 10, as: h.as, range: h.range, ms: h.ms };
 }
 
+// ---------------------------------------------------------------- rewards
+/** EXP for a finished match (our numbers; the reference keeps its own on the server). Winners get the big share. */
+export const CTF_REWARD = { win: 600, draw: 200, loss: 0, perCapture: 120, perReturn: 40, perKnock: 10, max: 1400, perDay: 12, minSeconds: 45 } as const;
+export function matchXp(o: { won: boolean; draw: boolean; caps: number; rets: number; kills: number; size: number }) {
+  const base = o.won ? CTF_REWARD.win : o.draw ? CTF_REWARD.draw : CTF_REWARD.loss;
+  const extra = Math.min(6, o.caps) * CTF_REWARD.perCapture + Math.min(10, o.rets) * CTF_REWARD.perReturn + Math.min(20, o.kills) * CTF_REWARD.perKnock;
+  // Bigger rooms are longer fights: up to +30% for 5v5.
+  const room = 1 + (Math.max(1, Math.min(5, o.size)) - 1) * .075;
+  return Math.min(CTF_REWARD.max, Math.round((base + extra) * room));
+}

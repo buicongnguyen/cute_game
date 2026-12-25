@@ -1,15 +1,16 @@
 /**
  * Rescue Call content (docs/RESCUE-CALL-PLAN.md, phase 1 "Hold the Line"): the missions, their fields (lanes with
  * merges and forks, build pads, guard posts, the camp), the wave tables, the five first defences, the enemy roles, the
- * squad's skills, the Spark/Star bit economy and the rewards. Pure data and small pure helpers, no DOM, no three.js:
- * the rules (rescue-rules.ts), the runtime (rescue.ts), the server (actions.ts → rescue-claim.ts) and the tests read it.
+ * squad's skills and the Spark/Star bit economy (the rewards are in rescue-pay.ts). Pure data and small pure helpers,
+ * no DOM, no three.js: the rules (rescue-rules.ts), the runtime (rescue.ts) and the tests read it.
  *
  * Field coordinates are "landscape local": your end (the camp and the friend's farmhouse) on the left at −x, enemies
  * walk in from the right (+x); z runs across the lanes. Portrait play rotates the whole field (rescue-rules.ts toWorld).
  */
 import type { PlanetId } from './content.ts';
+import { MISSION_PAY, type MissionId } from './rescue-pay.ts';
 
-export type MissionId = 'toy' | 'candy' | 'jungle';
+export type { MissionId };
 export type EnemyRole = 'runner' | 'grunt' | 'brute' | 'flyer' | 'shooter' | 'splitter' | 'mini' | 'boss';
 export type DefenceKind = 'popcorn' | 'tesla' | 'cannon' | 'wall' | 'frost';
 export type SquadRole = 'fighter' | 'ranged' | 'support';
@@ -177,11 +178,10 @@ function waves(list: Array<{ g: G[]; boss?: boolean }>): WaveDef[] {
 }
 export const MISSIONS: Record<MissionId, MissionDef> = {
   toy: {
-    id: 'toy', planet: 'toy', level: 4, friend: 'Tinker Tess', friendIcon: '🧸', title: 'Hold the Line on Toybox',
+    id: 'toy', ...MISSION_PAY.toy, friend: 'Tinker Tess', friendIcon: '🧸', title: 'Hold the Line on Toybox',
     story: 'The toy maker\'s workshop farm is under attack! Wind-up raiders are marching on her farmhouse.',
     kinds: { runner: 'windmouse', grunt: 'toysoldier', brute: 'jackbox', shooter: 'toysoldier', flyer: 'bee', boss: 'robot' },
     tint: '#ffe9d6', hpScale: 1.2, ground: ['#8fd36a', '#a5e07a', '#e8d29a'], sky: '#bfe6ff', fog: '#d6efff',
-    gift: { crop: 'pumpkin', crops: 6, decor: 'deco_teddy', rare: 'hat_viking' },
     waves: waves([
       { g: [['grunt', 5, 1, 1.8], ['grunt', 3, 2, 2, 4]] },
       { g: [['grunt', 5, 0, 1.6], ['runner', 5, 2, 1.1, 2], ['grunt', 3, 1, 1.8, 6]] },
@@ -192,11 +192,10 @@ export const MISSIONS: Record<MissionId, MissionDef> = {
     ]),
   },
   candy: {
-    id: 'candy', planet: 'candy', level: 6, friend: 'Baker Bun', friendIcon: '🧁', title: 'Hold the Line on Candy',
+    id: 'candy', ...MISSION_PAY.candy, friend: 'Baker Bun', friendIcon: '🧁', title: 'Hold the Line on Candy',
     story: 'The baker\'s sugar farm is surrounded! Gummy raiders want every last cupcake.',
     kinds: { runner: 'gummy', grunt: 'bunny', splitter: 'jelly', mini: 'jelly', shooter: 'lollipop', brute: 'chocobeetle', flyer: 'bee', boss: 'cake' },
     tint: '#cdb8ff', hpScale: 1.15, ground: ['#ffb3d6', '#ffc9e3', '#fff0c2'], sky: '#ffd9ec', fog: '#ffe6f3',
-    gift: { crop: 'candy', crops: 6, decor: 'deco_rainbow', rare: 'hat_viking' },
     waves: waves([
       { g: [['grunt', 6, 1, 1.7], ['grunt', 3, 0, 2, 5]] },
       { g: [['splitter', 3, 1, 2.4], ['runner', 5, 2, 1.1, 2], ['grunt', 4, 0, 1.6, 4], ['grunt', 3, 3, 1.8, 6]] },
@@ -208,11 +207,10 @@ export const MISSIONS: Record<MissionId, MissionDef> = {
     ]),
   },
   jungle: {
-    id: 'jungle', planet: 'jungle', level: 8, friend: 'Ranger Rook', friendIcon: '🦜', title: 'Hold the Line in the Wild Jungle',
+    id: 'jungle', ...MISSION_PAY.jungle, friend: 'Ranger Rook', friendIcon: '🦜', title: 'Hold the Line in the Wild Jungle',
     story: 'The ranger\'s banana farm is overrun! Boars and bees are charging down every jungle trail.',
     kinds: { runner: 'snake', grunt: 'monkey', brute: 'boar', shooter: 'flytrap', flyer: 'bee', boss: 'gorilla' },
     tint: '#eaffdc', hpScale: 1.05, ground: ['#4fb84a', '#66c95a', '#d9c486'], sky: '#bdeccf', fog: '#d2f2dc',
-    gift: { crop: 'mango', crops: 6, decor: 'deco_rafflesia', rare: 'hat_samurai' },
     waves: waves([
       { g: [['grunt', 6, 0, 1.7], ['grunt', 4, 2, 1.8, 3]] },
       { g: [['runner', 6, 1, 1], ['brute', 1, 0, 2, 3], ['grunt', 5, 2, 1.5, 4], ['grunt', 3, 3, 1.8, 6]] },
@@ -227,19 +225,7 @@ export const MISSIONS: Record<MissionId, MissionDef> = {
 };
 export const MISSION_IDS = Object.keys(MISSIONS) as MissionId[];
 
-// ---------------------------------------------------------------- rewards and the SOS schedule
-export const RESCUE_REWARD = {
-  /** EXP and energy per wave cleared: base + per recommended level. */
-  xpPerWave: { base: 40, perLevel: 10 }, energyPerWave: { base: 30, perLevel: 10 },
-  winXp: 200,
-  /** Waves that pay per day (all missions together), and winning missions that pay in full (with the gift). */
-  wavesPerDay: 80, winsPerDay: 8,
-  /** A win after the daily eight pays this share of the EXP and energy, and no gift. */
-  afterCap: .25,
-  rareChance: .06,
-  /** No wave is cleared faster than this (seconds per wave, counting the build phase). */
-  minSecondsPerWave: 18,
-} as const;
+// ---------------------------------------------------------------- the SOS schedule
 export const SOS = {
   /** Minutes of play between calls (a random point in this window). */ every: [30, 60] as const,
   /** A call waits this long (minutes of play) before it fades. */ lasts: 12,
