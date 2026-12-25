@@ -4,7 +4,7 @@ export const LOOP_VI: Record<string, string> = {
   'A NEW DAY': 'MỘT NGÀY MỚI',
   "Today's check-in": 'Điểm danh hôm nay',
   'Check-in reward collected!': 'Đã nhận quà điểm danh!',
-  'The Colossus sleeps under the Ember Well lid.': 'Cự Thạch đang ngủ dưới nắp Giếng Tro Than.',
+  'The Colossus sleeps under the stone lid.': 'Cự Thạch đang ngủ dưới nắp đá.',
   'The Colossus is awake now · {time} left': 'Cự Thạch đã thức · còn {time}',
   'The Colossus wakes in {time}': 'Cự Thạch thức dậy sau {time}',
   'A rescue call is waiting at the portal!': 'Có cuộc gọi cứu hộ đang chờ ở cổng!',

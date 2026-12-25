@@ -54,10 +54,8 @@ export default {
   'The Ember is warm. Far below, something big sleeps well.': 'Than Hồng đã ấm. Sâu bên dưới, có ai đó to lớn đang ngủ ngon.',
   'Friendly match!': 'Đấu giao hữu!',
   // Prologue
-  'You are the new keeper of the Ember. It went out tonight. Not your fault. Probably.': 'Bạn là người giữ Than Hồng mới. Tối nay nó tắt mất. Không phải lỗi của bạn. Chắc vậy.',
   'Grow something. The old stone hand only warms up for things that grow.': 'Hãy trồng gì đó. Bàn tay đá già chỉ ấm lên vì những thứ biết lớn.',
   'It lit! I knew you had warm hands, boss. I am Pepper, the cook.': 'Sáng rồi! Em biết ngay là tay sếp ấm mà. Em là Hạt Tiêu, đầu bếp của làng.',
-  'Here are the village savings: 10,000 energy. Get strong, and bring our people home.': 'Đây là tiền tiết kiệm của làng: 10.000 năng lượng. Sếp mạnh lên rồi đưa mọi người về nhé.',
   'First, something to hold. A wooden sword works better than waving your arms.': 'Trước hết phải có gì cầm tay. Kiếm gỗ vẫn hơn là khua tay múa chân.',
   'Something is nibbling the fence! Chase off three of them. I will hold the ladle.': 'Có con gì đang gặm hàng rào! Sếp đuổi ba con đi nhé. Em đứng đây cầm muôi.',
   'The fence says thank you. Come and see me, boss. It is about Sprout.': 'Hàng rào gửi lời cảm ơn. Sếp qua đây với em một chút. Chuyện của Mầm Non ạ.',

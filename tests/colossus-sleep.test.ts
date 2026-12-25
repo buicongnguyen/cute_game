@@ -119,7 +119,7 @@ test('the well lists its four choices with what each pays, Automatic first, in E
   // The well dialog appends it (solo only), from its own chunk, and the level-20 News entry tells the trade-off.
   const main = readFileSync(new URL('../src/main.ts', import.meta.url), 'utf8');
   assert.match(main, /if\(!online\)void import\('\.\/colossus-well-ui\.ts'\)\.then\(m=>modal==='well'&&m\.mountWell\(\$\('#dialog-body'\),/);
-  assert.match(main, /'The Cinderpeak Colossus can wake for you now, soothed\. The Ember Well shows what each choice pays\.'/);
+  assert.match(main, /'The Cinderpeak Colossus can wake for you now, soothed\. The stone hand shows what each choice pays\.'/);
   assert.doesNotMatch(main, /from '\.\/colossus-well-ui\.ts'/, 'never a static import: the view is not in the start download');
   // The view imports types only: a run-time import of start code from this lazy chunk would re-split the start chunks.
   const view = readFileSync(new URL('../src/colossus-well-ui.ts', import.meta.url), 'utf8');

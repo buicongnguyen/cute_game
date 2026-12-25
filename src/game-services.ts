@@ -12,6 +12,7 @@ import type { SaveState } from './model.ts';
 import type { Sound, AudioGraph } from './sfx.ts';
 import type { QualityLevel } from './graphics.ts';
 import type { EventBus, EventSink } from './game-events.ts';
+import type { StoryHost } from './story/seam.ts';
 
 export interface ServiceHost {
   world: World;
@@ -42,6 +43,8 @@ export interface ServiceHost {
   /** Shows the zone banner for a place of the planet in play, as on arriving there (main.ts showZone); `ahead`: only the banner, for a zone still ahead: the HUD's place name stays. */
   showZone(name: string, ahead?: boolean): void;
   /** Start code the home map's feature draws with (features/home-map.ts), handed over so that its import does not reshape the start chunks. */
+  /** The story's hands on the game (features/story.ts). */
+  story: StoryHost;
   home: Pick<typeof import('./minimap.ts'), 'drawTerrain' | 'drawWays' | 'mapPoint' | 'MAP_PX'> & Pick<typeof import('./maps/bake.ts'), 'homeMap'> & Pick<typeof import('./assets.ts'), 'placesKit'> & Pick<typeof import('./toon.ts'), 'toonMaterial'> & Pick<typeof import('./look.ts'), 'groundKeep'>;
   /** i18n.ts t: the text in the player's language. */
   t(source: string, params?: Record<string, string | number>): string;

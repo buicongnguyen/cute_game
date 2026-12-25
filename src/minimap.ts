@@ -42,6 +42,8 @@ export interface MapView {
   remotes: readonly { x: number; z: number }[];
   /** Arrival flags standing on this world (place-flags-view.ts), drawn as little flags in the explorer's colour. */
   flags?: readonly { x: number; z: number }[]; flagColor?: string;
+  /** The story's next place. */
+  goal?: { x: number; z: number } | null;
 }
 
 type Ctx = CanvasRenderingContext2D;
@@ -154,6 +156,11 @@ export function drawFlagMark(ctx: Ctx, x: number, z: number, color = '#4aa8ff') 
   ctx.strokeStyle = '#fff6e0'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px, py - 8.5); ctx.stroke();
 }
 
+/** The story's next place: a gold star with an ink edge. */
+export function star(ctx: Ctx, x: number, y: number, r: number) {
+  ctx.beginPath(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - Math.PI / 2, k = i % 2 ? r * .48 : r; ctx.lineTo(x + Math.cos(a) * k, y + Math.sin(a) * k); } ctx.closePath();
+  ctx.lineJoin = 'round'; ctx.strokeStyle = '#3a2433'; ctx.lineWidth = r * .36; ctx.stroke(); ctx.fillStyle = '#ffd23f'; ctx.fill();
+}
 /** Markers over the terrain: buildings, arrival flags, creatures, beds, players and the explorer's arrow. */
 export function drawMarkers(ctx: Ctx, view: MapView) {
   const { position: me } = view;
@@ -173,6 +180,7 @@ export function drawMarkers(ctx: Ctx, view: MapView) {
     if (!e.mesh.visible || Math.hypot(e.x - me.x, e.z - me.z) > CREATURE_RANGE) continue;
     ctx.fillStyle = aggro(e) ? '#ff2d55' : '#c0392b'; disc(ctx, e.x, e.z, 2);
   }
+  if (view.goal) { const p = mapPoint(view.goal.x, view.goal.z); star(ctx, p.x, p.y, 7.5); }
   ctx.fillStyle = '#fff'; ctx.strokeStyle = '#ff7ab0'; ctx.lineWidth = 2;
   for (const r of view.remotes) { const p = mapPoint(r.x, r.z); ctx.beginPath(); ctx.arc(p.x, p.y, 3.5, 0, TAU); ctx.fill(); ctx.stroke(); }
   // The explorer: a cream arrow outlined in ink, pointing where they face (facing = atan2(dx, dz), 0 = south).

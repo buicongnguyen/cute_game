@@ -11,10 +11,8 @@ export const SPEAKERS: Record<Speaker, string> = { story: '', pepper: 'Pepper', 
 
 /** Scene id → its lines (scenes.ts says when). */
 export const SCRIPT = {
-  'ember-out': [
-    ['story', 'You are the new keeper of the Ember. It went out tonight. Not your fault. Probably.'],
-    ['story', 'Grow something. The old stone hand only warms up for things that grow.'],
-  ],
+  // Before it, on the first screen: "You are the new keeper of the Ember. It went out tonight. Not your fault. Probably." (welcome-cards.ts)
+  'ember-out': [['story', 'Grow something. The old stone hand only warms up for things that grow.']],
   'first-coal': [
     ['pepper', 'It lit! I knew you had warm hands, boss. I am Pepper, the cook.'],
     ['pepper', 'Here are the village savings: 10,000 energy. Get strong, and bring our people home.'],

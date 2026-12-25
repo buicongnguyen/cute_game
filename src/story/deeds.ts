@@ -77,6 +77,13 @@ export const CHAPTER_NAMES: Record<Chapter, string> = { prologue: 'The Ember goe
 /** The tracker after the last deed. */
 export const ENDING = { title: 'More roads will open', reason: 'The Ember is warm. Far below, something big sleeps well.' } as const;
 
+/**
+ * A chapter can be played once every place of its deeds is on the map (maps/home.ts): until then the tracker ends with
+ * "More roads will open", and what the player did there early is paid when it opens. The feast waits for all of them.
+ */
+let onMap: ReadonlySet<string> | null = null;
+export const placesOnMap = (ids: Iterable<string> | null) => { onMap = ids && new Set([...ids, 'village']); };
+export const chapterOpen = (c: Chapter): boolean => !onMap || (c === 'feast' ? DEEDS : DEEDS.filter(d => d.chapter === c)).every(d => onMap!.has(d.place));
 const taleOf = (s: SaveState): TaleSave => s.tale ??= newTale();
 const add = (list: string[], id: string) => { if (!list.includes(id)) list.push(id); };
 const ranks = (s: SaveState) => s.attackUp + s.healthUp + s.defenseUp + s.critUp;
@@ -97,7 +104,7 @@ export function deedProgress(s: SaveState, deed: Deed, crops = 0): { have: numbe
 }
 const isDone = (s: SaveState, id: string) => !!s.tale?.done.includes(id);
 /** The deed on the tracker: the first one not finished. null once the story so far is told (ENDING). */
-export const currentDeed = (s: SaveState): Deed | null => DEEDS.find(d => !isDone(s, d.id)) ?? null;
+export const currentDeed = (s: SaveState): Deed | null => DEEDS.find(d => !isDone(s, d.id) && chapterOpen(d.chapter)) ?? null;
 export interface TrackerView { title: string; reason: string; goal?: string; /** Untranslated parts: "0/1" and the goal. */ count?: string; have: number; need: number; deed: string | null; speaker: Speaker }
 /** What the main tracker shows: `${count} ${t(goal)}` is "0/1 Find Sprout". */
 export function trackerView(s: SaveState, crops = 0): TrackerView {
@@ -109,12 +116,13 @@ export function trackerView(s: SaveState, crops = 0): TrackerView {
 
 /** Where the pointer leads: a thing of the world (world.ts entity kinds, a friend, a boss, a cage), or the backpack. */
 export type DeedTarget = { kind: 'plot' | 'shop' | 'critter' | 'upgrade' | 'bag' | 'hand' } | { kind: 'friend' | 'cage'; id: 'pepper' | 'sprout' | 'clover' } | { kind: 'boss'; id: GuardianId } | { kind: 'place'; id: StoryPlace };
-export function deedTarget(s: SaveState, deed: Deed, ownsWeapon = false): DeedTarget & { x: number; z: number } {
+export function deedTarget(s: SaveState, deed: Deed, ownsWeapon = false, crops = CROPS_FOR_MEAL): DeedTarget & { x: number; z: number } {
   const f = deed.finish, at = STORY_PLACES[deed.place], to = (t: DeedTarget, p: { x: number; z: number } = at) => ({ ...t, x: p.x, z: p.z });
   if ('harvests' in f) return to({ kind: 'plot' });
   if ('kills' in f) return to({ kind: 'critter' });
   if ('weapon' in f) return to({ kind: ownsWeapon ? 'bag' : 'shop' });
   if ('ranks' in f) return to({ kind: 'upgrade' });
+  if ('meal' in f && crops < CROPS_FOR_MEAL) return to({ kind: 'plot' }); // nothing to cook yet: the garden first
   // A save from before the welcome may have no Pepper yet: the stone hand takes her place.
   if ('talk' in f || 'meal' in f) return to(s.friends?.some(x => x.id === 'pepper') ? { kind: 'friend', id: 'pepper' } : { kind: 'hand' });
   if ('visit' in f) return to({ kind: 'place', id: f.visit });
@@ -219,29 +227,33 @@ export function makeMeal(s: SaveState, stock: readonly { id: string; count: numb
 /** Remembers a choice for good. The first answer stays. */
 export function choose(s: SaveState, question: string, answer: string) { return taleOf(s).choices[question] ??= answer; }
 
+/** The deeds whose time has come, in the order they finish. Changes nothing: call it at the HUD tick, and `advance` when it finds some. */
+export function due(s: SaveState): { deed: Deed; swept?: true }[] {
+  const out: { deed: Deed; swept?: true }[] = [], open = (id: string) => !isDone(s, id) && !out.some(x => x.deed.id === id);
+  const waiting = new Set<Chapter>(); // chapters whose first open deed is not finished yet
+  for (const d of DEEDS) {
+    if (isDone(s, d.id)) continue;
+    if (!chapterOpen(d.chapter) || d.chapter === 'feast' && waiting.size) { waiting.add(d.chapter); continue; }
+    if (waiting.has(d.chapter) && !d.sweeps || !deedProgress(s, d).complete) { waiting.add(d.chapter); continue; }
+    if (d.sweeps) { for (const e of DEEDS) { if (e === d) break; if (e.chapter === d.chapter && open(e.id)) out.push({ deed: e, swept: true }); } waiting.delete(d.chapter); }
+    out.push({ deed: d });
+  }
+  return out;
+}
 /**
- * Finishes every deed whose time has come and pays it. Cheap: call at the HUD tick. Within a chapter deeds finish in
- * order, except that a deed that `sweeps` takes the earlier ones along; chapters may be played in any order.
+ * Finishes every deed whose time has come and pays it. Within a chapter deeds finish in order, except that a deed that
+ * `sweeps` takes the earlier ones along; chapters may be played in any order.
  */
 export function advance(s: SaveState, host: TaleHost): DeedDone[] {
-  const out: DeedDone[] = [], tale = taleOf(s);
+  const tale = taleOf(s);
   settle(s);
-  const finish = (deed: Deed, swept?: true) => {
+  return due(s).map(({ deed, swept }) => {
     const [energy, share, potions = 0] = deed.reward, xp = Math.round(host.xpNeeded(Math.min(s.level, 12)) * share);
     tale.done.push(deed.id);
     if (Number.isSafeInteger(s.energy + energy)) s.energy += energy;
     host.gainXp(s, xp); if (potions) host.give(s, 'potion', potions);
-    out.push({ deed, energy, xp, potions, ...(swept && { swept }) });
-  };
-  const waiting = new Set<Chapter>(); // chapters whose first open deed is not finished yet
-  for (const d of DEEDS) {
-    if (tale.done.includes(d.id)) continue;
-    if (d.chapter === 'feast' && waiting.size) break;
-    if (waiting.has(d.chapter) && !d.sweeps || !deedProgress(s, d).complete) { waiting.add(d.chapter); continue; }
-    if (d.sweeps) { for (const e of DEEDS) { if (e === d) break; if (e.chapter === d.chapter && !tale.done.includes(e.id)) finish(e, true); } waiting.delete(d.chapter); }
-    finish(d);
-  }
-  return out;
+    return { deed, energy, xp, potions, ...(swept && { swept }) };
+  });
 }
 /** Warm lands and lamps for the Journal's first page. */
 export const landsWarm = (s: SaveState) => (Object.keys(GUARDIANS) as Region[]).filter(r => isWarm(s, r)).length;

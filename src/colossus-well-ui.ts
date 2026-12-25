@@ -102,7 +102,7 @@ export function wellChoicesHtml({ t, esc, lang }: WellWords, view: WellView = {}
     ['auto', '🌙', 'Automatic', pay.autoFull ? wild : view.autoPaid ? t('The full-pay win is used: soothed wins pay {xp} EXP and {seeds} fire seeds.', { xp: soothedXp, seeds }) : t('The first soothed win pays in full ({xp} EXP), later ones the soothed reward.', { xp })],
     ['wild', '🌋', 'Let it wake', wild],
     ['soothed', '💧', 'Soothe it', t('The gentle fight: {xp} EXP (a fifth), the loot without the crown, plus {seeds} fire seeds.', { xp: soothedXp, seeds })],
-    ['asleep', '🪨', 'Lower the lid', t('No fight and no spoils. Each whole day it sleeps, the warm well gives {gift}.', { gift })],
+    ['asleep', '🪨', 'Lower the lid', t('No fight and no spoils. Each whole day it sleeps, the warm hand gives {gift}.', { gift })],
   ];
   // Styled in place (no sheet to inject, and none in the start): every line is 13 px (the HUD rule is 11), the gift button a 44 px target, and lines wrap at 320 px.
   const line = (html: string, id = '') => `<p${id && ` data-well-pay="${id}"`} style="margin:0;padding:6px 0;border-top:1px solid #0002;font-size:13px">${html}</p>`;

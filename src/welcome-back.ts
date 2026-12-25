@@ -28,7 +28,7 @@ export function welcomeFacts(s: SaveState, now: number, o: { colossusAsleep?: bo
   const checkIn = progressEntries(s, 'daily', now).find(e => e.id.endsWith(':login')) ?? null, lines: WelcomeLine[] = [];
   if (s.level >= COLOSSUS_LEVEL) { // below level 20 the Colossus sleeps for this explorer (colossus-sleep.ts): no line about it
     const c = colossusClock(now);
-    lines.push({ icon: '🌋', kind: 'colossus', text: o.colossusAsleep ? t('The Colossus sleeps under the Ember Well lid.') : c.phase === 'active' ? t('The Colossus is awake now · {time} left', { time: clockText(c.left) }) : t('The Colossus wakes in {time}', { time: clockText(c.left) }) });
+    lines.push({ icon: '🌋', kind: 'colossus', text: o.colossusAsleep ? t('The Colossus sleeps under the stone lid.') : c.phase === 'active' ? t('The Colossus is awake now · {time} left', { time: clockText(c.left) }) : t('The Colossus wakes in {time}', { time: clockText(c.left) }) });
   }
   const wins = fullWinsLeft(s, now);
   lines.push({ icon: '🛟', kind: 'rescue', text: o.rescueCall ? t('A rescue call is waiting at the portal!') : t('Rescue Call: {n} full rewards left today', { n: wins }) });

@@ -40,14 +40,14 @@ export function trailDots(path: readonly WalkPoint[], count: number, gap: number
 export interface QuestWalkWorld {
   position: WalkPoint; route: readonly WalkPoint[]; selected: unknown; destination: unknown;
   keys: { size: number }; joystickInput: WalkPoint | null; enemies: readonly WalkEnemy[];
-  select(e: any): void; scene: T.Object3D; ground(p: WalkPoint): number;
+  select(e: any): void; /** Walks to a spot with nothing to use there (start's `spot`). */ walkTo?(x: number, z: number): void; scene: T.Object3D; ground(p: WalkPoint): number;
   /** A walking route to a point (the pointing trail follows it); a straight line without it. */
   path?(to: WalkPoint): readonly WalkPoint[];
 }
 export type WalkEnd = 'arrived' | 'steered' | 'gone';
 const DOTS = 14, GAP = 1.15, REFRESH = .2;
 export class QuestWalk {
-  target: (WalkTarget & { entity: unknown }) | null = null;
+  target: (WalkTarget & { entity: unknown }) | null = null; /** The ground point of a walk to a spot: the walk's own, not a tap of the player's. */ private spot: unknown = null;
   private mesh: T.InstancedMesh; private clock = 0; private phase = 0; private m = new T.Matrix4(); private q = new T.Quaternion().setFromAxisAngle(new T.Vector3(1, 0, 0), -Math.PI / 2); private v = new T.Vector3(); private sc = new T.Vector3(); private c = new T.Color();
   /** The last reason a walk ended (tests, the dev hook). */
   ended: WalkEnd | null = null;
@@ -69,7 +69,7 @@ export class QuestWalk {
     if (!goal && !this.target) { this.mesh.visible = false; this.mesh.count = 0; }
   }
   get pointing() { return !!this.aim && !this.target; }
-  start(entity: { x: number; z: number; radius: number }) { this.target = { x: entity.x, z: entity.z, radius: entity.radius, entity }; this.ended = null; this.clock = REFRESH; this.mesh.visible = true; }
+  start(entity: { x: number; z: number; radius: number }, spot = false) { this.target = { x: entity.x, z: entity.z, radius: entity.radius, entity: spot ? null : entity }; this.spot = null; this.ended = null; this.clock = REFRESH; this.mesh.visible = true; }
   stop(why: WalkEnd) { if (!this.target) return; this.target = null; this.ended = why; this.mesh.visible = false; this.mesh.count = 0; }
   /** True while auto-fight should stay out of the way. */
   holds() { return holdsAutoFight(this.walking, this.w.enemies, this.w.position); }
@@ -81,14 +81,15 @@ export class QuestWalk {
     if (sel && sel !== tg.entity && sel.kind !== 'enemy') { this.stop('steered'); return; } // the player tapped something else
     if (!sel) {
       if (arrived(w.position, tg)) { this.stop('arrived'); return; }
-      if (w.destination) { this.stop('steered'); return; } // a tap on the ground
+      if (w.destination && w.destination !== this.spot) { this.stop('steered'); return; } // a tap on the ground
       const foe = attacker(w.enemies, w.position);
       if (foe) w.select(foe); // something attacks: fight back, then walk on
-      else w.select(tg.entity); // the fight is over (or the walk was knocked off): walk on
-      if (!w.selected) { this.stop('gone'); return; }
+      else if (tg.entity) w.select(tg.entity); // the fight is over (or the walk was knocked off): walk on
+      else if (!w.destination) { w.walkTo?.(tg.x, tg.z); this.spot = w.destination; }
+      if (!w.selected && !(this.spot && w.destination)) { this.stop('gone'); return; }
     } else if (sel === tg.entity) { const foe = attacker(w.enemies, w.position); if (foe) w.select(foe); }
     this.clock += dt; if (this.clock < REFRESH) return; this.clock = 0; this.phase = (this.phase + .23) % 1;
-    this.draw([{ x: w.position.x, z: w.position.z }, ...(sel === tg.entity ? w.route : []), { x: tg.x, z: tg.z }], tg);
+    this.draw([{ x: w.position.x, z: w.position.z }, ...(sel === tg.entity || !sel ? w.route : []), { x: tg.x, z: tg.z }], tg);
   }
   private updatePoint(dt: number) {
     const aim = this.aim, w = this.w; if (!aim) return;

@@ -29,7 +29,7 @@ export const TUTORIAL_GROW_MS = 20_000;
 /** From this level on the HUD is always full. */
 export const CALM_UNTIL_LEVEL = 3;
 
-interface RunSave { level: number; firstRun?: FirstRun; counters: { harvests: number; kills: number }; progression: { story: { index: number } }; bag: Record<string, number | undefined> }
+interface RunSave { /** The story's record (tale-save.ts). */ tale?: { done: readonly string[] }; level: number; firstRun?: FirstRun; counters: { harvests: number; kills: number }; progression: { story: { index: number } }; bag: Record<string, number | undefined> }
 
 /** Marks a save a player is starting now (the browser's new game, a reset, a new account): it gets the first-minutes help. */
 export function freshStart<T extends { firstRun?: FirstRun }>(s: T): T { s.firstRun = {}; return s; }
@@ -95,8 +95,9 @@ export function applyCalm(hud: HTMLElement, view: CalmView) {
   for (const [cls, shown] of [['calm-skills', view.skills], ['calm-attack', view.attack], ['calm-eat', view.eat]] as const) if (hud.classList.contains(cls) === shown) hud.classList.toggle(cls, !shown);
 }
 
-/** True while the story step is Chapter 1's "Defeat five creatures" on a new save. */
+/** True while the creatures at the fence are the goal: the deed p.gate (story/deeds.ts), or, where the story is not told, Chapter 1's "Defeat five creatures"; on a new save. */
 export function tutorialFightStep(s: RunSave) {
+  const done = s.tale?.done; if (done?.length) return !!s.firstRun && done.includes('p.weapon') && !done.includes('p.gate');
   const step = STORY_STEPS[s.progression.story.index];
   return !!s.firstRun && !!step && step.chapter === 0 && step.event === 'kill';
 }

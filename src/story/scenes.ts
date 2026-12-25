@@ -45,33 +45,42 @@ export const pageSeconds = (lines: readonly string[]) => Math.min(9, Math.max(3.
 export const LINES_PER_PAGE = 2;
 /** A breath between two scenes, in seconds. */
 const GAP = .7;
-export interface Page { scene: SceneId; lines: readonly Line[]; page: number; pages: number }
+/** `scene`: null for a passing remark (`say`), which no save remembers. */
+export interface Page { scene: SceneId | null; lines: readonly Line[]; page: number; pages: number }
+
+/** A scene's pages: one speaker each, at most LINES_PER_PAGE lines. */
+export function pagesOf(all: readonly Line[]): (readonly Line[])[] {
+  const out: Line[][] = [];
+  for (const line of all) { const last = out.at(-1); if (last && last.length < LINES_PER_PAGE && last[0][0] === line[0]) last.push(line); else out.push([line]); }
+  return out;
+}
 
 export class SceneQueue {
   private save: () => SaveState;
-  private waiting: SceneId[] = [];
+  private waiting: (SceneId | readonly Line[])[] = [];
   private page = 0; private left = 0; private gap = 0;
   private view: Page | null = null;
   /** Told once when a scene is over or skipped: the save has changed, store it. */
-  onDone: (id: SceneId) => void = () => {};
+  onDone: (id: SceneId | null) => void = () => {};
   constructor(save: () => SaveState) { this.save = save; }
 
   /** Puts a scene in line; false when it was seen, is waiting, or its moment has passed. */
-  add(id: SceneId | null): boolean {
+  add(id: SceneId | null | undefined): boolean {
     if (!id || this.waiting.includes(id) || !this.fresh(id)) return false;
     this.waiting.push(id); return true;
   }
+  /** A passing remark: said once, in turn, and forgotten. Not twice in line. */
+  say(...lines: Line[]) { if (!this.waiting.some(w => typeof w !== 'string' && w[0][1] === lines[0][1])) this.waiting.push(lines); }
   /** The page to show now, or null. `busy`: a fight, a dialog, the cottage, a flight, a mode, or a fallen hero. Same object until the page turns. */
   tick(dt: number, busy: boolean, read: (text: string) => string = x => x): Page | null {
     this.gap = Math.max(0, this.gap - dt);
     if (busy || this.gap) return null;
     // A scene whose moment passed while it waited is dropped, but never one that has begun.
-    while (this.waiting.length && !this.view && !this.fresh(this.waiting[0])) this.waiting.shift();
+    while (this.waiting.length && !this.view && !this.page && !this.fresh(this.waiting[0])) this.waiting.shift();
     const id = this.waiting[0]; if (!id) return null;
-    const all: readonly Line[] = SCRIPT[id], pages = Math.ceil(all.length / LINES_PER_PAGE);
     if (!this.view) {
-      const lines = all.slice(this.page * LINES_PER_PAGE, (this.page + 1) * LINES_PER_PAGE);
-      this.view = { scene: id, lines, page: this.page, pages }; this.left = pageSeconds(lines.map(l => read(l[1])));
+      const pages = pagesOf(typeof id === 'string' ? SCRIPT[id] : id), lines = pages[this.page];
+      this.view = { scene: typeof id === 'string' ? id : null, lines, page: this.page, pages: pages.length }; this.left = pageSeconds(lines.map(l => read(l[1])));
     } else if ((this.left -= dt) <= 0) { this.next(); return this.tick(0, false, read); }
     return this.view;
   }
@@ -81,14 +90,19 @@ export class SceneQueue {
   skip() {
     if (!this.view) return;
     const id = this.waiting.shift()!; this.view = null; this.page = 0; this.gap = GAP;
-    const seen = this.save().tale?.seen; if (seen && !seen.includes(id)) seen.push(id);
-    this.onDone(id);
+    const seen = this.save().tale?.seen, scene = typeof id === 'string' ? id : null; if (scene && seen && !seen.includes(scene)) seen.push(scene);
+    this.onDone(scene);
   }
   /** Another save came into play. */
   clear() { this.waiting = []; this.view = null; this.page = 0; this.gap = 0; }
   get playing() { return this.view?.scene ?? null; }
+  /** Something is on or in line. */
+  get busy() { return this.waiting.length > 0; }
+  /** This scene is on or in line. */
+  has(id: SceneId) { return this.waiting.includes(id); }
 
-  private fresh(id: SceneId) {
+  private fresh(id: SceneId | readonly Line[]) {
+    if (typeof id !== 'string') return true;
     const s = this.save(), x = SCENES.find(y => y.id === id);
     return !s.tale?.seen.includes(id) && !(x && x.on !== 'done' && done(s, x.deed));
   }

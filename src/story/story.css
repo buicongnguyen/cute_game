@@ -1,0 +1,34 @@
+/* The story's talk bar (talk-bar.ts sets its place and width) and its pages in the Journal and at the hand. */
+#app #hud .talk-bar { position: fixed; z-index: 44; display: grid; grid-template-columns: 1fr auto; box-sizing: border-box; border-radius: 18px; background: #fffaf0; border: 3px solid #ffb347; box-shadow: 0 4px 0 rgba(58, 36, 51, .45), 0 10px 24px rgba(20, 16, 60, .35); color: #3a2433; pointer-events: auto; text-align: left; }
+#app #hud .talk-bar[hidden] { display: none; }
+#app #hud .talk-bar.in { animation: talk-in .22s ease-out; }
+@keyframes talk-in { from { opacity: 0; translate: 0 8px; } }
+#app #hud .talk-next { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 9px; min-height: 56px; padding: 6px 4px 6px 7px; border: 0; border-radius: 15px; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+#app #hud .talk-face { position: relative; width: 52px; height: 52px; border-radius: 14px; overflow: hidden; background: linear-gradient(180deg, #ffd98a, #ff9f5a); display: grid; place-items: center; align-self: start; }
+#app #hud .talk-face i { font-style: normal; font-size: 28px; line-height: 1; }
+#app #hud .talk-face img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; background: linear-gradient(180deg, #ffd98a, #ff9f5a); }
+#app #hud .talk-words { display: grid; gap: 1px; min-width: 0; }
+#app #hud .talk-name { font-size: 13px; font-weight: 900; color: #c2410c; line-height: 1.2; }
+#app #hud .talk-lines { display: grid; gap: 4px; font-size: 14.5px; font-weight: 700; line-height: 1.28; }
+#app #hud .talk-more { font-size: 18px; font-weight: 900; color: #c2410c; animation: talk-more 1s ease-in-out infinite alternate; }
+#app #hud .talk-bar.last .talk-more { rotate: 90deg; }
+@keyframes talk-more { to { translate: 3px 0; } }
+#app #hud .talk-skip { min-width: 48px; min-height: 44px; align-self: stretch; padding: 0 9px; border: 0; border-left: 2px solid #ffe1b0; border-radius: 0 15px 15px 0; background: #fff1d6; color: #7a4a1c; font: 800 13px/1 inherit; font-family: inherit; cursor: pointer; }
+#app #hud .talk-next:focus-visible, #app #hud .talk-skip:focus-visible { outline: 3px solid #2f6bff; outline-offset: 1px; }
+#app #hud .quest-tracker.waiting { visibility: hidden; }
+@media (min-width: 900px) { #app #hud .talk-lines { font-size: 16px; } #app #hud .talk-face { width: 60px; height: 60px; } }
+@media (prefers-reduced-motion: reduce) { #app #hud .talk-bar.in, #app #hud .talk-more { animation: none; } }
+
+.story-page { display: grid; gap: 8px; margin: 0 0 14px; }
+.story-now { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; align-items: center; padding: 12px 14px; border-radius: 16px; background: linear-gradient(180deg, #fff3d6, #ffe0a8); border: 3px solid #ffb347; color: #3a2433; }
+.story-now > i { font-style: normal; font-size: 30px; grid-row: span 3; }
+.story-now strong { font-size: 17px; }
+.story-now b { color: #c2410c; }
+.story-now p { margin: 0; font-size: 14px; }
+.story-now button { grid-column: 1 / -1; min-height: 44px; margin-top: 4px; }
+.story-lands { display: grid; grid-template-columns: repeat(auto-fit, minmax(104px, 1fr)); gap: 6px; }
+.story-lands span { padding: 8px 6px; border-radius: 12px; font-size: 13px; font-weight: 800; text-align: center; background: linear-gradient(180deg, #3b4fc4, #5b3fb0); color: #fff; }
+.story-lands span.warm { background: linear-gradient(180deg, #ffd36b, #ff9d4d); color: #4a2408; }
+.story-done { margin: 0; font-size: 13px; }
+.story-done summary { min-height: 44px; display: flex; align-items: center; font-weight: 800; cursor: pointer; }
+.story-done li { margin: 3px 0; }

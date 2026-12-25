@@ -8,6 +8,7 @@ import {TitanAttackView} from './titan-view.ts';
 import {dungeonKit} from './dungeon-view.ts';
 import {colossusGearKit} from './colossus-art.ts';
 import { DECOR, planDecor, kitsFor, seeded, type DecorPlacement } from './biomes.ts';
+import type { StorySeam } from './story/seam.ts';
 import { HOME_CREATURES } from './maps/home-spawns.ts';
 import { besideWalls, homeMap, namedPlace, type Solid } from './maps/bake.ts';
 import { posts } from './maps/fill.ts';
@@ -111,7 +112,7 @@ export interface Enemy { /** Its recoil from the last blow (hit-react.ts): looks
  * Applies to its skills and its basic attacks and charges alike. */
 export const bossCooldownScale=(e:{boss:boolean;hp:number;maxHp:number;enraged?:boolean})=>e.boss?(e.hp<e.maxHp*.5?.7:1)*(e.enraged?.6:1):1;
 export interface AvatarVisual {size:number;stealth:boolean;shield:boolean;flight:number;bat:boolean}
-export interface Enemy {titanAttacks?:TitanAttack[];titanLift?:number}
+export interface Enemy {titanAttacks?:TitanAttack[];titanLift?:number;/** The part of its full health a story guardian starts with (story/guardians.ts): `maxHp` is already that much smaller. */part?:number}
 /** A creature of the first fight (first-run.ts), and the ring its wind-up shows instead of its kind's own mark ('around': round itself, no ripple). */
 export interface Enemy {/** `tutorial` creatures go for the explorer inside the village's safe zone too (enemyTarget); no blow of theirs lands there but the lesson's. */tutorial?:boolean;warn?:{r:number;at:'self'|'front'|'target'|'around';color:string}}
 /** The first fight's lesson (features/tutorial-fight.ts sets it once mounted; without it the game plays as it always did). */
@@ -207,7 +208,7 @@ export class World {
   /** The explorer is inside the starship: hidden, with the companion. */
   boarded = false;
   onInteract: (e: Entity) => void = () => {}; onAttackEnemy: (e: Enemy) => void = () => {}; /** `cls`: 'ground' attacks pass under a jumping explorer (jump-rules.ts); everything else is 'body'. */ onDamage: (amount: number,source?:'melee'|'shot'|'hazard',enemyId?:string,cls?:AttackClass) => void = () => {};
-  onZone: (name: string, ahead?: boolean, quiet?: boolean) => void = () => {}; lastZone = ''; /** The region that place lies in (the music and the danger stars go by it). */ lastRegion = ''; hazardTimer = 0; lesson?:Lesson;
+  /** The story (features/story.ts), after Start. */ story?:StorySeam; onZone: (name: string, ahead?: boolean, quiet?: boolean) => void = () => {}; lastZone = ''; /** The region that place lies in (the music and the danger stars go by it). */ lastRegion = ''; hazardTimer = 0; lesson?:Lesson;
   /** Called after every world build, so views such as the fishing ponds can restock. */
   onBuilt?: () => void;
   /** A creature has just noticed the explorer. */
@@ -2093,7 +2094,7 @@ export class World {
       this.moveCreature(e,(e.knockVX??0)*dt,(e.knockVZ??0)*dt);const k=Math.max(0,1-dt*8);e.knockVX=(e.knockVX??0)*k;e.knockVZ=(e.knockVZ??0)*k;
     }
   }
-  private updateEnemyVisual(e:Enemy,dt:number){
+  updateEnemyVisual(e:Enemy,dt:number){
     if(e.driver)return;
     // Only creatures near the view cast shadows; the shadow box reaches well past the screen,
     // and distant creatures would otherwise double their draw cost for shadows nobody sees.

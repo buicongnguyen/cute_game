@@ -1,0 +1,72 @@
+/**
+ * The talk bar: a portrait, a name and at most two short lines, a tap to go on and a Skip. It lies wherever nothing the
+ * player needs is: never over the stick, the skills, Attack, the tracker, the maps or a button (`findSpot` measures them
+ * each time a page is put up), and if it can, not over the explorer either.
+ * Enter, Space and F go on, Escape skips; none of them reaches the game while a page is up.
+ */
+import './story.css';
+
+export interface Box { left: number; top: number; right: number; bottom: number }
+const hits = (a: Box, b: Box, gap = 4) => a.left < b.right + gap && a.right > b.left - gap && a.top < b.bottom + gap && a.bottom > b.top - gap;
+/**
+ * Where a bar of one of `sizes` (widest first; each with the height it needs) fits on the screen without touching a
+ * `hard` box: as low as possible, in the middle if it can. `soft` (the explorer) is given up last. Null: nowhere.
+ */
+export function findSpot(view: { width: number; height: number }, sizes: readonly { width: number; height: number }[], hard: readonly Box[], soft: readonly Box[] = []): Box | null {
+  for (const keep of soft.length ? [[...hard, ...soft], hard] : [hard]) for (const { width, height } of sizes) {
+    const mid = (view.width - width) / 2, xs = [mid]; for (let d = 12; mid - d >= 6; d += 12) xs.push(mid - d, mid + d);
+    for (let bottom = view.height - 8; bottom - height >= 6; bottom -= 6) for (const left of xs) {
+      const box = { left, top: bottom - height, right: left + width, bottom };
+      if (!keep.some(b => hits(box, b))) return box;
+    }
+  }
+  return null;
+}
+/** What the bar must never cover. */
+const KEEP_CLEAR = '.skills > button, .attack-pad, .jump-pad, #movement-joystick, .home-button, .pair-swap, #context-prompt button, #reel-button, #fish-hint, #quick-eat, .quick-eat-pick, .tracker-panels > *, #tracker-chip, .minimap, .top-actions button, .player-card, #boss-bar, #target-frame, #placement-bar, #touch-controls, #keys-guide';
+
+export interface TalkPage { key: string; name: string; face: string; icon: string; lines: readonly string[]; more: boolean; said: string }
+export interface TalkBar { show(page: TalkPage | null): void; face(url: string): void; readonly open: boolean }
+
+export function mountTalkBar(o: { hud: HTMLElement; next(): void; skip(): void; t(text: string): string; hero(): Box }): TalkBar {
+  const bar = document.createElement('section'); bar.id = 'talk-bar'; bar.className = 'talk-bar'; bar.hidden = true; bar.dataset.beat = 'line';
+  bar.innerHTML = '<button type="button" class="talk-next"><span class="talk-face" aria-hidden="true"><i></i><img alt="" hidden></span><span class="talk-words" aria-live="polite"><b class="talk-name"></b><span class="talk-lines"></span></span><span class="talk-more" aria-hidden="true">▸</span></button><button type="button" class="talk-skip"></button>';
+  o.hud.append(bar);
+  const q = <T extends HTMLElement>(s: string) => bar.querySelector<T>(s)!, img = q<HTMLImageElement>('img'), next = q('.talk-next'), skip = q('.talk-skip');
+  let key = '', upAt = 0;
+  // A press that was meant for the game a moment ago must not turn a page nobody has seen yet.
+  const fresh = () => performance.now() - upAt < 350;
+  next.addEventListener('click', () => { if (!fresh()) o.next(); }); skip.addEventListener('click', () => o.skip());
+  function place() {
+    if (bar.hidden) return;
+    const view = { width: innerWidth, height: innerHeight }, sizes: { width: number; height: number }[] = [];
+    for (const width of [460, 400, 340, 290, 250]) { const w = Math.min(width, view.width - 12); if (sizes.at(-1)?.width === w) continue; bar.style.width = w + 'px'; sizes.push({ width: w, height: bar.offsetHeight }); }
+    const hard: Box[] = [];
+    for (const el of Array.from(o.hud.querySelectorAll<HTMLElement>(KEEP_CLEAR))) { const b = el.getBoundingClientRect(); if (b.width > 1 && b.height > 1 && getComputedStyle(el).visibility !== 'hidden') hard.push(b); }
+    const at = findSpot(view, sizes, hard, [o.hero()]) ?? { left: 6, top: view.height * .3, right: Math.min(view.width - 6, 296), bottom: 0 };
+    bar.style.width = at.right - at.left + 'px'; bar.style.left = at.left + 'px'; bar.style.top = at.top + 'px';
+  }
+  addEventListener('resize', () => requestAnimationFrame(place));
+  // First in line for the keyboard: while a page is up these keys are the bar's.
+  addEventListener('keydown', e => {
+    if (bar.hidden || e.ctrlKey || e.metaKey || e.altKey || (e.target as HTMLElement | null)?.matches?.('input,textarea,select')) return;
+    const go = e.code === 'Enter' || e.code === 'NumpadEnter' || e.code === 'Space' || e.code === 'KeyF', out = e.code === 'Escape';
+    if (!go && !out) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    if (!e.repeat && !fresh()) if (out || document.activeElement === skip && e.code !== 'KeyF') o.skip(); else o.next();
+  }, true);
+  return {
+    get open() { return !bar.hidden; },
+    show(page) {
+      if (!page) { if (!bar.hidden) { bar.hidden = true; key = ''; } return; }
+      if (page.key === key && !bar.hidden) return;
+      key = page.key; upAt = performance.now(); bar.dataset.beatId = page.key;
+      q('.talk-name').textContent = page.name; q('.talk-name').hidden = !page.name; q('.talk-face i').textContent = page.icon;
+      q('.talk-lines').replaceChildren(...page.lines.map(line => { const p = document.createElement('span'); p.textContent = line; return p; }));
+      this.face(page.face); skip.textContent = o.t('Skip'); skip.setAttribute('aria-label', o.t('Skip the talk')); next.setAttribute('aria-label', `${page.said}. ${o.t('Go on')}`);
+      bar.classList.toggle('last', !page.more); bar.hidden = false; bar.classList.remove('in'); void bar.offsetWidth; bar.classList.add('in');
+      place();
+    },
+    face(url) { if (img.getAttribute('src') !== url) { if (url) img.src = url; else img.removeAttribute('src'); } img.hidden = !url; },
+  };
+}

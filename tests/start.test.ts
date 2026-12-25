@@ -39,9 +39,9 @@ test('welcome cards: only on an untouched new save, once, saved in the save thro
 test('one compact welcome gives the first action on phones and desktop', () => {
   const phone = welcomeCards(true, 9), pc = welcomeCards(false, 9);
   assert.equal(phone.length, 1); assert.equal(pc.length, 1);
-  assert.match(phone[0].title, /Welcome home/);
-  assert.match(phone[0].body, /^Tap a garden bed/); assert.match(pc[0].body, /^Click a garden bed/);
-  assert.ok(phone[0].body.length < 60);
+  assert.match(phone[0].title, /The Ember went out/); assert.match(phone[0].body, /^You are the new keeper of the Ember/);
+  assert.match(phone[0].hint, /^Tap a garden bed/); assert.match(pc[0].hint, /^Click a garden bed/);
+  assert.ok(phone[0].hint.length < 60 && phone[0].body.length <= 90);
 });
 
 test('one goal at a time: the bounty and challenge trackers wait until the first creature is defeated or level 3', () => {
@@ -105,9 +105,8 @@ test('migration: a save that already decided keeps its state; one that never ans
 test('every new start string has its Vietnamese', () => {
   const files = ['welcome-cards.ts', 'moment-tips.ts'].map(f => readFileSync(new URL(`../src/${f}`, import.meta.url), 'utf8'));
   const strings = new Set<string>();
-  for (const src of files) for (const m of src.matchAll(/(?:title|body|text): (?:touch \? |f\.touch \? )?'([^']+)'(?: : '([^']+)')?/g)) { strings.add(m[1]); if (m[2]) strings.add(m[2]); }
+  for (const src of files) for (const m of src.matchAll(/(?:title|body|text|hint): (?:touch \? |f\.touch \? )?'([^']+)'(?: : '([^']+)')?/g)) { strings.add(m[1]); if (m[2]) strings.add(m[2]); }
   for (const src of files) for (const m of src.matchAll(/\Wt\('([^']+)'/g)) strings.add(m[1]);
-  strings.add("You're the new keeper of Clover Village"); strings.add("Let's grow!");
   assert.ok(strings.size >= 16, `found ${strings.size}`);
   for (const en of strings) assert.ok(VI_PACK[en] && VI_PACK[en] !== en, en);
   for (const [en, vi] of Object.entries(FIRST_VI)) assert.equal(VI_PACK[en], vi, en);
