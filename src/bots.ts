@@ -277,7 +277,7 @@ export function initBots(game: GameBridge) {
   /** Starts the walk through a gate: into the safe zone (a friend's visit) or back out to the hunting ground. */
   function commute(r: Run, to: Place) {
     r.mode = 'commute'; r.commuteTo = to; r.foe = null; busy = null;
-    r.route = to === 'garden' ? [...gateRoute(r.zone, true), { x: AREA.centre.x * .6 + (rand() - .5) * 6, z: AREA.centre.z * .6 + (rand() - .5) * 6 }] : [...gateRoute(r.zone, false), { x: r.zone.x, z: r.zone.z }];
+    r.route = to === 'garden' ? [...gateRoute(r.zone, true), { x: (rand() - .5) * 6, z: 4.6 + (rand() - .5) * 3 }] : [...gateRoute(r.zone, false), { x: r.zone.x, z: r.zone.z }];
     r.w.speed = r.def.flies ? 6 : 3.4; r.flyY = r.def.flies ? FLY_HEIGHT : 0;
   }
   function step(r: Run, dt: number) {

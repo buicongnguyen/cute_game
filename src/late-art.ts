@@ -10,7 +10,7 @@ export type LateArt = 'refined' | 'scenery' | 'avatars' | 'creatures' | 'crops' 
 /** house-view.ts HOUSE_FILE, not imported: house-view reaches world.ts through friend-view, and world.ts imports this. */
 export const HOUSE_FILE = modelUrl('house.glb');
 const ROUTES: Array<[LateArt, readonly string[]]> = [
-  ['refined', [...Object.values(REFINED_ASSET_FILES), KIT_FILES.space]],
+  ['refined', [...Object.values(REFINED_ASSET_FILES), KIT_FILES.space, KIT_FILES.ember]],
   ['scenery', [KIT_FILES.scenery, KIT_FILES.wilds, KIT_FILES.worldsBright, KIT_FILES.worldsHarsh, KIT_FILES.worldsDressing]],
   ['avatars', [HERO_FILE, KIT_FILES.wear, KIT_FILES.weapons, KIT_FILES.disguises, KIT_FILES.pets]],
   ['creatures', [KIT_FILES.creatures, KIT_FILES.forestBirds, titanKitFile]],

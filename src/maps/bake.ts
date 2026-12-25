@@ -1,5 +1,6 @@
 import { zoneAt } from '../environments.ts';
 import { HOME } from './home.ts';
+import { offHand } from '../hand.ts';
 import type { Dot, MapData, MapPlace } from './types.ts';
 
 /** The map painted once into 1 m squares: bits 0-2 the region, then what lies there. */
@@ -84,8 +85,8 @@ export function besideWalls(x: number, z: number, clear = .9, map = homeMap()): 
   }
   return { x, z };
 }
-/** A pet or a dog at rest beside the explorer never sits in a hedge (they follow straight and catch up, so they are never shut out). */
-export function offHedge(p: { x: number; z: number }) { if (cellAt(p.x, p.z) & WALL) { const q = besideWalls(p.x, p.z, .3); p.x = q.x; p.z = q.z; } }
+/** A pet or a dog at rest beside the explorer never sits in a hedge or in the stone hand (they follow straight and catch up, so they are never shut out). */
+export function offHedge(p: { x: number; z: number }) { offHand(p); if (cellAt(p.x, p.z) & WALL) { const q = besideWalls(p.x, p.z, .3); p.x = q.x; p.z = q.z; } }
 /** No river and no hedge on the straight way between two points (looked up in the grid, a step a metre). */
 export function clearWay(ax: number, az: number, bx: number, bz: number, map = homeMap()) {
   const n = Math.ceil(Math.hypot(bx - ax, bz - az));

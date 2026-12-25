@@ -49,7 +49,7 @@ def materials():
     return dict(
         leaf_a=M('Leaf A', '#2FB33D', 0.55), leaf_b=M('Leaf B', '#62CE3C', 0.5), rock=M('Rock', '#A7AEC2', 0.65),
         post=M('Fence post', '#A5602F', 0.65), rail=M('Fence rail', '#E39C55', 0.6), log_end=M('Log end', '#F0B46E', 0.6),
-        cap=M('Mushroom cap', '#F2303A', 0.4), cream=M('Mushroom spots', '#FFF7EA', 0.5), mstem=M('Mushroom stem', '#FFE8C4', 0.6),
+        cap=M('Mushroom cap', '#F2303A', 0.4), cream=M('Mushroom spots', '#FFF7EA', 0.5), mstem=M('Giant stem', '#FFCB86', 0.6),
         rock_a=M('Red rock A', '#D2482A', 0.7), rock_b=M('Red rock B', '#F58E3C', 0.65), dark=M('Bark dark', '#5E3120', 0.7),
         plank=M('Plank', '#C97B38', 0.6), honey=M('Honey', '#FFB21A', 0.3),
         glow=M('Lamp glow', '#FFB838', 0.3, emit='#FF8420', strength=0.7),
@@ -170,16 +170,16 @@ def build_cart_broken(m):
     f = xf((0.1, 0.45, 0.78), (RAD(78), 0, 0))  # bed local: +Z is up out of the bed, -Y the side lying on the ground
     for k in range(4):
         y = -0.7 + 0.35 * (k + 0.5)
-        p.add(board((2.5, 0.34, 0.08), 0.02), m['rail' if k % 2 else 'plank'], f @ xf((0, y, 0)), smooth=False, floor=0)
+        p.add(board((2.5, 0.34, 0.08), 0.02), m['log_end' if k % 2 else 'cream'], f @ xf((0, y, 0)), smooth=False, floor=0)
     p.add(Geo([(-1.25, -0.7, 0), (1.25, -0.7, 0), (1.25, 0.7, 0), (-1.25, 0.7, 0)], [(3, 2, 1, 0)]), m['post'], f)
     for y, h in ((-0.72, 0.5), (0.72, 0.5)):
         s = 1 if y > 0 else -1
         p.add(sweep([(-1.3, y, h), (1.3, y, h)], 0.065, sides=5), m['post'], f, floor=0)
-        p.add(sweep([(-1.3, y, h * 0.5), (1.3, y, h * 0.5)], 0.11, sides=4, ang0=RAD(45)), m['plank'], f, floor=0)
+        p.add(sweep([(-1.3, y, h * 0.5), (1.3, y, h * 0.5)], 0.11, sides=4, ang0=RAD(45)), m['shell'], f, floor=0)
         for x in (-1.2, 0, 1.2):
             p.add(sweep([(x, y + 0.05 * s, -0.05), (x, y + 0.05 * s, h + 0.1)], 0.07, sides=5), m['post'], f, floor=0)
     for x in (-1.27, 1.27):
-        p.add(sweep([(x, -0.7, 0.25), (x, 0.7, 0.25)], 0.17, sides=4, ang0=RAD(45)), m['plank'], f, floor=0)
+        p.add(sweep([(x, -0.7, 0.25), (x, 0.7, 0.25)], 0.17, sides=4, ang0=RAD(45)), m['shell'], f, floor=0)
     p.add(sweep([(0.1, -0.95, -0.25), (0.1, 1.0, -0.25)], 0.07, sides=6), m['post'], f, floor=0)
     wheel(p, m, f @ xf((0.1, 0.98, -0.25), (0.12, 0.1, 0.3)))
     wheel(p, m, xf((-1.75, -0.62, 0.5), (RAD(62), 0.0, RAD(-28))), 0.6, floor=0)

@@ -144,13 +144,13 @@ test('new beds never land on village obstacles, and saved beds on top of them mo
   while (M.expandGarden(s));
   assert.equal(s.plots.length, 24);
   for (const p of s.plots.slice(9)) assert.ok(M.bedClear(p.x!, p.z!), `${p.x},${p.z}`);
-  // Explicit spots: the well and the cottage are refused.
+  // Explicit spots: the stone hand and the cottage are refused.
   const t = M.newGame(); t.energy = 1e4;
-  assert.equal(M.expandGarden(t, -7, -11), false); assert.equal(M.expandGarden(t, 0, -8), false); assert.equal(M.expandGarden(t, -13.65, 4.1), true);
-  // An old save with a bed on the well and one stacked on a starting bed.
-  const old = M.newGame(); old.plots.push({ crop: 'radish', plantedAt: 5, x: -7, z: -11 }, { crop: null, plantedAt: 0, x: -10.95, z: .05 });
-  const r = reload(old), [well, stacked] = r.plots.slice(9);
-  assert.ok(M.bedClear(well.x!, well.z!)); assert.equal(well.crop, 'radish'); assert.equal(well.plantedAt, 5);
+  assert.equal(M.expandGarden(t, 1.8, 1.8), false); assert.equal(M.expandGarden(t, 0, -8), false); assert.equal(M.expandGarden(t, -13.65, 4.1), true);
+  // An old save with a bed where the stone hand is now and one stacked on a starting bed.
+  const old = M.newGame(); old.plots.push({ crop: 'radish', plantedAt: 5, x: 1.8, z: 1.8 }, { crop: null, plantedAt: 0, x: -10.95, z: .05 });
+  const r = reload(old), [hand, stacked] = r.plots.slice(9);
+  assert.ok(M.bedClear(hand.x!, hand.z!)); assert.equal(hand.crop, 'radish'); assert.equal(hand.plantedAt, 5);
   assert.ok(r.plots.slice(0, 10).every(p => Math.max(Math.abs(p.x! - stacked.x!), Math.abs(p.z! - stacked.z!)) >= M.BED_GAP));
   assert.deepEqual(r.plots.slice(0, 9).map(p => [p.x, p.z]), M.newGame().plots.map(p => [p.x, p.z]));
 });

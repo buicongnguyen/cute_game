@@ -272,39 +272,6 @@
         "bytes": 61028,
         "file": "kitchen.glb"
       },
-      "well": {
-        "triangles": 2824,
-        "budget": 3000,
-        "bounds": {
-          "min": [
-            -1.1035,
-            -1.1035,
-            0
-          ],
-          "max": [
-            1.1035,
-            1.1035,
-            2.86
-          ]
-        },
-        "max_radius": 1.12,
-        "materials": [
-          "Wood light",
-          "Stone dark",
-          "Water",
-          "Stone",
-          "Stone light",
-          "Wood",
-          "Wood dark",
-          "Red",
-          "Gold",
-          "Terracotta"
-        ],
-        "emissive_materials": [],
-        "notes": "Gable roof ridge runs along Y so the gable (gold medallion) faces -Y; crank handle on +X; water surface at z 0.5.",
-        "bytes": 89772,
-        "file": "well.glb"
-      },
       "rocket": {
         "triangles": 3772,
         "budget": 4000,
@@ -19097,7 +19064,7 @@
     "units": "metres",
     "coordinates": "Blender: Z up, front -Y; glTF: Y up, front +Z; origin at each piece's ground centre",
     "file": "ember.glb",
-    "bytes": 45528,
+    "bytes": 45532,
     "limit_bytes": 46080,
     "nodes": {
       "stone_hand": {
@@ -19307,7 +19274,7 @@
     "units": "metres",
     "coordinates": "Blender: Z up, front -Y; glTF: Y up, front +Z; origin at each piece's ground centre",
     "file": "places-land.glb",
-    "bytes": 73800,
+    "bytes": 74496,
     "limit_bytes": 76800,
     "nodes": {
       "cliff": {
@@ -19398,9 +19365,11 @@
         "triangles": 1032,
         "vertices": 737,
         "materials": [
-          "Plank",
-          "Fence rail",
+          "Mushroom spots",
+          "Log end",
           "Fence post",
+          "Turtle shell",
+          "Fence rail",
           "Honey",
           "Pumpkin",
           "Leaf A"
@@ -19546,7 +19515,7 @@
         "triangles": 675,
         "vertices": 455,
         "materials": [
-          "Mushroom stem",
+          "Giant stem",
           "Mushroom spots",
           "Mushroom cap"
         ],
@@ -19567,7 +19536,7 @@
         "triangles": 737,
         "vertices": 497,
         "materials": [
-          "Mushroom stem",
+          "Giant stem",
           "Mushroom spots",
           "Mushroom orange"
         ],

@@ -9,6 +9,7 @@ import { parseHouse, type HouseState } from './house-activities.ts';
 import { parseLooks, type Looks } from './looks.ts';
 import { uniformSpecial } from './uniform-skills.ts';
 import { dropUnownedFriendLooks } from './friend-looks.ts';
+import { HAND_CLEAR } from './hand.ts';
 import { clearOfPen, inYard, emptyFarm, parseFarm, type FarmState } from './farm.ts';
 import { forgeLevel, parseForge } from './weapon-forge.ts';
 import { sideGun, isGun, SIDE_ATK_SHARE, type Hand } from './weapon-pair.ts';
@@ -356,12 +357,12 @@ export function fertilize(s: SaveState, index: number, timeOrItem: number | stri
 }
 /**
  * Ground at home that a garden bed must stay off (G2D-4), matching World.build: the cottage, stalls, chest, crystal,
- * starship pad, workshop, kitchen, well, village trees (crown, not just trunk), the fence-side bushes and the pond.
+ * starship pad, workshop, kitchen, stone hand, village trees (crown, not just trunk), the fence-side bushes and the pond.
  * The animal pen (farm.ts PEN) is checked as a rectangle in bedClear.
  */
 export const HOME_CLEARANCE: readonly { x: number; z: number; r: number }[] = [
     { x: 0, z: -8, r: 3.2 }, { x: 9, z: 2.5, r: 2 }, { x: 9.6, z: 10.6, r: 2 }, { x: -3.3, z: -4.9, r: 1 }, { x: 8.5, z: -7, r: 1.5 },
-    { x: 13.5, z: -3, r: 2 }, { x: 5.5, z: 6.5, r: 1.3 }, { x: 1, z: 10.5, r: 1.4 }, { x: -7, z: -11, r: 1.4 }, { x: -7.5, z: 11.2, r: 3.6 },
+    { x: 13.5, z: -3, r: 2 }, { x: 5.5, z: 6.5, r: 1.3 }, { x: 1, z: 10.5, r: 1.4 }, { x: 0, z: 0, r: HAND_CLEAR }, { x: -7.5, z: 11.2, r: 3.6 },
     ...[[-13, -8], [-14, 7], [3, -13], [10, -11], [14, 5], [-2, 15]].map(([x, z]) => ({ x, z, r: 1.2 })),
     ...Array.from({ length: 16 }, (_, i) => { const a = (i + .5) / 16 * Math.PI * 2; return { x: Math.cos(a) * 16.4, z: Math.sin(a) * 16.4, r: .8 }; }),
 ];
@@ -434,12 +435,19 @@ export function settleBeds(s: SaveState) {
     s.plots.forEach((p, i) => {
         const { x, z } = bedPosition(s, i), r = p.rotation ?? 0;
         const crowded = s.plots.slice(0, i).some((q, j) => { const b = bedPosition(s, j); return !bedsApart(x, z, r, b.x, b.z, q.rotation ?? 0); });
-        // The nine starting beds are laid out by hand; only check them against each other.
-        if (!crowded && (i < STARTING_PLOTS || bedClear(x, z, r))) return;
+        // The nine starting beds are laid out by hand; only check them against each other and the stone hand, which came later.
+        if (!crowded && (i < STARTING_PLOTS ? Math.hypot(Math.max(0, Math.abs(x) - bedSpan(r)), Math.max(0, Math.abs(z) - bedSpan(r))) >= HAND_CLEAR : bedClear(x, z, r))) return;
         const spot = freeBedSpot(s, bedSpots(s).slice(0, i)); if (!spot) return;
         p.x = spot.x; p.z = spot.z; delete p.rotation; moved++;
     });
     return moved;
+}
+/** Decorations standing where the stone hand is now go back to the bag, or to the chest when it is full (even past its limit: nothing is lost). */
+function clearHand(s: SaveState) {
+    s.decorations = s.decorations.filter(d => {
+        if (Math.hypot(d.x, d.z) >= HAND_CLEAR + (ITEMS[d.id]?.collider || .3)) return true;
+        if (!addItem(s, d.id)) s.chest[d.id] = (s.chest[d.id] || 0) + 1; return false;
+    });
 }
 /**
  * Saves on an older bed layout (none: 2.25 m grid; 2: 1.8 m grid with thick frames): starting beds still on their
@@ -1010,6 +1018,7 @@ export function parseSave(raw: string | null): SaveState | null {
             }
         // Layout 4 (24-bed cap): older saves are trimmed to 24 and their beds moved onto the 6 x 4 grid (shrinkGarden).
         const bedKey = (i: number) => { const p = bedPosition(s, i); return `${p.x.toFixed(2)},${p.z.toFixed(2)}`; }, oldKeys = new Map(s.plots.map((p, i) => [p, bedKey(i)]));
+        clearHand(s);
         if (v.gardenLayout === GARDEN_LAYOUT) { trimGarden(s); settleBeds(s); } else shrinkGarden(s, v.gardenLayout === 3 ? 3 : v.gardenLayout === 2 ? 2 : 1);
         if (!s.gardenTrim && record(v.gardenTrim) && Number.isSafeInteger(v.gardenTrim.beds) && v.gardenTrim.beds > 0) s.gardenTrim = { beds: Math.min(99, v.gardenTrim.beds), energy: integer(v.gardenTrim.energy), items: inventory(v.gardenTrim.items) };
         s.farm = parseFarm(v.farm);

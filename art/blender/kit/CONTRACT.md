@@ -22,7 +22,6 @@ One joined mesh per file. Material names are free, but keep them stable.
 | `storage-chest.glb` | chest, r 0.6 | 1.3 × 0.85; h ≤ 1.1 | 1,200 |
 | `workshop.glb` | craft, r 1.1 | 2.4 × 1.8; h ≤ 2.6 | 4,000 |
 | `kitchen.glb` | cook, r 1.0 | r ≤ 1.1; h ≤ 1.6 | 2,500 |
-| `well.glb` | scenery, r 1.2 | r ≤ 1.15; h ≤ 2.9 | 3,000 |
 | `rocket.glb` | travel, r 1.5 | pad r ≤ 2.7, body r ≤ 1.0; h ≤ 5.2 | 4,000 |
 
 Garden bed: the soil top sits at z 0.22 and the frame top at about z 0.30.
@@ -542,11 +541,11 @@ transform, origin at the ground centre, front +Z in glTF. Every plain material i
 
 ## Ember kit (`build_ember.py` → `ember.glb`)
 
-The village landmark, the keepsake lamps and the feast. Rules as for the western places, whose helpers it uses.
+The village landmark (it stands where the old well's dialog is opened), the keepsake lamps and the feast. Rules as for the western places, whose helpers it uses.
 
 | Node | Size (built, glTF x × z, height) | Placing it | Triangles (budget) |
 | --- | --- | --- | ---: |
-| `stone_hand` | 3.7 × 3.5, h 2.31 | right hand, palm up; the low heel faces south, fingers rise north, thumb east; collision r about 1.6 | 1,656 (1,700) |
+| `stone_hand` | 3.7 × 3.5, h 2.31 | right hand, palm up; the low heel faces south, fingers rise north, thumb east; collision r 1.6 (`src/hand.ts`) | 1,656 (1,700) |
 | `hand_coal_cold` | r 0.6, y 0.47 to 0.93 | same origin as the hand | 129 (260) |
 | `hand_coal_lit` | r 0.6, y 0.47 to 2.12 | same origin; every part glows | 309 (460) |
 | `lamp_friend` | r 0.36, h 1.66 | acorn lamp with a red heart | 268 (420) |
@@ -577,7 +576,7 @@ The village landmark, the keepsake lamps and the feast. Rules as for the western
 | `mushroom_giant_b` | 4.0 × 3.1, h 3.39 | orange pair; stems at x -0.35 and +0.95 | 737 (760) |
 | `stepping_stone_big` | 1.8 × 1.5, h 0.14 | | 57 (90) |
 
-- **New materials:** `Sand top` `#FFC868`, `Pumpkin` `#FF7B16`, `Turtle shell` `#14936F`, `Mushroom orange` `#FF8A14`, `Croc wood` `#3E9E4A`, `Lily pink` `#FF5C9E`.
+- **New materials:** `Sand top` `#FFC868`, `Pumpkin` `#FF7B16`, `Turtle shell` `#14936F`, `Mushroom orange` `#FF8A14`, `Croc wood` `#3E9E4A`, `Lily pink` `#FF5C9E`, `Giant stem` `#FFCB86`. The cart's frame is painted `Turtle shell` so it stands out on red ground.
 - **Glow:** only the den's door lantern (`Lamp glow`). Limit after compression: 75 KB. Preview: `places-land.webp`.
 
 ## Bright worlds (`build_worlds_bright.py` → `worlds-bright.glb`)

@@ -8,6 +8,7 @@ import { dropTree } from './dispose-tree.ts';
 import { lineFor, type LineScenario } from './friend-lines.ts';
 import { gaitSwing, hipOf, newGait, stepGait, type Gait } from './walk-cycle.ts';
 import { RESCUE_REACH, cageCandidates } from './cage-spots.ts';
+import { roundHand } from './hand.ts';
 import { idleAfter, idleChoice, lookFor, strollRoute, type Stop } from './friend-idle.ts';
 
 /**
@@ -222,7 +223,7 @@ export class FriendCrew {
   }
   /** Moves towards `goal` and poses; true once within `stand` of it. */
   private walk(a: Actor, goal: { x: number; z: number }, dt: number, speed = 1.9, stand = .06) {
-    const dx = goal.x - a.x, dz = goal.z - a.z, d = Math.hypot(dx, dz);
+    const by = roundHand(a, goal), dx = by.x - a.x, dz = by.z - a.z, d = Math.hypot(dx, dz); if (by !== goal) stand = 0;
     // A margin, not d > stand: the stand point moves with the walker, so stepping exactly d - stand would approach it forever.
     if (d > stand + .02) {
       const step = Math.min(d - stand, Math.max(speed * .5, Math.min(speed, d * 2.5)) * dt); a.x += dx / d * step; a.z += dz / d * step;

@@ -45,7 +45,7 @@ export interface ServiceHost {
   /** Start code the home map's feature draws with (features/home-map.ts), handed over so that its import does not reshape the start chunks. */
   /** The story's hands on the game (features/story.ts). */
   story: StoryHost;
-  home: Pick<typeof import('./minimap.ts'), 'drawTerrain' | 'drawWays' | 'mapPoint' | 'MAP_PX'> & Pick<typeof import('./maps/bake.ts'), 'homeMap'> & Pick<typeof import('./assets.ts'), 'placesKit'> & Pick<typeof import('./toon.ts'), 'toonMaterial'> & Pick<typeof import('./look.ts'), 'groundKeep'>;
+  home: Pick<typeof import('./minimap.ts'), 'drawTerrain' | 'drawWays' | 'mapPoint' | 'MAP_PX' | 'mapShade'> & Pick<typeof import('./maps/bake.ts'), 'homeMap'> & Pick<typeof import('./assets.ts'), 'placesKit' | 'emberKit'> & Pick<typeof import('./ember-hand.ts'), 'lightHand'> & Pick<typeof import('./toon.ts'), 'toonMaterial'> & Pick<typeof import('./look.ts'), 'groundKeep' | 'skyTexture'> & Pick<typeof import('./warmth.ts'), 'warmPlaces' | 'GUARDIANS'> & Pick<typeof import('./dusk.ts'), 'DUSK_SKY'> & Pick<typeof import('./outline.ts'), 'outlineMaterial'> & { /** toon.ts TOON_RAMP: the land grid is painted beside its steps. */ ramp: typeof import('./toon.ts').TOON_RAMP };
   /** i18n.ts t: the text in the player's language. */
   t(source: string, params?: Record<string, string | number>): string;
   /** game-events.ts connect: from here on the game's events reach this bus. */

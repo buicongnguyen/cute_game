@@ -128,6 +128,8 @@ export function drawWays(ctx: Ctx) {
   for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.arc(MAP_C, MAP_C, 18 * s, i * Math.PI / 2 + gap, (i + 1) * Math.PI / 2 - gap); ctx.stroke(); }
 }
 
+/** Paints the blue of the cold places over the finished home land (features/warmth-view.ts); a new `version` draws the land again. */
+export const mapShade: { version: number; paint?: (ctx: Ctx) => void } = { version: 0 };
 /** The static layer: ground, water, trails, fence. */
 export function drawTerrain(ctx: Ctx, view: Pick<MapView, 'planet' | 'layout' | 'entities'>) {
   const { planet, layout } = view, s = MAP_SCALE;
@@ -146,6 +148,7 @@ export function drawTerrain(ctx: Ctx, view: Pick<MapView, 'planet' | 'layout' | 
   // Ponds and lakes (their fishing spots carry the water's half-extents).
   ctx.fillStyle = '#4cb8f0';
   for (const e of view.entities) if (e.pond) { const p = mapPoint(e.x, e.z); ctx.beginPath(); ctx.ellipse(p.x, p.y, Math.max(1.5, e.pond.rx * s), Math.max(1.2, e.pond.rz * s), 0, 0, TAU); ctx.fill(); }
+  if (planet === 'home') mapShade.paint?.(ctx);
 }
 
 /** One arrival flag on the map: a pole with a pennant in the explorer's colour, outlined in ink, its foot on the spot. */
@@ -201,7 +204,7 @@ export class Minimap {
     this.wait -= dt; if (this.wait > 0) return; this.wait = .2;
     const view = this.view(); if (!view) return;
     const ctx = this.canvas.getContext('2d'); if (!ctx) return;
-    const key = `${view.planet}:${view.entities.filter(e => 'pond' in e && e.pond).length}`;
+    const key = `${mapShade.version}${view.planet}:${view.entities.filter(e => 'pond' in e && e.pond).length}`;
     if (key !== this.terrainKey) {
       this.terrain ??= typeof OffscreenCanvas === 'function' ? new OffscreenCanvas(MAP_PX, MAP_PX) : Object.assign(document.createElement('canvas'), { width: MAP_PX, height: MAP_PX });
       const tctx = this.terrain.getContext('2d') as Ctx | null; if (!tctx) return;
