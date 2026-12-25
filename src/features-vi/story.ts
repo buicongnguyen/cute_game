@@ -77,7 +77,6 @@ export default {
   'Warm': 'Ấm áp',
   'Cold': 'Lạnh giá',
   'A CALM GUARDIAN': 'NGƯỜI CANH GIỮ HIỀN LÀNH',
-  'Visit {name}': 'Thăm {name}',
 
   'It is still catching its breath': 'Nó còn đang thở dốc',
   'A friendly match! It pulls its punches about as well as you do.': 'Đấu giao hữu! Nó nương tay cũng chẳng giỏi hơn sếp đâu.',

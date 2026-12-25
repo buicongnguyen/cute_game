@@ -11,7 +11,7 @@ export const PROMPT_VI: Record<string, string> = {
   'Sell at market': 'Bán ở chợ',
   'Open shop': 'Mở cửa hàng',
   'Use energy crystal': 'Dùng pha lê năng lượng',
-  'Visit the stone hand': 'Xem bàn tay đá',
+  'Visit the stone hand': 'Xem bàn tay đá', 'Visit {name}': 'Thăm {name}',
   'Board starship': 'Lên phi thuyền',
   'Go fishing': 'Câu cá',
   'Visit animal pen': 'Xem chuồng thú',
