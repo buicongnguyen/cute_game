@@ -3,8 +3,8 @@
  * there. Pure, so the save rules and the server read it too; ember-hand.ts draws it.
  */
 export const HAND = { x: 0, z: 0, r: 1.6 } as const;
-/** Ground beds and decorations leave free round it. */
-export const HAND_CLEAR = 2;
+/** Ground beds and decorations leave free round it: the stone and the friends' lamps (features/warmth-view.ts). */
+export const HAND_CLEAR = 3;
 type Spot = { x: number; z: number };
 /** Whoever follows straight (a pet, a dog) slides round the stone instead of standing in it. */
 export function offHand(p: Spot, clear = .35) {

@@ -289,7 +289,7 @@ for (const online of [false, true]) test(`${online ? 'online' : 'offline'} Home 
   f.ctx.world.position.set = function (x, y, z) { Object.assign(this, { x, y, z }); };
   Object.assign(f.ctx, { huntingPending: {}, movement: { clear() { f.ctx.world.keys.clear(); } }, closeDialog() {}, updateHunting() {}, flyHome() { assert.fail('already on the home planet'); } });
   const epoch = f.ctx.fishingEpoch; vm.runInContext(compiledHome, f.ctx); await f.ctx.returnHomeControl();
-  assert.equal(f.ctx.fishGame, null); assert.equal(f.ctx.world.fishing, 'idle'); assert.equal(f.ctx.world.position.x, 0); assert.equal(f.ctx.world.position.z, 0);
+  assert.equal(f.ctx.fishGame, null); assert.equal(f.ctx.world.fishing, 'idle'); assert.equal(f.ctx.world.position.x, 0); assert.equal(f.ctx.world.position.z, 2.6, 'before the stone hand');
   assert.ok(f.ctx.fishingEpoch > epoch); assert.equal(f.ctx.huntingPending, null); assert.equal(f.calls.cancel, 1);
   f.ctx.updateFishing(1); assert.equal(simulation.time, 0, 'the old cast cannot keep progressing at home');
   if (online) { assert.equal(cancels.length, 1); assert.equal(cancels[0].type, 'fishCancel'); assert.equal(cancels[0].payload.ticketId, 'pending-cast'); assert.notEqual(cancels[0].from, 0, 'the cancellation is sent before teleport'); }

@@ -115,7 +115,7 @@ def build_stone_hand(m):
     tips.append(finger(p, m, Vector((cx, cy, 0.38)) + d * 1.02, Vector((1, 0.12, 0)), 0.6, 1.12, 0.36, 0.12))
     # Gold veins: over the heel, and up the inner side of two fingers.
     crack(p, m, [((-0.12, -1.24, 0.06), (0, -1, 0)), ((0.1, -1.32, 0.34), (0, -1, -0.2)), ((-0.08, -1.49, 0.53), (0, -1, 0)),
-                 ((0.07, -1.41, 0.71), (0, -1, 0.7)), ((-0.03, -1.2, 0.77), (0, -0.2, 1))], 0.05)
+                 ((0.07, -1.41, 0.71), (0, -1, 0.7)), ((-0.03, -1.2, 0.77), (0, -0.2, 1))], 0.08)
     for (path, o), r in ((tips[1], 0.33), (tips[3], 0.33), (tips[2], 0.34)):
         veins = []
         for k, i in enumerate((5, 6, 7, 9, 10)):
@@ -123,7 +123,7 @@ def build_stone_hand(m):
             inner = (-o - t * (-o).dot(t)).normalized()
             across = t.cross(inner) * (0.07 if k % 2 else -0.07)
             veins.append((path[i] + inner * r * 0.95 + across, inner))
-        crack(p, m, veins, 0.035)
+        crack(p, m, veins, 0.062)
     # Moss on the knuckles and rim, stones where the hand breaks the ground.
     moss = [dict(c=Vector(c), r=r, segs=8, lats=(-15, 35), m=m[k], phase=0.3) for c, r, k in (
         ((-1.13, 0.1, 0.92), (0.3, 0.34, 0.16), 'leaf_a'), ((-0.95, -0.95, 0.78), (0.34, 0.24, 0.14), 'leaf_b'),

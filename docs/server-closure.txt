@@ -50,6 +50,7 @@ friends.ts
 gear-ceiling.ts
 growth.ts
 guard-dog.ts
+hand.ts
 helper-state.ts
 helper.ts
 home-care.ts
