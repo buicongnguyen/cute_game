@@ -16,6 +16,7 @@ import {
   BOT_ID_PREFIX, MEET_PAUSE_MS, SAFE_RADIUS, ZONE_RADIUS, attackDamage, BOSS_SHY, bossDare, huntFor, restFor, visitStay, befriend, canMeet, choosePresent, gateRoute, givesPresent, inSafeZone, isBotId, isFriend, makeCast, newStore, nextVisitIn, parseStore, pickFoe, pickGoal, rallySpot, seeded, settleGift, walk, zoneOf,
   type BotDef, type BotStore, type GiftNote, type WalkCtx, type Walker, type Zone,
 } from './bot-logic.ts';
+import { clearWay } from './maps/bake.ts';
 import './bots.css';
 
 /**
@@ -236,7 +237,7 @@ export function initBots(game: GameBridge) {
       r.foe = null; r.bossUntil = 0; r.bossShy = clock + BOSS_SHY; r.foeT = 2; r.retreat = 2.2; w.goalX = r.zone.x; w.goalZ = r.zone.z; w.speed = 4.2; sayLine(r, 'WITHDRAW', 3800);
     }
     if (!r.foe && r.foeT <= 0) {
-      r.foeT = .8 + rand() * .6; const f = pickFoe(world.enemies, w, r.zone);
+      r.foeT = .8 + rand() * .6; const f = pickFoe(r.def.flies ? world.enemies : world.enemies.filter(e => Math.hypot(e.x - w.x, e.z - w.z) < 18 && clearWay(w.x, w.z, e.x, e.z)), w, r.zone);
       // now and then, with nothing else to fight, it tries a boss for a few seconds
       const b = !f && clock >= r.bossShy && rand() < .35 ? pickFoe(world.enemies, w, r.zone, 18, true) : null;
       r.foe = f ?? b ? { id: (f ?? b)!.id, x: (f ?? b)!.x, z: (f ?? b)!.z, hp: (f ?? b)!.hp } : null; r.bossUntil = b ? clock + bossDare(rand) : 0;

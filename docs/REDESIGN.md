@@ -26,9 +26,9 @@ One seamless home world, described by plain data in `src/maps/` (no three.js, so
 
 - `src/maps/types.ts`: the format. `src/maps/home.ts`: the home world. `src/maps/home-spawns.ts`: every creature's fixed row (index, type, x, z); an index never changes and new rows go at the end.
 - `src/maps/bake.ts` paints the data once into a 1 m grid (region, water, wall, road); all questions about the map read that grid.
-- `zoneAt` keeps its four region ids. Named places come on top and win over regions in the banner and on the minimap.
+- `zoneAt` keeps its four region ids and its formula: a 1 m grid cannot give the old borders exactly, and the server checks them. The grid carries the same regions for the map and the checks. Named places come on top and win over regions in the banner and on the minimap.
 - Scenery is decided per small grid square from its own seed; places, roads and water only remove pieces. A place's own dressing uses a stream seeded by its id.
-- Walls and water refuse walking through the existing `walkable` rule and push out anything knocked into them. Cliffs also stop shots; hedges and water do not. Walls south of the walking line stay under 1.2 m so they never hide the hero.
+- Walls and water are rows of round colliders made from the map (`bake.ts` `Solid`) in the world's ordinary obstacle list, so walking, paths, charges, knockback and swimming obey them with the rules they had, and a mode that brings its own list has none of them. Each knows the direction across its line and pushes out that way anything knocked into it. Cliffs also stop shots; hedges and water do not. Walls south of the walking line stay under 1.2 m so they never hide the hero.
 - The Vault, Flag Rush and Rescue Call arenas (-60,-100), (84,-104), (70,80) and the Colossus arena (78,0) r 30 stay clear, and map walls are off while a mode runs.
 
 ### Layout

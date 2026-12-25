@@ -17,7 +17,7 @@ import { Box3, Mesh, Vector3 } from 'three';
 import { World, type Entity, type Enemy } from './world.ts';
 import { dogCoatOf } from './dog-world.ts';
 import { dogFollows } from './guard-dog.ts';
-import { KitLibrary, refinedAssets, sceneryKit, cropKit, fishKit, heroKit, spaceKit, wildsKit, brightKit, harshKit, dressingKit, KIT_FILES } from './assets.ts';
+import { KitLibrary, refinedAssets, sceneryKit, cropKit, fishKit, heroKit, spaceKit, wildsKit, brightKit, harshKit, dressingKit, placesKit, KIT_FILES } from './assets.ts';
 import { onArtLoaded } from './art-retry.ts';
 import { LateArtQueue } from './late-art.ts';
 import { parseHouse, activity } from './house-activities.ts';
@@ -132,7 +132,10 @@ if(typeof document!=='undefined'){document.addEventListener('input',e=>{const i=
 import { loadGraphics, saveGraphics, QUALITY, RESOLUTION, RESOLUTION_SETTINGS, type QualitySetting, type ResolutionSetting } from './graphics.ts';
 import { frameSteps } from './frame-steps.ts';
 import { createDrops } from './drops-view.ts';
-import { Minimap } from './minimap.ts';
+import { Minimap, drawTerrain, drawWays, mapPoint, MAP_PX } from './minimap.ts';
+import { homeMap } from './maps/bake.ts';
+import { toonMaterial } from './toon.ts';
+import { groundKeep } from './look.ts';
 import { produceLots, sellProduce, upgradeCards, cookSellPlan } from './item-views.ts';
 import { cookSellHtml, treeFertilizerNote } from './econ-ui.ts';
 import './econ-ui.css';
@@ -413,7 +416,7 @@ const combat=new CombatSimulation({
   teleport:(x,z)=>{world.passBodies=true;try{const steps=Math.max(1,Math.ceil(Math.hypot(x,z)/.2));for(let i=0;i<steps;i++)world.move(x/steps,z/steps);}finally{world.passBodies=false;}},
   // The first own hit after a weapon swap does +20% (weapon-pair.ts); a pet's shot leaves the bonus waiting.
   hit:(target,impact)=>{const m=impact.helper?1:pair.takeBonus();if(m!==1)impact={...impact,amount:impact.amount*m};hit(target as Enemy,impact.amount,impact.stun,impact);},
-  clearShot:(from,to)=>clearSegment(from,to,world.obstacles,{bounds:WORLD_BOUNDS,clearance:.05}),
+  clearShot:(from,to)=>clearSegment(from,to,world.shotObstacles(),{bounds:WORLD_BOUNDS,clearance:.05}),
   effect:effect=>{castEffects?.push(effect);showEffect(effect);pondSplash.effect(effect);pokeEffect(effect);breakables.effect(effect);emitAction({kind:'effect',effect});},
   heal:fraction=>{if(!actionHandler)state.hp=Math.min(M.maxHp(state),state.hp+M.maxHp(state)*fraction);},
   execute:(target,fraction)=>executeEnemy(target as Enemy,fraction),
@@ -737,7 +740,7 @@ function attackFace(icon:string,label:string){const key=icon?icon+'|'+label:'';i
   const dpad=document.querySelector<HTMLElement>('#touch-controls [data-action="attack"]');if(dpad){dpad.textContent=icon||'⚔';dpad.setAttribute('aria-label',icon?label:t('Basic attack'));}}
 // The zone banner is outlined text with a difficulty chip and no card (C2): it plays once for 2.8 s and never blocks taps.
 let zoneTimer=0;
-function showZone(name:string,ahead?:boolean) {const info=zoneInfo(name,state.planet),banner=$('#zone-banner');if(!ahead)$('#zone-name').textContent=t(name);$('#banner-name').textContent=t(name);$('#banner-detail').textContent=t(info.detail);$('#banner-chip').textContent=t(info.chip);banner.classList.remove('show');void banner.offsetWidth;banner.classList.add('show');clearTimeout(zoneTimer);zoneTimer=window.setTimeout(()=>banner.classList.remove('show'),2800);}
+function showZone(name:string,ahead?:boolean,quiet?:boolean) {if(quiet){$('#zone-name').textContent=t(name);return;}const info=zoneInfo(name,state.planet),banner=$('#zone-banner');if(!ahead)$('#zone-name').textContent=t(name);$('#banner-name').textContent=t(name);$('#banner-detail').textContent=t(info.detail);$('#banner-chip').textContent=t(info.chip);banner.classList.remove('show');void banner.offsetWidth;banner.classList.add('show');clearTimeout(zoneTimer);zoneTimer=window.setTimeout(()=>banner.classList.remove('show'),2800);}
 world.onZone=showZone;
 const labelNodes=new Map<string,HTMLElement>();
 // Labels sit just above each model's real top. Heights are measured once per
@@ -2176,7 +2179,7 @@ function walkToQuest(){setGuideOff(false);const goal=questTarget();if(!goal)retu
 const questWalk=new QuestWalk({get position(){return world.position;},get route(){return world.route;},get selected(){return world.selected;},get destination(){return world.destination;},get keys(){return world.keys;},get joystickInput(){return world.joystickInput;},get enemies(){return world.enemies;},select:e=>world.select(e),get scene(){return world.scene;},ground:p=>terrainHeight(world.environment.layout,p),path:to=>world.findPath(new Vector3(to.x,0,to.z))});
 function go(kind:string){closeDialog();const entities=world.entities.filter(e=>e.kind===kind);const entity=kind==='plot'?entities.find(e=>!world.state.plots[e.index!]?.crop)||entities[0]:entities[0];if(entity){world.select(entity);toast(`Off to ${kind==='plot'?'the garden':entity.name.toLowerCase()}…`,'👣');}else toast('That place is back in Clover Village.','🏡');}
 // ---- The starship: take-off, a piloted flight between planets, and landing ----
-const SCENERY_KITS={scenery:sceneryKit,wilds:wildsKit,bright:brightKit,harsh:harshKit,dressing:dressingKit};
+const SCENERY_KITS={scenery:sceneryKit,wilds:wildsKit,bright:brightKit,harsh:harshKit,dressing:dressingKit,places:placesKit};
 shipSequence=new ShipSequence(world,tone);const ship=shipSequence;
 const spaceView=new SpaceView($('#space-labels'),spaceKit);const spaceHome=mountSpaceHome($('#space-hud'));
 const spaceKeys=new Set<string>(),boostPointers=new Set<number>();let spacePointer:{pointerId:number;x:number;y:number}|null=null,boostHeld=false;
@@ -2582,5 +2585,5 @@ if(import.meta.env.DEV||import.meta.env.VITE_PERF_HOOK)Object.assign(window,{__r
 initPlatform(message=>toast(message));
 // Development builds expose the game to browser tests; production builds leave this out.
 /** What the feature modules get from this file; features.ts makes their services of it (game-services.ts). */
-const serviceHost:ServiceHost={world,state:()=>state,perform,toast,tone,audio:sfx.graph,openDialog,closeDialog,modal:()=>modal,onFrame:gameBridge.onFrame,slot:activeSlot,touch:isTouch,quality:()=>graphics.level,vibrate,health:()=>state.hp/M.maxHp(state),connect,showZone,t};
+const serviceHost:ServiceHost={world,state:()=>state,perform,toast,tone,audio:sfx.graph,openDialog,closeDialog,modal:()=>modal,onFrame:gameBridge.onFrame,slot:activeSlot,touch:isTouch,quality:()=>graphics.level,vibrate,health:()=>state.hp/M.maxHp(state),connect,showZone,t,home:{homeMap,placesKit,toonMaterial,groundKeep,drawTerrain,drawWays,mapPoint,MAP_PX}};
 if(import.meta.env.DEV||import.meta.env.VITE_PERF_HOOK)Object.assign(window,{__zoo:{get services(){return services;},inbox,controls,gainFeed,gainDemo:()=>gainFeed.demo(),surgeView,questWalk,get welcomeBack(){return welcomeBack;},pinHero:(spot:{x:number;z:number}|null)=>{world.perfPin=spot;},newsDemo:()=>{const before=state.level;state.level=Math.max(before+1,4);levelCheck(before);updateHud();},breakables,flags:perfFlags,matrixStats,updateSceneMatrices,world,get colossus(){return colossus;},get ranking(){return rankingApi;},get news(){return newsApi;},get insight(){return insight;},loadInsight,openInsight,panel:(type:string)=>{if(type==='wardrobe'){bagMode='wardrobe';inventory();}else({news:inbox.open,bag:inventory,shop,upgrade:upgrades,looks:()=>lookShop.open(),sell:market,travel:planets,map,quests,settings,help,craft:crafting,cook:cooking,chest:storage} as Record<string,()=>void>)[type]?.();},house,bench,combat,resetCombat,skill,airSwing,skillList,fight:{powerCharge,powerStrike,streak,attackHold,attackDown,get charge(){return attackCharge;},get counter(){return counterView;},get on(){return airOn();},set on(v:boolean){airCombat=v;syncAirCombat();},jumpInput,comboMeter,slideCombo,get touch(){return touchFight;},set touch(v:boolean){touchFight=v;},get pending(){return pendingPress;},tryJump,basicAttack,startDive,jumpBlock,get spaceKey(){return spaceKey;},get sure(){return sureLeft;}},challenges,keysGuide,startChallenge:(type:string)=>perform('startChallenge',{kind:type}),get cooldowns(){return cooldowns;},get airCooldowns(){return airCooldowns;},lookShop,drops,crew,fishingView,pondSplash,huntingView,guardianView,helperView,farmHelperView,get fishGame(){return fishGame;},get state(){return state;},planets,launch,flyHome,get flight(){return flight;},spaceView,toast,showZone,dialogs:{shop,market,inventory,settings,quests,help,map,upgrades,crafting,decorations,storage,cooking,forgeMenu,testerShop}}});

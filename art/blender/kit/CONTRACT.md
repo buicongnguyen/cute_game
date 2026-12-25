@@ -515,6 +515,31 @@ Previews:
 - `art/previews/kit/wilds.webp`: every piece, labelled, next to the explorer.
 - `wilds-scene.webp`: a swamp, forest and canyon patch at the game camera and zoom, with `scenery.glb` trees for comparison.
 
+## Western places (`build_places_west.py` → `places-west.glb`)
+
+The pieces of the road from the village to Sprout's Hollow. Scenery kit rules: one top-level mesh node per piece, no
+transform, origin at the ground centre, front +Z in glTF. Every plain material is single sided, so
+`KitLibrary.mergedParts` gives one baked mesh per piece plus one for each glowing material.
+
+| Node | Size (built, glTF x × z, height) | Placing it | Triangles (budget) |
+| --- | --- | --- | ---: |
+| `bridge_wood` | 8.2 × 4.1, h 1.27 | runs along x; deck x ±4.0, clear width 3.4, top at 0.12 or less; handrail top 1.05, corner lanterns above | 690 (1,300) |
+| `tree_heart` | 6.9 × 5.1, h 7.05 | trunk r 1.26, roots to 2.3; crown starts at about 3.9 m and leans north, so it covers nothing south of it | 1,616 (1,800) |
+| `thicket` | 3 m tile, h 2.2, 1.6 deep | repeat every 3.0 along x; leaves overlap the next tile by up to 0.22 | 350 (350) |
+| `thicket_low` | 3 m tile, h 1.0, 1.6 deep | as `thicket`; the one to use south of a walking line | 241 (250) |
+| `tent_camp` | 4.1 × 2.8, h 2.2 | opens to the south, log pile at its east side | 427 (600) |
+| `campfire` | r 0.9, h 0.6 | unlit | 226 (400) |
+| `campfire_flame` | r 0.35, h 0.2 to 1.16 | same spot as `campfire`; scale it from the ground to flicker | 125 (140) |
+| `lantern_post` | h 2.16 | lantern hangs at x +0.5, glass centre at y 1.42 | 242 (300) |
+| `signpost` | h 2.26 | upper arrow points +x, lower one -x; no text | 178 (300) |
+| `log_gate` | 6.7 × 1.2, h 3.04 | spans a 3.4 m road along z; posts at x ±2.34, r 0.5; its beam hides the 3 m of ground behind it from the game camera | 746 (900) |
+| `stump_seat` | r 0.62, h 0.55 | seat top at 0.48 | 183 (220) |
+
+- **New materials:** `Bark dark` `#5E3120`, `Plank` `#C97B38`, `Leaf sun` `#A6E22B`, `Heart amber` `#FF8A12`, `Canvas` `#FF6A1C`.
+- **Glow:** `Lamp glow` (`#FFB838`, emission `#FF8420` at 0.7) and `Campfire flame` (`#FF7A14`, emission `#FF5A08` at 1.4). `house.glb` has its own paler `Lamp glow`.
+- The build fails on a broken budget, height, ground or footprint. It is deterministic. Limit after `npm run art:compress`: 60 KB.
+- Previews: `art/previews/kit/places-west.webp` (every piece, hedges as two tiles) and `places-west-scene.webp` (a clearing with the cottage for scale).
+
 ## Bright worlds (`build_worlds_bright.py` → `worlds-bright.glb`)
 
 Scenery for the Candy, Toy, Cloud, Jungle and Ocean planets, installed as

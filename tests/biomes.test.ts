@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { planDecor, trailDistance, kitsFor, DECOR, DRESSING, HOME_DECOR, PLANET_DECOR, RIM_START, type DecorPlacement } from '../src/biomes.ts';
+import { planDecor, homeRoad, kitsFor, DECOR, DRESSING, HOME_DECOR, PLANET_DECOR, RIM_START, type DecorPlacement } from '../src/biomes.ts';
 import { createEnvironmentLayout, zoneAt, terrainHeight } from '../src/environments.ts';
 import { seeded } from '../src/space.ts';
 import { WORLD_BOUNDS } from '../src/navigation.ts';
@@ -18,12 +18,15 @@ test('every player gets the same scenery and obstacles, whichever model files lo
 
 test('home regions carry their own mix at close to the reference counts, and trails stay clear', () => {
   const pieces = inside(plan('home')), count = (type: string, zone: string) => pieces.filter(p => p.type === type && zoneAt(p) === zone).length;
-  for (const [zone, rules] of Object.entries(HOME_DECOR)) for (const [type, target] of rules) {
+  // The forest is planted by the map (src/maps/fill.ts): more trees than the 320 of before, a full floor under them.
+  assert.ok(count('tree_round', 'forest') + count('tree_pine', 'forest') >= 350, 'a real forest');
+  for (const [type, least] of [['fern', 120], ['toadstools', 100], ['bush', 60], ['tuft', 360], ['flowers', 90], ['rock', 20], ['log', 20]] as const) assert.ok(count(type, 'forest') >= least, `forest ${type}: ${count(type, 'forest')}`);
+  for (const [zone, rules] of Object.entries(HOME_DECOR)) if (zone !== 'forest') for (const [type, target] of rules) {
     const placed = count(type, zone);
     assert.ok(placed >= target * .8, `${zone} ${type}: ${placed} of ${target}`);
   }
   assert.equal(pieces.filter(p => zoneAt(p) === 'canyon' && p.type === 'tree_pine').length, 0, 'no pines in the canyon');
-  assert.ok(pieces.filter(p => Math.hypot(p.x, p.z) > 17).every(p => trailDistance(p.x, p.z) >= 2.6), 'the sand trails are walkable');
+  assert.ok(pieces.filter(p => Math.hypot(p.x, p.z) > 17).filter(p => DECOR[p.type].kit !== 'places' && p.type !== 'stone_step').every(p => homeRoad(p.x, p.z) >= 1.9 && (p.radius === 0 || homeRoad(p.x, p.z) >= 2.6)), 'the roads are walkable');
 });
 
 test('ground dressing is planned last from its own stream: every tree, rock and collider stays where it was', () => {
