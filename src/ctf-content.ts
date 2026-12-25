@@ -24,7 +24,6 @@ export const CTF = {
   spawnGuard: 2,
 } as const;
 export type TeamId = 0 | 1;
-export type CtfSize = typeof CTF.sizes[number];
 
 /** The field, in metres around its own centre: x runs from the blue base (-x) to the red base (+x). */
 export const FIELD = {

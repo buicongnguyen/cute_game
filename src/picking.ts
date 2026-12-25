@@ -14,11 +14,6 @@ export const CREATURE_CIRCLE={h:.6,r:55},BOSS_CIRCLE={h:1.6,r:110};
 export const NODE_PX_PER_METRE=55,NODE_ANCHOR=.7;
 /** Ponds are flat ellipses and the cottage a big block: circles fit them badly, so only the raycast fallback picks them. */
 export const RAYCAST_ONLY:ReadonlySet<string>=new Set(['home','fish']);
-/**
- * Visible height in metres at which an orthographic view matches the reference's default ground scale (57 px per metre
- * across a 900 px tall screen, CC-04). Kept for tests that use an orthographic camera.
- */
-export const REFERENCE_SPAN=900/57;
 /** A move re-target closer than this to the current walk target changes nothing worth a new path. */
 export const RETARGET_DEAD_ZONE=.6;
 /** While held, a pointer resting on the explorer does not re-target: it would only shuffle on the spot. */

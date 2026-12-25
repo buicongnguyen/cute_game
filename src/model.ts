@@ -1,5 +1,5 @@
 import { ITEMS, CROPS, PLANETS, RECIPES, DISGUISES, FISH, FISH_WEIGHTS, LOOT_TABLES, UPGRADES, STARTING_PLOTS, MAX_EXTRA_PLOTS, LEGACY_MAX_PLOTS, MAX_DECORATIONS, STORY_STEPS, canonicalItem, type ItemId, type Inventory, type GearSlot, type CropId, type PlanetId, type BuffKey, type BuffDef, type WeaponDef } from './content.ts';
-import { createProgression, normalizeProgression, recordEvent, progressEntries, claimProgress, type ProgressionState } from './progression.ts';
+import { createProgression, normalizeProgression, recordEvent, claimProgress, type ProgressionState } from './progression.ts';
 import { parseHelper, type HelperState } from './helper-state.ts';
 import { parseFriends, parseBosses, noteBossDefeat, type Friend } from './friends-state.ts';
 import { parseDungeon, type DungeonSave } from './dungeon-save.ts';
@@ -18,7 +18,7 @@ import { levelledStat, parseGearLevels, parseJumpLevel, parseSkillLevels } from 
 import { LEGACY_CROP_IDS } from './content.ts';
 import { cropLevel, cropXp, cropGrowTime, sellPrice, kitchenOpen, isDifficulty, difficultyOf, rewardScale, bedUpgradeScale, type Difficulty } from './difficulty.ts';
 import { parseHunting, type HuntingState } from './fish-hunting.ts';
-import { looseQuantity, pantry, usePantry, hasMaterials, useMaterials } from './pantry.ts';
+import { looseQuantity, usePantry, hasMaterials, useMaterials } from './pantry.ts';
 import { isPetSlot, isPenned, slotKind, wornCount, freePetSlot, syncDogPet } from './pet-slots.ts';
 export { PET_SLOTS, DOG_PET, isPetSlot, isPenned, slotKind, wornCount, slotWearing, freePetSlot, petIds, dogWorn, companionId, ownsDog, syncDogPet, type PetSlot } from './pet-slots.ts';
 import { specialPrice } from './special-offers.ts';
@@ -706,7 +706,6 @@ export function travel(s: SaveState, id: PlanetId) { if (!canLand(s, id))
 /** Stardust collected in space: a little energy and, now and then, a star shard. */
 export function collectStardust(s: SaveState, rng: () => number = Math.random) { s.energy += 3; const shard = rng() < .08 && addItem(s, 'starshard'); return shard; }
 export const QUESTS = STORY_STEPS.map((q, i) => ({ title: q.title, task: q.title, target: q.target, icon: q.icon, counter: q.condition || q.event || 'level', energy: 0, xp: 0, hint: `Chapter ${q.chapter + 1} · Step ${i + 1}` }));
-export function questProgress(s: SaveState) { return progressEntries(s, 'story')[0]?.progress || 0; }
 export function claimQuest(s: SaveState) { return claimProgress(s, 'story', `story:${s.progression.story.index}`); }
 /** boost scales every drop chance (Hard: rewardScale). */
 export function rollLoot(type: string, luck = 0, rng: () => number = Math.random, boost = 1) { const loot: {

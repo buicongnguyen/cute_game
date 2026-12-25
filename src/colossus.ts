@@ -161,8 +161,6 @@ export class ColossusEvent {
     const order = ['stomp', 'bite', 'slap', 'breath', 'grab', 'spit', 'sweep', 'meteor', 'stomp', 'roar'], i = order.indexOf(skill);
     if (i < 0 || !this.enemy) return false; this.count = i; this.attacks = []; this.nextAt = this.time; this.cast(); const a = this.attacks.at(-1); if (a) a.age = a.windup * at; return true;
   }
-  /** Testing: set the health share (offline), e.g. 0.2 to see it kneel. */
-  setHealth(share: number) { if (this.enemy) this.enemy.hp = Math.max(1, Math.round(this.enemy.maxHp * share)); }
 
   // ---- Server messages (online) ----
   applyServer(state: ColossusServerState) {

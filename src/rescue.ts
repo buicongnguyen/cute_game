@@ -36,7 +36,7 @@ import { createRun, stepRun, startWave, placeDefence, upgradeDefence, sellDefenc
   type RsRun, type RsEvent, type RsUnit, type Orientation, type Field, type SquadSpec, type Refusal } from './rescue-rules.ts';
 import { heroBot, autoPlan } from './rescue-ai.ts';
 import { HELPER_ROLES, spreadRoles } from './rescue-ladder.ts';
-import { fullWinsLeft, wavesLeft, isMission, type RescueClaimResult } from './rescue-claim.ts';
+import { fullWinsLeft, isMission, type RescueClaimResult } from './rescue-claim.ts';
 import { rescueKit, rescueIcon, buildPortal, buildFieldView, DefenceViews, EnemyViews, ShotViews, GROUND_PAD, type FieldParts } from './rescue-view.ts';
 import { fitView, footprintOf, RESCUE_VIEW, type Rect, type ViewFit, type Ground } from './rescue-camera.ts';
 

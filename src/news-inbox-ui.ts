@@ -1,5 +1,5 @@
 import { t } from './i18n.ts';
-import { addInbox, agoKey, badgeText, markAllRead, popupsOn, unreadCount, POPUPS_KEY, type InboxInput, type InboxItem, type InboxTarget } from './news-inbox.ts';
+import { addInbox, agoKey, markAllRead, popupsOn, unreadCount, POPUPS_KEY, type InboxInput, type InboxItem, type InboxTarget } from './news-inbox.ts';
 
 /**
  * The News inbox on screen (news-inbox.ts holds the rules): the 📰 dock button with its unread badge, the panel listing
@@ -19,7 +19,6 @@ export interface InboxDeps {
   /** Opens the screen an entry points at. */
   go(target: InboxTarget): void;
 }
-export type InboxApi = ReturnType<typeof initInbox>;
 export const NEWS_PANEL = 'news';
 
 export function initInbox(d: InboxDeps) {

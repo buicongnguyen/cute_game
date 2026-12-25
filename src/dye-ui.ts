@@ -11,7 +11,6 @@ import './dye-ui.css';
  * after it opens the shop dialog on this tab; everything else (clicks, purchases, refreshing) is here. A purchase goes
  * through the shared rules (actions buyDye / buyDyeSet), so online the server decides and prices.
  */
-export const DYES_TAB = 'Dyes';
 export interface DyeUiDeps {
   state(): SaveState;
   perform(type: string, payload?: Record<string, unknown>): Promise<unknown>;

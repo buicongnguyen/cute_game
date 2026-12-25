@@ -4,7 +4,7 @@ import type { SaveState } from './model.ts';
 import { farmHelperRow } from './farm-helper-ui.ts';
 import { productPace } from './difficulty.ts';
 import { sortAnimalKinds } from './guide.ts';
-import { BREEDS, coatOf, ANIMALS, ANIMAL_KINDS, ANIMAL_LIFESPAN_MS, productCount, productCapacity, productDuration, speciesPenCost, FARM_DISHES, PEN_BUILD, expired, lifetimeLeft, productFor, stockAtExpiry, canBuildPen, penBuilt, animalCount, canBuyAnimal, canCookDish, canFeed, farmOf, playerCanFeed, playerFeedCrop, priceOf, growth, isAdult, penCapacity, penExpandCost, productProgress, productReady, timeLeft, type Animal, type Collected } from './farm.ts';
+import { BREEDS, coatOf, ANIMALS, ANIMAL_KINDS, ANIMAL_LIFESPAN_MS, productCount, productCapacity, speciesPenCost, FARM_DISHES, PEN_BUILD, expired, lifetimeLeft, productFor, stockAtExpiry, canBuildPen, penBuilt, animalCount, canBuyAnimal, canCookDish, canFeed, farmOf, playerCanFeed, playerFeedCrop, priceOf, growth, isAdult, penCapacity, penExpandCost, productProgress, productReady, timeLeft, type Animal, type Collected } from './farm.ts';
 
 /**
  * The animal pen's panel and the kitchen's farm recipes, as HTML (main.ts opens them and routes the buttons).

@@ -209,19 +209,6 @@ export const attackClass = (kind: string | undefined): AttackClass => (kind && A
  */
 export const WARNING = { min: .35 } as const;
 export const warningTime = (windup: number) => Math.max(WARNING.min, windup);
-/**
- * The shape each attack warns with, the same five the explorer's own moves have: a 'swing' in front (an arc), a 'line'
- * (a lane), a 'ring' around the attacker, a 'falling' strike on a marked spot, a mark that is 'chasing' the explorer;
- * and a 'shot', which is its own warning (a pose, then a ball that flies slowly enough to step aside).
- */
-export type AttackShape = 'swing' | 'line' | 'ring' | 'falling' | 'chasing' | 'shot';
-export const ATTACK_SHAPE: Readonly<Record<string, AttackShape>> = {
-  slam: 'ring', quake: 'ring', charge: 'line', barrage: 'shot', rain: 'falling', spin: 'chasing', eclipse: 'ring',
-  leap: 'falling', donut: 'ring', stomp4: 'falling', pools: 'falling', sweep: 'swing', pull: 'ring', lines: 'line', bombard: 'falling', orbs: 'shot', summon: 'ring',
-  stomp: 'ring', slap: 'swing', bite: 'swing', breath: 'line', grab: 'swing', spit: 'falling', meteor: 'falling', roar: 'ring',
-  melee: 'swing', shot: 'shot', rush: 'line', burst: 'ring',
-  lava: 'ring',
-};
 /** A ground attack misses an explorer this high; a body attack never misses. */
 export function dodges(cls: AttackClass, height: number) { return cls === 'ground' && height >= DODGE.height; }
 /** A dodge is perfect when the explorer left the ground at most DODGE.perfect s before the attack landed. */
