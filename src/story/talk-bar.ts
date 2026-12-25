@@ -66,7 +66,8 @@ export function mountTalkBar(o: { hud: HTMLElement; next(): void; skip(): void; 
     const go = e.code === 'Enter' || e.code === 'NumpadEnter' || e.code === 'Space' || e.code === 'KeyF', out = e.code === 'Escape';
     if (!go && !out) return;
     e.preventDefault(); e.stopImmediatePropagation();
-    if (!e.repeat && !fresh()) if (out || document.activeElement === skip && e.code !== 'KeyF') o.skip(); else onward();
+    if (e.repeat) return;
+    if (out || document.activeElement === skip && e.code !== 'KeyF') o.skip(); else if (!fresh()) onward();
   }, true);
   return {
     get open() { return !bar.hidden; },
@@ -77,7 +78,7 @@ export function mountTalkBar(o: { hud: HTMLElement; next(): void; skip(): void; 
       key = page.key; upAt = performance.now(); bar.dataset.beatId = page.key;
       q('.talk-name').textContent = page.name; q('.talk-name').hidden = !page.name; q('.talk-face i').textContent = page.icon;
       words = page.lines; one = false; line = 0; bar.classList.remove('tight'); write();
-      this.face(page.face); skip.textContent = o.t('Skip'); skip.setAttribute('aria-label', o.t('Skip the talk')); next.setAttribute('aria-label', `${page.said}. ${o.t('Go on')}`);
+      this.face(page.face); skip.textContent = o.t('Skip'); skip.setAttribute('aria-label', o.t('Skip the talk')); next.setAttribute('aria-label', `${page.said} ${o.t('Go on')}`);
       bar.classList.toggle('last', !page.more); bar.hidden = false; document.body.classList.add('talking'); bar.classList.remove('in'); void bar.offsetWidth; bar.classList.add('in');
       place();
     },
