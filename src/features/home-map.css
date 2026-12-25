@@ -1,10 +1,10 @@
 /* The map dialog's picture of the home world (features/home-map.ts). */
-.home-map { position: relative; width: min(100%, 460px); aspect-ratio: 1; margin: 0 auto 12px; border: 4px solid #fff6e0; border-radius: 24px; overflow: hidden; box-shadow: 0 0 0 3px #3a2433; }
+.home-map { position: relative; width: min(100%, 460px, max(46vh, 250px)); aspect-ratio: 1; margin: 0 auto 12px; border: 4px solid #fff6e0; border-radius: 24px; overflow: hidden; box-shadow: 0 0 0 3px #3a2433; }
 .home-map canvas { display: block; width: 100%; height: 100%; }
 .home-map span { position: absolute; display: grid; justify-items: center; transform: translate(-50%, -11px); pointer-events: none; }
 .home-map i { font-style: normal; font-size: 17px; line-height: 20px; filter: drop-shadow(0 1px 0 #3a2433); }
 .home-map b { padding: 0 5px; border-radius: 7px; background: rgba(58, 36, 51, .82); color: #fff6e0; font-size: 11px; font-weight: 800; line-height: 15px; white-space: nowrap; }
-.home-map .edge { justify-items: start; transform: translate(-18px, -11px); }
-.home-map .edge i { margin-left: 8px; }
+.home-map .up { transform: translate(-50%, calc(11px - 100%)); }
+.home-map .up b { order: -1; }
 .home-map .region b { background: none; color: #fff; font-size: 12px; text-shadow: 0 0 3px #3a2433, 0 1px 3px #3a2433, 0 0 6px #3a2433; }
 .home-map .you i { font-size: 22px; }

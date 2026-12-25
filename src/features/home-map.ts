@@ -2,15 +2,13 @@
  * What the home map draws beyond scenery (docs/REDESIGN.md, phase 1), after Start: the river and the west road as one
  * smooth ribbon (one draw; the shimmer is a texture that slides, so a frame only changes one number), the model file of the
  * named places, and the big map with their names in the map dialog.
+ *
+ * No run-time import of start code: what it needs comes in services.home (importing minimap.ts from here cost the start 3.6 KB).
  */
 import * as T from 'three';
 import type { GameServices } from '../game-services.ts';
-import { homeMap } from '../maps/bake.ts';
 import type { Dot } from '../maps/types.ts';
-import { drawTerrain, drawWays, mapPoint, MAP_PX, type MapView } from '../minimap.ts';
-import { placesKit } from '../assets.ts';
-import { toonMaterial } from '../toon.ts';
-import { groundKeep } from '../look.ts';
+import type { MapView } from '../minimap.ts';
 import './home-map.css';
 
 /** Across a ribbon: [metres from the middle, colour, alpha, texture column (0 = still)]. `half` is the water's half width. */
@@ -34,15 +32,17 @@ function streaks() {
   return texture;
 }
 /** The river and the roads in one mesh, lying a few centimetres over the grass. */
-export function ribbons(texture: T.Texture) {
+export function ribbons(texture: T.Texture, { homeMap, toonMaterial, groundKeep }: GameServices['home']) {
   const map = homeMap(), position: number[] = [], normal: number[] = [], color: number[] = [], uv: number[] = [], index: number[] = [], tone = new T.Color(), keep = groundKeep('home');
-  const lay = (line: readonly Dot[], lanes: Lane[], y: number, wobble: number, round: boolean) => {
+  const lay = (way: readonly Dot[], lanes: Lane[], y: number, wobble: number) => {
+    // Finer steps in the last metres, where the ends are round.
+    const line = way.flatMap(([x, z], i): Dot[] => { const next = way[i + 1]; if (!next || i > 3 && i < way.length - 5) return [[x, z]]; return [0, .2, .4, .6, .8].map(t => [x + (next[0] - x) * t, z + (next[1] - z) * t]); });
     const long: number[] = [0]; for (let i = 1; i < line.length; i++) long.push(long[i - 1] + Math.hypot(line[i][0] - line[i - 1][0], line[i][1] - line[i - 1][1]));
     const total = long[long.length - 1], start = position.length / 3, n = lanes.length;
     line.forEach(([x, z], i) => {
       const a = line[Math.max(0, i - 1)], b = line[Math.min(line.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / l, nz = (b[0] - a[0]) / l, d = long[i];
       // Rounded ends, and edges that breathe a little, so neither looks ruled.
-      const end = Math.min(1, Math.min(d, total - d) / 2.6), cap = round ? Math.sqrt(Math.max(.02, 1 - (1 - end) ** 2)) : 1;
+      const end = Math.min(1, Math.min(d, total - d) / 2.6), cap = Math.sqrt(Math.max(.002, 1 - (1 - end) ** 2));
       for (const [at, hex, alpha, still] of lanes) {
         const off = at * cap + Math.sign(at) * wobble * (Math.sin(d * .55 + (at > 0 ? 0 : 2)) + Math.sin(d * .21 + (at > 0 ? 1 : 4)));
         position.push(x + nx * off, y, z + nz * off); normal.push(0, 1, 0); tone.set(hex);
@@ -53,8 +53,8 @@ export function ribbons(texture: T.Texture) {
     });
   };
   // The side road first, so the main road lies over their fork; the river last.
-  for (const r of [...map.roads].reverse()) lay(r.line, ROAD(map.data.roadWidth / 2), .025, .1, true);
-  lay(map.river, RIVER(map.data.river.width / 2), .035, .09, true);
+  for (const r of [...map.roads].reverse()) lay(r.line, ROAD(map.data.roadWidth / 2), .025, .1);
+  lay(map.river, RIVER(map.data.river.width / 2), .035, .09);
   const geometry = new T.BufferGeometry();
   geometry.setAttribute('position', new T.Float32BufferAttribute(position, 3)); geometry.setAttribute('normal', new T.Float32BufferAttribute(normal, 3)); geometry.setAttribute('color', new T.Float32BufferAttribute(color, 4)); geometry.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); geometry.setIndex(index);
   geometry.computeBoundingSphere();
@@ -65,7 +65,7 @@ export function ribbons(texture: T.Texture) {
 
 /** The map dialog's picture, drawn from the map itself, with the names of the places on it. */
 function bigMap(s: GameServices, spot: HTMLElement) {
-  const w = s.world, scale = 4, canvas = document.createElement('canvas'), box = document.createElement('div'), small = Object.assign(document.createElement('canvas'), { width: MAP_PX, height: MAP_PX });
+  const { homeMap, drawTerrain, drawWays, mapPoint, MAP_PX } = s.home, w = s.world, scale = 4, canvas = document.createElement('canvas'), box = document.createElement('div'), small = Object.assign(document.createElement('canvas'), { width: MAP_PX, height: MAP_PX });
   canvas.width = canvas.height = MAP_PX * scale; box.className = 'home-map';
   const ctx = canvas.getContext('2d'), land = small.getContext('2d'); if (!ctx || !land) return;
   drawTerrain(land, { planet: 'home', layout: w.environment.layout, entities: w.entities } as Pick<MapView, 'planet' | 'layout' | 'entities'>);
@@ -77,17 +77,17 @@ function bigMap(s: GameServices, spot: HTMLElement) {
     const p = mapPoint(x, z), el = document.createElement('span'), i = document.createElement('i'); i.textContent = icon; el.className = cls; el.style.left = `${p.x / MAP_PX * 100}%`; el.style.top = `${p.y / MAP_PX * 100}%`;
     el.append(i); if (name) { const b = document.createElement('b'); b.textContent = s.t(name); el.append(b); } box.append(el);
   };
-  mark(0, 0, '🏡', 'Clover Village');
-  for (const p of homeMap().data.places) mark(p.x, p.z, p.icon, p.name, p.x < -80 ? 'edge' : '');
+  mark(0, 0, '🏡', 'Clover Village', 'up');
+  for (const p of homeMap().data.places) mark(p.x, p.z, p.icon, p.name, /camp|hollow/.test(p.id) ? 'up' : ''); // names above or below, so none covers its neighbour
   for (const [x, z, name] of [[92, 26, 'Redrock Canyon'], [30, -78, 'Chomper Swamp'], [-30, 122, 'Blue Lake Meadow'], [-78, -62, 'Mushroom Forest']] as const) mark(x, z, '', name, 'region');
   mark(w.position.x, w.position.z, '📍', '', 'you');
   spot.replaceWith(box);
 }
 
 export function mount(s: GameServices) {
-  const w = s.world, texture = streaks(); texture.userData.sharedKit = true;
+  const w = s.world, { placesKit } = s.home, texture = streaks(); texture.userData.sharedKit = true;
   let root: T.Object3D | null = null, dressed = false;
-  const build = () => { root = null; if (w.planet !== 'home') return; root = w.root; dressed = placesKit.ready; w.root.add(ribbons(texture)); if (!placesKit.requested) void placesKit.load(); };
+  const build = () => { root = null; if (w.planet !== 'home') return; root = w.root; dressed = placesKit.ready; w.root.add(ribbons(texture, s.home)); if (!placesKit.requested) void placesKit.load(); };
   const before = w.onBuilt; w.onBuilt = () => { before?.(); build(); };
   build();
   s.onFrame(dt => {
