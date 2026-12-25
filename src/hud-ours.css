@@ -520,6 +520,7 @@ body #app #colossus-banner.near { display: none; }
 #app #hud .quest-icon { width: 20px; height: 20px; border-radius: 6px; font-size: 14px; background: none; }
 #app #hud #quest-summary small, #app #hud .bounty-tracker small { display: block; margin: 0; font-size: 12px; line-height: 1.25; color: var(--cream); }
 #app #hud .bounty-tracker > span { font-size: 15px; }
+@media (orientation: portrait) and (max-width: 600px) { #app #hud #quest-task { white-space: normal; text-wrap: balance; max-height: 2.5em; } } /* the task is read whole, on two lines if it must */
 #app #hud .tracker-fold { width: 20px; height: 22px; top: 3px; right: 2px; padding: 0; font-size: 0; }
 #app #hud .tracker-fold::before { content: '▾'; font-size: 12px; }
 #app #hud #quick-claim { margin-top: 3px; padding: 3px 6px; font-size: 11px; }
