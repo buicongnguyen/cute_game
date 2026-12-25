@@ -36,7 +36,6 @@ from build_wilds import (Geo, M, Piece, RAD, TAU, UP, bez, canopy, disc, facing,
 from style import export_glb, game_camera, import_glb, mat, render, reset_scene, studio  # noqa: E402
 
 GLB_NAME = 'places-west.glb'
-MANIFEST = os.path.join(W.GEN, 'places-west-manifest.json')
 TRIS_TOTAL = 9000
 GRID = 1 / 128
 
@@ -48,7 +47,7 @@ CONTRACT = {
     'thicket_low': dict(tris=250, h=(0.9, 1.05), half=(1.8, 0.85)),
     'tent_camp': dict(tris=600, h=(1.9, 2.5), half=(2.2, 2.0)),
     'campfire': dict(tris=400, h=(0.4, 0.8), half=(0.9, 0.9)),
-    'campfire_flame': dict(tris=140, h=(0.8, 1.3), half=(0.45, 0.45)),
+    'campfire_flame': dict(tris=140, h=(0.8, 1.3), half=(0.45, 0.45), floats=True),
     'lantern_post': dict(tris=300, h=(2.1, 2.3), half=(0.8, 0.45)),
     'signpost': dict(tris=300, h=(2.0, 2.4), half=(1.0, 0.45)),
     'log_gate': dict(tris=900, h=(2.8, 3.2), half=(3.4, 0.95)),
@@ -547,13 +546,13 @@ def shorten(path):
     return len(out)
 
 
-def check(name, s):
-    c, out = CONTRACT[name], []
+def check(name, s, contract):
+    c, out = contract[name], []
     if s['triangles'] > c['tris']:
         out.append(f"{s['triangles']} triangles > {c['tris']}")
     if not c['h'][0] <= s['max'][2] <= c['h'][1]:
         out.append(f"height {s['max'][2]} outside {c['h']}")
-    if s['min'][2] < -0.02 or (s['min'][2] > 0.02 and name != 'campfire_flame'):
+    if s['min'][2] < -0.02 or (s['min'][2] > 0.02 and not c.get('floats')):
         out.append(f"base at {s['min'][2]}")
     for i in (0, 1):
         if max(-s['min'][i], s['max'][i]) > c['half'][i]:
@@ -593,13 +592,18 @@ def bring(file, names, spots):
                 bpy.context.scene.collection.objects.link(c)
 
 
-def previews(objs):
-    lights, _ = studio('#3F9A1C', (1600, 1100))
+def stage(objs, ground='#3F9A1C'):
+    """Game-like light on a coloured ground; the originals at the origin stay out of the pictures."""
+    lights, _ = studio(ground, (1600, 1100))
     for light, energy in zip(lights, (2.3, 0.35, 0.5)):
         light.data.energy = energy
     next(n for n in bpy.context.scene.world.node_tree.nodes if n.type == 'BACKGROUND').inputs['Strength'].default_value = 0.6
     for o in objs.values():
         o.hide_render = True
+
+
+def previews(objs):
+    stage(objs)
     sheet = [put(objs, 'tree_heart', -8.5, 3), put(objs, 'log_gate', -1.2, 5.6), put(objs, 'bridge_wood', 7, 5.4),
              put(objs, 'thicket', -2.5, 1.2), put(objs, 'thicket', 0.5, 1.2), put(objs, 'thicket_low', -2.5, -2.2),
              put(objs, 'thicket_low', 0.5, -2.2), put(objs, 'tent_camp', 5, 0.2), put(objs, 'campfire', 8.4, -0.6),
@@ -638,40 +642,40 @@ def previews(objs):
     view(os.path.join(W.PREVIEWS, 'places-west-scene.webp'), 28, (1600, 1000), (0, 0, 0.8))
 
 
-def main():
+def build_kit(glb, script, contract, builders, m, tris_total, previews):
+    """Builds, checks and exports one kit; also used by build_ember.py and build_places_land.py."""
     argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
-    reset_scene()
-    m = materials()
     objs, stats, failures = {}, {}, []
-    for name, build in BUILDERS.items():
+    for name, build in builders.items():
         objs[name] = snap(build(m))
         s = stats[name] = stats_of(objs[name])
-        failures += check(name, s)
-        print(f"  {name:15s} {s['triangles']:5d} tris  {s['min']} .. {s['max']}")
+        failures += check(name, s, contract)
+        print(f"  {name:18s} {s['triangles']:5d} tris  {s['min']} .. {s['max']}")
     total = sum(s['triangles'] for s in stats.values())
-    if total > TRIS_TOTAL:
+    if total > tris_total:
         failures.append(f'{total} triangles in all')
-    path = os.path.join(W.MODELS, GLB_NAME)
+    path = os.path.join(W.MODELS, glb)
     export_glb(list(objs.values()), path)
     size = shorten(path)
-    print(f'  {GLB_NAME}: {total} triangles, {size} bytes before compression')
-    with open(MANIFEST, 'w', encoding='utf-8', newline='\n') as fh:
-        json.dump(dict(generator='art/blender/kit/build_places_west.py', file=GLB_NAME, plain_bytes=size, triangles=total, nodes=stats), fh, indent=2)
+    print(f'  {glb}: {total} triangles, {size} bytes before compression')
+    with open(os.path.join(W.GEN, glb.replace('.glb', '-manifest.json')), 'w', encoding='utf-8', newline='\n') as fh:
+        json.dump(dict(generator='art/blender/kit/' + script, file=glb, plain_bytes=size, triangles=total, nodes=stats), fh, indent=2)
         fh.write('\n')
     if '--render' in argv:
         previews(objs)
     if failures:
-        print('\nWestern places contract failures:\n  ' + '\n  '.join(failures))
+        print('\nContract failures:\n  ' + '\n  '.join(failures))
         sys.stdout.flush()
         os._exit(1)
     if '--install' in argv:
-        shutil.copyfile(path, os.path.join(W.PUBLIC_MODELS, GLB_NAME))
-        print('installed', GLB_NAME)
-    print('\nWestern places OK')
+        shutil.copyfile(path, os.path.join(W.PUBLIC_MODELS, glb))
+        print('installed', glb)
+    print(f'\n{glb} OK')
     sys.stdout.flush()
 
 
-if __name__ == '__main__':
+def run(main):
+    """Any error ends Blender with exit code 1."""
     try:
         main()
     except Exception:
@@ -679,3 +683,12 @@ if __name__ == '__main__':
         traceback.print_exc()
         sys.stdout.flush()
         os._exit(1)
+
+
+def main():
+    reset_scene()
+    build_kit(GLB_NAME, os.path.basename(__file__), CONTRACT, BUILDERS, materials(), TRIS_TOTAL, previews)
+
+
+if __name__ == '__main__':
+    run(main)
