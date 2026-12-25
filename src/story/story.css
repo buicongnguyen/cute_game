@@ -18,6 +18,12 @@
 body.talking #app:has(#hud) #toasts { top: auto; bottom: calc(100vh - var(--talk-top, 60vh) + 6px); bottom: calc(100dvh - var(--talk-top, 60dvh) + 6px); }
 body.talking #app #guide-pointer .gp-label { visibility: hidden; }
 #app #hud .quest-tracker.waiting { visibility: hidden; }
+#app #hud .talk-bar.tight { grid-template-columns: 1fr; }
+#app #hud .talk-bar.tight .talk-next { min-height: 102px; padding: 5px 4px 5px 5px; gap: 7px; align-items: start; }
+#app #hud .talk-bar.tight .talk-face { height: 46px; }
+#app #hud .talk-bar.tight .talk-lines { font-size: 13.5px; line-height: 1.22; }
+#app #hud .talk-bar.tight .talk-more { align-self: center; }
+#app #hud .talk-bar.tight .talk-skip { position: absolute; left: 3px; bottom: 3px; width: 56px; height: 44px; min-width: 0; padding: 0; border: 0; border-radius: 12px; }
 @media (min-width: 900px) { #app #hud .talk-lines { font-size: 16px; } #app #hud .talk-face { width: 60px; height: 60px; } }
 @media (prefers-reduced-motion: reduce) { #app #hud .talk-bar.in, #app #hud .talk-more { animation: none; } }
 
@@ -28,7 +34,7 @@ body.talking #app #guide-pointer .gp-label { visibility: hidden; }
 .story-now b { color: #c2410c; }
 .story-now p { margin: 0; font-size: 14px; }
 .story-now button { grid-column: 1 / -1; min-height: 44px; margin-top: 4px; }
-.story-lands { display: grid; grid-template-columns: repeat(auto-fit, minmax(104px, 1fr)); gap: 6px; }
+.story-lands { display: grid; grid-template-columns: repeat(auto-fit, minmax(124px, 1fr)); gap: 6px; }
 .story-lands span { padding: 8px 6px; border-radius: 12px; font-size: 13px; font-weight: 800; text-align: center; background: linear-gradient(180deg, #3b4fc4, #5b3fb0); color: #fff; }
 .story-lands span.warm { background: linear-gradient(180deg, #ffd36b, #ff9d4d); color: #4a2408; }
 .story-done { margin: 0; font-size: 13px; }

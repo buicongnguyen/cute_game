@@ -36,13 +36,26 @@ export function mountTalkBar(o: { hud: HTMLElement; next(): void; skip(): void; 
   let key = '', upAt = 0;
   // A press that was meant for the game a moment ago must not turn a page nobody has seen yet.
   const fresh = () => performance.now() - upAt < 350;
-  next.addEventListener('click', () => { if (!fresh()) o.next(); }); skip.addEventListener('click', () => o.skip());
+  next.addEventListener('click', () => { if (!fresh()) onward(); }); skip.addEventListener('click', () => o.skip());
   const taken = () => { const out: Box[] = []; o.hud.querySelectorAll<HTMLElement>(KEEP_CLEAR).forEach(el => { const b = el.getBoundingClientRect(); if (b.width > 1 && b.height > 1 && getComputedStyle(el).visibility !== 'hidden') out.push(b); }); return out; };
+  /** A small screen: first the Skip under the face, then one line at a time. False when it is as small as it gets. */
+  let one = false, words: readonly string[] = [], line = 0;
+  function tighten() {
+    if (!bar.classList.contains('tight')) { bar.classList.add('tight'); return true; }
+    if (one || words.length < 2) return false;
+    one = true; line = 0; write(); return true;
+  }
+  function write() { q('.talk-lines').replaceChildren(...(one ? [words[line]] : words).map(text => { const p = document.createElement('span'); p.textContent = text; return p; })); }
+  /** Goes on: to the page's other line when they come one at a time, else the caller's next page. */
+  const onward = () => { if (one && line + 1 < words.length) { line++; upAt = performance.now(); write(); place(); } else o.next(); };
   function place() {
     if (bar.hidden) return;
     const view = { width: innerWidth, height: innerHeight }, sizes: { width: number; height: number }[] = [];
     for (const width of [460, 400, 340, 290, 250]) { const w = Math.min(width, view.width - 12); if (sizes.at(-1)?.width === w) continue; bar.style.width = w + 'px'; sizes.push({ width: w, height: bar.offsetHeight }); }
-    const at = findSpot(view, sizes, taken(), [o.hero()]) ?? { left: 6, top: view.height * .3, right: Math.min(view.width - 6, 296), bottom: 0 };
+    const at = findSpot(view, sizes, taken(), [o.hero()]); if (!at && tighten()) { place(); return; }
+    put(at ?? { left: 6, top: view.height * .3, right: Math.min(view.width - 6, 296), bottom: 0 });
+  }
+  function put(at: Box) {
     bar.style.width = at.right - at.left + 'px'; bar.style.left = at.left + 'px'; bar.style.top = at.top + 'px';
     document.body.style.setProperty('--talk-top', at.top + 'px'); // the small notices move up over the bar (story.css)
   }
@@ -53,7 +66,7 @@ export function mountTalkBar(o: { hud: HTMLElement; next(): void; skip(): void; 
     const go = e.code === 'Enter' || e.code === 'NumpadEnter' || e.code === 'Space' || e.code === 'KeyF', out = e.code === 'Escape';
     if (!go && !out) return;
     e.preventDefault(); e.stopImmediatePropagation();
-    if (!e.repeat && !fresh()) if (out || document.activeElement === skip && e.code !== 'KeyF') o.skip(); else o.next();
+    if (!e.repeat && !fresh()) if (out || document.activeElement === skip && e.code !== 'KeyF') o.skip(); else onward();
   }, true);
   return {
     get open() { return !bar.hidden; },
@@ -63,7 +76,7 @@ export function mountTalkBar(o: { hud: HTMLElement; next(): void; skip(): void; 
       if (page.key === key && !bar.hidden) return;
       key = page.key; upAt = performance.now(); bar.dataset.beatId = page.key;
       q('.talk-name').textContent = page.name; q('.talk-name').hidden = !page.name; q('.talk-face i').textContent = page.icon;
-      q('.talk-lines').replaceChildren(...page.lines.map(line => { const p = document.createElement('span'); p.textContent = line; return p; }));
+      words = page.lines; one = false; line = 0; bar.classList.remove('tight'); write();
       this.face(page.face); skip.textContent = o.t('Skip'); skip.setAttribute('aria-label', o.t('Skip the talk')); next.setAttribute('aria-label', `${page.said}. ${o.t('Go on')}`);
       bar.classList.toggle('last', !page.more); bar.hidden = false; document.body.classList.add('talking'); bar.classList.remove('in'); void bar.offsetWidth; bar.classList.add('in');
       place();

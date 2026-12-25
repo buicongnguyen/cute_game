@@ -134,7 +134,7 @@ export function mount(s: GameServices) {
       case 'plot': {
         const now = Date.now(); let ripe = -1, empty = -1, best = Infinity, near = Infinity;
         st.plots.forEach((p, i) => { const b = rules.bedPosition(st, i), d = Math.hypot(b.x - w.position.x, b.z - w.position.z); if (p.crop) { if (rules.cropProgress(p, now) >= 1 && d < best) { best = d; ripe = i; } } else if (d < near) { near = d; empty = i; } });
-        const growing = st.plots.filter(p => p.crop).length, i = ripe >= 0 ? ripe : growing + cropCount >= ('harvests' in deed.finish ? 1 : CROPS_FOR_MEAL) ? -1 : empty; // enough is growing: nothing to walk to
+        const growing = st.plots.filter(p => p.crop && ('harvests' in deed.finish || (1 - rules.cropProgress(p, now)) * (p.growDuration ?? Infinity) < 45_000)).length, i = ripe >= 0 ? ripe : growing + cropCount >= ('harvests' in deed.finish ? 1 : CROPS_FOR_MEAL) ? -1 : empty; // enough will be ripe in a moment: nothing to walk to
         return i < 0 ? null : go(find(e => e.kind === 'plot' && e.index === i), i === ripe ? '🧺 Ripe! Harvest here' : s.touch() ? '🌱 Tap a bed to plant' : '🌱 Click a bed to plant');
       }
       case 'shop': return go(find(e => e.kind === 'shop'), '🗡️ Buy or craft here');
@@ -148,7 +148,7 @@ export function mount(s: GameServices) {
       default: return goal.id === 'village' ? go(spot(0, goal.z - 6, 6), '🏡 Home', true) : go(spot(goal.x, goal.z, 3), `📍 ${s.home.homeMap().data.places.find(p => p.id === goal.id)?.name ?? ''}`, true);
     }
   }
-  const NEAR: Record<string, number> = { plot: 4, enemy: 4, cage: 4 };
+  const NEAR: Record<string, number> = { plot: 2.6, enemy: 4, cage: 3 };
 
   w.story = {
     tracker() {

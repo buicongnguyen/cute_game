@@ -80,6 +80,7 @@ function bigMap(s: GameServices, spot: HTMLElement) {
   mark(0, 0, '🏡', 'Clover Village', 'up');
   for (const p of homeMap().data.places) mark(p.x, p.z, p.icon, p.name, /camp|hollow/.test(p.id) ? 'up' : ''); // names above or below, so none covers its neighbour
   for (const [x, z, name] of [[92, 26, 'Redrock Canyon'], [30, -78, 'Chomper Swamp'], [-30, 122, 'Blue Lake Meadow'], [-78, -62, 'Mushroom Forest']] as const) mark(x, z, '', name, 'region');
+  const goal = w.story?.mark(); if (goal) mark(goal.x, goal.z, '⭐', goal.name, 'goal'); // the story's next place
   mark(w.position.x, w.position.z, '📍', '', 'you');
   spot.replaceWith(box);
 }
