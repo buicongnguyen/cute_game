@@ -1,0 +1,82 @@
+# Zoo Garden: map and story redesign
+
+Status: approved by the owner on 2026-12-25. This file is the contract for the work. It replaces the unbuilt story packages (WP11, 14, 15, 19-23, 25, 27) of `AAA-PLAN.md`.
+
+## Why
+
+- The map was a flat disc cut into four slices, filled by one shared random stream. One extra mushroom moved 103 of 157 creatures and every boss. A new region meant editing about 11 files.
+- The wilds had 15 places to visit in 64,000 m2. No road led to a boss. The screen shows about 20 m ahead, so nothing far away can guide the player.
+- The story was 29 counters. It named nobody, and nothing in the world changed because of the player.
+
+## Rules that hold for every phase
+
+1. **Saves are safe.** No bed, decoration, item, friend, flag or beaten boss is ever lost. A dropped bag or flag that now lies in a wall or water is shown at the nearest free spot.
+2. **The village stays**: 18 m fence, buildings, beds, four gates. World size stays 296 m across.
+3. **Owner rules stay**: skills and fight buttons always shown, Attack also uses things, the 10,000 energy gift, bag 100 and chest 120, bed speed 2x per level, camera 42 degrees, no pay-to-win, no hidden menus, and fights never get harder.
+4. **Adding a place must not move anything outside its footprint.** A test proves it.
+5. **Look**: vivid, warm, rich colour. Never pastel, never grey. Night and dusk are deep blue with warm light. Original designs only.
+6. **Speed**: fixed ceilings instead of exact counts for new art. Drawn calls including shadows, phone view: 180 at the village start, 230 anywhere else at home. No new per-frame allocations.
+7. **Start download**: the start may grow by at most 14 KB gzip in total over the three.js r188 build. Everything that can load after Start does.
+8. Every phase shows something new in a still picture of a new, a mid and a late save (except the engine upgrade).
+9. All text in English and Vietnamese. No text under 11 px, touch targets 44 px.
+
+## The map
+
+One seamless home world, described by plain data in `src/maps/` (no three.js, so the server and tests read it too). x is east, z is south, metres. Walking speed is 5.5 m/s.
+
+- `src/maps/types.ts`: the format. `src/maps/home.ts`: the home world. `src/maps/home-spawns.ts`: every creature's fixed row (index, type, x, z); an index never changes and new rows go at the end.
+- `src/maps/bake.ts` paints the data once into a 1 m grid (region, water, wall, road); all questions about the map read that grid.
+- `zoneAt` keeps its four region ids. Named places come on top and win over regions in the banner and on the minimap.
+- Scenery is decided per small grid square from its own seed; places, roads and water only remove pieces. A place's own dressing uses a stream seeded by its id.
+- Walls and water refuse walking through the existing `walkable` rule and push out anything knocked into them. Cliffs also stop shots; hedges and water do not. Walls south of the walking line stay under 1.2 m so they never hide the hero.
+- The Vault, Flag Rush and Rescue Call arenas (-60,-100), (84,-104), (70,80) and the Colossus arena (78,0) r 30 stay clear, and map walls are off while a mode runs.
+
+### Layout
+
+| Place | Centre | r | Phase | Job |
+|---|---|---|---|---|
+| Clover Village | 0,0 | 18 | - | home |
+| Gate Green | 0,29 | 9 | 1 | doors to the other modes, unchanged spots |
+| Old Bridge | -42,2 | 4 | 1 | river crossing, first view of the forest |
+| Twin Pond | -70,35 | 11 | 1 | existing pond, rest stop |
+| Woodcutter's Camp | -68,-24 | 8 | 1 | small camp, a clue about Sprout |
+| Sprout's Hollow | -98,11 | 13 | 1 | hedge clearing entered going north, giant tree, Treant, Sprout's cage |
+| Red Arch | 34,2 | 6 | 3 | stone arch into the canyon |
+| Farmer's Cart | 60,-38 | 8 | 3 | overturned cart, clue |
+| King Bear's Den | 104,-64 | 14 | 3 | horseshoe of cliffs open to the south, bear, farmer's cage |
+| Turtle Basin | 102,62 | 12 | 3 | giant turtle, moved out of the Colossus arena, last steps go north or east |
+| Crocodile Lagoon | 10,-114 | 14 | 3 | first real swamp water, crocodile |
+| Mushroom Court | -32,103 | 13 | 3 | giant mushrooms, Mushroom King, entered from the south |
+
+The river is 5 m wide, from a swamp pond at about (-14,-118) down the west side (about 42 m from the village) to Blue Lake (40,105). Crossings: Old Bridge, a boardwalk near (-45,-70), stepping stones near (-34,55) and a meadow bridge near (-1,84). Swimmers may cross anywhere. Roads are smooth curves, 3.2 m wide, and every road ends at a place.
+
+To add a place later: one entry in `src/maps/home.ts`, a road to it, run the map check. Nothing else.
+
+## The story
+
+You are the new keeper of the Ember. The village stands around an old stone hand that holds it; the hand belongs to a giant asleep under the hills, and his breath keeps the land warm. Tonight he is holding his breath, and the Ember goes out. The guardians (the bosses) are not evil. They are cold and frightened, so each has carried off somebody warm.
+
+- **Prologue, the village.** Deep blue dusk, warm light only at the cottage. The first harvest puts a coal in the hand and daylight sweeps to the fence. Pepper gives the village's savings (the 10,000) so the keeper can get strong enough to bring people home.
+- **Chapter 1, the forest.** Find Sprout. Calm the Ancient Treant; the forest turns to full colour for good and Sprout walks home.
+- **Chapter 2, the canyon.** Find the farmer (shown name Barley; saved id stays `clover`). King Bear gets something sweet first and starts the fight weakened.
+- **Side guardians.** The swamp and the meadow warm up the same way, with two lines each.
+- **Feast.** With all four home places warm, everyone eats together around the hand.
+- The old 29 counters stay in the Journal as side goals and still pay. Later chapters (planets, the giant's choice) continue from here.
+
+How it behaves:
+
+- `src/warmth.ts` (pure) says which home places are warm from the save: the village after the first harvest, a region after its guardian was beaten or its friend is home, everything for a save with story index 21 or higher.
+- Story steps are data with a permanent id, speaker, place, reason and finish rule (`src/story/deeds.ts`). Save version 4 adds the field `tale`; it is filled once from what the save already shows, and an older build must refuse to overwrite it.
+- Talk uses a small bar with a portrait: at most two short lines at a time, skippable, never over a control, never during a fight.
+- Story guardians in solo play keep the damage done when the player is defeated, and stay calm after being settled, with a rematch on request.
+- Dusk must keep the hero, creatures and red attack rings easy to see.
+
+## Phases
+
+| Phase | Result |
+|---|---|
+| 0 | three.js r188, same look and speed |
+| 1 | The road to Sprout: map data, river, bridge, winding road, the hollow, a real minimap |
+| 2 | The ember goes out, and bring Sprout home |
+| 3 | The canyon, bear, farmer, side guardians and the feast |
+| 4 | Clean-up: smaller code and download, documents brought up to date |
