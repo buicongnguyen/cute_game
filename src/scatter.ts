@@ -81,10 +81,11 @@ export function buildScatter(placements: readonly DecorPlacement[], parts: PartS
     });
     list.forEach((p, index) => {
       const height = extent.height * p.scale;
-      if (DECOR[type]?.cover || height <= TALL_DECOR) return;
+      const hides = DECOR[type]?.hides;
+      if (DECOR[type]?.cover || height <= TALL_DECOR || hides === 0) return;
       const cell = `${Math.floor(p.x / TALL_CELL)}|${Math.floor(p.z / TALL_CELL)}`;
       let pieces = tall.get(cell); if (!pieces) tall.set(cell, pieces = []);
-      pieces.push({ x: p.x, z: p.z, y: p.y, height, radius: extent.radius * p.scale, meshes, index });
+      pieces.push({ x: p.x, z: p.z, y: p.y, height, radius: (hides ?? extent.radius) * p.scale, meshes, index });
     });
   }
   for (const list of coverTiles.values()) { const cards = cover!(list); if (cards) { cards.userData.area = area(list, 1); tiles.push(cards); group.add(cards); } }
@@ -139,7 +140,7 @@ const fallbacks = new Map<string, KitPart[]>();
 const shared = <M extends T.Material | T.BufferGeometry>(resource: M) => { resource.userData.sharedKit = true; return resource; };
 const material = (color: string, emissive?: string) => shared(toonMaterial({ color, emissive: emissive ?? '#000000', emissiveIntensity: emissive ? 1.2 : 0 }));
 const at = (x: number, y: number, z: number, sx = 1, sy = sx, sz = sx) => new T.Matrix4().compose(new T.Vector3(x, y, z), new T.Quaternion(), new T.Vector3(sx, sy, sz));
-const LOOK: Record<string, [string, string, 'tree' | 'pine' | 'rock' | 'blob' | 'spire' | 'tuft']> = {
+const LOOK: Record<string, [string, string, 'tree' | 'pine' | 'rock' | 'blob' | 'spire' | 'tuft' | keyof typeof BUILT]> = {
   tree_round: ['#8a5a3b', '#6fbf5a', 'tree'], tree_blossom: ['#8a5a3b', '#f4a6c6', 'tree'], tree_pine: ['#8a5a3b', '#3f9a5a', 'pine'], tree_swamp: ['#5a4a3a', '#3f8a6a', 'tree'],
   tree_dead: ['#c8bca8', '#c8bca8', 'spire'], ash_tree: ['#3a3036', '#ff8a3d', 'spire'], deadtree: ['#4a3a5a', '#a07aff', 'spire'], jungletree: ['#6a4a2a', '#3f9a3a', 'tree'],
   cloudtree: ['#ffffff', '#e8f4ff', 'tree'], candy_tree: ['#ffffff', '#ff7ab0', 'tree'], palm: ['#c8a070', '#5ab05a', 'tree'], snow_pine: ['#6a4a3a', '#e8f4ff', 'pine'],
@@ -148,10 +149,20 @@ const LOOK: Record<string, [string, string, 'tree' | 'pine' | 'rock' | 'blob' | 
   bush: ['#4fae4a', '#4fae4a', 'blob'], dry_bush: ['#d8b870', '#d8b870', 'blob'], fern: ['#3f9a4a', '#3f9a4a', 'blob'], gumdrops: ['#ff7ab0', '#9be36f', 'blob'], donut: ['#e8b070', '#ff9fd0', 'blob'],
   cupcake: ['#f2c070', '#ffffff', 'blob'], toyblock: ['#ff5a4a', '#4a8aff', 'blob'], toyball: ['#ff5a4a', '#ffe14d', 'blob'], snowman: ['#ffffff', '#ffffff', 'blob'], coral: ['#ff7a8a', '#ffb070', 'blob'],
   toadstools: ['#f4ead8', '#e8443a', 'blob'], mushroom: ['#f4ead8', '#e8443a', 'blob'], log: ['#8a5a3b', '#8a5a3b', 'blob'],
+  bridge_wood: ['#c97b38', '#ffb838', 'span'], tree_heart: ['#8a4a26', '#5fc832', 'giant'], thicket: ['#2f9a3c', '#6fce38', 'hedge'], thicket_low: ['#2f9a3c', '#6fce38', 'hedge'], tent_camp: ['#ff6a1c', '#ff6a1c', 'tent'], campfire: ['#5e3120', '#5e3120', 'stump'],
+  lantern_post: ['#a8683a', '#ffb838', 'post'], signpost: ['#a8683a', '#c97b38', 'post'], log_gate: ['#8a4a26', '#8a4a26', 'gate'], stump_seat: ['#8a4a26', '#8a4a26', 'stump'], stone_step: ['#c8bca8', '#c8bca8', 'stump'],
   pebbles: ['#b9b2a6', '#b9b2a6', 'blob'], sprinkles: ['#ff4fa3', '#3fb6ff', 'tuft'], toy_bits: ['#ee2d2d', '#2462ea', 'blob'], sky_bloom: ['#fcfeff', '#8fd2ff', 'blob'],
   jungle_bloom: ['#3fc23e', '#ff5a2e', 'tuft'], shells: ['#ffe3c8', '#ff8a4a', 'blob'], ice_shards: ['#bfe8ff', '#bfe8ff', 'tuft'], embers: ['#3a3036', '#ff7a2b', 'blob'], glow_shrooms: ['#d8ccf0', '#9a6aff', 'tuft'],
   flowers: ['#5aa04a', '#ffd25a', 'tuft'], tuft: ['#79b85c', '#79b85c', 'tuft'], reeds: ['#6a9a4a', '#8a6a3a', 'tuft'],
 };
+/** Stand-ins for the map's places at the size of their models: [box (0) or tapered post (1), x, y, z, width, height, depth, second colour?]. */
+const BUILT = {
+  span: [[0, 0, .06, 0, 8.2, .12, 3.6], [0, 0, .7, -1.95, 8, .16, .16], [0, 0, .7, 1.95, 8, .16, .16], [1, -3.8, .6, -1.95, .3, 1.2, .3, 1], [1, 3.8, .6, -1.95, .3, 1.2, .3, 1], [1, -3.8, .6, 1.95, .3, 1.2, .3, 1], [1, 3.8, .6, 1.95, .3, 1.2, .3, 1]],
+  giant: [[1, 0, 2, 0, 2.5, 4, 2.5], [1, 0, 4.7, -.6, 6.6, 2.2, 4.8, 1], [1, 0, 6.2, -.6, 4.4, 1.7, 3.6, 1]],
+  hedge: [[0, 0, .43, 0, 3.05, .86, 1.5], [0, 0, .92, 0, 2.9, .16, 1.2, 1]],
+  tent: [[1, 0, 1.1, 0, 3.6, 2.2, 2.8]], stump: [[1, 0, .25, 0, 1.15, .5, 1.15]], post: [[1, 0, 1, 0, .24, 2, .24], [0, .3, 1.7, 0, .6, .36, .36, 1]],
+  gate: [[1, -2.34, 1.3, 0, 1, 2.6, 1], [1, 2.34, 1.3, 0, 1, 2.6, 1], [0, 0, 2.7, 0, 6, .7, .9]],
+} as const;
 export function fallbackParts(type: string): KitPart[] {
   let parts = fallbacks.get(type);
   if (parts) return parts;
@@ -160,6 +171,7 @@ export function fallbackParts(type: string): KitPart[] {
   else if (shape === 'pine') parts = [{ geometry: shared(new T.CylinderGeometry(.15, .25, 1, 6).translate(0, .5, 0)), material: material(base), matrix: new T.Matrix4(), name: type }, { geometry: shared(new T.ConeGeometry(1.3, 3, 7)), material: material(top, type === 'mini_volcano' ? top : undefined), matrix: at(0, 2.3, 0), name: type }];
   else if (shape === 'spire') parts = [{ geometry: shared(new T.ConeGeometry(.4, 2.6, 5).translate(0, 1.3, 0)), material: material(base, glow), matrix: new T.Matrix4(), name: type }];
   else if (shape === 'rock') parts = [{ geometry: shared(new T.DodecahedronGeometry(.9, 0)), material: material(base), matrix: at(0, .45, 0, 1, .7, 1), name: type }];
+  else if (shape in BUILT) { const high = type === 'thicket' ? 2.3 : 1; parts = (BUILT[shape as keyof typeof BUILT] as readonly (readonly number[])[]).map(([round, x, y, z, w, h, d, second]) => ({ geometry: shared(round ? new T.CylinderGeometry(.36, .5, 1, 8) : new T.BoxGeometry()), material: material(second ? top : base), matrix: at(x, y * high, z, w, h * high, d), name: type })); }
   else if (shape === 'tuft') parts = [{ geometry: shared(new T.ConeGeometry(.13, .5, 3).translate(0, .25, 0)), material: material(type === 'flowers' ? top : base), matrix: new T.Matrix4(), name: type }];
   else if (DECOR[type]?.dressing) parts = [{ geometry: shared(new T.IcosahedronGeometry(.18, 0)), material: material(top), matrix: at(0, .1, 0, 1, .6, 1), name: type }];
   else parts = [{ geometry: shared(new T.IcosahedronGeometry(.55, 0)), material: material(base), matrix: at(0, .45, 0, 1, .8, 1), name: type }];

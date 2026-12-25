@@ -41,6 +41,8 @@ export interface ServiceHost {
   quality(): QualityLevel;
   /** Shows the zone banner for a place of the planet in play, as on arriving there (main.ts showZone); `ahead`: only the banner, for a zone still ahead: the HUD's place name stays. */
   showZone(name: string, ahead?: boolean): void;
+  /** Start code the home map's feature draws with (features/home-map.ts), handed over so that its import does not reshape the start chunks. */
+  home: Pick<typeof import('./minimap.ts'), 'drawTerrain' | 'drawWays' | 'mapPoint' | 'MAP_PX'> & Pick<typeof import('./maps/bake.ts'), 'homeMap'> & Pick<typeof import('./assets.ts'), 'placesKit'> & Pick<typeof import('./toon.ts'), 'toonMaterial'> & Pick<typeof import('./look.ts'), 'groundKeep'>;
   /** i18n.ts t: the text in the player's language. */
   t(source: string, params?: Record<string, string | number>): string;
   /** game-events.ts connect: from here on the game's events reach this bus. */

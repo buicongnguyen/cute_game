@@ -50,6 +50,7 @@ export const KIT_FILES = {
   forestBirds: modelUrl('forest-birds.glb'),
   helper: modelUrl('helper.glb'),
   cage: modelUrl('cage.glb'),
+  places: modelUrl('places-west.glb'),
 } as const;
 export const HERO_FILE = modelUrl('hero.glb');
 
@@ -584,5 +585,7 @@ export const dressingKit = new KitLibrary([KIT_FILES.worldsDressing]);
 export const farmKit = new KitLibrary([KIT_FILES.farm]);
 /** The garden helper (helper-view.ts), loaded once a helper is owned or seen. */
 export const helperKit = new KitLibrary([KIT_FILES.helper]);
+/** The bridge, hedges, camp and heart tree of the home map's places (maps/home.ts); features/home-map.ts loads it after Start. */
+export const placesKit = new KitLibrary([KIT_FILES.places]);
 /** The prisoners' cages (cage-view.ts), loaded the first time a cage is shown. */
 export const cageKit = new KitLibrary([KIT_FILES.cage]);

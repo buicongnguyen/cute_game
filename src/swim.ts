@@ -6,8 +6,9 @@
  * skills are allowed (not while swimming) and sends its mode with the movement sync.
  */
 import './swim.css';
-import { SwimState, SWIM, swimSink, swimSpeed, swimBlocksActions, type Pool, type SwimMode } from './swim-rules.ts';
+import { SwimState, SWIM, shorePoint, swimSink, swimSpeed, swimBlocksActions, type Pool, type SwimMode } from './swim-rules.ts';
 import type { World } from './world.ts';
+import type { Solid } from './maps/bake.ts';
 
 export interface SwimHost {
   world: World;
@@ -59,7 +60,9 @@ export function mountSwim(host: SwimHost): SwimApi {
 
   const poolsNow = () => {
     const list = w.entities;
-    if (list !== poolsFrom || list.length !== poolsLen) { poolsFrom = list; poolsLen = list.length; pools = list.filter(e => e.kind === 'fish' && e.pond).map(e => ({ id: e.id, x: e.x, z: e.z, r: e.pond!.rx })); }
+    if (list !== poolsFrom || list.length !== poolsLen) { poolsFrom = list; poolsLen = list.length; pools = list.filter(e => e.kind === 'fish' && e.pond).map(e => ({ id: e.id, x: e.x, z: e.z, r: e.pond!.rx }));
+      for (const o of w.obstacles as Partial<Solid & { r: number }>[]) if (o.water && o.nx !== undefined) pools.push({ x: o.x!, z: o.z!, r: o.r! - SWIM.lip, nx: o.nx, nz: o.nz }); // the river
+    }
     return pools;
   };
   const push = () => {
@@ -95,8 +98,7 @@ export function mountSwim(host: SwimHost): SwimApi {
     const p = push(), step = state.step(dt, { pools: poolsNow(), x: w.position.x, z: w.position.z, pushX: p.x, pushZ: p.z, press, air, enabled });
     // Switched off mid-swim (a cut-scene, a menu that moves the explorer, a fall): never leave it inside a pond's collider.
     if (!enabled && before && poolBefore && Math.hypot(w.position.x - poolBefore.x, w.position.z - poolBefore.z) < poolBefore.r + SWIM.lip + SWIM.clearance) {
-      const d = Math.hypot(w.position.x - poolBefore.x, w.position.z - poolBefore.z) || 1, r = poolBefore.r + SWIM.lip + SWIM.clearance + .12;
-      w.position.x = poolBefore.x + (w.position.x - poolBefore.x) / d * r; w.position.z = poolBefore.z + (w.position.z - poolBefore.z) / d * r;
+      const to = shorePoint(poolBefore, w.position.x, w.position.z); w.position.x = to.x; w.position.z = to.z;
     }
     w.waterPass = step.pass; w.swimSpeed = swimSpeed(step.mode);
     if (j) j.glide = step.glide ? SWIM.glideFall : 0;

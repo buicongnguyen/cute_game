@@ -42,6 +42,7 @@ import {buildScatter,updateScatterShadows,tallPiecesNear,SCATTER_TILE,SHADOW_REA
 import {OccluderFade,blocks,FADE} from '../src/occluders.ts';
 import {newGame} from '../src/model.ts';
 import type {PlanetId} from '../src/model.ts';
+import {zoneAt} from '../src/environments.ts';
 
 function built(planet:PlanetId){
   const w=Object.assign(Object.create(World.prototype),{
@@ -52,13 +53,13 @@ function built(planet:PlanetId){
   w.build(planet);return w;
 }
 
-test('creatures spawn in clearings: no tree or rock within 4.5 m, so wandering (2 m) keeps 2.5 m from tall decor (CC-06, CC-7)',()=>{
+test('creatures spawn in clearings: no tree or rock within 4.5 m, so wandering (2 m) keeps 2.5 m from tall decor (CC-06, CC-7); 3.4 m in the thick forest',()=>{
   for(const planet of ['home','candy','ice','lava','toy','jungle','ocean','cloud','shadow'] as PlanetId[]){
     const w=built(planet),homes=w.enemies.filter((e:any)=>e.respawn<999999);
     assert.ok(homes.length>10,planet);
     for(const e of homes)for(const p of w.decor){
       if(DECOR[p.type]?.cover&&!LOOKALIKES[p.type]?.includes(e.type))continue; // ground cover may grow in a clearing, unless it mimics the creature
-      const d=Math.hypot(p.x-e.homeX,p.z-e.homeZ),limit=LOOKALIKES[p.type]?.includes(e.type)?CLEARING.lookalike:p.radius>0?CLEARING.blocking:CLEARING.low;
+      const d=Math.hypot(p.x-e.homeX,p.z-e.homeZ),limit=LOOKALIKES[p.type]?.includes(e.type)?CLEARING.lookalike:(p.radius>0?CLEARING.blocking:CLEARING.low)*(planet==='home'&&p.radius>0&&zoneAt(p)==='forest'?.75:1);
       if(Math.hypot(p.x,p.z)>=149)continue; // the border rows stand outside the walkable circle
       assert.ok(d>=limit-1e-9,`${planet}: ${p.type} ${d.toFixed(2)} m from a ${e.type}`);
     }

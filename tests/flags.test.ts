@@ -16,11 +16,11 @@ import { placesRowHtml } from '../src/goals-ui.ts';
 import { FLAGS_VI } from '../src/locales/vi-flags.ts';
 import { VI_PACK } from '../src/locales/vi-pack.ts';
 
-test('sixteen places: the four wilds, four home landmarks and the eight other planets, each once', () => {
-  assert.equal(PLACES.length, 16);
-  assert.equal(new Set(PLACES.map(p => p.id)).size, 16);
+test('twenty places: the four wilds, eight home landmarks and the eight other planets, each once', () => {
+  assert.equal(PLACES.length, 20);
+  assert.equal(new Set(PLACES.map(p => p.id)).size, 20);
   assert.deepEqual(PLACES.filter(p => p.kind === 'wild').map(p => p.id).sort(), ['canyon', 'forest', 'meadow', 'swamp']);
-  assert.equal(PLACES.filter(p => p.kind === 'landmark').length, 4);
+  assert.equal(PLACES.filter(p => p.kind === 'landmark').length, 8);
   assert.deepEqual(PLACES.filter(p => p.kind === 'planet').map(p => p.id).sort(), Object.keys(PLANETS).filter(id => id !== 'home').sort());
   assert.ok(PLACES.filter(p => p.planet === 'home').length <= FLAG_CAPACITY, 'one world never holds more flags than the mesh');
   for (const p of PLACES) { assert.ok(VI_PACK[p.name], `Vietnamese name: ${p.name}`); assert.ok(VI_PACK[p.hint], `Vietnamese hint: ${p.hint}`); }
@@ -81,10 +81,10 @@ test('each place gets one flag, ever; counts and per-world lists follow', () => 
   assert.deepEqual(flags.forest, [-25, 2, 1234]);
   assert.equal(plantFlag(flags, placeById('candy')!, { x: NaN, z: 0 }), false);
   plantFlag(flags, placeById('candy')!, PAD_FLAG, 99);
-  assert.deepEqual(placesReached(flags), { done: 2, total: 16 });
+  assert.deepEqual(placesReached(flags), { done: 2, total: 20 });
   assert.deepEqual(flagsOn(flags, 'home').map(f => f.id), ['forest']);
   assert.deepEqual(flagsOn(flags, 'candy').map(f => f.id), ['candy']);
-  assert.deepEqual(placesReached(undefined), { done: 0, total: 16 });
+  assert.deepEqual(placesReached(undefined), { done: 0, total: 20 });
 });
 
 test('saves: old ones start with a flag on every planet landed on; flags survive a reload; junk is dropped', () => {
@@ -163,12 +163,12 @@ test('runtime: an old save is backfilled silently; online the flags come back af
 test('the Goals panel lists every place, reached ones first in the explorer\'s colour, with where to go next', () => {
   const esc = (s: string) => s.replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
   const html = placesRowHtml({ placeFlags: { forest: [-22, 2, 1] }, color: '#ff7ab0', level: 1 }, esc);
-  assert.match(html, /1\/16/); assert.match(html, /--flag:#ff7ab0/);
-  assert.equal((html.match(/<li /g) ?? []).length, 16);
+  assert.match(html, /1\/20/); assert.match(html, /--flag:#ff7ab0/);
+  assert.equal((html.match(/<li /g) ?? []).length, 20);
   assert.equal((html.match(/class="got"/g) ?? []).length, 1);
   assert.match(html, /Blue Lake Meadow · Out of the south gate\./, 'the next place to go');
   const low = placesRowHtml({ placeFlags: Object.fromEntries(PLACES.filter(p => p.kind !== 'planet').map(p => [p.id, [0, 0, 0]])) as PlaceFlags, level: 1 }, esc);
   assert.match(low, /Level up to land on new worlds\./, 'no planet is open yet at level 1');
   const all = placesRowHtml({ placeFlags: Object.fromEntries(PLACES.map(p => [p.id, [0, 0, 0]])) as PlaceFlags, level: 40 }, esc);
-  assert.match(all, /16\/16/); assert.match(all, /Well travelled/);
+  assert.match(all, /20\/20/); assert.match(all, /Well travelled/);
 });

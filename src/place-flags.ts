@@ -2,12 +2,13 @@
  * Arrival flags (docs/FIX-PLAN.md 5.5, the owner's "flags put on a place to show that we have arrived there").
  * Pure rules over the save; place-flags-view.ts draws the flags in the world and on the map, goals-ui.ts lists them.
  *
- * Sixteen places, each reached once:
+ * Twenty places, each reached once:
  * - the four wilds of the home map (environments.ts zoneAt): the flag goes up beside the explorer where they first walk
  *   in, at least a step outside the village hedge;
  * - four home landmarks, reached within `reach` metres of them: the Multiworld Gate (ctf.ts GATE), the Delvers' Vault
  *   circle (dungeon-rules.ts DUNGEON.lobby), the big meadow lake of the Lake Guardian (fish-hunting.ts home pond 2) and
  *   Cinderpeak, where the Colossus stands (colossus-content.ts COLOSSUS_SCHEDULE); the flag stands at a fixed spot;
+ * - the named places of the home map that have a flag spot (maps/home.ts);
  * - the landing pad of each of the eight other planets, reached on landing; the flag stands beside the pad.
  * Clover Village is where every explorer starts, so it is home rather than a place to reach.
  *
@@ -17,6 +18,7 @@
  */
 import { PLANETS, type PlanetId } from './content.ts';
 import { zoneAt } from './environments.ts';
+import { HOME } from './maps/home.ts';
 
 export type PlaceKind = 'wild' | 'landmark' | 'planet';
 export interface PlaceDef {
@@ -51,6 +53,7 @@ export const PLACES: readonly PlaceDef[] = [
   { id: 'vault', name: "The Delvers' Vault", icon: '🗝️', planet: 'home', kind: 'landmark', at: { x: 11, z: 27.5 }, reach: 7, spot: { x: 16.2, z: 28.6 }, hint: 'Just past the south gate, to the east of the road.' },
   { id: 'lake', name: 'Guardian Lake', icon: '🎏', planet: 'home', kind: 'landmark', at: { x: 40, z: 105 }, reach: 17, spot: { x: 35.4, z: 92.6 }, hint: 'The big lake far south in the meadow.' },
   { id: 'cinderpeak', name: 'Cinderpeak', icon: '🌋', planet: 'home', kind: 'landmark', at: { x: 78, z: 0 }, reach: 22, spot: { x: 53.5, z: -8.5 }, hint: 'Far east in the canyon, where the Colossus stands.' },
+  ...HOME.places.filter(p => p.flag).map(p => ({ id: p.id, name: p.name, icon: p.icon, planet: 'home' as PlanetId, kind: 'landmark' as const, at: { x: p.x, z: p.z }, reach: p.r, spot: { x: p.x + p.flag![0], z: p.z + p.flag![1] }, hint: p.way ?? p.hint })),
   ...(Object.keys(PLANETS) as PlanetId[]).filter(id => id !== 'home').map(id => ({ id, name: PLANETS[id].name, icon: PLANETS[id].icon, planet: id, kind: 'planet' as const, spot: { ...PAD_FLAG }, hint: 'Land there with the starship.' })),
 ];
 const BY_ID = new Map(PLACES.map(p => [p.id, p]));

@@ -7,7 +7,10 @@ import {beginTitanAttack,stepTitanAttack,titanTelegraphs,isTitanSkill,sanitizeTi
 import {TitanAttackView} from './titan-view.ts';
 import {dungeonKit} from './dungeon-view.ts';
 import {colossusGearKit} from './colossus-art.ts';
-import { DECOR, planDecor, kitsFor, type DecorPlacement } from './biomes.ts';
+import { DECOR, planDecor, kitsFor, seeded, type DecorPlacement } from './biomes.ts';
+import { HOME_CREATURES } from './maps/home-spawns.ts';
+import { besideWalls, homeMap, namedPlace, type Solid } from './maps/bake.ts';
+import { posts } from './maps/fill.ts';
 import { buildScatter, disposeScatter, fallbackParts, updateScatterReach, updateScatterShadows } from './scatter.ts';
 import { OccluderFade } from './occluders.ts';
 import { INDOOR_Y } from './house.ts';
@@ -23,7 +26,7 @@ import { manageSceneMatrices, updateSceneMatrices, freezeStaticTree } from './sc
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { disposeOwnedTextures, keepAlive } from './dispose-tree.ts';
 import { hardScale, creatureLevelScale, type Difficulty } from './difficulty.ts';
-import { bakeModel, gatherPart, refinedAssets, sceneryKit, cropKit, heroKit, heroKitFor, tuckEars, wearKit, weaponKit, weaponModelName, disguiseKit, petKit, bossPetKit, spaceKit, wildsKit, brightKit, harshKit, dressingKit, isShared, type RefinedAsset, type RefinedAssetLibrary } from './assets.ts';
+import { bakeModel, gatherPart, refinedAssets, sceneryKit, cropKit, heroKit, heroKitFor, tuckEars, wearKit, weaponKit, weaponModelName, disguiseKit, petKit, bossPetKit, spaceKit, wildsKit, brightKit, harshKit, dressingKit, placesKit, isShared, type RefinedAsset, type RefinedAssetLibrary } from './assets.ts';
 import { Effects } from './fx.ts';
 import { applyDye } from './dye-render.ts';
 import { baseOf, isDye } from './dye-skins.ts';
@@ -60,7 +63,7 @@ import {TargetMarker,TARGET_HOLD,TAP_RED} from './target-marker.ts';
 import {TelegraphDecals} from './telegraph.ts';
 import {LAVA_ORE_RULES,type LavaWeatherSnapshot} from './lava-weather.ts';
 import {createHarpoonProjectile} from './harpoon-art.ts';
-import {creatureTravelPace,ENEMY_TYPES,HOME_SPAWNS,PLANET_SPAWNS,PLANET_BOSSES,FOREST_RAPTOR_COUNT,enemyScale,type EnemyDefinition} from './enemy-types.ts';
+import {creatureTravelPace,ENEMY_TYPES,PLANET_SPAWNS,PLANET_BOSSES,enemyScale,type EnemyDefinition} from './enemy-types.ts';
 import {BOSS_DRAW,chargeTouches} from './boss-body.ts';
 import {STAGGER,adoptStaggerView,newStagger,staggerBroken,staggerDamage,staggerHit,type Stagger,type StaggerBlow,type StaggerView} from './boss-stagger.ts';
 import {BossFeel,isSolidBoss,type FeelHost} from './boss-feel.ts';
@@ -146,7 +149,7 @@ const ENTITY_ASSETS: Partial<Record<string, RefinedAsset>> = { home: 'cottage', 
 // find the bed and its crop but pass over it to the bed behind. GardenBeds draws the beds.
 const BED_PICK=mergeGeometries([new T.BoxGeometry(1.94*M.BED_SCALE,.32,1.94*M.BED_SCALE).translate(0,.16,0),new T.BoxGeometry(.8*M.CROP_SCALE,1.05*M.CROP_SCALE,.8*M.CROP_SCALE).translate(0,.75*M.CROP_SCALE,0)]),BED_PICK_MATERIAL=new T.MeshBasicMaterial({visible:false});BED_PICK.userData.sharedKit=BED_PICK_MATERIAL.userData.sharedKit=true;
 // Planet palettes for the shared scenery kit (material name → colour). Home uses the kit's own colours.
-const SCENERY_KITS = { scenery: sceneryKit, wilds: wildsKit, bright: brightKit, harsh: harshKit, dressing: dressingKit };
+const SCENERY_KITS = { scenery: sceneryKit, wilds: wildsKit, bright: brightKit, harsh: harshKit, dressing: dressingKit, places: placesKit };
 const KIT_TINTS = PALETTE.kit;
 function material(color: string, flat = true) {
   const key = color + flat;
@@ -160,7 +163,6 @@ function ball(color: string, radius: number, x = 0, y = 0, z = 0, detail = 1) { 
 function box(color: string, w: number, h: number, d: number, x = 0, y = 0, z = 0) { return mesh(new T.BoxGeometry(w, h, d), color, x, y, z); }
 function cyl(color: string, top: number, bottom: number, h: number, x = 0, y = 0, z = 0, sides = 12) { return mesh(new T.CylinderGeometry(top, bottom, h, sides), color, x, y, z); }
 function group(...children: T.Object3D[]) { const g = new T.Group(); if(children.length)g.add(...children); return g; }
-function seeded(seed: number) { return () => { seed = Math.imul(seed ^ seed >>> 15, 1 | seed); seed ^= seed + Math.imul(seed ^ seed >>> 7, 61 | seed); return ((seed ^ seed >>> 14) >>> 0) / 4294967296; }; }
 /**
  * The explorer model stands 2.3 m, the reference's hero 1.79 m. At 0.84 (about 1.95 m, the head is
  * bigger) the explorer is as tall on screen under the reference camera as the reference's hero in
@@ -177,6 +179,8 @@ const AI_REST_RANGE=48,EXPLORER_RADIUS=.45,DIVE_RING=2.4;
 const FLIGHT_POSE_DISGUISES:readonly string[]=['dz_superhero','dz_fairy'];
 const DEFAULT_AI={speed:2.4,reach:1.8,sight:6,behavior:'melee',cooldown:1.3,windup:.35,flying:false,titan:false} as const,DEFAULT_BOSS_AI={...DEFAULT_AI,sight:11} as const;
 /** A* steps for a creature walking home (about a 35 m square of 1 m cells): enough around fences and ponds, never a long stall. */
+/** Path steps a creature may spend at home: enough to round a hedge, not to search half the map when the river lies between (it waits on its bank). */
+const CHASE_BUDGET=2200;
 const ROUTE_BUDGET=1200,heightBox=new T.Box3(),occluderPoints=[new T.Vector3(),new T.Vector3(),new T.Vector3()],explorerPoints=occluderPoints.slice(0,2);
 /** Glowing eyes for creatures on dark planets (C8): one small unlit ball per eye, all in one batch. */
 const EYE_GLINTS=48,eyeGeometry=new T.IcosahedronGeometry(.15,1),eyeMaterial=new T.MeshBasicMaterial({color:'#fff3a6',toneMapped:false}),eyeMatrix=new T.Matrix4();
@@ -203,7 +207,7 @@ export class World {
   /** The explorer is inside the starship: hidden, with the companion. */
   boarded = false;
   onInteract: (e: Entity) => void = () => {}; onAttackEnemy: (e: Enemy) => void = () => {}; /** `cls`: 'ground' attacks pass under a jumping explorer (jump-rules.ts); everything else is 'body'. */ onDamage: (amount: number,source?:'melee'|'shot'|'hazard',enemyId?:string,cls?:AttackClass) => void = () => {};
-  onZone: (name: string) => void = () => {}; lastZone = ''; hazardTimer = 0; lesson?:Lesson;
+  onZone: (name: string, ahead?: boolean, quiet?: boolean) => void = () => {}; lastZone = ''; /** The region that place lies in (the music and the danger stars go by it). */ lastRegion = ''; hazardTimer = 0; lesson?:Lesson;
   /** Called after every world build, so views such as the fishing ponds can restock. */
   onBuilt?: () => void;
   /** A creature has just noticed the explorer. */
@@ -713,11 +717,11 @@ export class World {
     // Ponds draw their own soft sandy shore (pond-view.ts): a halo on the ground's 3 m vertex grid came out jagged.
     const sunk=planet==='lava'?(x:number,z:number)=>layout.pools.some(p=>Math.hypot(x-p.x,z-p.z)<p.r+1)?-1.12:Math.hypot(x-layout.nest.x,z-layout.nest.z)<layout.nest.r+1?-.25:0:undefined;
     // Creatures are placed before the scenery, which then leaves a clearing around each spawn point (CC-7).
-    const angles:Record<string,number>={canyon:0,meadow:Math.PI/2,forest:Math.PI,swamp:-Math.PI/2};let enemyIndex=0;
-    const placeEnemy=(type:string,zone?:string,boss=false)=>{
+    let enemyIndex=0;
+    const placeEnemy=(type:string,boss=false)=>{
       const def=ENEMY_TYPES[type];if(!def)return;const spawnIndex=enemyIndex++;
       for(let attempt=0;attempt<500;attempt++){
-        let a=zone?angles[zone]+(rng()-.5)*1.3:rng()*Math.PI*2,d=boss?100+rng()*24:27+rng()*97,x=Math.cos(a)*d,z=Math.sin(a)*d;
+        let a=rng()*Math.PI*2,d=boss?100+rng()*24:27+rng()*97,x=Math.cos(a)*d,z=Math.sin(a)*d;
         if(planet==='cloud'){const islands=this.environment.layout.islands,isl=islands[1+(enemyIndex%(islands.length-1))];a=rng()*Math.PI*2;d=rng()*(isl.r-3);x=isl.x+Math.cos(a)*d;z=isl.z+Math.sin(a)*d;}
         if(this.obstacles.some(o=>Math.hypot(x-o.x,z-o.z)<o.r+def.radius+1)||this.enemies.some(e=>Math.hypot(x-e.x,z-e.z)<(def.titan&&e.boss?25:2.4)))continue;
         if(planet==='lava'&&terrainHeight(this.environment.layout,{x,z})<-.4)continue;
@@ -725,19 +729,19 @@ export class World {
       }
     };
     if(planet==='home'){
-      for(const [zone,spawns] of Object.entries(HOME_SPAWNS))for(const [type,count] of spawns)for(let i=0;i<count;i++)placeEnemy(type,zone);
-      for(const [type,zone] of [['bear','canyon'],['treant','forest'],['croc','swamp'],['mushking','meadow']])placeEnemy(type,zone,true);
-    }else{for(const [type,count] of PLANET_SPAWNS[planet]??[])for(let i=0;i<count;i++)placeEnemy(type);for(const type of PLANET_BOSSES[planet]??[])placeEnemy(type,undefined,true);}
-    const titan=TITAN_BY_PLANET[planet];if(titan)placeEnemy(titan,planet==='home'?'canyon':undefined,true);
+      // Home creatures stand where the map says (maps/home-spawns.ts): a new one never moves the others.
+      for(const [index,type,x,z] of HOME_CREATURES)this.spawnSpecies(type,x,z,index);
+    }else{for(const [type,count] of PLANET_SPAWNS[planet]??[])for(let i=0;i<count;i++)placeEnemy(type);for(const type of PLANET_BOSSES[planet]??[])placeEnemy(type,true);const titan=TITAN_BY_PLANET[planet];if(titan)placeEnemy(titan,true);}
     if(planet==='lava'){
       const dragon=this.enemies.find(e=>e.type==='dragon');if(dragon){dragon.x=dragon.homeX=this.environment.layout.nest.x;dragon.z=dragon.homeZ=this.environment.layout.nest.z;dragon.hp=0;dragon.respawn=999999;dragon.mesh.visible=false;}
       for(let i=0;i<18;i++){const minion=this.spawnSpecies('minislime',30,30,enemyIndex++)!;minion.hp=0;minion.respawn=999999;minion.mesh.visible=false;}
     }
-    if(planet==='home')for(let i=0;i<FOREST_RAPTOR_COUNT;i++)placeEnemy('forest_raptor','forest');
     dressWorld(planet,this.enemies,(type,index)=>this.spawnSpecies(type,30,30,index)); // elite roles and the splitter's dormant children (elite-world.ts)
     const free=(x:number,z:number,r:number)=>!someObstacleNear(this.obstacles,x,z,x,z,r,o=>Math.hypot(x-o.x,z-o.z)<o.r+r)&&!this.entities.some(e=>Math.hypot(x-e.x,z-e.z)<e.radius+r);
     this.decor=planDecor({planet,layout,random:rng,free,ponds,clearings:this.enemies.filter(e=>e.respawn<999999).map(e=>({x:e.homeX,z:e.homeZ,type:e.type}))});
     for(const piece of this.decor)if(piece.radius>0)this.obstacle(piece.x,piece.z,piece.radius);
+    // The river and the hedges (maps/bake.ts) are obstacles like any other, so a mode that sets its own list has none of them.
+    if(planet==='home')this.obstacles.push(...posts(this.decor),...homeMap().solids);
     // The ground is coloured last, once it is known what stands on it (ground.ts: shade under trees, lush banks, glow, wear).
     this.root.add(buildGround({planet,layout,ponds:[],base:planet==='cloud'?-30:planet==='ocean'?-1.15:0,height:sunk,segments:planet==='lava'?20:12,detail:perfFlags.richLook?this.groundDetail(ponds):undefined}));
     for(const name of kitsFor(planet)){const kit=SCENERY_KITS[name];if(!kit.ready)void kit.load().then(()=>{if(kit.ready&&this.planet===planet)this.refreshScenery();});}
@@ -1229,10 +1233,12 @@ export class World {
     }
     return this.cropCards.ready;
   }
+  /** Where a thing saved at a spot is shown: beside the river or the hedge that lies there now. The save keeps its own numbers. */
+  private shownAt(p:{x:number;z:number}):[number,number]{const q=this.planet==='home'?besideWalls(p.x,p.z):p;return[q.x,q.z];}
   syncDropped() {
     // Every live bag dropped on this planet (death-bags.ts, drawn by death-bags-view.ts).
     for(const old of this.entities.filter(e=>e.kind==='dropped')){this.root.remove(old.mesh);this.disposeTree(old.mesh);}this.entities=this.entities.filter(e=>e.kind!=='dropped');
-    for(const bag of M.liveBags(this.state,Date.now(),this.planet)){const e=this.addEntity('dropped','Your dropped backpack','🎒',deathBagModel(),bag.x,bag.z,.8);e.id=deathBagEntityId(bag.id);}
+    for(const bag of M.liveBags(this.state,Date.now(),this.planet)){const e=this.addEntity('dropped','Your dropped backpack','🎒',deathBagModel(),...this.shownAt(bag),.8);e.id=deathBagEntityId(bag.id);}
   }
   /** CSS pixels of a world point. `front` is false behind the (perspective) camera, where x and y come out mirrored. */
   private screenPoint=new T.Vector3();
@@ -1331,11 +1337,11 @@ export class World {
   private dryCache:{from:Obstacle[];list:Obstacle[]}|null=null;
   /** A list without the ponds' water colliders (cached by the list it filters). */
   private withoutWater(list:Obstacle[]){const c=this.dryCache;if(c&&c.from===list)return c.list;const dry=list.some(o=>(o as {water?:boolean}).water)?list.filter(o=>!(o as {water?:boolean}).water):list;this.dryCache={from:list,list:dry};return dry;}
-  /** What stops the explorer: everything, minus the water while it may cross it. */
-  private moverObstacles(){const list=this.collisionObstacles();return this.waterPass?this.withoutWater(list):list;}
+  /** What stops the explorer: everything, minus the water while it may cross it, and minus water and hedges while it flies. */
+  private moverObstacles(){const list=this.collisionObstacles();return this.playerFlying&&list===this.obstacles?this.shotObstacles():this.waterPass?this.withoutWater(list):list;}
   private shotCache:{from:Obstacle[];length:number;list:Obstacle[]}|null=null;
-  /** What stops a shot or a strike: scenery, not water (a swimmer is never out of a shooter's reach). */
-  private shotObstacles(){const c=this.shotCache,from=this.obstacles;if(c&&c.from===from&&c.length===from.length)return c.list;const list=from.some(o=>(o as {water?:boolean}).water)?from.filter(o=>!(o as {water?:boolean}).water):from;this.shotCache={from,length:from.length,list};return list;}
+  /** What stops a shot or a strike: scenery, not water (a swimmer is never out of a shooter's reach) and not a hedge. */
+  shotObstacles(){const c=this.shotCache,from=this.obstacles;if(c&&c.from===from&&c.length===from.length)return c.list;const low=(o:Obstacle)=>(o as Partial<Solid>).water||(o as Partial<Solid>).soft,list=from.some(low)?from.filter(o=>!low(o)):from;this.shotCache={from,length:from.length,list};return list;}
   private combinedObstacles:{list:Obstacle[];base:Obstacle[];length:number;dynamic:Obstacle[]}|null=null;
   /** Static and moving obstacles together; the same list is reused until either changes, so its grid index is too. */
   private collisionObstacles(){
@@ -1363,7 +1369,10 @@ export class World {
   blocked(x:number,z:number) {return blocked({x,z},this.collisionObstacles(),this.navigationOptions());}
   walkTo(x:number,z:number,keepSelected=false) {
     const distance=Math.hypot(x,z);if(distance>WORLD_BOUNDS-1){x*=((WORLD_BOUNDS-1)/distance);z*=((WORLD_BOUNDS-1)/distance);}if(!keepSelected)this.selected=null;
-    if(blocked({x,z},this.moverObstacles(),this.navigationOptions())){const obstacle=this.moverObstacles().find(o=>Math.hypot(x-o.x,z-o.z)<o.r+.36);if(obstacle){const d=this.position.clone().sub(new T.Vector3(obstacle.x,0,obstacle.z)).normalize();x=obstacle.x+d.x*(obstacle.r+.6);z=obstacle.z+d.z*(obstacle.r+.6);}}
+    if(blocked({x,z},this.moverObstacles(),this.navigationOptions()))for(let pass=0;pass<4;pass++){const obstacle=this.moverObstacles().find(o=>Math.hypot(x-o.x,z-o.z)<o.r+.36) as (Obstacle&Partial<Solid>)|undefined;if(!obstacle)break;
+      // The river or a hedge: the spot beside it on the explorer's side.
+      if(obstacle.nx!==undefined){const nx=obstacle.nx,nz=obstacle.nz!,side=(this.position.x-obstacle.x)*nx+(this.position.z-obstacle.z)*nz<0?-1:1,by=side*(obstacle.r+.6)-(x-obstacle.x)*nx-(z-obstacle.z)*nz;x+=nx*by;z+=nz*by;}
+      else{const d=this.position.clone().sub(new T.Vector3(obstacle.x,0,obstacle.z)).normalize();x=obstacle.x+d.x*(obstacle.r+.6);z=obstacle.z+d.z*(obstacle.r+.6);}}
     this.destination=new T.Vector3(x,0,z);this.route=this.findPath(this.destination);this.marker.position.set(x,.08,z);this.marker.visible=true;
     (this.marker.material as T.MeshBasicMaterial).color?.set(keepSelected&&this.selected?.kind==='enemy'?TAP_RED:'#ffffff');
   }
@@ -1662,6 +1671,8 @@ export class World {
     if(clearSegment(this.position,across,obstacles,options)){this.position.x=across.x;this.position.z=across.z;}
     const along={x:this.position.x,z:next.z};feel?.slide(this.position,along);
     if(clearSegment(this.position,along,obstacles,options)){this.position.x=along.x;this.position.z=along.z;}
+    // Inside something solid (a flight that ended over a hedge, a landing in a bush): step out of it, or no move would ever be free.
+    else if((dx||dz)&&blocked(this.position,obstacles,options))this.resolveOverlap(this.position,obstacles,.36);
   }
   /** Solid bosses (boss-feel.ts): their circles near the explorer, its knockback and the boss wear view. */
   bossFeel?:BossFeel;
@@ -1671,7 +1682,7 @@ export class World {
   dash() {for(let i=0;i<18;i++)this.move(Math.sin(this.facing)*.25,Math.cos(this.facing)*.25);this.burst(this.position.x,this.position.z,'#e8f5e1');}
   private resolveOverlap(point:Point,obstacles:Obstacle[],clearance:number){
     // Only obstacles in nearby grid cells can touch the point (a push moves it, so each pass looks again).
-    for(let pass=0;pass<8;pass++){let changed=false;for(const o of nearbyObstacles(obstacles,point.x,point.z,clearance+.015)){const distance=Math.hypot(point.x-o.x,point.z-o.z),minimum=o.r+clearance+.015;if(distance<minimum){const angle=distance>.0001?Math.atan2(point.z-o.z,point.x-o.x):.73;point.x=o.x+Math.cos(angle)*minimum;point.z=o.z+Math.sin(angle)*minimum;changed=true;}}if(!changed)break;}
+    for(let pass=0;pass<8;pass++){let changed=false;for(const o of nearbyObstacles(obstacles,point.x,point.z,clearance+.015)){const distance=Math.hypot(point.x-o.x,point.z-o.z),minimum=o.r+clearance+.015;if(distance<minimum){const s=o as Partial<Solid>;/* a hedge or the river: straight out of its line, on the side it came from */if(s.nx!==undefined){const d=(point.x-o.x)*s.nx+(point.z-o.z)*s.nz!,by=(d<0?-minimum:minimum)-d;point.x+=s.nx*by;point.z+=s.nz!*by;changed=true;continue;}const angle=distance>.0001?Math.atan2(point.z-o.z,point.x-o.x):.73;point.x=o.x+Math.cos(angle)*minimum;point.z=o.z+Math.sin(angle)*minimum;changed=true;}}if(!changed)break;}
   }
   private creatureWalkable(e:Enemy,point:Point,allowVoid=false){
     if(Math.hypot(point.x,point.z)>=WORLD_BOUNDS)return false;
@@ -2004,7 +2015,7 @@ export class World {
     if(def.speed===0)return;
     if(chasing&&distance<(e.boss?(def.reach+BOSS_REACH.windup)*.85:def.reach*.8)&&!noAttack)return;
     const obstacles=this.creatureObstacles(),options=this.navigationOptions(e.radius,true);
-    options.walkable=p=>this.creatureWalkable(e,p);
+    options.walkable=p=>this.creatureWalkable(e,p);if(this.planet==='home')options.maxIterations=CHASE_BUDGET;
     this.resolveOverlap(e,obstacles,options.clearance!);
     // A calm wanderer never searches for a route: its goal drifts around home, so when the way is blocked it slides
     // along what it can (moveCreature) or waits for the goal to come round. Walking home gets a small search budget,
@@ -2219,8 +2230,8 @@ export class World {
       if(shot.electric){const p=shot.mesh.position;if(shot.life>0)this.onElectricShot?.(p.x,p.y,p.z,shot.vx/13,shot.vz/13);else this.onElectricPop?.(p.x,p.z);}
       if(shot.life<=0){this.scene.remove(shot.mesh);shot.mesh.geometry.dispose();this.enemyShots.splice(i,1);}
     }
-    const names={home:'Clover Village',forest:'Mushroom Forest',meadow:'Blue Lake Meadow',swamp:'Chomper Swamp',canyon:'Redrock Canyon'},zone=this.planet==='home'?names[zoneAt(this.position)]:PLANETS[this.planet].name;
-    if(zone!==this.lastZone&&!this.interior){this.lastZone=zone;this.onZone(zone);} // indoors x/z are the cottage's: no village zone banner
+    const names={home:'Clover Village',forest:'Mushroom Forest',meadow:'Blue Lake Meadow',swamp:'Chomper Swamp',canyon:'Redrock Canyon'},region=this.planet==='home'?names[zoneAt(this.position)]:PLANETS[this.planet].name,zone=this.planet==='home'?namedPlace(this.position.x,this.position.z)?.name??region:region;
+    if(zone!==this.lastZone&&!this.interior){const back=zone===this.lastRegion;/* out of a place, still in its region: no second banner */this.lastZone=zone;this.lastRegion=region;this.onZone(zone,false,back);} // indoors x/z are the cottage's: no village zone banner
     // Home heals 4x faster (home-care.ts); this line had slipped into the comment above, so offline the village never healed.
     this.homeRecovering=atHome(this.planet,this.position,!!this.interior)&&this.state.hp>0&&this.state.hp<stats.maxHp;if(!this.authoritativeAction&&active&&this.homeRecovering)this.state.hp=Math.min(stats.maxHp,this.state.hp+homeRecoveryBonus(stats.regen)*dt);
     if(this.airCarry)this.airCarry=this.playerFlying?carryStep(this.airCarry,dt):0;

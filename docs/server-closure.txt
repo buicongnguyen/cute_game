@@ -64,6 +64,9 @@ lake-guardian.ts
 lava-weather.ts
 level-gates.ts
 looks.ts
+maps/bake.ts
+maps/home-spawns.ts
+maps/home.ts
 model.ts
 moves.ts
 news-inbox.ts
