@@ -37,6 +37,9 @@ export function followGoal(hero: { x: number; z: number }, facing: number, slot:
 const WORK_TIME: Record<FriendTask['kind'], number> = { harvest: .9, plant: 1.1, collect: .8, feed: 1 };
 const POSE_OF: Record<FriendTask['kind'], FriendPose> = { harvest: 'harvest', plant: 'plant', collect: 'collect', feed: 'feed' };
 
+/** A friend's place at the feast; `cheer`: seconds left with both arms up. */
+export interface Seat { x: number; z: number; face: number; pose: FriendPose; cheer?: number }
+
 export interface CrewHost {
   world: World;
   /** The player's own save (the world may be showing a host's while visiting). */
@@ -214,12 +217,17 @@ export class FriendCrew {
       }
       if (w.planet !== 'home') { this.hide(a); continue; }
       a.root.visible = true; this.setEntity(a, true);
-      this.work(a, f, s, mine, dt, now);
+      const seat = mine && w.story?.seats?.[f.id]; if (seat) this.sit(a, seat, dt); else this.work(a, f, s, mine, dt, now);
     }
     if (mine && !this.arriving && s.planet === 'home' && w.planet === 'home' && friends.some(f => !f.home) && inVillage(w.position)) {
       this.arriving = true; const at = { x: w.position.x, z: w.position.z };
       void this.host.perform<FriendId[]>('friendsArrive', at).then(ids => { if (ids?.length) this.host.arrived(ids); }).finally(() => { this.arriving = false; });
     }
+  }
+  /** The story keeps a place for this friend (story/feast.ts): there, whatever the day's work. */
+  private sit(a: Actor, seat: Seat, dt: number) {
+    a.task = null; a.trip = 0; a.stroll = []; if (!this.walk(a, seat, dt, 2.6)) return;
+    this.turn(a, seat.face, dt); this.place(a, seat.cheer && (seat.cheer = Math.max(0, seat.cheer - dt)) ? 'cheer' : seat.pose);
   }
   /** Moves towards `goal` and poses; true once within `stand` of it. */
   private walk(a: Actor, goal: { x: number; z: number }, dt: number, speed = 1.9, stand = .06) {

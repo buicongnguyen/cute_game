@@ -7,7 +7,7 @@ import { heroKitFor } from './assets.ts';
 import { DEFAULT_LOOK, HEIGHT_RATIO, splitLook, toLook, type LookId } from './looks.ts';
 import { friendLook, showsHead } from './friend-looks.ts';
 import type { SaveState } from './model.ts';
-import { applyGait, limbsOf, type Gait } from './walk-cycle.ts';
+import { applyGait, hipOf, limbsOf, type Gait } from './walk-cycle.ts';
 
 /**
  * A rescued friend's look (FRIENDS-CONTRACT.md "Look"): the explorer's own hero kit in the friend's own mirror look
@@ -106,7 +106,7 @@ export const friendModel = (f: Friend, look = friendLook(f)) => buildFriend(f.id
 /** What friendModel depends on, for rebuild checks: gear, stage, look and whether the look's body file has arrived. */
 export const friendSignature = (f: Friend, look = friendLook(f)) => JSON.stringify(f.gear) + friendStage(f) + look + (look === DEFAULT_LOOK || heroKitFor(look).ready ? 1 : 0);
 
-export type FriendPose = 'idle' | 'walk' | 'sad' | 'harvest' | 'plant' | 'collect' | 'feed' | 'cook' | 'cheer';
+export type FriendPose = 'idle' | 'walk' | 'sad' | 'harvest' | 'plant' | 'collect' | 'feed' | 'cook' | 'cheer' | 'sit';
 /**
  * Small rigid poses on the hero's named parts (arm-left/right, leg-left/right, head) and a lean of the whole model.
  * `t` is the friend's clock in seconds. `gait` (walk-cycle.ts) swings the legs and arms over the pose while it walks and
@@ -128,6 +128,8 @@ export function poseFriend(root: T.Group, pose: FriendPose, t: number, gait?: Ga
     case 'feed': { const k = Math.max(0, Math.sin(t * 5)); armR?.rotation.set(-.6 - k * 1, 0, .25); armL?.rotation.set(-.5, 0, -.3); head?.rotation.set(.2, 0, 0); lean = .1; break; }
     case 'cook': // stirring the pot: the right arm circles, the left steadies it, the head bobs along
       armR?.rotation.set(-1.1 + Math.sin(t * 6) * .25, 0, .25 + Math.cos(t * 6) * .25); armL?.rotation.set(-.9, 0, -.2); head?.rotation.set(.2 + Math.sin(t * 3) * .06, Math.sin(t * 1.5) * .2, 0); lean = .12; break;
+    case 'sit': // on a bench (0.4 m), hands on the table, looking from one neighbour to the other
+      legL?.rotation.set(-1.45, 0, 0); legR?.rotation.set(-1.45, 0, 0); armL?.rotation.set(-.8, 0, -.1); armR?.rotation.set(-.8 - Math.max(0, Math.sin(t * 2.2)) * .9, 0, .1); head?.rotation.set(.05, Math.sin(t * .8) * .5, 0); lift = .44 - hipOf(model) * root.scale.x; break;
     case 'cheer': { const k = Math.abs(Math.sin(t * 8)); armL?.rotation.set(-2.6, 0, -.4); armR?.rotation.set(-2.6, 0, .4); lift = k * .12; break; }
     default: armL?.rotation.set(0, 0, -.3 - Math.sin(t * 2) * .05); armR?.rotation.set(0, 0, .3 + Math.sin(t * 2) * .05); head?.rotation.set(0, Math.sin(t * .6) * .3, 0); lift = Math.sin(t * 2.4) * .004;
   }

@@ -12,6 +12,7 @@ import * as D from '../src/story/deeds.ts';
 import * as G from '../src/story/guardians.ts';
 import * as S from '../src/story/scenes.ts';
 import * as L from '../src/story/lines.ts';
+import { DAY_LINES } from '../src/story/days.ts';
 import { cageState, rescue } from '../src/friends.ts';
 import { ENEMY_TYPES } from '../src/enemy-types.ts';
 import VI from '../src/features-vi/story.ts';
@@ -173,7 +174,7 @@ test('scenes: one at a time, never while busy, once per save, skippable', () => 
   assert.equal(new S.SceneQueue(() => again(s)).add('ember-out'), false);
 });
 test('scenes: long ones have pages, a moment that passed is dropped, and a reload brings back what was cut short', () => {
-  const s = M.newGame(), q = new S.SceneQueue(() => s); q.add('feast'); const one = q.tick(0, false)!; assert.equal(one.pages, 4, 'one speaker a page'); q.next(); const two = q.tick(0, false)!; assert.equal(two.page, 1); assert.notDeepEqual(two.lines, one.lines); q.next(); q.tick(0, false); q.next(); q.tick(0, false); q.next(); assert.ok(s.tale!.seen.includes('feast'));
+  const s = M.newGame(), q = new S.SceneQueue(() => s); q.add('feast'); const one = q.tick(0, false)!; assert.equal(one.pages, 5, 'one speaker a page'); q.next(); const two = q.tick(0, false)!; assert.equal(two.page, 1); assert.notDeepEqual(two.lines, one.lines); for (let i = 1; i < 5; i++) { q.next(); q.tick(0, false); } assert.ok(s.tale!.seen.includes('feast'));
   q.add('get-strong'); q.tick(5, false); q.tick(1, false); assert.equal(q.playing, 'get-strong'); q.expire(); assert.equal(q.playing, 'get-strong'); s.tale!.done.push('c1.strong'); q.expire(); assert.equal(q.playing, null, 'its deed was finished under its words'); s.tale!.done = []; q.tick(5, false);
   q.add('fence'); s.tale!.done.push('p.ember', 'p.weapon', 'p.gate'); assert.equal(q.tick(5, false), null); assert.equal(q.tick(5, false), null);
   assert.deepEqual(S.owedScenes(s, 'c1.pepper', false), ['fence-saved']);
@@ -190,8 +191,8 @@ test('the story is complete data: ids, scenes and every word in both languages, 
   assert.equal(new Set(D.DEEDS.map(d => d.id)).size, D.DEEDS.length);
   assert.deepEqual(S.SCENES.map(x => x.id).concat('changed').sort(), Object.keys(L.SCRIPT).sort(), 'every script has its moment');
   for (const x of S.SCENES) assert.ok(D.DEEDS.some(d => d.id === x.deed), x.id);
-  const lines = [...Object.values(L.SCRIPT).flatMap(x => x.map(l => l[1])), ...Object.values(L.CALLS).flatMap(c => [c.gift, ...c.any, ...c.low]), ...L.AFTER_DEFEAT, ...Object.values(L.VISITS).flat()];
-  const texts = [...lines, L.REMATCH, D.ENDING.title, D.ENDING.reason, ...Object.values(D.CHAPTER_NAMES), ...D.DEEDS.flatMap(d => [d.title, d.goal, d.reason])], table: Record<string, string> = { ...VI_PACK, ...VI };
+  const lines = [...Object.values(L.SCRIPT).flatMap(x => x.map(l => l[1])), ...Object.values(L.CALLS).flatMap(c => [c.gift, ...c.any, ...c.low]), ...L.AFTER_DEFEAT, L.OLD_NEWS, ...Object.values(L.VISITS).flat(), ...Object.values(DAY_LINES).flat()];
+  const texts = [...lines, L.REMATCH, D.ENDING.title, D.ENDING.reason, D.ENDING.rocket, ...Object.values(D.CHAPTER_NAMES), ...D.DEEDS.flatMap(d => [d.title, d.goal, d.reason])], table: Record<string, string> = { ...VI_PACK, ...VI };
   for (const text of new Set(texts)) {
     assert.ok(table[text], `no Vietnamese for "${text}"`); assert.ok(text.length <= 90, `${text.length}: ${text}`); assert.ok(table[text].length <= 90, `${table[text].length}: ${table[text]}`);
   }

@@ -8,6 +8,7 @@ import type { DecorPlacement } from '../src/biomes.ts';
 import { zoneAt } from '../src/environments.ts';
 import { HOME_CREATURES } from '../src/maps/home-spawns.ts';
 import { enemyRoster } from '../src/enemy-roster.ts';
+import { ENEMY_TYPES, creatureTravelPace } from '../src/enemy-types.ts';
 import { HOME } from '../src/maps/home.ts';
 import { bakeMap, bankDistance, besideWalls, cellAt, clearWay, homeMap, namedPlace, roadDistance, WALL, WATER } from '../src/maps/bake.ts';
 import { placePieces } from '../src/maps/dress.ts';
@@ -48,6 +49,23 @@ test('every home creature stands at its fixed row, with the identity and region 
   // Species and regions of the first 157 may never change: saves, bounties and the server know them by number.
   const print = createHash('sha256').update(roster.slice(0, 157).map(r => `${r.index}${r.type}${r.zone}`).join()).digest('hex').slice(0, 16);
   assert.equal(print, '57dfb5a8acf0a40f');
+});
+
+test('nothing reaches a new explorer on the road out before the danger sign has been read', () => {
+  // The sign stands 14.5 m out (features/tutorial-fight.ts WARN.from). Everyone runs straight at the walker from the moment it is seen.
+  const speed = M.activeStats(M.newGame()).speed;
+  for (const road of HOME.roads.filter(r => r.id === 'east' || r.id === 'north')) {
+    const [gx, gz] = road.line[0], way = [[gx * 14.5 / 17.6, gz * 14.5 / 17.6], ...road.line.slice(0, 9)], dt = .05;
+    for (const [index, type, homeX, homeZ] of HOME_CREATURES) {
+      const def = ENEMY_TYPES[type]; let x = homeX, z = homeZ, awake = false, leg = 0, [hx, hz] = way[0], t = 0;
+      for (; t < 3.2; t += dt) {
+        for (let go = speed * dt; go > 0 && leg < way.length - 1;) { const [bx, bz] = way[leg + 1], l = Math.hypot(bx - hx, bz - hz), k = Math.min(1, go / Math.max(l, 1e-6)); hx += (bx - hx) * k; hz += (bz - hz) * k; go -= l; if (k === 1) leg++; }
+        const far = Math.hypot(hx - x, hz - z); awake ||= far < def.sight; if (!awake) continue;
+        assert.ok(far - def.radius > def.reach, `${type} ${index} is on the explorer ${t.toFixed(1)} s after the sign`);
+        const go = def.speed * creatureTravelPace(type, def.boss) * dt / far; x += (hx - x) * go; z += (hz - z) * go;
+      }
+    }
+  }
 });
 
 test('the map can be played: every place, crossing and creature is reachable, nothing overlaps', () => {

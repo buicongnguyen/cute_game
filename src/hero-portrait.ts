@@ -105,8 +105,8 @@ export function portraitShot(build: () => T.Object3D | null): string {
   return modelShot(() => { const model = build(); return model && restPose(model); }, aimPortrait, holder => { for (const child of [...holder.children]) dropTree(child); });
 }
 
-/** A PNG data URL with something in it (a lost context reads back a few hundred bytes of nothing). */
-export const usablePicture = (url: unknown): url is string => typeof url === 'string' && url.startsWith('data:image/') && url.length > 900;
+/** A PNG data URL with a face in it: an empty 128-pixel picture is 1,170 characters, a face more than 10,000. */
+export const usablePicture = (url: unknown): url is string => typeof url === 'string' && url.startsWith('data:image/') && url.length > 4000;
 
 /**
  * Pictures by key, drawn once each. `draw` returns a data URL ('' or a throw is a failure). A failure is remembered

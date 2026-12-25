@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
 import * as M from '../src/model.ts';
 import * as D from '../src/story/deeds.ts';
+import { dayLine, today } from '../src/story/days.ts';
 import { HOME } from '../src/maps/home.ts';
 import { freshStart, SOUP_PLANTS, TUTORIAL_GROW_MS, tutorialFightStep } from '../src/first-run.ts';
 import { rescue } from '../src/friends.ts';
@@ -13,6 +14,7 @@ import type { World, Enemy } from '../src/world.ts';
 registerHooks({ load(url, context, next) { return url.endsWith('.css') ? { format: 'module', source: '', shortCircuit: true } : next(url, context); } });
 const { findSpot } = await import('../src/story/talk-bar.ts');
 const { Guardians } = await import('../src/story/calm.ts');
+const { feastSpot } = await import('../src/story/feast.ts');
 
 const host: D.TaleHost = { gainXp: (s, n) => M.gainXp(s, n), xpNeeded: M.xpNeeded, give: (s, id, n) => M.stowItem(s, id, n) };
 const box = (left: number, top: number, right: number, bottom: number) => ({ left, top, right, bottom });
@@ -27,17 +29,18 @@ test('the talk bar finds the lowest free spot in the middle, narrows when it mus
   assert.equal(findSpot(view, sizes, [box(0, 0, 390, 844)]), null);
 });
 
-test('chapters open with their places on the map: today the forest, and nobody is sent to a place that is not there', () => {
+test('chapters open with their places on the map, and nobody is sent to a place that is not there', () => {
   const ids = HOME.places.map(p => p.id); D.placesOnMap(ids);
   try {
-    assert.ok(D.chapterOpen('prologue') && D.chapterOpen('forest'));
+    for (const d of D.DEEDS) assert.ok(D.chapterOpen(d.chapter), d.id);
+    for (const [id, p] of Object.entries(D.STORY_PLACES)) { const on = HOME.places.find(x => x.id === id); if (on) assert.ok(Math.hypot(on.x - p.x, on.z - p.z) < 1 && on.r === p.r, `${id} is where the map has it`); }
+    D.placesOnMap(ids.filter(id => id !== 'farmer-cart'));
     for (const d of D.DEEDS) if (D.chapterOpen(d.chapter)) assert.ok(d.place === 'village' || ids.includes(d.place), d.id);
     const s = M.newGame(); s.counters.harvests = 3; s.counters.kills = 9; s.gear.weapon = 'sword_wood'; s.bosses = ['home:treant']; rescue(s, 'pepper'); D.advance(s, host); s.friends = [{ id: 'sprout', role: 'garden', rescuedAt: 1, gear: {}, home: true }]; D.advance(s, host);
     assert.equal(s.tale!.done.at(-1), 'c1.home');
-    if (D.chapterOpen('canyon')) return; // phase 3 has built them
-    assert.equal(D.currentDeed(s), null); assert.equal(D.trackerView(s).title, 'More roads will open');
+    s.tale!.done.push('s.croc', 's.mushking'); assert.equal(D.currentDeed(s), null); assert.equal(D.trackerView(s).title, 'More roads will open');
     s.bosses.push('home:bear'); assert.deepEqual(D.advance(s, host), [], 'what is done early waits'); assert.equal(D.landsWarm(s), 2, 'its land is warm at once');
-    D.placesOnMap(null); assert.equal(D.advance(s, host).at(-1)!.deed.id, 'c2.bear', 'and is paid when the chapter opens');
+    D.placesOnMap(ids); assert.equal(D.advance(s, host).at(-1)!.deed.id, 'c2.bear', 'and is paid when the chapter opens'); assert.equal(D.currentDeed(s)!.id, 'c2.home');
   } finally { D.placesOnMap(null); }
 });
 test('looking for finished deeds changes nothing', () => {
@@ -82,6 +85,19 @@ test('a beaten guardian leaves the enemies, kneels as a thing to visit, and is w
   e.hp = 0; assert.equal(g.beaten(e, 1000), true); g.sync(); assert.ok(g.of(e)); assert.equal(g.ready(e, 2000), false); assert.equal(g.ready(e, 92_000), true);
   g.rematch(e); w.position.x = 0; g.frame(.05); assert.ok(g.of(e), 'walking away ends it');
   build(); g.built(); assert.ok(g.of(treant()), 'and after a rebuild it rests at home');
+});
+test('a guardian beaten away from its place kneels there without closing the way, then walks home and stays', () => {
+  const { g, save, treant, w } = stage(), e = treant(); e.hp = 0; e.x = -90; e.z = 20; save.bosses = ['home:treant']; w.position.x = -91; w.position.z = 21; g.sync();
+  assert.ok(g.of(e)); assert.equal(w.obstacles.length, 0, 'the explorer can pass'); for (let i = 0; i < 100; i++) g.frame(.05); assert.equal(e.x, -90, 'on its knees at first');
+  for (let i = 0; i < 260; i++) g.frame(.05); assert.deepEqual([e.x, e.z], [-98, 9]); assert.equal(w.obstacles.length, 1); assert.equal(g.calm.get(e), 1);
+});
+test('the feast finds free ground before the hand, and leaves the things of the player alone', () => {
+  assert.deepEqual(feastSpot([{ x: 0, z: 0, r: 1.6 }]), { x: 0, z: 4.5 });
+  const beds = [-3, 0, 3].map(x => ({ x, z: 5, r: 1 })), at = feastSpot(beds); for (const b of beds) assert.ok(Math.abs(b.x - at.x) > 3.7 + .7 || Math.abs(b.z - at.z) > 1.7 + .7);
+});
+test('every day has its own line, in turn', () => {
+  const day = today(new Date(2026, 11, 26, 0, 5)); assert.equal(today(new Date(2026, 11, 26, 23, 55)), day); assert.equal(today(new Date(2026, 11, 27, 0, 5)), day + 1);
+  for (const who of ['pepper', 'sprout', 'clover'] as const) { const week = [0, 1, 2, 3, 4, 5, 6].map(i => dayLine(who, day + i)); assert.equal(new Set(week).size, 7, who); }
 });
 test('online every guardian is the boss it was', () => {
   const { g, save, treant, w, at } = stage(); save.bosses = ['home:treant']; g.sync(1); assert.ok(g.of(treant())); at.online = true; g.sync(); assert.equal(treant().kind, 'enemy'); assert.ok(w.enemies.includes(treant()));

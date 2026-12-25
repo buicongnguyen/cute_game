@@ -33,6 +33,8 @@ export interface Deed {
   sweeps?: true;
   /** Energy; a share of the EXP the level needs (counted at level 12 at most); potions. */
   reward: readonly [energy: number, xpShare: number, potions?: number];
+  /** A thing to keep, on top. */
+  gift?: string;
 }
 export const CROPS_FOR_MEAL = 3;
 
@@ -43,7 +45,7 @@ export const STORY_PLACES = {
   'sprout-hollow': { x: -98, z: 11, r: 13 },
   'farmer-cart': { x: 60, z: -38, r: 8 },
   'bear-den': { x: 104, z: -64, r: 14 },
-  'croc-lagoon': { x: 10, z: -114, r: 14 },
+  'croc-lagoon': { x: 9, z: -110, r: 13 },
   'mushroom-court': { x: -32, z: 103, r: 13 },
 } as const;
 export type StoryPlace = keyof typeof STORY_PLACES;
@@ -71,11 +73,11 @@ export const DEEDS: readonly Deed[] = [
   { id: 's.croc', chapter: 'swamp', speaker: 'sprout', place: 'croc-lagoon', title: 'Warm the swamp', goal: 'Calm the big croc', reason: 'Something big is sulking in the cold lagoon.', finish: { calm: 'swamp' }, reward: [300, .4] },
   { id: 's.mushking', chapter: 'meadow', speaker: 'clover', place: 'mushroom-court', title: 'Warm the meadow', goal: 'Calm the big hat', reason: 'He pulled his hat down and talks to nobody.', finish: { calm: 'meadow' }, reward: [300, .4] },
 
-  { id: 'f.feast', chapter: 'feast', speaker: 'pepper', place: 'village', title: 'The feast', goal: 'Join the table', reason: 'All four lands are warm, and the soup is ready.', finish: { talk: 'pepper' }, reward: [1000, .5] },
+  { id: 'f.feast', chapter: 'feast', speaker: 'pepper', place: 'village', title: 'The feast', goal: 'Join the table', reason: 'All four lands are warm, and the soup is ready.', finish: { talk: 'pepper' }, reward: [1000, .5], gift: 'hat_lantern' },
 ];
 export const CHAPTER_NAMES: Record<Chapter, string> = { prologue: 'The Ember goes out', forest: 'Find Sprout', canyon: 'The hungry bear', swamp: 'Cold corners', meadow: 'Cold corners', feast: 'The feast' };
-/** The tracker after the last deed. */
-export const ENDING = { title: 'More roads will open', reason: 'The Ember is warm. Far below, something big sleeps well.' } as const;
+/** The tracker after the last deed; `rocket`: what it asks of a player who has never flown. */
+export const ENDING = { title: 'More roads will open', reason: 'The Ember is warm. The rocket by the fence knows more cold places.', rocket: 'Take the rocket' } as const;
 
 /**
  * A chapter can be played once every place of its deeds is on the map (maps/home.ts): until then the tracker ends with
@@ -251,7 +253,7 @@ export function advance(s: SaveState, host: TaleHost): DeedDone[] {
     const [energy, share, potions = 0] = deed.reward, xp = Math.round(host.xpNeeded(Math.min(s.level, 12)) * share);
     tale.done.push(deed.id);
     if (Number.isSafeInteger(s.energy + energy)) s.energy += energy;
-    host.gainXp(s, xp); if (potions) host.give(s, 'potion', potions);
+    host.gainXp(s, xp); if (potions) host.give(s, 'potion', potions); if (deed.gift) host.give(s, deed.gift, 1);
     return { deed, energy, xp, potions, ...(swept && { swept }) };
   });
 }

@@ -8,18 +8,19 @@
  */
 import type { GameServices } from '../game-services.ts';
 import type { Entity, Enemy } from '../world.ts';
-import type { Friend, FriendId } from '../friends-state.ts';
+import { FRIEND_IDS, type Friend, type FriendId } from '../friends-state.ts';
 import type { SaveState } from '../model.ts';
 import type { StoryGoal } from './seam.ts';
 import { addSettingsRow } from '../settings-extras.ts';
 import { inFight } from '../fight-state.ts';
-import { AFTER_DEFEAT, CALLS, REMATCH, SPEAKERS, VISITS, type SceneId } from './lines.ts';
+import { AFTER_DEFEAT, CALLS, OLD_NEWS, REMATCH, SPEAKERS, VISITS, type SceneId } from './lines.ts';
+import { dayLine, today } from './days.ts';
 import { CHAPTER_NAMES, CROPS_FOR_MEAL, DEEDS, ENDING, advance, chapterOpen, currentDeed, deedProgress, deedTarget, due, keepTale, makeMeal, mealWanted, openTale, placesOnMap, talk, taleKey, visit, type DeedDone, type Speaker } from './deeds.ts';
 import { SceneQueue, CALL_EVERY_S, owedScenes, pickCall, sceneFor, scenesAfter, type Page } from './scenes.ts';
 import { gifted, isGuardian } from './guardians.ts';
 import { Guardians, GUARDIAN_ICON } from './calm.ts';
 import { mountTalkBar } from './talk-bar.ts';
-import { GUARDIANS, REGIONS, isWarm } from '../warmth.ts';
+import { GUARDIANS, REGIONS, isWarm, type Region } from '../warmth.ts';
 
 const ICONS: Record<Speaker, string> = { story: '🔥', pepper: '🍳', sprout: '🌱', clover: '🐄', ...GUARDIAN_ICON } as Record<Speaker, string>;
 /** The friend each cage holds, by the guardian beside it. */
@@ -27,6 +28,13 @@ const HELD = { treant: 'sprout', bear: 'clover' } as const;
 /** The approach to a guardian is spoken this far out, before it wakes; until it is said (or this many seconds passed) it sees only this far. */
 const HAIL = { from: 25, sight: 6.5, seconds: 14 } as const;
 const REGION_NAMES = { forest: 'Mushroom Forest', canyon: 'Redrock Canyon', swamp: 'Chomper Swamp', meadow: 'Blue Lake Meadow' } as const;
+/** The banner of a guardian's place once it is calm. */
+const CALM_HINTS: Readonly<Record<string, readonly [Region, string]>> = {
+  'sprout-hollow': ['forest', 'The Ancient Treant rests here, warm at last'], 'bear-den': ['canyon', 'King Bear sleeps here, warm at last'],
+  'croc-lagoon': ['swamp', 'The Crocodile King has his hot bath back'], 'mushroom-court': ['meadow', 'The Mushroom King takes his hat off to you'],
+};
+/** A friend at home says the day's line this near (m). */
+const DAY_NEAR = 3.4;
 const esc = (v: string) => v.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 
 export function mount(s: GameServices) {
@@ -36,10 +44,11 @@ export function mount(s: GameServices) {
   /** The story is told: solo, on the player's own save. */
   const told = () => g.solo() && w.state === save();
   const spoken = () => s.pref('story-talk', 'on') !== 'off';
-  // The banner of the hollow says who is there now.
-  const hollow = s.home.homeMap().data.places.find(p => p.id === 'sprout-hollow') as { hint: string } | undefined, guarded = hollow?.hint ?? '';
+  // The banner of a guardian's place says how it is now.
+  const banners = s.home.homeMap().data.places.flatMap(p => { const calm = CALM_HINTS[p.id]; return calm ? [{ place: p as { hint: string }, cold: p.hint, region: calm[0], calm: calm[1] }] : []; });
   const guardians = new Guardians(w, save, at), queue = new SceneQueue(save);
-  let known: SaveState | null = null, clock = 0, cropCount = 0, stored = '', fallen = 0, callClock = 3, callTurn = 0, asked = -9999, cramped = 0, held: { scene: SceneId; until: number } | null = null, foe: Enemy | null = null, hail: { e: Enemy; sight: number; until: number } | null = null, gifts = false;
+  let known: SaveState | null = null, clock = 0, cropCount = 0, stored = '', fallen = 0, callClock = 3, callTurn = 0, asked = -9999, cramped = 0, held: { scene: SceneId; until: number } | null = null, foe: Enemy | null = null, hail: { e: Enemy; sight: number; until: number } | null = null, gifts = false, opened = 0;
+  let feast: import('./feast.ts').Feast | null = null, laying = false;
 
   // ---- the player's crops, for Pepper's pot ----
   const stock = () => Object.keys(rules.CROPS).flatMap(id => [id, 'cooked_' + id]).map(id => ({ id, count: rules.pantry(save(), id) })).filter(x => x.count > 0).sort((a, b) => (rules.ITEMS[a.id]?.sell ?? 0) - (rules.ITEMS[b.id]?.sell ?? 0));
@@ -75,6 +84,7 @@ export function mount(s: GameServices) {
     const who = page.lines[0][0], lines = page.lines.map(l => t(l[1]));
     if (!bar.show({ key: `${page.scene ?? lines[0]}:${page.page}`, name: name(who), face: face(who), icon: ICONS[who], lines, more: page.page + 1 < page.pages, said: `${name(who)} ${lines.join(' ')}` })) { later(); return; }
     if (page.page === 0) { s.tone(page.scene ? 'open' : 'pop'); s.audio.duck('music', 6, 2.5); }
+    const seat = w.story?.seats?.[who as FriendId]; if (seat && page.scene === 'feast') seat.cheer = 1.6;
   }
   /** No room on the screen just now: the scene waits a second, like for a dialog. */
   function later() { cramped = performance.now() + 1000; shown = null; }
@@ -86,7 +96,7 @@ export function mount(s: GameServices) {
 
   // ---- a save comes into play ----
   function open() {
-    known = save(); held = null; w.holdWarmth = false; queue.clear(); guardians.built(); foe = null; hail = null;
+    known = save(); opened = performance.now(); held = null; w.holdWarmth = false; queue.clear(); guardians.built(); foe = null; hail = null;
     if (!told()) { bar.show(null); return; }
     let kept: string | null = null; try { kept = localStorage.getItem(taleKey(g.saveKey())); } catch { /* no storage: nothing kept */ }
     const fresh = !save().tale; let changed = false;
@@ -109,9 +119,17 @@ export function mount(s: GameServices) {
     let done: DeedDone[] = []; g.change(() => { done = advance(save(), pay); }); if (!done.length) return;
     const last = done[done.length - 1], sum = (k: 'energy' | 'xp' | 'potions') => done.reduce((n, d) => n + d[k], 0), potions = sum('potions');
     s.toast(`${t(last.deed.title)} ✓ · ϟ +${sum('energy')} · +${sum('xp')} EXP${potions ? ` · 🧪 ×${potions}` : ''}`, '🔥');
-    s.tone(last.deed.sweeps ? 'rewardLarge' : 'rewardMedium');
+    for (const { deed } of done) if (deed.gift) s.toast(t(rules.ITEMS[deed.gift].name), '🎁');
+    s.tone(last.deed.sweeps || last.deed.gift ? 'rewardLarge' : 'rewardMedium');
     queue.expire();
-    for (const id of scenesAfter(done, currentDeed(save())?.id ?? null)) queue.add(id);
+    let old = false;
+    for (const id of scenesAfter(done, currentDeed(save())?.id ?? null)) {
+      // Done before the story came to it (a boss beaten early): its scene would play far from its place, so it is only noted.
+      const finish = done.find(d => sceneFor('done', d.deed.id) === id)?.deed.finish;
+      if (finish && ('calm' in finish || 'home' in finish) && performance.now() - opened < 4000) { old = true; save().tale!.seen.push(id); } else queue.add(id);
+    }
+    if (old) queue.say(['pepper', OLD_NEWS]);
+    if (last.deed.id === 'f.feast' && feast) { feast.over = true; feast.toast(); }
     guardians.sync();
   }
   const pay = { gainXp: rules.gainXp, xpNeeded: rules.xpNeeded, give: rules.stowItem };
@@ -134,7 +152,8 @@ export function mount(s: GameServices) {
   const spot = (x: number, z: number, radius: number) => ({ id: 'story-spot', kind: 'story', name: '', icon: '', x, z, radius } as unknown as Entity);
   /** Where the deed leads from here. */
   function lead(): StoryGoal | null {
-    const st = save(), deed = currentDeed(st); if (!deed || w.planet !== 'home') return null;
+    const st = save(), deed = currentDeed(st); if (w.planet !== 'home') return null;
+    if (!deed) { const ship = flown(st) ? undefined : w.entities.find(e => e.kind === 'travel'); return ship ? { place: 'story', target: ship, label: '🚀 Your starship' } : null; }
     const owns = !st.gear.weapon && Object.keys(st.bag).some(id => (st.bag[id] ?? 0) > 0 && rules.ITEMS[id]?.slot === 'weapon' && rules.ITEMS[id]?.weapon?.kind !== 'rod');
     const goal = deedTarget(st, deed, owns, cropCount), find = (test: (e: Entity) => boolean) => w.entities.find(test), go = (target: Entity | undefined, label: string, isSpot?: true): StoryGoal | null => target ? { place: 'story', target, label, ...(isSpot && { spot: isSpot }) } : null;
     const hand = () => go(find(e => e.kind === 'well'), '🔥 The stone hand');
@@ -143,12 +162,12 @@ export function mount(s: GameServices) {
         const now = Date.now(); let ripe = -1, empty = -1, best = Infinity, near = Infinity;
         st.plots.forEach((p, i) => { const b = rules.bedPosition(st, i), d = Math.hypot(b.x - w.position.x, b.z - w.position.z); if (p.crop) { if (rules.cropProgress(p, now) >= 1 && d < best) { best = d; ripe = i; } } else if (d < near) { near = d; empty = i; } });
         const growing = st.plots.filter(p => p.crop && ('harvests' in deed.finish || (1 - rules.cropProgress(p, now)) * (p.growDuration ?? Infinity) < 45_000)).length, i = ripe >= 0 ? ripe : growing + cropCount >= ('harvests' in deed.finish ? 1 : CROPS_FOR_MEAL) ? -1 : empty; // enough will be ripe in a moment: nothing to walk to
-        return i < 0 ? null : go(find(e => e.kind === 'plot' && e.index === i), i === ripe ? '🧺 Ripe! Harvest here' : s.touch() ? '🌱 Tap a bed to plant' : '🌱 Click a bed to plant');
+        return i < 0 ? 'meal' in deed.finish ? meanwhile(st) : null : go(find(e => e.kind === 'plot' && e.index === i), i === ripe ? '🧺 Ripe! Harvest here' : s.touch() ? '🌱 Tap a bed to plant' : '🌱 Click a bed to plant');
       }
       case 'shop': return go(find(e => e.kind === 'shop'), '🗡️ Buy or craft here');
       case 'upgrade': return go(find(e => e.kind === 'upgrade'), '💎 The wishing crystal');
       case 'bag': return { place: 'bag' as 'story', target: null as unknown as Entity, label: '' };
-      case 'critter': { let best: Enemy | null = null, d = 90; for (const e of w.enemies) if (e.hp > 0 && !e.boss && !e.definition?.titan) { const far = Math.hypot(e.x - w.position.x, e.z - w.position.z) - (e.tutorial ? 1000 : 0); if (far < d) { d = far; best = e; } } return best && { place: 'enemy' as 'story', target: best, label: '' }; }
+      case 'critter': { const e = prey(); return e && { place: 'enemy' as 'story', target: e, label: '' }; }
       case 'friend': return go(find(e => e.id === 'friend:' + goal.id), '💬 Pepper is here') ?? hand();
       case 'hand': return hand();
       case 'cage': return go(find(e => e.kind === 'cage' && (e as Entity & { index?: number }).index === (goal.id === 'sprout' ? 0 : 1)), '🗝️ Open the cage') ?? go(spot(goal.x, goal.z, 2), '🗝️ Open the cage', true);
@@ -156,13 +175,22 @@ export function mount(s: GameServices) {
       default: return goal.id === 'village' ? go(spot(0, goal.z - 6, 6), '🏡 Home', true) : go(spot(goal.x, goal.z, 3), `📍 ${s.home.homeMap().data.places.find(p => p.id === goal.id)?.name ?? ''}`, true);
     }
   }
+  /** Pepper's crops are growing (some twenty seconds): the crystal if a rank can be paid, else a creature to chase. */
+  function meanwhile(st: SaveState): StoryGoal | null {
+    const crystal = w.entities.find(e => e.kind === 'upgrade');
+    if (crystal && (['health', 'attack', 'defense'] as const).some(kind => rules.upgradeCost(st, kind) <= st.energy)) return { place: 'story', target: crystal, label: '💎 They are growing. A crystal upgrade meanwhile?' };
+    const e = prey(); return e && { place: 'enemy' as 'story', target: e, label: '' };
+  }
+  /** The nearest creature worth chasing. */
+  function prey() { let best: Enemy | null = null, d = 90; for (const e of w.enemies) if (e.hp > 0 && !e.boss && !e.definition?.titan) { const far = Math.hypot(e.x - w.position.x, e.z - w.position.z) - (e.tutorial ? 1000 : 0); if (far < d) { d = far; best = e; } } return best; }
+  const flown = (st: SaveState) => st.visited.some(p => p !== 'home');
   const NEAR: Record<string, number> = { plot: 2.6, enemy: 4, cage: 3 };
 
   w.story = {
     tracker() {
       if (!told() || !known) return null;
       const st = save(), deed = currentDeed(st);
-      if (!deed) return { icon: '🔥', title: t(ENDING.title), task: t(ENDING.title), chapter: '✓', part: 1 };
+      if (!deed) return { icon: flown(st) ? '🔥' : '🚀', title: t(ENDING.title), task: t(flown(st) ? ENDING.title : ENDING.rocket), chapter: '✓', part: 1 };
       const p = deedProgress(st, deed, cropCount);
       return { icon: ICONS[deed.speaker], title: t(deed.title), task: `${p.have}/${p.need} ${t(deed.goal)}`, chapter: t(CHAPTER_NAMES[deed.chapter]), part: p.have / p.need };
     },
@@ -172,7 +200,7 @@ export function mount(s: GameServices) {
       const d = Math.hypot(goal.target.x - w.position.x, goal.target.z - w.position.z);
       return walk || d > (goal.spot ? goal.target.radius + 2 : NEAR[goal.target.kind] ?? 5) ? goal : null;
     },
-    mark() { if (!told() || !known) return null; const goal = lead(), deed = currentDeed(save()); return goal?.target && deed ? { x: goal.target.x, z: goal.target.z, name: t(deed.goal) } : null; },
+    mark() { if (!told() || !known) return null; const goal = lead(), deed = currentDeed(save()); return goal?.target ? { x: goal.target.x, z: goal.target.z, name: t(deed?.goal ?? ENDING.rocket) } : null; },
     tap(e) {
       if (!told()) return false;
       const calm = guardians.of(e); if (calm) { meet(calm); return true; }
@@ -246,9 +274,19 @@ export function mount(s: GameServices) {
     if (queue.add(scene)) { hail = { e, sight: e.definition.sight, until: w.time + HAIL.seconds }; e.definition = { ...e.definition, sight: HAIL.sight }; }
   }
 
+  /** The first time a day that a friend at home meets the explorer: its line of the day, once chapter 1 is over. */
+  function hello(st: SaveState) {
+    if (!st.tale?.done.includes('c1.home') || foe || queue.busy || bar.open || !g.free()) return;
+    for (const id of FRIEND_IDS) {
+      const e = w.entities.find(x => x.id === 'friend:' + id); if (!e || Math.hypot(e.x - w.position.x, e.z - w.position.z) > DAY_NEAR) continue;
+      const day = today(), key = `${day}:${id}`, said = s.pref('story-day').split(','); if (said.includes(key)) continue;
+      s.setPref('story-day', [...said.filter(k => k.startsWith(day + ':')), key].join()); g.bubble(id, t(dayLine(id, day)), () => ({ x: e.x, z: e.z })); return;
+    }
+  }
+
   s.on('creatureDefeat', ({ enemy }) => {
     if (!told() || !isGuardian(enemy.type)) return;
-    if (enemy !== guardians.playing && enemy.type === 'treant') hold('treant-calm'); else if (enemy !== guardians.playing && enemy.type === 'bear' && chapterOpen('canyon')) hold('bear-calm');
+    const region = REGIONS.find(r => GUARDIANS[r].boss === enemy.type)!; if (enemy !== guardians.playing && chapterOpen(region)) hold(`${enemy.type}-calm` as SceneId);
     // The save learns of it right after this event; the guardian kneels on the next frame instead of blinking out.
     queueMicrotask(() => { const again = guardians.beaten(enemy, Date.now()); guardians.sync(0); if (again) s.toast(t('Good match! You both needed that.'), GUARDIAN_ICON[enemy.type!]); });
   });
@@ -264,10 +302,13 @@ export function mount(s: GameServices) {
       const step = clock; clock = 0;
       if (told() && !document.hidden) {
         const st = save(); cropCount = countCrops();
-        if (hollow) hollow.hint = isWarm(st, 'forest') && st.tale?.settled.includes('treant') ? 'The Ancient Treant rests here, warm at last' : guarded;
+        for (const b of banners) b.place.hint = st.tale?.settled.includes(GUARDIANS[b.region].boss) ? b.calm : b.cold;
         // Pepper in the middle of her beds: while a deed wants her, she comes before the bed under her feet.
         const cook = w.entities.find(e => e.id === 'friend:pepper') as (Entity & { awaited?: boolean }) | undefined; if (cook) { const f = currentDeed(st)?.finish; cook.awaited = !!f && ('talk' in f || 'meal' in f && cropCount >= CROPS_FOR_MEAL); }
-        const before = st.tale?.notes.length ?? 0; if (!w.interior && w.planet === 'home') { visit(st, w.position.x, w.position.z); approach(); fight(step); }
+        const before = st.tale?.notes.length ?? 0; if (!w.interior && w.planet === 'home') { visit(st, w.position.x, w.position.z); approach(); fight(step); hello(st); }
+        const dine = currentDeed(st)?.id === 'f.feast';
+        if (dine && !feast && !laying) { laying = true; void import('./feast.ts').then(m => { feast = new m.Feast(s); }).catch(() => { setTimeout(() => { laying = false; }, 8000); }); }
+        feast?.tick(step, dine || queue.has('feast'));
         if (due(st).length) finish(); else if ((st.tale?.notes.length ?? 0) !== before) g.change(() => {});
         keep();
         if (shown && bar.open) { bar.face(face(shown.lines[0][0])); bar.settle(); if (!bar.open) later(); } // the model may have arrived meanwhile

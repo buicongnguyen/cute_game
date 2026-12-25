@@ -84,8 +84,10 @@ export const SCRIPT = {
   ],
 
   'swamp-cold': [['sprout', 'The swamp is still blue, boss. Something big is sulking in the lagoon.']],
+  'lagoon': [['story', 'Two eyes in the cold mud. A sign says HOT BATH. Somebody has crossed out HOT.']],
   'croc-calm': [['croc', '(He floats on his back in the steam. Nobody knew crocodiles could smile.)']],
   'meadow-cold': [['clover', 'The meadow is cold too. The Mushroom King pulled his hat down and will not talk.']],
+  'court': [['story', 'A very big hat sits in the middle of the court. Under it, somebody is sniffling.']],
   'mushking-calm': [['mushking', '(He tips his hat. A hundred tiny mushrooms pop up and wave at you.)']],
 
   'feast-ready': [['pepper', 'All four lands are warm! Come and sit with us, boss. I cooked everything we own.']],
@@ -93,6 +95,8 @@ export const SCRIPT = {
     ['pepper', 'To our keeper! Who came with empty hands and warmed up half the world.'],
     ['sprout', 'The Treant sent leaves for the salad. I did not ask from where.'],
     ['clover', 'The bear sent honey. Half a jar. It is the thought that counts.'],
+    ['pepper', 'We made you a hat with a lantern on it. A keeper should never sit in the dark.'],
+    ['pepper', 'And I packed cake into the rocket, boss. Other worlds may be cold too.'],
     ['story', 'And far below the hills, very slowly, something big breathes out.'],
   ],
 
@@ -125,6 +129,8 @@ export const AFTER_DEFEAT = [
   'Ouch. But it did not heal, and you did. That is almost cheating.',
   'Good try! The crystal could make you a bit tougher before the next round.',
 ] as const;
+/** Pepper, when the player has calmed a guardian before the story came to it: its scene belongs to a place far from here. */
+export const OLD_NEWS = 'You did that before I could even ask, boss! Half my list is done, and I am still on soup.';
 /** Tapping a calm guardian. The second line offers the rematch (button REMATCH). */
 export const VISITS: Record<'treant' | 'bear' | 'croc' | 'mushking', readonly [string, string]> = {
   treant: ['(It rustles and drops a leaf on your head. You think it is a present.)', '(It cracks its knuckles. They are branches. It would enjoy a friendly match.)'],

@@ -16,7 +16,8 @@ export const SCENES: readonly Scene[] = [
   scene('hollow', 'visit', 'c1.treant'), scene('treant-calm', 'done', 'c1.treant'), scene('sprout-free', 'free', 'c1.home'), scene('sprout-home', 'done', 'c1.home'),
   scene('barley-missing', 'done', 'c2.pepper'), scene('cart', 'done', 'c2.cart'), scene('cake-wanted', 'deed', 'c2.cake'), scene('cake-ready', 'done', 'c2.cake'), scene('get-stronger', 'deed', 'c2.strong'),
   scene('den', 'visit', 'c2.bear'), scene('bear-calm', 'done', 'c2.bear'), scene('barley-free', 'free', 'c2.home'), scene('barley-home', 'done', 'c2.home'),
-  scene('swamp-cold', 'deed', 's.croc'), scene('croc-calm', 'done', 's.croc'), scene('meadow-cold', 'deed', 's.mushking'), scene('mushking-calm', 'done', 's.mushking'),
+  scene('swamp-cold', 'deed', 's.croc'), scene('lagoon', 'visit', 's.croc'), scene('croc-calm', 'done', 's.croc'),
+  scene('meadow-cold', 'deed', 's.mushking'), scene('court', 'visit', 's.mushking'), scene('mushking-calm', 'done', 's.mushking'),
   scene('feast-ready', 'deed', 'f.feast'), scene('feast', 'done', 'f.feast'),
 ];
 const done = (s: SaveState, deed: string) => !!s.tale?.done.includes(deed);

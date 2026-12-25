@@ -57,8 +57,10 @@ export function paint(data: Uint8Array, channel: 0 | 1 | 2, field: Float32Array)
 /** The lamps of the map: every lantern, fire and glowing tree of the places and bridges (home-dress.ts, home.ts), as glows. */
 // The camp's fire is out: only its embers show.
 const LAMPS: Record<string, readonly [reach: number, strength: number, dz?: number]> = { lantern_post: [6, .85], campfire: [6.5, .6], tree_heart: [10, 1, 2.2], log_gate: [5.5, .7] };
+/** A last bit of warmth in the mud of the lagoon: its dark king stands out on it. */
+const MUD: Glow = [9, -112, 8.5, .55];
 export function mapGlows({ data }: BakedMap): Glow[] {
-  const out: Glow[] = [];
+  const out: Glow[] = [MUD];
   for (const p of data.places) for (const [model, dx, dz] of HOME_DRESS[p.id]?.props ?? []) { const l = LAMPS[model]; if (l) out.push([p.x + dx, p.z + dz + (l[2] ?? 0), l[0], l[1]]); }
   for (const c of data.crossings) if (c.look === 'bridge') out.push([c.x - 3.4, c.z, 4.6, .7], [c.x + 3.4, c.z, 4.6, .7]);
   return out;
