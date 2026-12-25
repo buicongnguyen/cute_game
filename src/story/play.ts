@@ -283,12 +283,13 @@ export function mount(s: GameServices) {
   }
 
   /** The first time a day that a friend at home meets the explorer: its line of the day, once chapter 1 is over. */
+  let quiet = 0; // one bubble at a time: friends often stand together
   function hello(st: SaveState) {
-    if (!st.tale?.done.includes('c1.home') || foe || queue.busy || bar.open || !g.free()) return;
+    if (!st.tale?.done.includes('c1.home') || w.time < quiet || foe || queue.busy || bar.open || !g.free()) return;
     for (const id of FRIEND_IDS) {
       const e = w.entities.find(x => x.id === 'friend:' + id); if (!e || Math.hypot(e.x - w.position.x, e.z - w.position.z) > DAY_NEAR) continue;
       const day = today(), key = `${day}:${id}`, said = s.pref('story-day').split(','); if (said.includes(key)) continue;
-      s.setPref('story-day', [...said.filter(k => k.startsWith(day + ':')), key].join()); g.bubble(id, t(dayLine(id, day)), () => ({ x: e.x, z: e.z })); return;
+      quiet = w.time + 9; s.setPref('story-day', [...said.filter(k => k.startsWith(day + ':')), key].join()); g.bubble(id, t(dayLine(id, day)), () => ({ x: e.x, z: e.z })); return;
     }
   }
 
