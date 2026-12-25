@@ -524,6 +524,13 @@ body #app #colossus-banner.near { display: none; }
 #app #hud .tracker-fold { width: 20px; height: 22px; top: 3px; right: 2px; padding: 0; font-size: 0; }
 #app #hud .tracker-fold::before { content: '▾'; font-size: 12px; }
 #app #hud #quick-claim { margin-top: 3px; padding: 3px 6px; font-size: 11px; }
+/* The task and the reward button under it share a small card: the finger's area of the task reaches up from the button, the button's reaches down. */
+@media (pointer: coarse) {
+  #app #hud .quest-tracker:has(#quick-claim:not([hidden])) #quest-summary { min-height: 30px; }
+  #app #hud .quest-tracker:has(#quick-claim:not([hidden])) #quest-summary::before { top: auto; bottom: -3px; height: 46px; transform: none; }
+  #app #hud #quick-claim::after { top: 0; transform: translateX(-50%); }
+  #app #hud .tracker-panels:has(#challenge-tracker:not([hidden])) #quick-claim { margin-bottom: 15px; }
+}
 @media (min-width: 601px) and (min-height: 521px) {
   #app #hud .tracker-stack { width: 236px; }
 }
