@@ -85,7 +85,7 @@ export const SCRIPT = {
 
   'swamp-cold': [['sprout', 'The swamp is still blue, boss. Something big is sulking in the lagoon.']],
   'lagoon': [['story', 'Two eyes in the cold mud. A sign says HOT BATH. Somebody has crossed out HOT.']],
-  'croc-calm': [['croc', '(He floats on his back in the steam. Nobody knew crocodiles could smile.)']],
+  'croc-calm': [['croc', '(He sinks into the warm mud up to his chin. Nobody knew crocodiles could smile.)']],
   'meadow-cold': [['clover', 'The meadow is cold too. The Mushroom King pulled his hat down and will not talk.']],
   'court': [['story', 'A very big hat sits in the middle of the court. Under it, somebody is sniffling.']],
   'mushking-calm': [['mushking', '(He tips his hat. A hundred tiny mushrooms pop up and wave at you.)']],

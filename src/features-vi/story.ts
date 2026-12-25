@@ -133,7 +133,7 @@ export default {
   // The swamp, the meadow, the feast
   'The swamp is still blue, boss. Something big is sulking in the lagoon.': 'Đầm lầy vẫn còn xanh ngắt vì lạnh, sếp ơi. Có con gì to lắm đang dỗi dưới đó.',
   'Two eyes in the cold mud. A sign says HOT BATH. Somebody has crossed out HOT.': 'Hai con mắt trong bùn lạnh. Biển ghi TẮM NÓNG. Ai đó đã gạch chữ NÓNG.',
-  '(He floats on his back in the steam. Nobody knew crocodiles could smile.)': '(Nó nằm ngửa trôi trong làn hơi ấm. Chẳng ai ngờ cá sấu cũng biết cười.)',
+  '(He sinks into the warm mud up to his chin. Nobody knew crocodiles could smile.)': '(Nó ngâm mình trong bùn ấm tới tận cằm. Chẳng ai ngờ cá sấu cũng biết cười.)',
   'The meadow is cold too. The Mushroom King pulled his hat down and will not talk.': 'Đồng cỏ cũng lạnh nữa. Vua Nấm kéo mũ sụp xuống, không chịu nói chuyện.',
   'A very big hat sits in the middle of the court. Under it, somebody is sniffling.': 'Một chiếc mũ to đùng nằm giữa sân. Bên dưới có ai đang sụt sịt.',
   '(He tips his hat. A hundred tiny mushrooms pop up and wave at you.)': '(Ông ấy ngả mũ chào. Cả trăm cây nấm tí hon mọc lên vẫy bạn.)',

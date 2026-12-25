@@ -10,11 +10,16 @@ import { HOME } from '../src/maps/home.ts';
 import { freshStart, SOUP_PLANTS, TUTORIAL_GROW_MS, tutorialFightStep } from '../src/first-run.ts';
 import { rescue } from '../src/friends.ts';
 import { mainHarness } from './support/main-harness.mjs';
+import { readFileSync } from 'node:fs';
+import type { Mesh } from 'three';
+import { createGltfLoader, KitLibrary } from '../src/assets.ts';
+import { creatureArt } from '../src/creature-art.ts';
 import type { World, Enemy } from '../src/world.ts';
 registerHooks({ load(url, context, next) { return url.endsWith('.css') ? { format: 'module', source: '', shortCircuit: true } : next(url, context); } });
 const { findSpot } = await import('../src/story/talk-bar.ts');
 const { Guardians } = await import('../src/story/calm.ts');
 const { feastSpot } = await import('../src/story/feast.ts');
+const { calmShape } = await import('../src/story/calm-face.ts');
 
 const host: D.TaleHost = { gainXp: (s, n) => M.gainXp(s, n), xpNeeded: M.xpNeeded, give: (s, id, n) => M.stowItem(s, id, n) };
 const box = (left: number, top: number, right: number, bottom: number) => ({ left, top, right, bottom });
@@ -62,7 +67,7 @@ test('the creatures at the fence come with their deed, and with the old step whe
 });
 
 function stage(save = M.newGame()) {
-  const root = {}, make = (type: string, x: number, z: number, hp: number, boss = true) => ({ id: type, kind: 'enemy', type, name: type, icon: '👑', boss, x, z, homeX: x, homeZ: z, radius: 1.4, hp, maxHp: hp, baseMaxHp: hp, phase: 'idle', statuses: {}, mesh: { parent: root, visible: true, position: { y: 0 }, scale: { x: 1, y: 1, z: 1 }, rotation: { x: 0, z: 0 } } }) as unknown as Enemy;
+  const root = {}, make = (type: string, x: number, z: number, hp: number, boss = true) => ({ id: type, kind: 'enemy', type, name: type, icon: '👑', boss, x, z, homeX: x, homeZ: z, radius: 1.4, hp, maxHp: hp, baseMaxHp: hp, phase: 'idle', statuses: {}, mesh: { parent: root, visible: true, traverse: () => {}, position: { y: 0 }, scale: { x: 1, y: 1, z: 1 }, rotation: { x: 0, z: 0 } } }) as unknown as Enemy;
   let drawn = 0;
   const w = { root, planet: 'home', time: 0, interior: null, position: { x: 0, y: 0, z: 0 }, obstacles: [] as object[], selected: null, ring: { visible: false }, route: [], destination: null, lastHit: null, enemies: [] as Enemy[], entities: [] as unknown[], restyled: 0, resolveOverlap() {}, updateEnemyVisual() { drawn++; }, restyleCreatures() { this.restyled = this.enemies.length; } };
   const build = () => { w.enemies = [make('treant', -98, 9, 3640), make('bear', 107, -46, 10816), make('mushroom', 5, 5, 100, false)]; w.entities = [...w.enemies]; w.obstacles = []; };
@@ -98,6 +103,15 @@ test('the feast finds free ground before the hand, and leaves the things of the 
 test('every day has its own line, in turn', () => {
   const day = today(new Date(2026, 11, 26, 0, 5)); assert.equal(today(new Date(2026, 11, 26, 23, 55)), day); assert.equal(today(new Date(2026, 11, 27, 0, 5)), day + 1);
   for (const who of ['pepper', 'sprout', 'clover'] as const) { const week = [0, 1, 2, 3, 4, 5, 6].map(i => dayLine(who, day + i)); assert.equal(new Set(week).size, 7, who); }
+});
+test('every guardian model has the eyes and brows the calm face moves, and keeps the rest of its shape', async () => {
+  const data = readFileSync(new URL('../public/assets/models/creatures.glb', import.meta.url)), kit = new KitLibrary(['creatures.glb'], async () => (await createGltfLoader().parseAsync(data.buffer.slice(data.byteOffset, data.byteOffset + data.length) as ArrayBuffer, '')).scene); await kit.load();
+  for (const [type, moved] of [['treant', 7], ['bear', 9], ['croc', 8], ['mushking', 11]] as const) {
+    const body = creatureArt(type, kit)!.getObjectByName('creature-body') as Mesh, awake = body.geometry, asleep = calmShape(awake, type), a = awake.getAttribute('position'), b = asleep.getAttribute('position');
+    assert.notEqual(asleep, awake, type); assert.equal(asleep.userData.awake, awake); assert.equal(calmShape(awake, type), asleep, 'made once');
+    let changed = 0; for (let i = 0; i < a.count; i++) if (Math.abs(a.getX(i) - b.getX(i)) + Math.abs(a.getY(i) - b.getY(i)) + Math.abs(a.getZ(i) - b.getZ(i)) > 1e-4) changed++;
+    assert.ok(changed >= moved * 9 && changed < a.count / 4, `${type}: ${changed} of ${a.count} points`);
+  }
 });
 test('online every guardian is the boss it was', () => {
   const { g, save, treant, w, at } = stage(); save.bosses = ['home:treant']; g.sync(1); assert.ok(g.of(treant())); at.online = true; g.sync(); assert.equal(treant().kind, 'enemy'); assert.ok(w.enemies.includes(treant()));
