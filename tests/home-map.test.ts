@@ -9,7 +9,10 @@ import { zoneAt } from '../src/environments.ts';
 import { HOME_CREATURES } from '../src/maps/home-spawns.ts';
 import { enemyRoster } from '../src/enemy-roster.ts';
 import { HOME } from '../src/maps/home.ts';
-import { bakeMap, besideWalls, cellAt, clearWay, homeMap, namedPlace, WALL, WATER } from '../src/maps/bake.ts';
+import { bakeMap, bankDistance, besideWalls, cellAt, clearWay, homeMap, namedPlace, roadDistance, WALL, WATER } from '../src/maps/bake.ts';
+import { placePieces } from '../src/maps/dress.ts';
+import { HOME_DRESS } from '../src/maps/home-dress.ts';
+import type { PlaceDress } from '../src/maps/types.ts';
 import { mapProblems } from '../src/maps/check.ts';
 import { planDecor } from '../src/biomes.ts';
 import { createEnvironmentLayout } from '../src/environments.ts';
@@ -19,7 +22,9 @@ import { SwimState, SWIM } from '../src/swim-rules.ts';
 function world(state = M.newGame()) {
   return Object.assign(Object.create(World.prototype), { state, scene: new T.Scene(), camera: new T.PerspectiveCamera(40, 4 / 3, .5, 300), root: new T.Group(), player: new T.Group(), companion: new T.Group(), position: new T.Vector3(), destination: null, route: [], selected: null, obstacles: [], entities: [], enemies: [], plotMeshes: [], cropSignatures: [], particles: [], keys: new Set<string>(), facing: 0, time: 0, planet: 'home', hazardTimer: 0, marker: new T.Mesh(), ring: new T.Mesh(), cameraTarget: new T.Vector3(), sun: new T.DirectionalLight(), raycaster: new T.Raycaster(), onInteract() {}, onAttackEnemy() {}, onDamage() {}, onZone() {} }) as World;
 }
-const built = (state?: M.SaveState) => { const w = world(state); w.build('home'); return w; };
+/** Home as it stands after Start: with the walls and pieces of its places (features/home-map.ts). */
+const dress = (map = homeMap(), looks: Record<string, PlaceDress> = HOME_DRESS) => placePieces(map, looks, { roadDistance, bankDistance }, HOME_CREATURES.map(([, type, x, z]) => ({ type, x, z })));
+const built = (state?: M.SaveState) => { const w = world(state); w.placePieces = () => dress(); w.build('home'); return w; };
 const beyond = (list: readonly DecorPlacement[]) => list.filter(p => Math.hypot(p.x, p.z) > 20);
 
 test('the home world builds the same twice, and a garden full of beds moves nothing outside the village', () => {
@@ -54,9 +59,9 @@ test('the map can be played: every place, crossing and creature is reachable, no
 });
 
 test('a new place changes nothing outside its own ground', () => {
-  const plan = (map = homeMap()) => planDecor({ planet: 'home', layout: createEnvironmentLayout('home'), random: () => .5, free: (x, z) => Math.hypot(x, z) > 20, clearings: HOME_CREATURES.map(([, type, x, z]) => ({ type, x, z })), map });
-  const place = { id: 'owl-stump', name: 'Owl Stump', icon: '', region: 'forest' as const, x: -108, z: -55, r: 9, hint: '', props: [['stump_seat', 0, 0] as const], cover: [['fern', 9, 2, 8] as const] };
-  const before = plan(), after = plan(bakeMap({ ...HOME, places: [...HOME.places, place] })), key = (p: DecorPlacement) => JSON.stringify(p), inside = (p: DecorPlacement) => Math.hypot(p.x - place.x, p.z - place.z) < place.r;
+  const plan = (map = homeMap(), looks: Record<string, PlaceDress> = HOME_DRESS) => [...planDecor({ planet: 'home', layout: createEnvironmentLayout('home'), random: () => .5, free: (x, z) => Math.hypot(x, z) > 20, clearings: HOME_CREATURES.map(([, type, x, z]) => ({ type, x, z })), map }), ...dress(map, looks).pieces];
+  const place = { id: 'owl-stump', name: 'Owl Stump', icon: '', region: 'forest' as const, x: -108, z: -55, r: 9, hint: '' }, look: PlaceDress = { props: [['stump_seat', 0, 0]], cover: [['fern', 9, 2, 8]] };
+  const before = plan(), after = plan(bakeMap({ ...HOME, places: [...HOME.places, place] }), { ...HOME_DRESS, 'owl-stump': look }), key = (p: DecorPlacement) => JSON.stringify(p), inside = (p: DecorPlacement) => Math.hypot(p.x - place.x, p.z - place.z) < place.r;
   const old = new Set(before.map(key)), now = new Set(after.map(key));
   const gone = before.filter(p => !now.has(key(p))), made = after.filter(p => !old.has(key(p)));
   assert.ok(gone.length > 5 && gone.every(inside), 'only pieces inside it made way'); assert.ok(made.length > 5 && made.every(inside), 'only its own pieces are new');
@@ -84,7 +89,7 @@ test('hedges and the river stop the explorer, who can always get out again', () 
 
 test('a tap on a hedge, the river or beyond them walks to a free spot', () => {
   const w = M4(built());
-  for (const [from, to, near] of [[[-90, 9], [-82.2, 9], 2.5], [[-36, -30], [-44, -30], 6], [[-98, 20], [-98, 40], .5], [[-36, 20], [-52, 20], .5], [[0, 24], [-98, 14], .5]] as const) {
+  for (const [from, to, near] of [[[-90, 9], [-82.2, 9], 2.5], [[-36, -30], [-44, -30], 6], [[-98, 20], [-98, 40], .5], [[-36, 20], [-52, 20], .5], [[0, 24], [-98, 14], .5], [[20, 0], [104, -58], .5], [[20, 0], [94, 62], .5], [[0, -20], [9, -107], .5], [[0, 24], [-32, 110], .5], [[104, -58], [120, -64], .5]] as const) {
     w.position.set(from[0], 0, from[1]); w.walkTo(to[0], to[1]);
     assert.ok(w.route.length, `a way from ${from} to ${to}`);
     const end = w.route[w.route.length - 1]; assert.ok(!stuck(w, end.x, end.z), `${to} ends free`); assert.ok(Math.hypot(end.x - to[0], end.z - to[1]) <= near, `${to}: ${end.x}, ${end.z}`);
@@ -94,7 +99,7 @@ test('a tap on a hedge, the river or beyond them walks to a free spot', () => {
 
 test('creatures thrown at a wall or into the river stay on free ground', () => {
   const w = M4(built());
-  for (const id of [147, 5, 27, 8, 23]) {
+  for (const id of [147, 5, 27, 8, 23, 146, 148, 149, 150, 134, 139, 102]) {
     const e = w.enemies[id];
     for (let a = 0; a < 16; a++) { e.x = e.homeX; e.z = e.homeZ; for (let i = 0; i < 60; i++) w.moveCreature(e, Math.cos(a / 8 * Math.PI) * .5, Math.sin(a / 8 * Math.PI) * .5); const cell = cellAt(e.x, e.z); assert.ok(!(cell & (WATER | WALL)), `${e.type} ${id} at ${e.x}, ${e.z}`); }
   }
@@ -102,9 +107,13 @@ test('creatures thrown at a wall or into the river stay on free ground', () => {
   const t = w.enemies[147]; t.x = -82; t.z = 9; w.moveCreature(t, 0, 0); assert.ok(!stuck(w, t.x, t.z, 1.2), `${t.x}, ${t.z}`);
 });
 
-test('shots pass over water and hedges but not through trees', () => {
+test('shots pass over water and hedges but not through trees and cliffs', () => {
   const w = M4(built()), list = w.shotObstacles();
   assert.ok(!list.some(o => o.water || o.soft)); assert.ok(list.length > 500);
+  // A cliff stops both a walker and a shot.
+  const at = (x: number, z: number) => list.some(o => Math.hypot(x - o.x, z - o.z) < o.r);
+  for (const [x, z] of [[29, -9], [104.5, -81], [104, 44.5]]) assert.ok(at(x, z), `${x}, ${z} is rock`);
+  assert.ok(!at(19, -98) && !at(-82, 9), 'the creek and the hedge of the hollow let shots by');
 });
 
 test('a bag dropped long ago where the river runs now lies on its bank, and the save keeps its numbers', () => {
@@ -112,6 +121,9 @@ test('a bag dropped long ago where the river runs now lies on its bank, and the 
   const w = M4(built(s)), bag = w.entities.find(e => e.kind === 'dropped');
   assert.ok(bag, 'it is there'); assert.ok(!stuck(w, bag.x, bag.z, .8)); assert.ok(Math.hypot(bag.x + 43, bag.z - 20) < 5);
   assert.deepEqual([s.deathBags![0].x, s.deathBags![0].z], [-43, 20]);
+  // One that lies in the bear's den now: beside it.
+  const s2 = M.newGame(); s2.deathBags = [{ id: 'den', planet: 'home', x: 104, z: -76, items: { carrot: 1 }, at: Date.now(), until: Date.now() + 1e7 } as never];
+  const w2 = M4(built(s2)), bag2 = w2.entities.find(e => e.kind === 'dropped'); assert.ok(!stuck(w2, bag2.x, bag2.z, .2), `${bag2.x}, ${bag2.z}`); assert.ok(Math.hypot(bag2.x - 104, bag2.z + 76) < 5);
   for (const o of homeMap().solids) { const p = besideWalls(o.x, o.z); assert.ok(!homeMap().solids.some(q => Math.hypot(p.x - q.x, p.z - q.z) < q.r + .8)); }
   assert.deepEqual(besideWalls(5, 5), { x: 5, z: 5 });
 });

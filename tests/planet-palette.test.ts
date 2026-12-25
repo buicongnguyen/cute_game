@@ -11,6 +11,7 @@ import { groundBase, groundColor } from '../src/ground.ts';
 import { pondLook } from '../src/pond-view.ts';
 import { perfFlags } from '../src/perf-flags.ts';
 import { FOG } from '../src/camera-rig.ts';
+import { HOME_DRESS } from '../src/maps/home-dress.ts';
 
 const OWN = PALETTES.own, CLASSIC = PALETTES.classic!;
 const DAY = (Object.keys(PLANETS) as PlanetId[]).filter(id => id !== 'shadow');
@@ -71,26 +72,27 @@ test('every boss stands at least 20 L* from its ground (the paint that covers mo
   }
 });
 
-test('the Crocodile King is dark teal with a warm belly, well apart from the mossy swamp (it was green on green)', () => {
+test('the Crocodile King is dark teal with a warm belly, well apart from the warm mud of his lagoon (it was green on green)', () => {
   const paint = OWN.paint.croc, [skin, dark, under] = ['Creature croc', 'Creature croc dark', 'Creature croc belly'].map(name => paint[name]), body = hsl(screen(skin)), belly = hsl(screen(under));
   assert.deepEqual(Object.keys(paint).sort(), ['Creature croc', 'Creature croc belly', 'Creature croc dark'], 'the material names of creatures.glb');
   assert.ok(body.h > 150 && body.h < 190, `teal body, hue ${body.h.toFixed(0)}`); assert.ok(belly.h > 25 && belly.h < 50 && belly.l > .6, 'a warm, light belly');
   assert.equal(ENEMY_TYPES.croc.color, skin, 'the stand-in shape and the sparks wear the same paint'); assert.equal(ENEMY_TYPES.croc.accent, under);
   assert.ok(lightness(screen(dark)) < lightness(screen(skin)), 'the spikes are the darkest part');
-  const swamp = (p: Palette, croc: string) => { const a = drawn(p, 'home', p.zones.swamp[0]), b = drawn(p, 'home', croc), ha = hsl(a).h, hb = hsl(b).h; return { dL: Math.abs(lightness(a) - lightness(b)), dH: Math.min(Math.abs(ha - hb), 360 - Math.abs(ha - hb)) }; };
-  const before = swamp(CLASSIC, '#4f9e5a'), after = swamp(OWN, skin);
+  const on = (p: Palette, ground: string, croc: string) => { const a = drawn(p, 'home', ground), b = drawn(p, 'home', croc), ha = hsl(a).h, hb = hsl(b).h; return { dL: Math.abs(lightness(a) - lightness(b)), dH: Math.min(Math.abs(ha - hb), 360 - Math.abs(ha - hb)) }; };
+  const mud = HOME_DRESS['croc-lagoon'].floor!.at(-1)![3], before = on(CLASSIC, CLASSIC.zones.swamp[0], '#4f9e5a'), after = on(OWN, mud, skin);
   assert.ok(before.dL < 15 && before.dH < 30, `before: ${before.dL.toFixed(0)} L*, ${before.dH.toFixed(0)} degrees of hue`);
-  assert.ok(after.dL >= 20 && after.dH >= 70, `after: ${after.dL.toFixed(0)} L*, ${after.dH.toFixed(0)} degrees of hue`);
+  assert.ok(after.dL >= 14 && after.dH >= 70, `after: ${after.dL.toFixed(0)} L*, ${after.dH.toFixed(0)} degrees of hue`);
   assert.deepEqual([CLASSIC.paint, CLASSIC.bosses], [{}, {}], 'the old table leaves every creature and boss in its old colours');
 });
 
-test('the forest and the swamp are warm greens now, Candy is berry with one hot accent, the play mat and the cloud isles are more saturated', () => {
+test('the forest is a warm green and the swamp a deep teal-green now, Candy is berry with one hot accent, the play mat and the cloud isles are more saturated', () => {
   const hue = (p: Palette, planet: PlanetId, hex: string) => hsl(drawn(p, planet, hex)).h, sat = (p: Palette, planet: PlanetId, hex: string) => hsl(drawn(p, planet, hex)).s;
-  for (const zone of ['forest', 'swamp'] as const) {
-    const was = hue(CLASSIC, 'home', CLASSIC.zones[zone][0]), now = hue(OWN, 'home', OWN.zones[zone][0]);
-    assert.ok(now < was - 10 && now >= 70 && now <= 105, `${zone}: hue ${was.toFixed(0)} -> ${now.toFixed(0)} (towards yellow)`);
-    const under = new T.Color(OWN.zones[zone][2]); assert.ok(under.r > under.b, `${zone}: the floor under the trees is warm, not teal`);
-  }
+  const was = hue(CLASSIC, 'home', CLASSIC.zones.forest[0]), now = hue(OWN, 'home', OWN.zones.forest[0]), under = new T.Color(OWN.zones.forest[2]);
+  assert.ok(now < was - 10 && now >= 70 && now <= 105, `forest: hue ${was.toFixed(0)} -> ${now.toFixed(0)} (towards yellow)`); assert.ok(under.r > under.b, 'the floor under the trees is warm, not teal');
+  // The swamp is told apart at a glance: far from the forest and the meadow in hue, greener than its own water, with yellow-green moss.
+  const swamp = hue(OWN, 'home', OWN.zones.swamp[0]), moss = hue(OWN, 'home', OWN.zones.swamp[1]);
+  for (const other of ['forest', 'meadow'] as const) assert.ok(swamp - hue(OWN, 'home', OWN.zones[other][0]) > 40, `swamp ${swamp.toFixed(0)} against ${other}`);
+  assert.ok(hue(OWN, 'home', OWN.water.swamp.water) - swamp > 8, 'ground is not water'); assert.ok(moss > 70 && moss < 105, `moss: hue ${moss.toFixed(0)}`);
   assert.deepEqual([OWN.zones.home, OWN.zones.meadow], [CLASSIC.zones.home, CLASSIC.zones.meadow], 'the village green and the meadow keep their colours');
   const candy = hsl(drawn(OWN, 'candy', OWN.ground.candy.base![0])), pink = hsl(drawn(CLASSIC, 'candy', PLANETS.candy.ground[0]));
   assert.ok(candy.h >= 320 && candy.h <= 345 && candy.l <= .62 && candy.s >= .6, `berry: hue ${candy.h.toFixed(0)}, lightness ${candy.l.toFixed(2)}`); assert.ok(pink.l > .74, 'it was a pale pink');

@@ -24,7 +24,7 @@ import { backfillFlags, flagSpot, flagsOn, parsePlaceFlags, placeAt, plantFlag, 
 /** The triangle budget of the flag model (checked by tests/flags.test.ts). */
 export const FLAG_TRIANGLES = 58;
 /** Most flags one world can hold (home: four wilds and four landmarks; a planet: its pad). */
-export const FLAG_CAPACITY = 16;
+export const FLAG_CAPACITY = 24;
 /** Flags farther than this from the camera's target cannot be on screen: the mesh is hidden. */
 export const FLAG_VIEW_RANGE = 60;
 /** The model is built at about the explorer's height and drawn this much bigger, so a flag reads at the game's camera distance. */

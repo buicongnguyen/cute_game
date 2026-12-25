@@ -1,7 +1,8 @@
 import * as T from 'three';
 import { PLANETS, type PlanetId } from './model.ts';
 import { zoneAt, type EnvironmentLayout } from './environments.ts';
-import { homeRoad, smoothstep, RIM_START } from './biomes.ts';
+import { smoothstep, RIM_START } from './biomes.ts';
+import { roadDistance } from './maps/bake.ts';
 import { toonMaterial } from './toon.ts';
 import { groundKeep } from './look.ts';
 import { PALETTE, type HomeZone } from './planet-palette.ts';
@@ -24,7 +25,17 @@ const HOME = { home: new T.Color('#93e06a'), forest: new T.Color('#5cbf57'), mea
 export const groundBase = (planet: PlanetId) => PALETTE.ground[planet].base ?? PLANETS[planet].ground;
 /** Width of the red band on the canyon's side of the village fence, in metres. */
 const DANGER_BAND = 4;
-const SAMPLES = [[0, 0], [3, 0], [-3, 0], [0, 3], [0, -3], [2.2, 2.2], [-2.2, -2.2], [2.2, -2.2], [-2.2, 2.2]];
+const SAMPLES = [[0, 0], [4.5, 0], [-4.5, 0], [0, 4.5], [0, -4.5], [3.2, 3.2], [-3.2, -3.2], [3.2, -3.2], [-3.2, 3.2]];
+/**
+ * Where a point of home is looked up for its paint: moved a few metres out in the wilds, so that no border between regions is a
+ * ruler line. Only the paint: levels, the banner and the server go by zoneAt at the point itself. The result is one shared object.
+ */
+const bent = { x: 0, z: 0 };
+function bend(x: number, z: number) {
+  const k = smoothstep(Math.hypot(x, z), 20, 44) * 12, wide = noise2(x * .024 + 3.1, z * .024 + 5.3) - .5;
+  bent.x = x + (noise2(x * .07 + 9.2, z * .07) - .5 + wide * 1.5) * k; bent.z = z + (noise2(x * .07, z * .07 + 31.7) - .5 - wide * 1.5) * k; return bent;
+}
+const paintZone = (x: number, z: number) => zoneAt(bend(x, z));
 const scratch = new T.Color();
 
 export interface Pond { x: number; z: number; r: number }
@@ -74,8 +85,9 @@ export function enrichGround(planet: PlanetId, x: number, z: number, detail: Gro
   const broad = noise2(x * .021 + 11.3, z * .021 - 7.1) - .5, mid = noise2(x * .07 - 3.7, z * .07 + 19.2) - .5, shade = detail.shade(x, z);
   if (plain) out.multiplyScalar(1 + broad * .08 + mid * .04);
   else out.offsetHSL(broad * .028, look.s + broad * .04, look.l + broad * .055 + mid * .03 + (1 - shade) * Math.max(0, broad) * .04);
-  const zone = planet === 'home' ? zoneAt({ x, z }) : null;
-  if (zone) out.lerp(tint.set(ZONES[zone][1]), smoothstep(noise2(x * .045 + 41.7, z * .045 + 3.3), .48, .8) * .4);
+  const zone = planet === 'home' ? paintZone(x, z) : null;
+  // The second colour is a broad, faint drift; in the swamp it is moss, in clear patches of some 8 m (turned off the grid, with ragged edges).
+  if (zone) out.lerp(tint.set(ZONES[zone][1]), zone === 'swamp' ? smoothstep(noise2(x * .1 + z * .06 + 41.7, z * .1 - x * .06) * .62 + noise2(x * .27, z * .27 + 3.3) * .38, .5, .64) * .85 : smoothstep(noise2(x * .045 + 41.7, z * .045 + 3.3), .48, .8) * .4);
   // Under trees and beside rocks the ground is darker: cool in the village, warm on the forest floor, rose-brown on the canyon's clay.
   if (shade > 0) out.lerp(tint.set(zone ? ZONES[zone][2] : look.shade).multiply(out), shade * (planet === 'lava' || planet === 'shadow' ? .4 : .7));
   for (const p of detail.water) {
@@ -104,15 +116,14 @@ export function groundColor(planet: PlanetId, x: number, z: number, ponds: reado
   const r = Math.hypot(x, z);
   if (planet === 'home') {
     out.setRGB(0, 0, 0);
-    for (const [dx, dz] of SAMPLES) out.add((detail ? HOME_RICH : HOME)[zoneAt({ x: x + dx, z: z + dz })]);
+    const { x: bx, z: bz } = bend(x, z);
+    for (const [dx, dz] of SAMPLES) out.add((detail ? HOME_RICH : HOME)[zoneAt({ x: bx + dx, z: bz + dz })]);
     out.multiplyScalar(1 / SAMPLES.length);
     out.offsetHSL(0, 0, (noise2(x * .15, z * .15) * .7 + noise2(x * .6, z * .6) * .3 - .5) * .09);
     if (detail) enrichGround(planet, x, z, detail, out);
-    // The west road is a ribbon of its own (features/home-map.ts): here only the grass beside it is a little worn.
-    const west = x < 0 && -x > Math.abs(z), trail = homeRoad(x, z) + (west ? 2.3 : 0);
-    // The richer trail is worn: trodden grass fades in from further out, and the sand itself is warmer.
-    if (detail && trail < 5 && r < RIM_START - 3) out.lerp(scratch.set(zoneAt({ x, z }) === 'canyon' ? '#dd9858' : '#c9c078'), (1 - smoothstep(trail, 1.6, 5)) * .4);
-    if (trail < 2.2 && r < RIM_START - 3) out.lerp(scratch.set(zoneAt({ x, z }) === 'canyon' ? (detail ? '#e8a060' : '#e8a868') : detail ? '#ecd090' : '#e8cf92'), 1 - smoothstep(trail, 1.2, 2.2));
+    // The roads are ribbons of their own (features/home-map.ts): here only the ground beside them is a little worn.
+    const trail = roadDistance(x, z, undefined, 4) + 2.3;
+    if (detail && trail < 5 && r < RIM_START - 3) out.lerp(scratch.set(zoneAt({ x: bx, z: bz }) === 'canyon' ? '#dd9858' : '#c9c078'), (1 - smoothstep(trail, 1.6, 5)) * .4);
     if (Math.abs(r - 18) < .9) out.offsetHSL(0, 0, -.04);
     // The canyon's edge with the village warns before anything attacks (AAA-PLAN WP17): red at the fence line, back to warm clay DANGER_BAND m out.
     if (r >= 18 && x > Math.abs(z)) out.lerp(scratch.set('#d81c14'), (1 - smoothstep(r, 18, 18 + DANGER_BAND)) * .92);

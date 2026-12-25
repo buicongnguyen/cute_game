@@ -4,7 +4,7 @@
  * redrawn every frame: nothing is created or disposed mid-fight). Simple shapes stand in until the file arrives.
  */
 import * as T from 'three';
-import { KitLibrary, modelUrl } from './assets.ts';
+import { KitLibrary, modelUrl, bakeModel } from './assets.ts';
 import { toonMaterial } from './toon.ts';
 import { deferFlash } from './flash-materials.ts';
 import { addOutlines, showOutlines } from './outline.ts';
@@ -43,7 +43,9 @@ export function buildLobby(): T.Group {
   g.traverse(o => { o.raycast = () => {}; }); return g;
 }
 export function buildKeeper(): T.Group {
-  const kit = dungeonKit.ready ? dungeonKit.instance('dg_keeper') : null; if (kit) return kit;
+  const kit = dungeonKit.ready ? dungeonKit.instance('dg_keeper') : null;
+  // Baked like the other keepers of the south square: he alone took 22 draws. What glows casts no shadow.
+  if (kit) { bakeModel(kit).traverse(o => { if (o instanceof T.Mesh && o.name !== 'baked') o.castShadow = false; }); return kit; }
   const g = new T.Group(); g.add(mesh(new T.CylinderGeometry(.32, .5, 1, 14), '#5a6fb0', 0, .5, 0), mesh(new T.IcosahedronGeometry(.3, 1), '#ffd9b8', 0, 1.15, 0), mesh(new T.CylinderGeometry(.55, .55, .06, 16), '#7a4a8a', 0, 1.36, 0), mesh(new T.ConeGeometry(.26, .45, 12), '#7a4a8a', 0, 1.6, 0), mesh(new T.CylinderGeometry(.12, .12, .22, 8), '#ffd23f', .5, 1.6, -.15, 1.5));
   return g;
 }

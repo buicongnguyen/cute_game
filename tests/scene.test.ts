@@ -66,6 +66,12 @@ test('creatures spawn in clearings: no tree or rock within 4.5 m, so wandering (
   }
 });
 
+test('the furniture of the village is one mesh per block, not one per colour (it took 26 draws of the south square)',()=>{
+  const w=built('home'),blocks=w.root.children.filter((o:T.Object3D)=>o.type==='Group'&&!Object.keys(o.userData).length&&o.children.some(c=>c.name==='baked'));
+  assert.ok(blocks.length>0,'the village is there');
+  for(const b of blocks){const plain=b.children.filter((m:any)=>m.material.isMeshToonMaterial&&!m.material.transparent&&!m.material.map&&!m.material.emissive.getHex());assert.ok(plain.length<=2,`${plain.length} plain meshes in one block`);}
+});
+
 test('scatter tiles are 32 m; cover and low pieces never cast; taller ones cast only within 20 m of the camera target',()=>{
   assert.equal(SCATTER_TILE,32);
   const w=built('home'),group=w.root.getObjectByName('scatter') as T.Group,meshes:T.InstancedMesh[]=[];
