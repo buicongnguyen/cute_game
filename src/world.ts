@@ -325,6 +325,7 @@ export class World {
     const shadow=this.sun?.shadow?.camera;
     // How far from the camera target the ground in view reaches, plus a creature's size: beyond it nothing can be seen.
     this.viewReach=Math.max(...footprint.map(p=>Math.hypot(p.x,p.z)))+6;
+    this.viewEdges=[Math.max(...footprint.map(p=>p.x)),Math.min(...footprint.map(p=>p.z)),Math.max(...footprint.map(p=>p.z))];
     if(shadow){Object.assign(shadow,shadowBox(footprint,this.sunAxes??=lightAxes(this.sunOffset)));shadow.updateProjectionMatrix();}
   }
   setQuality(low: boolean) { this.renderer.setPixelRatio(low ? 1 : Math.min(devicePixelRatio, 1.75)); this.renderer.shadowMap.enabled = !low; this.resize(); }
@@ -1171,7 +1172,9 @@ export class World {
   receiveRemoteHit(id:string,amount:number,stun=0){const e=this.enemies.find(e=>e.id===id);if(!e||e.hp<=0||!Number.isFinite(amount)||amount<0)return false;this.damageEnemy(e,amount,stun);return true;}
   /** Someone beyond the view wears stand-ins, and no costume file is fetched for them, until they or the explorer come near (`plain`: something was left out). */
   private farOff=false;private plain=false;
-  private outOfSight(p:{x:number;z:number}){return Math.hypot(p.x-this.position.x,p.z-this.position.z)>Math.max(50,(this.viewReach??40)+8);}
+  /** The ground in view from the camera target: east and west, north, south. */ private viewEdges=[40,-40,40];
+  /** More than 14 m (two seconds' walk and a half) outside the ground in view. */
+  private outOfSight(p:{x:number;z:number}){const [x,n,s]=this.viewEdges??[40,-40,40],dz=p.z-this.position.z;return Math.abs(p.x-this.position.x)>x+14||dz<n-14||dz>s+14;}
   addRemotePlayer(id:string,pose:RemotePose){this.farOff=this.outOfSight(pose);this.plain=false;this.remotePlayers??=new Map();this.remoteRoot??=new T.Group();if(!this.remoteRoot.parent)this.scene.add(this.remoteRoot);this.removeRemotePlayer(id);const avatar=this.avatar(pose.color??'#6bafd0',pose.gear,pose.look);if(perfFlags.mergeRemoteAvatars)mergeParts(avatar,{exact:true});avatar.userData.remoteId=id;this.remoteRoot.add(avatar);pose.pets?.slice(0,2).forEach((petId,i)=>{const pet=this.petFor(petId);pet.name='remote-pet';pet.position.set(1,0,-.6-i*.6);avatar.add(pet);addOutlines(pet,{merge:true});});this.farOff=false;avatar.userData.plain=this.plain;this.remotePlayers.set(id,{mesh:avatar,pose:{...pose}});this.updateRemotePlayer(id,pose);}
   updateRemotePlayer(id:string,pose:RemotePose){if(!Number.isFinite(pose.x)||!Number.isFinite(pose.z))return;const remote=this.remotePlayers?.get(id);if(!remote||remote.mesh.userData.plain&&!this.outOfSight(pose)){this.addRemotePlayer(id,{...remote?.pose,...pose});return;}if(JSON.stringify(pose.gear??remote.pose.gear)!==JSON.stringify(remote.pose.gear)||pose.color&&pose.color!==remote.pose.color||(pose.look??remote.pose.look)!==remote.pose.look){const avatar=this.avatar(pose.color??remote.pose.color??'#6bafd0',pose.gear??remote.pose.gear,pose.look??remote.pose.look);if(perfFlags.mergeRemoteAvatars)mergeParts(avatar,{exact:true});this.remoteRoot.remove(remote.mesh);this.disposeTree(remote.mesh);remote.mesh=avatar;avatar.userData.remoteId=id;this.remoteRoot.add(avatar);}remote.pose={...remote.pose,...pose};const current=remote.pose,indoor=(current.y??0)>=INDOOR_Y-10;// Each pose is a target the avatar glides to (per frame, below): poses arrive about every 100 ms and a tunnel bunches them, so setting the position outright made others jump and blink. First sight, big jumps and rebuilds snap.
     {const ty=(current.y??0)-(indoor?INDOOR_Y:0),u=remote.mesh.userData,p=remote.mesh.position;u.target={x:current.x,y:ty,z:current.z,f:current.facing??0};
