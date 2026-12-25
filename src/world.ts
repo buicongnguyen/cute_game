@@ -391,11 +391,13 @@ export class World {
     // so software WebGL and modest mobile GPUs do not need hundreds of draw calls.
     this.root.updateMatrixWorld(true);
     // Batches are split into 48 m chunks so the camera can skip scenery that is off screen.
-    const batches=new Map<string,{ material:T.Material; geometries:T.BufferGeometry[]; shadow:boolean }>();
+    const batches=new Map<string,{ material:T.Material; geometries:T.BufferGeometry[]; shadow:boolean; block:string }>(),blocks=new Map<string,T.Group>();
     const scenery=this.root.children.filter(o=>!o.userData.entity&&!o.userData.hazard&&!o.userData.environment&&!o.userData.prop&&!o.userData.scatter);
-    for(const child of scenery){const chunk=Math.floor(child.position.x/48+.5)+':'+Math.floor(child.position.z/48+.5);child.traverse(o=>{if(!(o instanceof T.Mesh)||Array.isArray(o.material))return;const key=o.material.uuid+o.castShadow+chunk;let batch=batches.get(key);if(!batch){batch={material:o.material,geometries:[],shadow:o.castShadow};batches.set(key,batch);}const geo=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone();geo.applyMatrix4(o.matrixWorld);batch.geometries.push(geo);});}
+    for(const child of scenery){const chunk=Math.floor(child.position.x/48+.5)+':'+Math.floor(child.position.z/48+.5);child.traverse(o=>{if(!(o instanceof T.Mesh)||Array.isArray(o.material))return;const key=o.material.uuid+o.castShadow+chunk;let batch=batches.get(key);if(!batch){batch={material:o.material,geometries:[],shadow:o.castShadow,block:o.castShadow+chunk};batches.set(key,batch);}const geo=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone();geo.applyMatrix4(o.matrixWorld);batch.geometries.push(geo);});}
     for(const child of scenery){this.root.remove(child);this.disposeTree(child);}
-    for(const batch of batches.values()){const geometry=mergeGeometries(batch.geometries,false);if(geometry){const combined=new T.Mesh(geometry,batch.material);combined.castShadow=batch.shadow;combined.receiveShadow=true;this.root.add(combined);}batch.geometries.forEach(g=>g.dispose());}
+    for(const batch of batches.values()){const geometry=mergeGeometries(batch.geometries,false);if(geometry){const combined=new T.Mesh(geometry,batch.material);combined.castShadow=batch.shadow;combined.receiveShadow=true;let block=blocks.get(batch.block);if(!block){blocks.set(batch.block,block=new T.Group());this.root.add(block);}block.add(combined);}batch.geometries.forEach(g=>g.dispose());}
+    // One mesh per colour drew the village's furniture 26 times: the plain colours of a block share one mesh.
+    for(const block of blocks.values())bakeModel(block);
   }
   /** Planned scenery for this world; trees and rocks among it are also obstacles. */
   decor:DecorPlacement[]=[];
