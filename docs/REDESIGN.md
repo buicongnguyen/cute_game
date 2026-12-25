@@ -71,6 +71,14 @@ How it behaves:
 - Story guardians in solo play keep the damage done when the player is defeated, and stay calm after being settled, with a rematch on request.
 - Dusk must keep the hero, creatures and red attack rings easy to see.
 
+How it is wired, and how to add a chapter:
+
+- `src/features/story.ts` (after Start, solo play only) runs the rules on the page. The start code asks it through `world.story` (`src/story/seam.ts`): the tracker, the walking target, a tap on a thing, the moment before the hero wakes at home. Without it the game shows the old steps as before.
+- A chapter opens by itself once every place of its deeds is in `src/maps/home.ts`. Until then the tracker ends with "More roads will open". What a player does there early is paid when it opens.
+- To add one: deeds in `src/story/deeds.ts`, lines in `src/story/lines.ts`, their moments in `src/story/scenes.ts`, Vietnamese in `src/features-vi/story.ts`. `tests/tale.test.ts` fails for a missing word, a line over 90 characters or a goal too long for a phone's tracker.
+- A calm guardian (`src/story/calm.ts`) leaves `world.enemies` and stands there as a thing of kind `guardian`; a cold one starts with a smaller `maxHp` and says so in `part`.
+- A copy of the story record lies under `<save key>-tale`; only this build writes it, and it is read when a save comes back without one.
+
 ## Phases
 
 | Phase | Result |

@@ -39,7 +39,7 @@ export function mount(s: GameServices) {
   // The banner of the hollow says who is there now.
   const hollow = s.home.homeMap().data.places.find(p => p.id === 'sprout-hollow') as { hint: string } | undefined, guarded = hollow?.hint ?? '';
   const guardians = new Guardians(w, save, at), queue = new SceneQueue(save);
-  let known: SaveState | null = null, clock = 0, cropCount = 0, stored = '', fallen = 0, callClock = 3, callTurn = 0, asked = -9999, foe: Enemy | null = null, hail: { e: Enemy; sight: number; until: number } | null = null, gifts = false;
+  let known: SaveState | null = null, clock = 0, cropCount = 0, stored = '', fallen = 0, callClock = 3, callTurn = 0, asked = -9999, cramped = 0, foe: Enemy | null = null, hail: { e: Enemy; sight: number; until: number } | null = null, gifts = false;
 
   // ---- the player's crops, for Pepper's pot ----
   const stock = () => Object.keys(rules.CROPS).flatMap(id => [id, 'cooked_' + id]).map(id => ({ id, count: rules.pantry(save(), id) })).filter(x => x.count > 0).sort((a, b) => (rules.ITEMS[a.id]?.sell ?? 0) - (rules.ITEMS[b.id]?.sell ?? 0));
@@ -66,16 +66,18 @@ export function mount(s: GameServices) {
   let shown: Page | null = null;
   /** Shows the page the queue is at, or puts the bar away. */
   function turn(dt: number) {
-    const busy = !told() || !g.free() || inFight(w.enemies, w.position.x, w.position.z) || performance.now() < fallen;
+    const busy = !told() || !g.free() || inFight(w.enemies, w.position.x, w.position.z) || performance.now() < fallen || performance.now() < cramped;
     let page = queue.tick(dt, busy, t);
     while (page && !spoken()) { quietly(page); queue.next(); page = queue.tick(0, false, t); }
     if (page === shown && !!page === bar.open) return;
     shown = page;
     if (!page) { bar.show(null); return; }
     const who = page.lines[0][0], lines = page.lines.map(l => t(l[1]));
+    if (!bar.show({ key: `${page.scene ?? lines[0]}:${page.page}`, name: name(who), face: face(who), icon: ICONS[who], lines, more: page.page + 1 < page.pages, said: `${name(who)} ${lines.join(' ')}` })) { later(); return; }
     if (page.page === 0) { s.tone(page.scene ? 'open' : 'pop'); s.audio.duck('music', 6, 2.5); }
-    bar.show({ key: `${page.scene ?? lines[0]}:${page.page}`, name: name(who), face: face(who), icon: ICONS[who], lines, more: page.page + 1 < page.pages, said: `${name(who)} ${lines.join(' ')}` });
   }
+  /** No room on the screen just now: the scene waits a second, like for a dialog. */
+  function later() { cramped = performance.now() + 1000; shown = null; }
   /** Story talk is off: the same words as a line at the top and an entry in News. */
   function quietly(page: Page) {
     const who = page.lines[0][0], text = page.lines.map(l => t(l[1])).join(' ');
@@ -261,7 +263,7 @@ export function mount(s: GameServices) {
         const before = st.tale?.notes.length ?? 0; if (!w.interior && w.planet === 'home') { visit(st, w.position.x, w.position.z); approach(); fight(step); }
         if (due(st).length) finish(); else if ((st.tale?.notes.length ?? 0) !== before) g.change(() => {});
         keep();
-        if (shown && bar.open) { bar.face(face(shown.lines[0][0])); bar.settle(); } // the model may have arrived meanwhile
+        if (shown && bar.open) { bar.face(face(shown.lines[0][0])); bar.settle(); if (!bar.open) later(); } // the model may have arrived meanwhile
       }
     }
     if (queue.busy || bar.open) turn(dt);

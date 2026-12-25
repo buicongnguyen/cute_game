@@ -26,7 +26,7 @@ export function findSpot(view: { width: number; height: number }, sizes: readonl
 const KEEP_CLEAR = '.skills > button, .attack-pad, .jump-pad, #movement-joystick, .home-button, .pair-swap, #context-prompt button, #reel-button, #fish-hint, #quick-eat, .quick-eat-pick, .tracker-panels > *, #tracker-chip, .minimap, .top-actions button, .player-card, #boss-bar, #target-frame, #placement-bar, #touch-controls, #keys-guide';
 
 export interface TalkPage { key: string; name: string; face: string; icon: string; lines: readonly string[]; more: boolean; said: string }
-export interface TalkBar { show(page: TalkPage | null): void; face(url: string): void; /** Moves the bar when something it must not cover has come up since. */ settle(): void; readonly open: boolean }
+export interface TalkBar { /** False: the screen has no room for it now (every spot would cover a control); nothing is shown, ask again later. */ show(page: TalkPage | null): boolean; face(url: string): void; /** Moves the bar when something it must not cover has come up since. */ settle(): void; readonly open: boolean }
 
 export function mountTalkBar(o: { hud: HTMLElement; next(): void; skip(): void; t(text: string): string; hero(): Box }): TalkBar {
   const bar = document.createElement('section'); bar.id = 'talk-bar'; bar.className = 'talk-bar'; bar.hidden = true; bar.dataset.beat = 'line';
@@ -48,12 +48,12 @@ export function mountTalkBar(o: { hud: HTMLElement; next(): void; skip(): void; 
   function write() { q('.talk-lines').replaceChildren(...(one ? [words[line]] : words).map(text => { const p = document.createElement('span'); p.textContent = text; return p; })); }
   /** Goes on: to the page's other line when they come one at a time, else the caller's next page. */
   const onward = () => { if (one && line + 1 < words.length) { line++; upAt = performance.now(); write(); place(); } else o.next(); };
-  function place() {
-    if (bar.hidden) return;
+  function place(): boolean {
+    if (bar.hidden) return true;
     const view = { width: innerWidth, height: innerHeight }, sizes: { width: number; height: number }[] = [];
     for (const width of [460, 400, 340, 290, 250]) { const w = Math.min(width, view.width - 12); if (sizes.at(-1)?.width === w) continue; bar.style.width = w + 'px'; sizes.push({ width: w, height: bar.offsetHeight }); }
-    const at = findSpot(view, sizes, taken(), [o.hero()]); if (!at && tighten()) { place(); return; }
-    put(at ?? { left: 6, top: view.height * .3, right: Math.min(view.width - 6, 296), bottom: 0 });
+    const at = findSpot(view, sizes, taken(), [o.hero()]); if (!at && tighten()) return place();
+    if (at) put(at); return !!at;
   }
   function put(at: Box) {
     bar.style.width = at.right - at.left + 'px'; bar.style.left = at.left + 'px'; bar.style.top = at.top + 'px';
@@ -71,16 +71,16 @@ export function mountTalkBar(o: { hud: HTMLElement; next(): void; skip(): void; 
   }, true);
   return {
     get open() { return !bar.hidden; },
-    settle() { const mine = bar.getBoundingClientRect(); if (!bar.hidden && taken().some(b => hits(mine, b, 0))) place(); },
+    settle() { const mine = bar.getBoundingClientRect(); if (!bar.hidden && taken().some(b => hits(mine, b, 0))) { bar.classList.remove('tight'); if (!place()) this.show(null); } },
     show(page) {
-      if (!page) { if (!bar.hidden) { bar.hidden = true; key = ''; document.body.classList.remove('talking'); } return; }
-      if (page.key === key && !bar.hidden) return;
+      if (!page) { if (!bar.hidden) { bar.hidden = true; key = ''; document.body.classList.remove('talking'); } return true; }
+      if (page.key === key && !bar.hidden) return true;
       key = page.key; upAt = performance.now(); bar.dataset.beatId = page.key;
       q('.talk-name').textContent = page.name; q('.talk-name').hidden = !page.name; q('.talk-face i').textContent = page.icon;
       words = page.lines; one = false; line = 0; bar.classList.remove('tight'); write();
       this.face(page.face); skip.textContent = o.t('Skip'); skip.setAttribute('aria-label', o.t('Skip the talk')); next.setAttribute('aria-label', `${page.said} ${o.t('Go on')}`);
       bar.classList.toggle('last', !page.more); bar.hidden = false; document.body.classList.add('talking'); bar.classList.remove('in'); void bar.offsetWidth; bar.classList.add('in');
-      place();
+      return place() || !this.show(null);
     },
     face(url) { if (img.getAttribute('src') !== url) { if (url) img.src = url; else img.removeAttribute('src'); } img.hidden = !url; },
   };
