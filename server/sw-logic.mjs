@@ -30,16 +30,16 @@ export function strategy({ method, mode, origin, pathname, search }, self, base,
  * Files the install does not download: the worker keeps each one the first time the game fetches it
  * (build-offline.mjs LATER). Gear models download only when something from them is first worn, planet scenery only
  * when that planet is first visited, the farm pen kit only when the pen is first shown, and music (assets/audio/)
- * only when it first plays.
+ * only when it first plays. Letters neither language of the game uses (a visitor's Cyrillic name) wait to be written.
  */
-export const onDemand = url => /\/assets\/(models\/(gear-[a-z-]+|hero-[a-z-]+|disguises|pets|worlds-[a-z]+|farm|creatures|helper|cage|house|titans)\.glb|audio\/[^/]+)$/.test(url);
+export const onDemand = url => /\/assets\/(models\/(gear-[a-z-]+|hero-[a-z-]+|disguises|pets|worlds-[a-z]+|farm|creatures(-away)?|helper|cage|house|titans)\.glb|audio\/[^/]+|nunito-cyrillic-[^/]+)$/.test(url);
 
 /**
  * The on-demand files the worker also fetches by itself, in the background, once the game is running (build-offline.mjs
  * FILL): the models, so a planet never visited still shows offline. Music is left out: 444 KB a first visit may never
- * play. Offline without it, the radio plays its stand-in tune.
+ * play. Offline without it, the radio plays its stand-in tune. The spare letters are left out too: strangers' names come online.
  */
-export const backgroundFill = url => onDemand(url) && !url.includes('/assets/audio/');
+export const backgroundFill = url => onDemand(url) && url.endsWith('.glb');
 
 /**
  * The bytes a `Range: bytes=...` header asks for in a body of `size` bytes, as [first, last]; null when it asks for

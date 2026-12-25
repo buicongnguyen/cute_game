@@ -41,7 +41,7 @@ Built with Blender by headless generators (5.2.5 LTS since 2026-11-27; earlier m
 | `workshop.glb` | Workbench, pegboard tools, anvil on a stump, striped awning | 3,364 | 100 KB |
 | `kitchen.glb` | Cauldron of soup over glowing embers | 2,440 | 60 KB |
 | `scenery.glb` | 11 pieces: blossom, round and pine trees, bush, flowers, grass tuft, rock, stepping stone, fence, gate, mushroom | 36–598 each | 82 KB |
-| `crops.glb` | A sprout plus one mature model for each of the 19 crops | 97–370 each | 197 KB |
+| `crops.glb`, `crops-later.glb` | A sprout plus one mature model for each of the 19 crops (the second file: crops from level 5 on) | 97–370 each | 197 KB |
 | `fish.glb` | 18 fish and a boot, each with a separately wagging tail, plus the bobber, lily pad, lily flower and reeds | 148–450 each | 308 KB |
 | `hero.glb` | The explorer: `body`, `head` (with the `head-leaf` sprout), both arms with hand grips, both legs | 3,304 | 77 KB |
 | `gear-wear.glb` | 19 hats that follow the head, 17 outfits whose sleeves follow the arms, and 5 pairs of boots that follow the legs | 324–1,072 each | 680 KB |
@@ -64,7 +64,7 @@ Ready but not loaded by the game yet:
 | --- | --- | ---: | ---: |
 | `farm.glb` | Farm pen: hen, chick, cow and calf, each split into body, head, legs, tail (and wings for the birds) around their joints; a 2 m fence segment, a gate with a swinging door, feed and water troughs, a coop and a hay bale; egg, milk bottle and egg basket | 128–1,490 each | 272 KB |
 
-The egg, milk and egg-basket icons (`icons/items/egg.webp`, `milk.webp`, `egg_basket.webp`) come from the same build. The offline worker keeps `farm.glb` the first time it is fetched instead of downloading it at install.
+The egg and milk icons (`icons/items/egg.webp`, `milk.webp`) come from the same build (it also draws an egg basket, which the game does not show and does not ship). The offline worker keeps `farm.glb` the first time it is fetched instead of downloading it at install.
 
 ## Rebuild
 
@@ -95,6 +95,9 @@ Only the binary changes: names, pivots, materials and triangle counts stay; posi
 normals become 8-bit octahedral vectors and the game turns them back into floats on load (`createGltfLoader` in
 `src/assets.ts`). Blender cannot import meshopt, so generators that read an installed model use `style.import_glb`,
 which decodes a plain temporary copy first (`node art/compress-models.mjs --decode in.glb out.glb` does the same by hand).
+The same step cuts a file in parts where `SPLITS` says so: `creatures.glb` keeps the creatures of home, those of the
+other planets go to `creatures-away.glb` (fetched on the way there), and models nothing shows are left out. Pictures
+in `public/assets/icons/` that nothing shows fail `tests/item-icons.test.ts`: some generators still write a few.
 
 - `--install` copies the results into `public/`. Without it, output stays in `art/generated/kit/`, which is not tracked.
 - `--render` refreshes the previews. `--fbx` refreshes the Unity exports.

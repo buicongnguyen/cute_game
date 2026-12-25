@@ -27,7 +27,7 @@ import { manageSceneMatrices, updateSceneMatrices, freezeStaticTree } from './sc
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { disposeOwnedTextures, keepAlive } from './dispose-tree.ts';
 import { hardScale, creatureLevelScale, type Difficulty } from './difficulty.ts';
-import { bakeModel, emberKit, gatherPart, refinedAssets, sceneryKit, cropKit, heroKit, heroKitFor, tuckEars, wearKit, weaponKit, weaponModelName, disguiseKit, petKit, bossPetKit, spaceKit, wildsKit, brightKit, harshKit, dressingKit, placesKit, isShared, type RefinedAsset, type RefinedAssetLibrary } from './assets.ts';
+import { KIT_FILES, bakeModel, emberKit, gatherPart, refinedAssets, sceneryKit, cropKit, heroKit, heroKitFor, tuckEars, wearKit, weaponKit, weaponModelName, disguiseKit, petKit, bossPetKit, spaceKit, wildsKit, brightKit, harshKit, dressingKit, placesKit, isShared, type RefinedAsset, type RefinedAssetLibrary, type KitLibrary } from './assets.ts';
 import { Effects } from './fx.ts';
 import { applyDye } from './dye-render.ts';
 import { baseOf, isDye } from './dye-skins.ts';
@@ -41,7 +41,7 @@ import { FarmPenView, farmKit, PEN_PROPS, BACK_FENCE, BACK_FENCE_Z } from './far
 import { GuardDogs } from './dog-world.ts';
 import { PetCompanion } from './pet-world.ts';
 import { FLYING_PETS, petFollows } from './pet-pen.ts';
-import { creatureKit, creatureArt, adoptCreatureModel } from './creature-art.ts';
+import { creatureKit, creatureArt, adoptCreatureModel, CREATURE_PARTS } from './creature-art.ts';
 import { lateArtParts, type LateArt } from './late-art.ts';
 import type { RoamArea } from './farm-roam.ts';
 import { STARTING_PLOTS, MAX_EXTRA_PLOTS } from './content.ts';
@@ -326,6 +326,7 @@ export class World {
     const shadow=this.sun?.shadow?.camera;
     // How far from the camera target the ground in view reaches, plus a creature's size: beyond it nothing can be seen.
     this.viewReach=Math.max(...footprint.map(p=>Math.hypot(p.x,p.z)))+6;
+    this.viewEdges=[Math.max(...footprint.map(p=>p.x)),Math.min(...footprint.map(p=>p.z)),Math.max(...footprint.map(p=>p.z))];
     if(shadow){Object.assign(shadow,shadowBox(footprint,this.sunAxes??=lightAxes(this.sunOffset)));shadow.updateProjectionMatrix();}
   }
   setQuality(low: boolean) { this.renderer.setPixelRatio(low ? 1 : Math.min(devicePixelRatio, 1.75)); this.renderer.shadowMap.enabled = !low; this.resize(); }
@@ -574,8 +575,10 @@ export class World {
     view.setBuilt(built);view.setSpeciesPens(this.state.farm?.speciesPens);if(built)this.penObstacles();
     view.setArea(this.roamArea());view.setCamera(this.camera);this.roamKeep=[];
     this.penKeepClock=0;
-    if(!farmKit.ready)void farmKit.load().then(()=>{if(farmKit.ready&&this.farmView===view)view.refresh();});
+    if(built)this.wantFarm();
   }
+  /** farm.glb (the pen's props and animals) is fetched for a pen that is built or about to be (main.ts penDialog); the marked plot needs none of it. */
+  wantFarm(){if(!farmKit.requested)void farmKit.load().then(()=>this.farmView?.refresh());}
   private penObstacles(){
     const {x,z}=M.PEN;
     for(const p of PEN_PROPS)this.obstacle(x+p.x,z+p.z,p.r*.85);
@@ -584,7 +587,7 @@ export class World {
   /** After the pen is bought: the yard, coop and props pop up in place and start blocking. */
   showPenBuilt(){
     const view=this.farmView;if(!view||view.isBuilt||!M.penBuilt(this.state))return false;
-    view.setBuilt(true,true);view.setSpeciesPens(this.state.farm?.speciesPens);this.penObstacles();this.penKeepClock=0;
+    view.setBuilt(true,true);this.wantFarm();view.setSpeciesPens(this.state.farm?.speciesPens);this.penObstacles();this.penKeepClock=0;
     const e=this.entities.find(v=>v.kind==='pen');if(e)e.name='Animal pen';return true;
   }
   private penKeepClock?:number;private roamKeep:{x:number;z:number;r:number}[]=[];
@@ -820,7 +823,7 @@ export class World {
    */
   private kitFor(raw:string){
     const id=baseOf(raw),slot=M.ITEMS[raw]?.slot,kit=/^(hat|pet)_colossus$/.test(id)?colossusGearKit:/^(hat|pet)_t_/.test(id)?titanKit:/^pet_b_/.test(id)?bossPetKit:/^pet_dg_/.test(id)?dungeonKit:slot==='weapon'?weaponKit:slot==='disguise'?disguiseKit:slot==='pet'?petKit:wearKit;
-    if(!kit.requested)void kit.load().then(()=>{if(kit.ready)this.refreshAvatars();});
+    if(!kit.requested){if(this.farOff)this.plain=true;else void kit.load().then(()=>{if(kit.ready)this.refreshAvatars();});}
     return kit.ready&&kit.has(weaponModelName(id))?kit:null;
   }
   /**
@@ -831,7 +834,7 @@ export class World {
     const disguise=gear.disguise?M.DISGUISES[gear.disguise]:undefined,id=gear.disguise??'';
     const kitDisguise=!!id&&!!this.kitFor(id)&&heroKit.ready;
     // A body style downloads on first use; the default explorer stands in until it arrives.
-    const combo=toLook(look)??DEFAULT_LOOK,styled=heroKitFor(combo);if(styled!==heroKit&&!styled.requested)void styled.load().then(()=>{if(styled.ready)this.refreshAvatars();});
+    const combo=toLook(look)??DEFAULT_LOOK,styled=heroKitFor(combo);if(styled!==heroKit&&!styled.requested)if(this.farOff)this.plain=true;else void styled.load().then(()=>{if(styled.ready)this.refreshAvatars();});
     const base=styled.ready&&heroKit.ready?styled:heroKit,tint=disguise&&!kitDisguise?disguise.color:color,c=base.instance(tint)??this.chibi(tint);
     c.userData.look=base===heroKit?DEFAULT_LOOK:combo;const fit=fitOf(combo);if(base!==heroKit&&Object.keys(fit).length)c.userData.fit=fit;
     // The sprout pokes through hats and most costumes; the fairy crown and hero mask leave it showing.
@@ -977,11 +980,15 @@ export class World {
     if(titanKit.requested||typeof document==='undefined')return;const p=this.position;
     for(const e of this.enemies)if(Object.hasOwn(TITANS,e.type??'')&&Math.hypot(e.x-p.x,e.z-p.z)<45){void titanKit.load().then(()=>{if(titanKit.ready){this.restyleCreatures();this.refreshAvatars();}});return;}
   }
+  private asked=new Set<string>();
+  /** A kit's second file (assets.ts also), once: what waits for it is dressed when it is there. */
+  private more(kit:KitLibrary,url:string){if(typeof document==='undefined'||this.asked.has(url))return;this.asked.add(url);void kit.also(url).then(()=>this.refreshArt([url]));}
   /** A creature's drawn model: its creatures.glb art once that has loaded (creature-art.ts), else the procedural shapes. */
   private enemyModel(type:string,def:EnemyDefinition){
     if(!creatureKit.requested&&typeof document!=='undefined')void creatureKit.load().then(()=>{if(creatureKit.ready)this.restyleCreatures();});
     const titan=Object.hasOwn(TITANS,type); // titans.glb is fetched by wantTitanKit once one is near
     const art=titan?titanArt(type as TitanId):creatureArt(type);
+    if(!art&&creatureKit.ready&&Object.hasOwn(CREATURE_PARTS,type)&&!creatureKit.has(type))this.more(creatureKit,KIT_FILES.creaturesAway);
     // Plain body parts become one or two meshes; named parts (legs, wings, shell) keep animating on their own.
     const model=art??bakeModel(titan?titanFallback(type as TitanId):this.speciesModel(def),{deep:false,keep:o=>!!o.name});
     deferFlash(model);model.userData.creatureArt=!!art;model.scale.setScalar(enemyScale(type,def.boss));addOutlines(model);showOutlines(model,false);
@@ -1164,8 +1171,13 @@ export class World {
     }
   }
   receiveRemoteHit(id:string,amount:number,stun=0){const e=this.enemies.find(e=>e.id===id);if(!e||e.hp<=0||!Number.isFinite(amount)||amount<0)return false;this.damageEnemy(e,amount,stun);return true;}
-  addRemotePlayer(id:string,pose:RemotePose){this.remotePlayers??=new Map();this.remoteRoot??=new T.Group();if(!this.remoteRoot.parent)this.scene.add(this.remoteRoot);this.removeRemotePlayer(id);const avatar=this.avatar(pose.color??'#6bafd0',pose.gear,pose.look);if(perfFlags.mergeRemoteAvatars)mergeParts(avatar,{exact:true});avatar.userData.remoteId=id;this.remoteRoot.add(avatar);pose.pets?.slice(0,2).forEach((petId,i)=>{const pet=this.petFor(petId);pet.name='remote-pet';pet.position.set(1,0,-.6-i*.6);avatar.add(pet);addOutlines(pet,{merge:true});});this.remotePlayers.set(id,{mesh:avatar,pose:{...pose}});this.updateRemotePlayer(id,pose);}
-  updateRemotePlayer(id:string,pose:RemotePose){if(!Number.isFinite(pose.x)||!Number.isFinite(pose.z))return;const remote=this.remotePlayers?.get(id);if(!remote){this.addRemotePlayer(id,pose);return;}if(JSON.stringify(pose.gear??remote.pose.gear)!==JSON.stringify(remote.pose.gear)||pose.color&&pose.color!==remote.pose.color||(pose.look??remote.pose.look)!==remote.pose.look){const avatar=this.avatar(pose.color??remote.pose.color??'#6bafd0',pose.gear??remote.pose.gear,pose.look??remote.pose.look);if(perfFlags.mergeRemoteAvatars)mergeParts(avatar,{exact:true});this.remoteRoot.remove(remote.mesh);this.disposeTree(remote.mesh);remote.mesh=avatar;avatar.userData.remoteId=id;this.remoteRoot.add(avatar);}remote.pose={...remote.pose,...pose};const current=remote.pose,indoor=(current.y??0)>=INDOOR_Y-10;// Each pose is a target the avatar glides to (per frame, below): poses arrive about every 100 ms and a tunnel bunches them, so setting the position outright made others jump and blink. First sight, big jumps and rebuilds snap.
+  /** Someone beyond the view wears stand-ins, and no costume file is fetched for them, until they or the explorer come near (`plain`: something was left out). */
+  private farOff=false;private plain=false;
+  /** The ground in view from the camera target: east and west, north, south. */ private viewEdges=[40,-40,40];
+  /** More than 14 m (two seconds' walk and a half) outside the ground in view. */
+  private outOfSight(p:{x:number;z:number}){const [x,n,s]=this.viewEdges??[40,-40,40],dz=p.z-this.position.z;return Math.abs(p.x-this.position.x)>x+14||dz<n-14||dz>s+14;}
+  addRemotePlayer(id:string,pose:RemotePose){this.farOff=this.outOfSight(pose);this.plain=false;this.remotePlayers??=new Map();this.remoteRoot??=new T.Group();if(!this.remoteRoot.parent)this.scene.add(this.remoteRoot);this.removeRemotePlayer(id);const avatar=this.avatar(pose.color??'#6bafd0',pose.gear,pose.look);if(perfFlags.mergeRemoteAvatars)mergeParts(avatar,{exact:true});avatar.userData.remoteId=id;this.remoteRoot.add(avatar);pose.pets?.slice(0,2).forEach((petId,i)=>{const pet=this.petFor(petId);pet.name='remote-pet';pet.position.set(1,0,-.6-i*.6);avatar.add(pet);addOutlines(pet,{merge:true});});this.farOff=false;avatar.userData.plain=this.plain;this.remotePlayers.set(id,{mesh:avatar,pose:{...pose}});this.updateRemotePlayer(id,pose);}
+  updateRemotePlayer(id:string,pose:RemotePose){if(!Number.isFinite(pose.x)||!Number.isFinite(pose.z))return;const remote=this.remotePlayers?.get(id);if(!remote||remote.mesh.userData.plain&&!this.outOfSight(pose)){this.addRemotePlayer(id,{...remote?.pose,...pose});return;}if(JSON.stringify(pose.gear??remote.pose.gear)!==JSON.stringify(remote.pose.gear)||pose.color&&pose.color!==remote.pose.color||(pose.look??remote.pose.look)!==remote.pose.look){const avatar=this.avatar(pose.color??remote.pose.color??'#6bafd0',pose.gear??remote.pose.gear,pose.look??remote.pose.look);if(perfFlags.mergeRemoteAvatars)mergeParts(avatar,{exact:true});this.remoteRoot.remove(remote.mesh);this.disposeTree(remote.mesh);remote.mesh=avatar;avatar.userData.remoteId=id;this.remoteRoot.add(avatar);}remote.pose={...remote.pose,...pose};const current=remote.pose,indoor=(current.y??0)>=INDOOR_Y-10;// Each pose is a target the avatar glides to (per frame, below): poses arrive about every 100 ms and a tunnel bunches them, so setting the position outright made others jump and blink. First sight, big jumps and rebuilds snap.
     {const ty=(current.y??0)-(indoor?INDOOR_Y:0),u=remote.mesh.userData,p=remote.mesh.position;u.target={x:current.x,y:ty,z:current.z,f:current.facing??0};
       // Its jump height, for ground attacks (remoteDodges): read from the pose, and only for as long as a real jump can last.
       {const air=indoor||!this.environment?0:poseAir(ty,terrainHeight(this.environment.layout,current),current.visual?.flight?1.7:0),now=this.time??0;if(air>0){u.airSince??=now;u.air=now-u.airSince<=MAX_AIR_SECONDS?air:0;}else{u.airSince=undefined;u.air=0;}}
@@ -1208,6 +1220,7 @@ export class World {
     if(this.plotMeshes.length<this.state.plots.length){for(let i=this.plotMeshes.length;i<this.state.plots.length;i++)this.makePlot(i);this.syncBeds();}else this.syncBeds();// level pips (signature-checked)
     const cards=this.cardsReady();
     this.state.plots.forEach((p,i)=>{
+      if(p.crop&&(M.isTreeCrop(p.crop)||M.CROPS[p.crop].level>=5))this.more(cropKit,M.isTreeCrop(p.crop)?KIT_FILES.fruitCrops:KIT_FILES.laterCrops);
       // One crop per bed with the reference's stages (G2D-2); the cards draw it when they are baked, else a 3D model does.
       const stage=cropStage(p.crop,cropProgress(p)),modelled=!!p.crop&&cropKit.has('crop_'+p.crop),carded=cards&&(!p.crop||!stage||this.cropCards!.has(stage===1?'sprout':p.crop)),signature=carded?'cards':p.crop+':'+stage+(modelled?':kit':'');
       if(this.cropSignatures[i]===signature)return;this.cropSignatures[i]=signature;const g=this.plotMeshes[i];this.disposeTree(g);g.clear();

@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import * as T from 'three';
 import { createGltfLoader } from '../src/assets.ts';
-import { EXT, compressGlb, decodeGlb, readGlb } from '../art/compress-models.mjs';
+import { CROPS, isTreeCrop } from '../src/model.ts';
+import { EXT, SPLITS, compressGlb, decodeGlb, readGlb } from '../art/compress-models.mjs';
 
 // FIX-PLAN 2.1: every model ships meshopt-compressed (npm run art:compress after a Blender generator installs one).
 const dir = new URL('../public/assets/models/', import.meta.url);
@@ -43,4 +44,18 @@ test('a decoded copy (for Blender) is a plain GLB, and compressing it again keep
   assert.equal(triangles(b), triangles(a)); assert.equal(triangles(c), triangles(a));
   const box = (root: T.Object3D) => new T.Box3().setFromObject(root);
   assert.ok(box(c).min.distanceTo(box(a).min) < 1e-3 && box(c).max.distanceTo(box(a).max) < 1e-3, 'the model stays where it was');
+});
+
+test('models of a split file are where the game looks for them, and nothing carries data no one sees', () => {
+  const top = (file: string) => { const { json } = readGlb(bytes(file)); return json.scenes[0].nodes.map((i: number) => json.nodes[i].name as string); };
+  for (const [file, parts] of Object.entries(SPLITS as Record<string, Record<string, string[]>>)) for (const [part, models] of Object.entries(parts)) {
+    assert.deepEqual(top(file).filter((n: string) => models.includes(n)), [], `${file} leaves them out (npm run art:compress)`);
+    if (part) assert.deepEqual(top(part).sort(), [...models].sort());
+  }
+  // world.ts syncCrops asks for the file by this rule.
+  for (const [id, crop] of Object.entries(CROPS)) assert.ok(top(isTreeCrop(id) ? 'fruit_crops.glb' : crop.level >= 5 ? 'crops-later.glb' : 'crops.glb').includes(`crop_${id}`), id);
+  for (const file of readdirSync(dir).filter(n => n.endsWith('.glb'))) {
+    const { json } = readGlb(bytes(file)), extra = json.meshes.flatMap((m: any) => m.primitives.flatMap((p: any) => Object.keys(p.attributes))).filter((k: string) => /^(TEXCOORD|TANGENT)/.test(k));
+    if (!json.textures?.length) assert.deepEqual(extra, [], `${file} has texture coordinates and no texture`);
+  }
 });

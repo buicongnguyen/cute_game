@@ -855,7 +855,9 @@ before it arrived. Creatures it lacks, and every creature while it is missing, k
   triangles per common creature, 5,000 per boss. Flat colours named `Creature <name>`, single sided, no textures.
 - The generator quantises positions and normals (`KHR_mesh_quantization`, int16 / int8; each part node carries the
   dequantising scale), about 855 KB for 26 creatures (limit 900 KB); `npm run art:compress` then meshopt-encodes the
-  file like every model (about 410 KB, 185 KB after gzip), keeping the node scales.
+  file like every model, keeping the node scales, and cuts it in two (`SPLITS` in `art/compress-models.mjs`): home's
+  creatures stay in `creatures.glb` (190 KB, 101 KB after gzip), the last fourteen of the list below go to
+  `creatures-away.glb` (165 KB, 78 KB after gzip), which the game fetches on the way to another planet.
 
 Redrawn: mushroom, mushking, boar, bee, wolf, frog, crab, chomper, cactus, bear, treant, croc, gummy, jelly,
 snowball, penguin, icebloom, magmaslime, minislime, firelizard, magmacrab, chameleon, flytrap, cloudsheep, yeti,
@@ -982,7 +984,7 @@ draws per pad (`bakeModel`). One material per colour across the file (`RS <hex>`
 | `rs_blocks`, `rs_ball`, `rs_crate`, `rs_candyrock`, `rs_bush`, `rs_tree` | field decor; `RS leaf` tinted per planet | — | 168 / 560 / 92 / 376 / 120 / 60 |
 
 Run with `-- --icons` for 160×160 transparent WebP icons in `public/assets/icons/rescue/` (`popcorn`, `tesla`,
-`cannon`, `wall`, `frost` from their level-2 look, `portal`, `farmhouse`, `camp`). The file is about 400 KB;
+`cannon`, `wall`, `frost` from their level-2 look; `portal`, `farmhouse` and `camp` are not shipped). The file is about 400 KB;
 `art/previews/kit/rescue.webp` shows every piece. Raiders are the planets' own creatures (creatures.glb or the
 procedural shapes) at their normal size, drawn instanced per kind with a light raider tint.
 

@@ -11,12 +11,15 @@
  *   sees the kind of data it always did.
  * - Each primitive's triangles are reordered for the GPU's vertex cache and its vertices renumbered in order of first
  *   use (meshopt reorderMesh): the same triangles, in another order.
+ * - Streams that are the same byte for byte (a species recoloured for another planet, the fruit trees) are stored once.
  * - The accessors of each kind share one buffer view (the codec packs long streams far better than many short ones).
  * Every file is decoded again and checked against its source (every triangle and corner) before it is written.
  *
  *   node art/compress-models.mjs                    compress every model in public/assets/models not yet compressed
  *   node art/compress-models.mjs a.glb b.glb        compress these files in place
  *   node art/compress-models.mjs --check            list uncompressed models; exit 1 if there are any
+ *   node art/compress-models.mjs --again a.glb      pack compressed files again in place (after a change of this tool)
+ * A file named in SPLITS is cut in parts on the way, so the first visit downloads only what home shows.
  *   node art/compress-models.mjs --decode in out    write a plain (uncompressed) copy: Blender's glTF importer cannot
  *                                                   read meshopt (art/blender/kit/style.py import_glb uses this)
  *
@@ -196,8 +199,10 @@ export async function compressGlb(input, { normals = NORMALS, reorder: cacheOrde
   const allowed = new Map();
   for (const stream of streams.values()) {
     const { mode, stride, filter, members } = stream, from = stream.from ?? stride;
-    const count = members.reduce((n, i) => n + json.accessors[i].count, 0), data = new Uint8Array(count * from);
-    let at = 0; const starts = members.map(i => { const start = at; data.set(accessors.get(i).bytes, start); at += accessors.get(i).bytes.length; return start / from; });
+    // Members with the same bytes share one place in the stream.
+    const places = new Map(), pieces = []; let at = 0;
+    const starts = members.map(i => { const { bytes } = accessors.get(i), key = Buffer.from(bytes.buffer, bytes.byteOffset, bytes.length).toString('latin1'); let start = places.get(key); if (start === undefined) { places.set(key, start = at); pieces.push([at, bytes]); at += bytes.length; } return start / from; });
+    const count = at / from, data = new Uint8Array(at); for (const [start, bytes] of pieces) data.set(bytes, start);
     let source = data, step = 0;
     const floats = filter ? new Float32Array(data.buffer, 0, data.length / 4) : null;
     const position = stream.semantic === 'POSITION';
@@ -319,6 +324,28 @@ export async function decodeGlb(input) {
   return writeGlb(json, merged);
 }
 
+/** A plain copy with a buffer view for each accessor (what compressGlb takes), holding only the top-level nodes `keep` lets through; texture coordinates go when nothing has a texture. */
+export async function plainGlb(input, keep = () => true) {
+  const { json, bin } = readGlb(await decodeGlb(input)), scene = json.scenes[json.scene ?? 0]; scene.nodes = scene.nodes.filter(i => keep(json.nodes[i].name));
+  if (!json.textures?.length) for (const m of json.meshes) for (const p of m.primitives) for (const k of Object.keys(p.attributes)) if (/^(TEXCOORD|TANGENT)/.test(k)) delete p.attributes[k];
+  // Renumber what the kept nodes reach, in the old order.
+  const used = { nodes: new Set(), meshes: new Set(), accessors: new Set(), materials: new Set() };
+  const visit = i => { used.nodes.add(i); const n = json.nodes[i]; if (n.mesh !== undefined) used.meshes.add(n.mesh); (n.children ?? []).forEach(visit); }; scene.nodes.forEach(visit);
+  for (const m of used.meshes) for (const p of json.meshes[m].primitives) { Object.values(p.attributes).forEach(i => used.accessors.add(i)); if (p.indices !== undefined) used.accessors.add(p.indices); if (p.material !== undefined) used.materials.add(p.material); }
+  const map = {}; for (const [kind, set] of Object.entries(used)) { map[kind] = new Map([...set].sort((a, b) => a - b).map((old, i) => [old, i])); if (json[kind]) json[kind] = [...map[kind].keys()].map(i => json[kind][i]); }
+  scene.nodes = scene.nodes.map(i => map.nodes.get(i));
+  for (const n of json.nodes) { if (n.mesh !== undefined) n.mesh = map.meshes.get(n.mesh); if (n.children) n.children = n.children.map(i => map.nodes.get(i)); }
+  for (const m of json.meshes) for (const p of m.primitives) { for (const k of Object.keys(p.attributes)) p.attributes[k] = map.accessors.get(p.attributes[k]); if (p.indices !== undefined) p.indices = map.accessors.get(p.indices); if (p.material !== undefined) p.material = map.materials.get(p.material); }
+  const chunks = [], views = []; let body = 0;
+  json.accessors.forEach((a, i) => { const { bytes, stride } = accessorBytes(json, bin, i), at = body, { byteStride, target } = json.bufferViews[a.bufferView]; chunks.push({ at, data: bytes }); body = align(at + bytes.length); views.push({ buffer: 0, byteOffset: at, byteLength: a.count * stride, ...(byteStride ? { byteStride } : {}), ...(target ? { target } : {}) }); });
+  json.accessors.forEach((a, i) => { a.bufferView = i; delete a.byteOffset; });
+  json.bufferViews = views; json.buffers = [{ byteLength: body }]; const merged = Buffer.alloc(body); for (const { at, data } of chunks) merged.set(data, at);
+  return writeGlb(json, merged);
+}
+/** Files cut in parts: the models named here go to a file of their own ('': nothing in the game shows them, they go nowhere). Creatures no one meets at home wait for a flight (src/creature-art.ts), crops from level 5 on for their first seed (world.ts syncCrops). */
+export const SPLITS = { 'creatures.glb': { 'creatures-away.glb': ['gummy', 'jelly', 'snowball', 'penguin', 'icebloom', 'magmaslime', 'minislime', 'firelizard', 'magmacrab', 'chameleon', 'flytrap', 'cloudsheep', 'yeti', 'mammoth'] },
+  'crops.glb': { 'crops-later.glb': ['bean', 'star', 'berry', 'coffee', 'moonflower', 'magnetmelon', 'melon', 'clover', 'glowshroom', 'iceberry', 'goldcorn', 'dragonfruit', 'rainbowrose'].map(id => `crop_${id}`) }, 'farm.glb': { '': ['egg_basket'] }, 'fish.glb': { '': ['lily_pad'] } };
+
 const kb = n => `${(n / 1024).toFixed(1)} KB`;
 async function main(args) {
   if (args[0] === '--decode') { writeFileSync(args[2], await decodeGlb(readFileSync(args[1]))); return; }
@@ -328,12 +355,18 @@ async function main(args) {
     for (const file of plain) console.log(`not compressed: ${path.basename(file)} (run npm run art:compress)`);
     process.exit(plain.length ? 1 : 0);
   }
+  const again = args[0] === '--again'; if (again) args.shift();
   const files = args.length ? args : all;
   let before = 0, after = 0, gzBefore = 0, gzAfter = 0;
   for (const file of files) {
-    const input = readFileSync(file);
-    if (isCompressed(readGlb(input).json)) continue;
-    const output = await compressGlb(input), gz = [gzipSync(input).length, gzipSync(output).length];
+    let input = readFileSync(file);
+    const packed = isCompressed(readGlb(input).json); if (packed && !again) continue;
+    for (const [part, names] of Object.entries(SPLITS[path.basename(file)] ?? {})) {
+      const here = readGlb(input).json, inside = here.scenes[here.scene ?? 0].nodes.some(i => names.includes(here.nodes[i].name)); if (!inside) continue;
+      const whole = input; if (part) writeFileSync(path.join(path.dirname(file), part), await compressGlb(await plainGlb(whole, name => names.includes(name)), { reorder: !packed })); input = await plainGlb(whole, name => !names.includes(name)); console.log(`${path.basename(file)}: ${names.length} models ${part ? `moved to ${part}` : 'left out'}`);
+    }
+    // Packed before: its triangles are in their best order already.
+    const output = await compressGlb(isCompressed(readGlb(input).json) ? await plainGlb(input) : input, { reorder: !packed }), gz = [gzipSync(input).length, gzipSync(output).length];
     writeFileSync(file, output);
     before += input.length; after += output.length; gzBefore += gz[0]; gzAfter += gz[1];
     console.log(`${path.basename(file).padEnd(24)} ${kb(input.length).padStart(10)} -> ${kb(output.length).padStart(10)}   gzip ${kb(gz[0]).padStart(10)} -> ${kb(gz[1]).padStart(10)}`);

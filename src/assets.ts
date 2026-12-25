@@ -33,6 +33,7 @@ export const KIT_FILES = {
   scenery: modelUrl('scenery.glb'),
   crops: modelUrl('crops.glb'),
   fruitCrops: modelUrl('fruit_crops.glb'),
+  laterCrops: modelUrl('crops-later.glb'),
   fish: modelUrl('fish.glb'),
   wear: modelUrl('gear-wear.glb'),
   weapons: modelUrl('gear-weapons.glb'),
@@ -46,6 +47,7 @@ export const KIT_FILES = {
   worldsDressing: modelUrl('worlds-dressing.glb'),
   farm: modelUrl('farm.glb'),
   creatures: modelUrl('creatures.glb'),
+  creaturesAway: modelUrl('creatures-away.glb'),
   forestBirds: modelUrl('forest-birds.glb'),
   helper: modelUrl('helper.glb'),
   cage: modelUrl('cage.glb'),
@@ -255,13 +257,17 @@ export class KitLibrary {
   load(): Promise<void> {
     // A file that still fails after its quick retries leaves the procedural stand-ins; a later
     // retry adds its models and turns the kit ready (art-retry.ts announces it).
-    const keep = (scene: T.Group) => { this.ingest(scene); this.ready = this.models.size > 0; };
-    this.loading ??= Promise.all(this.urls.map(async url => {
-      const scene = await loadWithRetry(url, () => this.loadScene(url), keep, this.policy);
-      if (scene) { try { this.ingest(scene); } catch { /* The procedural scenery remains. */ } }
-    })).then(() => { this.ready = this.models.size > 0; if (this.ready && this.warmOnLoad) { try { KitLibrary.warmer?.(this); } catch { /* A warm-up is optional. */ } } });
+    this.loading ??= Promise.all(this.urls.map(url => this.fetch(url, () => { this.ready = this.models.size > 0; }))).then(() => { this.ready = this.models.size > 0; if (this.ready && this.warmOnLoad) { try { KitLibrary.warmer?.(this); } catch { /* A warm-up is optional. */ } } });
     return this.loading;
   }
+
+  private async fetch(url: string, late?: () => void) {
+    const scene = await loadWithRetry(url, () => this.loadScene(url), v => { this.ingest(v); late?.(); }, this.policy);
+    if (scene) { try { this.ingest(scene); } catch { /* The procedural scenery remains. */ } }
+  }
+  private extras = new Map<string, Promise<void>>();
+  /** One more file of this kit, for the models few players meet: fetched once, when one of them is first wanted. */
+  also(url: string) { let p = this.extras.get(url); if (!p) this.extras.set(url, p = this.fetch(url)); return p; }
 
   private ingest(scene: T.Group) {
     this.revision++;
@@ -476,7 +482,8 @@ export class HeroLibrary {
 
 export const refinedAssets = new RefinedAssetLibrary();
 export const sceneryKit = new KitLibrary([KIT_FILES.scenery]);
-export const cropKit = new KitLibrary([KIT_FILES.crops,KIT_FILES.fruitCrops]);
+/** The first levels' crops; those from level 5 on (laterCrops) and the fruit trees (fruitCrops) join with the first one planted (world.ts syncCrops). */
+export const cropKit = new KitLibrary([KIT_FILES.crops]);
 export const fishKit = new KitLibrary([KIT_FILES.fish]);
 export const heroKit = new HeroLibrary();
 /**

@@ -15,6 +15,7 @@
 //   after Start   from the click on Start until 10 s after the first played frame, plus whatever was still on its way then.
 // Every fetched file is weighed as the host sends it, read from the build itself so the number does not depend on the server:
 // gzip for scripts, stylesheets, HTML, JSON and SVG, raw for models, audio, images and fonts (the same rule as promo/start-bytes.mjs).
+// Pages gzips models too, so the total with that is printed beside it (the limits keep the stricter count).
 // Bytes are kept by type (js, css, glb, audio, image, font, other). The named lazy chunks (features, features-vi) are counted
 // apart: they may arrive after Start within their own allowances (promo/perf-compare.mjs).
 // Limit: exact plus 1% noise per window and per type.
@@ -55,6 +56,7 @@ function weigh(url, origin) {
   if (!weights.has(file)) { const bytes = readFileSync(full); weights.set(file, COMPRESSIBLE.test(file) ? gzipSync(bytes, { level: 9 }).length : bytes.length); }
   return [file, weights.get(file)];
 }
+const onTheWire = ([file, bytes]) => file.endsWith('.glb') ? gzipSync(readFileSync(path.join(dist, file)), { level: 9 }).length : bytes;
 const emptyWindow = () => ({ total: 0, byType: Object.fromEntries(DOWNLOAD_TYPES.map(t => [t, 0])), lazy: {}, files: 0, list: [] });
 
 /** Start `vite preview` on the build; resolves with { url, stop }. */
@@ -136,6 +138,7 @@ try {
       const c = await measureCase(browser, server.url, saveName, language); cases.push(c);
       console.log(`${key}: up to Start ${kb(c.beforeStart.total)} in ${c.beforeStart.files} files (${types(c.beforeStart)})`);
       console.log(`${' '.repeat(key.length)}  after Start ${kb(c.afterStart.total)} in ${c.afterStart.files} files (${types(c.afterStart)})`);
+      console.log(`${' '.repeat(key.length)}  with models gzipped, as Pages sends them: up to Start ${kb(c.beforeStart.list.reduce((n, f) => n + onTheWire(f), 0))}, after ${kb(c.afterStart.list.reduce((n, f) => n + onTheWire(f), 0))}`);
       const sum = c.beforeStart.total + c.afterStart.total, limit = OWNER_LIMIT[saveName];
       console.log(`${' '.repeat(key.length)}  both windows ${mb(sum)}: ${sum <= limit ? 'within' : 'OVER'} the owner's ${mb(limit)} for a ${saveName} save (up to Start alone: ${mb(c.beforeStart.total)})`);
       if (args.includes('--files')) for (const w of ['beforeStart', 'afterStart']) for (const [f, n] of [...c[w].list].sort((a, b) => b[1] - a[1])) console.log(`      ${w === 'beforeStart' ? 'before' : 'after '} ${kb(n).padStart(10)}  ${f}`);
