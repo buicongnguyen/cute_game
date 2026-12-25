@@ -3,7 +3,7 @@
  * garden bed beside a pond took F away from fishing. A pond now wins when the explorer stands at its water's edge (and is
  * not turned away from it) or faces it from close by; the cottage door keeps its old head start over a helper in front of it.
  */
-export type PickTarget = { kind: string; x: number; z: number; radius: number; /** The story is waiting for this one (features/story.ts): it goes before whatever else is in reach. */ awaited?: boolean };
+export type PickTarget = { kind: string; x: number; z: number; radius: number; /** The story is waiting for this one (story/play.ts): it goes before whatever else is in reach. */ awaited?: boolean };
 /** Within this many metres of the water line counts as "at the edge". */
 export const POND_EDGE = 1.2;
 /** How far the pond's score moves ahead when it is preferred: more than a bed's half-width, so a bed beside it loses. */

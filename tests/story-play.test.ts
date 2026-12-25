@@ -1,4 +1,4 @@
-// The story on the page (src/features/story.ts and what it stands on): where the talk bar goes, the calm guardians in the
+// The story on the page (src/story/play.ts and what it stands on): where the talk bar goes, the calm guardians in the
 // world, chapters that wait for their places, and the small hooks in the start code.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';

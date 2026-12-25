@@ -1,5 +1,5 @@
 /**
- * What the start code asks the story (features/story.ts sets `world.story` once it is mounted; types only). Without it
+ * What the start code asks the story (story/play.ts sets `world.story` once it is mounted; types only). Without it
  * (the first moments of a page, online play, a failed fetch) the game shows the old side goals as it always did.
  */
 import type { Entity } from '../world.ts';

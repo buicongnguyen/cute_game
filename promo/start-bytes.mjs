@@ -4,10 +4,10 @@
 //   (b) the Vietnamese start: (a) plus the vi-pack chunk.
 //   (c) the install list: the transfer size of every file in the service worker's CORE and EXTRA lists (gzip for scripts, stylesheets,
 //       JSON and SVG; raw for models, audio and images), printed per file so a new lazy chunk shows up by name.
-//   (d) the lazy split: the feature modules (src/features.ts, src/features/, src/story/) and their Vietnamese phrases
+//   (d) the lazy split: the feature modules (src/features.ts, src/features/) and their Vietnamese phrases
 //       (src/features-vi/) are in the lazy chunks "features" and "features-vi", and nothing in (a) or (b) loads those chunks.
-//       The audio features (src/features-audio.ts, src/features-audio/) are a lazy chunk of their own, "features-audio". No lazy
-//       chunk may be over 30 KB gzip.
+//       The audio features (src/features-audio.ts, src/features-audio/) and the story (src/story/) are lazy chunks of their own,
+//       "features-audio" and "features-story". No lazy chunk may be over 30 KB gzip.
 //       Read from the chunk map the build writes (.scratch/build/chunk-map.json; CHUNK_MAP=<file> for another build). Exit 1 if not.
 //   (e) the limit: (a) and (b) may not pass the start section of promo/perf-baseline.json plus the allowances of the entries with
 //       row "start" in promo/perf-ledger.json (compareStart in promo/perf-compare.mjs). Exit 1 if either does.
@@ -23,7 +23,8 @@ import { compareStart } from './perf-compare.mjs';
 export const LAZY_HOMES = [
   ['features-vi', /^src\/features-vi\//],
   ['features-audio', /^src\/(features-audio\.ts$|features-audio\/)/],
-  ['features', /^src\/(features\.ts$|features\/|story\/)/],
+  ['features-story', /^src\/story\//],
+  ['features', /^src\/(features\.ts$|features\/)/],
 ];
 const LAZY_NAMES = new Set(LAZY_HOMES.map(([name]) => name));
 /** No lazy feature chunk is bigger than this, gzip: a feature that outgrows it gets a chunk of its own (as the audio features did). */

@@ -210,7 +210,7 @@ export class World {
   /** The explorer is inside the starship: hidden, with the companion. */
   boarded = false;
   onInteract: (e: Entity) => void = () => {}; onAttackEnemy: (e: Enemy) => void = () => {}; /** `cls`: 'ground' attacks pass under a jumping explorer (jump-rules.ts); everything else is 'body'. */ onDamage: (amount: number,source?:'melee'|'shot'|'hazard',enemyId?:string,cls?:AttackClass) => void = () => {};
-  /** The story (features/story.ts), after Start. */ story?:StorySeam; onZone: (name: string, ahead?: boolean, quiet?: boolean) => void = () => {}; lastZone = ''; /** The region that place lies in (the music and the danger stars go by it). */ lastRegion = ''; hazardTimer = 0; lesson?:Lesson;
+  /** The story (story/play.ts), after Start. */ story?:StorySeam; onZone: (name: string, ahead?: boolean, quiet?: boolean) => void = () => {}; lastZone = ''; /** The region that place lies in (the music and the danger stars go by it). */ lastRegion = ''; hazardTimer = 0; lesson?:Lesson;
   /** Called after every world build, so views such as the fishing ponds can restock. */
   onBuilt?: () => void;
   /** A creature has just noticed the explorer. */

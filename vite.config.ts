@@ -25,6 +25,7 @@ const CHUNK_NAMES: Array<[string, RegExp]> = [
   ['world', /\/src\/world\.ts$/], // the 3D world, its views and the model loader (assets.ts, GLTFLoader, meshopt decoder)
   ['rules', /\/src\/combat\.ts$/], // game rules and content used at start and by the modes and the Almanac (never by vi-pack: see 'tables' below)
   ['features', /\/src\/features\.ts$/], // the feature modules, loaded after Start (see manualChunk below)
+  ['features-story', /\/src\/story\/play\.ts$/], // the story, asked for by the features chunk (src/features/story.ts)
   ['features-audio', /\/src\/features-audio\.ts$/], // the audio features, asked for by the features chunk once it has mounted
 ];
 export function chunkName(chunk: Pick<PreRenderedChunk, 'isEntry' | 'name' | 'moduleIds'>) {
