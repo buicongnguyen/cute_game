@@ -84,10 +84,10 @@ export function mount(s: GameServices) {
   const shade = document.createElement('canvas'); shade.width = shade.height = SIZE / 2;
   const drawShade = () => {
     const ctx = shade.getContext('2d'), n = SIZE / 2, pixels = ctx?.createImageData?.(n, n); if (!ctx || !pixels?.data) return;
-    for (let j = 0, o = 0; j < n; j++) for (let i = 0; i < n; i++, o += 4) { pixels.data[o] = 74; pixels.data[o + 1] = 92; pixels.data[o + 2] = 214; pixels.data[o + 3] = 225 * field[j * 2 * SIZE + i * 2]; }
+    for (let j = 0, o = 0; j < n; j++) for (let i = 0; i < n; i++, o += 4) { pixels.data[o] = 46; pixels.data[o + 1] = 64; pixels.data[o + 2] = 186; pixels.data[o + 3] = 165 * field[j * 2 * SIZE + i * 2]; }
     ctx.putImageData(pixels, 0, 0); mapShade.version++;
   };
-  mapShade.paint = ctx => { const a = mapPoint(-SIZE / 2, -SIZE / 2), size = mapPoint(SIZE / 2, 0).x - a.x; ctx.save(); ctx.globalCompositeOperation = 'multiply'; ctx.drawImage(shade, a.x, a.y, size, size); ctx.restore(); };
+  mapShade.paint = ctx => { const a = mapPoint(-SIZE / 2, -SIZE / 2), size = mapPoint(SIZE / 2, 0).x - a.x; ctx.drawImage(shade, a.x, a.y, size, size); };
   drawShade();
 
   // ---- The friends' lamps: one draw for the stands, one for the glass of those who are home.

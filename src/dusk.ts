@@ -9,7 +9,7 @@ import { warmPlaces, type WarmSave } from './warmth.ts';
  *   colour to every lit material, and the game has no other ambient light). It hangs in the home world's root, so on other
  *   planets, indoors and in the modes the shader does exactly what it did;
  * - the land grid, painted by features/warmth-view.ts into the unused rows of the toon ramp's texture: for each metre how
- *   cold it is and how much lamplight falls there. Until it has loaded, everything outside the ring is cold.
+ *   cold it is and how much lamplight falls there. Until it has loaded, everything outside the ring is cold, and only the cottage's door gives light.
  * Lamplight and the ember the explorer carries take the blue away around them and add amber, so colours come back there.
  */
 const DUSK = `
@@ -17,18 +17,18 @@ float duskCold = 0.0; vec3 duskGlow = vec3( 0.0 );
 #ifdef TOON
 if ( ambientLightColor.b < 0.0 ) {
 	vec2 duskAt = clamp( cameraPosition.xz - ( vec4( vViewPosition, 0.0 ) * viewMatrix ).xz, - 147.0, 147.0 );
-	vec4 land = vec4( 0.0, 1.0, 0.0, 0.0 );
+	vec4 land = vec4( 0.0, 1.0, 0.95 - 0.95 * smoothstep( 0.0, 6.0, distance( duskAt, vec2( 0.0, - 4.8 ) ) ), 0.0 );
 	#ifdef USE_GRADIENTMAP
 	if ( textureSize( gradientMap, 0 ).y > 8 ) land = textureLod( gradientMap, ( duskAt + vec2( 150.0, 152.0 ) ) / 300.0, 0.0 );
 	#endif
 	float duskPack = floor( - ambientLightColor.b / 1000.0 ), duskRing = - ambientLightColor.b - duskPack * 1000.0, duskEdge = floor( ambientLightColor.g / 1000.0 + 0.5 );
 	float duskFar = distance( duskAt, vec2( ambientLightColor.r, ambientLightColor.g - duskEdge * 1000.0 ) ) - duskRing;
 	duskCold = mix( land.r, land.g, duskRing > 998.0 ? ambientLightColor.r : smoothstep( 0.0, 6.0, duskFar ) ) * duskPack / 100.0;
-	duskEdge *= 0.1 * abs( land.g - land.r ) * ( 1.0 - smoothstep( 0.0, 3.0, abs( duskFar - 2.0 ) ) );
+	duskEdge *= 0.1 * abs( land.g - land.r ) * ( 1.0 - smoothstep( 0.0, 3.6, abs( duskFar - 3.2 ) ) );
 	vec3 duskLook = vec3( viewMatrix[ 0 ][ 2 ], viewMatrix[ 1 ][ 2 ], viewMatrix[ 2 ][ 2 ] );
 	float duskEmber = 1.0 - smoothstep( 0.0, 4.6, distance( duskAt, cameraPosition.xz - duskLook.xz * cameraPosition.y / duskLook.y ) );
 	float duskLamp = min( 1.0, land.b + 0.8 * duskEmber );
-	duskGlow = duskCold * ( land.b * vec3( 3.9, 2.0, 0.5 ) + duskEmber * vec3( 2.1, 1.25, 0.55 ) ) + duskEdge * vec3( 3.4, 2.3, 0.9 );
+	duskGlow = duskCold * ( land.b * vec3( 3.9, 2.0, 0.5 ) + duskEmber * vec3( 2.1, 1.25, 0.55 ) ) + duskEdge * vec3( 4.4, 2.8, 1.0 );
 	float duskGrey = dot( material.diffuseColor, vec3( 0.3, 0.5, 0.2 ) );
 	material.diffuseColor = mix( material.diffuseColor, vec3( 1.5, 0.95, 0.42 ) * duskGrey, 0.16 * duskCold * land.b + 0.45 * duskEdge );
 	duskCold *= 1.0 - 0.8 * duskLamp;
