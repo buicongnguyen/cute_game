@@ -89,7 +89,7 @@ test('hedges and the river stop the explorer, who can always get out again', () 
 
 test('a tap on a hedge, the river or beyond them walks to a free spot', () => {
   const w = M4(built());
-  for (const [from, to, near] of [[[-90, 9], [-82.2, 9], 2.5], [[-36, -30], [-44, -30], 6], [[-98, 20], [-98, 40], .5], [[-36, 20], [-52, 20], .5], [[0, 24], [-98, 14], .5]] as const) {
+  for (const [from, to, near] of [[[-90, 9], [-82.2, 9], 2.5], [[-36, -30], [-44, -30], 6], [[-98, 20], [-98, 40], .5], [[-36, 20], [-52, 20], .5], [[0, 24], [-98, 14], .5], [[20, 0], [104, -58], .5], [[20, 0], [94, 62], .5], [[0, -20], [9, -107], .5], [[0, 24], [-32, 110], .5], [[104, -58], [120, -64], .5]] as const) {
     w.position.set(from[0], 0, from[1]); w.walkTo(to[0], to[1]);
     assert.ok(w.route.length, `a way from ${from} to ${to}`);
     const end = w.route[w.route.length - 1]; assert.ok(!stuck(w, end.x, end.z), `${to} ends free`); assert.ok(Math.hypot(end.x - to[0], end.z - to[1]) <= near, `${to}: ${end.x}, ${end.z}`);
@@ -99,7 +99,7 @@ test('a tap on a hedge, the river or beyond them walks to a free spot', () => {
 
 test('creatures thrown at a wall or into the river stay on free ground', () => {
   const w = M4(built());
-  for (const id of [147, 5, 27, 8, 23]) {
+  for (const id of [147, 5, 27, 8, 23, 146, 148, 149, 150, 134, 139, 102]) {
     const e = w.enemies[id];
     for (let a = 0; a < 16; a++) { e.x = e.homeX; e.z = e.homeZ; for (let i = 0; i < 60; i++) w.moveCreature(e, Math.cos(a / 8 * Math.PI) * .5, Math.sin(a / 8 * Math.PI) * .5); const cell = cellAt(e.x, e.z); assert.ok(!(cell & (WATER | WALL)), `${e.type} ${id} at ${e.x}, ${e.z}`); }
   }
@@ -107,9 +107,13 @@ test('creatures thrown at a wall or into the river stay on free ground', () => {
   const t = w.enemies[147]; t.x = -82; t.z = 9; w.moveCreature(t, 0, 0); assert.ok(!stuck(w, t.x, t.z, 1.2), `${t.x}, ${t.z}`);
 });
 
-test('shots pass over water and hedges but not through trees', () => {
+test('shots pass over water and hedges but not through trees and cliffs', () => {
   const w = M4(built()), list = w.shotObstacles();
   assert.ok(!list.some(o => o.water || o.soft)); assert.ok(list.length > 500);
+  // A cliff stops both a walker and a shot.
+  const at = (x: number, z: number) => list.some(o => Math.hypot(x - o.x, z - o.z) < o.r);
+  for (const [x, z] of [[29, -9], [104.5, -81], [104, 44.5]]) assert.ok(at(x, z), `${x}, ${z} is rock`);
+  assert.ok(!at(9, -98.5) && !at(-32, 86.4), 'the creek and the hedge of the court let shots by');
 });
 
 test('a bag dropped long ago where the river runs now lies on its bank, and the save keeps its numbers', () => {
@@ -117,6 +121,9 @@ test('a bag dropped long ago where the river runs now lies on its bank, and the 
   const w = M4(built(s)), bag = w.entities.find(e => e.kind === 'dropped');
   assert.ok(bag, 'it is there'); assert.ok(!stuck(w, bag.x, bag.z, .8)); assert.ok(Math.hypot(bag.x + 43, bag.z - 20) < 5);
   assert.deepEqual([s.deathBags![0].x, s.deathBags![0].z], [-43, 20]);
+  // One that lies in the bear's den now: beside it.
+  const s2 = M.newGame(); s2.deathBags = [{ id: 'den', planet: 'home', x: 104, z: -76, items: { carrot: 1 }, at: Date.now(), until: Date.now() + 1e7 } as never];
+  const w2 = M4(built(s2)), bag2 = w2.entities.find(e => e.kind === 'dropped'); assert.ok(!stuck(w2, bag2.x, bag2.z, .2), `${bag2.x}, ${bag2.z}`); assert.ok(Math.hypot(bag2.x - 104, bag2.z + 76) < 5);
   for (const o of homeMap().solids) { const p = besideWalls(o.x, o.z); assert.ok(!homeMap().solids.some(q => Math.hypot(p.x - q.x, p.z - q.z) < q.r + .8)); }
   assert.deepEqual(besideWalls(5, 5), { x: 5, z: 5 });
 });

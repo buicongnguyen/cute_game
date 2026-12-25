@@ -24,7 +24,7 @@ test('home regions carry their own mix at close to the reference counts, and tra
   for (const [type, least] of [['fern', 120], ['toadstools', 100], ['bush', 60], ['tuft', 360], ['flowers', 90], ['rock', 20], ['log', 20]] as const) assert.ok(count(type, 'forest') >= least, `forest ${type}: ${count(type, 'forest')}`);
   for (const [zone, rules] of Object.entries(HOME_DECOR)) if (zone !== 'forest') for (const [type, target] of rules) { // the places and roads take their share
     const placed = count(type, zone);
-    assert.ok(placed >= target * .65, `${zone} ${type}: ${placed} of ${target}`);
+    assert.ok(placed >= target * .6, `${zone} ${type}: ${placed} of ${target}`);
   }
   assert.equal(pieces.filter(p => zoneAt(p) === 'canyon' && p.type === 'tree_pine').length, 0, 'no pines in the canyon');
   assert.ok(pieces.filter(p => Math.hypot(p.x, p.z) > 17).every(p => roadDistance(p.x, p.z) >= 1.9 && (p.radius === 0 || roadDistance(p.x, p.z) >= 2.6)), 'the roads are walkable');

@@ -43,10 +43,12 @@ export const HOME: MapData = {
     { cliff: true, line: [[74, 38], [82, 43.5], [89, 49.5]] },
     { cliff: true, line: [[95, 46.5], [104, 44.5], [113, 48], [119, 56], [119, 66]] },
     { cliff: true, low: true, line: [[119, 66], [114, 75], [105, 79], [96, 77.5]] },
+    { cliff: true, line: [[64, -57], [74, -61], [83, -60]] },
+    { cliff: true, low: true, line: [[74, 31.6], [84, 32], [92, 30]] },
     { cliff: true, line: [[118, -33], [124, -24], [126, -13]] },
     { cliff: true, line: [[127, 12], [130, 22], [128, 33]] },
     // Mushroom Court, open to the south.
-    { line: [[-23.5, 117], [-17.5, 108], [-20, 95.5], [-32, 88], [-44, 95.5], [-47, 107], [-41, 117]] },
+    { line: [[-21.5, 118], [-14.6, 108], [-17.4, 94.4], [-32, 86.4], [-46.6, 94.4], [-49.4, 108], [-42.5, 118]] },
   ],
   places: [
     { id: 'gate-green', name: 'Gate Green', icon: '🌀', region: 'meadow', x: 0, z: 29, r: 9, clear: 0, hint: 'Doors to other adventures' },
@@ -59,7 +61,7 @@ export const HOME: MapData = {
     { id: 'bear-den', name: "King Bear's Den", icon: '🐻', region: 'canyon', x: 104, z: -64, r: 14, clear: 19, hint: 'Something big is trying to sleep in there', way: 'Follow the east road to its end.', flag: [-6.6, 11.4] },
     { id: 'turtle-basin', name: 'Turtle Basin', icon: '🐢', region: 'canyon', x: 102, z: 62, r: 13, clear: 19, hint: 'One of these hills is breathing', way: 'Turn south at the Red Arch.', flag: [-12, -8] },
     { id: 'croc-lagoon', name: 'Crocodile Lagoon', icon: '🐊', region: 'swamp', x: 9, z: -110, r: 13, clear: 17, hint: 'Warm mud, cold eyes', way: 'Follow the north road over the boardwalk.', flag: [5.6, 7.4] },
-    { id: 'mushroom-court', name: 'Mushroom Court', icon: '🍄', region: 'meadow', x: -32, z: 103, r: 13, clear: 17, hint: 'Hats off for the Mushroom King', way: 'Follow the south road over the river, to its end.', flag: [4.8, 12.4] },
+    { id: 'mushroom-court', name: 'Mushroom Court', icon: '🍄', region: 'meadow', x: -32, z: 103, r: 13, clear: 22, hint: 'Hats off for the Mushroom King', way: 'Follow the south road over the river, to its end.', flag: [4.8, 12.4] },
     { id: 'blue-lake', name: 'Guardian Lake', icon: '🎏', region: 'meadow', x: 40, z: 105, r: 15, clear: 0, hint: 'The big lake far south in the meadow.' },
   ],
   arenas: [{ x: -60, z: -100, r: 20 }, { x: 84, z: -104, r: 26 }, { x: 70, z: 80, r: 20 }, { x: 78, z: 0, r: 30 }],

@@ -37,9 +37,9 @@ export const HOME_DRESS: Readonly<Record<string, PlaceDress>> = {
     lines: [['#a8622c', .3, [-9, 4.4], [-6, 3], [-3.2, .6], [-1.6, -1]], ['#a8622c', .3, [-8.4, 5.6], [-5.2, 4], [-2.4, 1.8], [-.6, .2]], ['#8f4e24', .5, [1.4, -.6], [4, 1], [7.4, 2.4], [11, 3]]],
   },
   'bear-den': {
-    props: [['bear_den', 0, -11.4, 0, 1.15, 3.3], ['log', -8.8, -5, 70, 1.3, .5], ['log', 9.4, -4, 110, 1.2, .5], ['crystals', 10.6, 2.6, 0, 1.2, .35], ['crystals', -10.8, 1.4, 60, 1.1, .35], ['tree_dead', -9.4, 9.4, 0, 1.2, .35], ['tree_dead', 10, 8.6, 200, 1.1, .35], ['rock_red', 6.6, -12.2, 20, 1.1, .85], ['rock_red', -6.8, -12, 200, 1.2, .9], ['lantern_post', -7.2, 13, 160, 1, .3], ['lantern_post', 7.2, 13, 20, 1, .3]],
+    props: [['bear_den', 0, -13, 0, 1.15, 3.3], ['log', -8.8, -5, 70, 1.3, .5], ['log', 9.4, -4, 110, 1.2, .5], ['crystals', 10.6, 2.6, 0, 1.2, .35], ['crystals', -10.8, 1.4, 60, 1.1, .35], ['tree_dead', -9.4, 9.4, 0, 1.2, .35], ['tree_dead', 10, 8.6, 200, 1.1, .35], ['rock_red', 5, -14.6, 20, 1.2, 1.1], ['rock_red', -5, -14.6, 200, 1.2, 1.1], ['lantern_post', -7.2, 13, 160, 1, .3], ['lantern_post', 7.2, 13, 20, 1, .3]],
     cover: [['dry_bush', 12, 9, 13.5], ['pebbles', 22, 6, 13.5]],
-    floor: [[0, -1, 11.5, '#cf8644', .85], [0, -3.4, 6.4, '#a8602e', .9]],
+    floor: [[0, -1, 11.5, '#cf8644', .85], [0, -5, 6.4, '#a8602e', .9]],
   },
   'turtle-basin': {
     props: [['shell_big', 9.4, -10.4, -20, 1.15, 2.7], ['shell_big', -4.6, -13, 25, .85, 2], ['shell_big', 12.6, 6.4, -60, .7, 1.65], ['crystals', 13.4, -3, 0, 1.3, .35], ['rock_red', -11.4, 11, 0, 1, .8], ['tree_dead', 3.6, -14, 40, 1.2, .35]],
@@ -53,10 +53,11 @@ export const HOME_DRESS: Readonly<Record<string, PlaceDress>> = {
     floor: [[0, 0, 11.5, '#6f8f3a', .8], [0, -1, 7.4, '#75663a', .9]],
   },
   'mushroom-court': {
-    props: [['mushroom_giant_a', -10, -8.6, 20, 1.15, .75], ['mushroom_giant_b', 9.4, -10, 0, 1.1, .7], ['mushroom_giant_a', .6, -12.2, 200, .95, .6], ['mushroom_giant_b', -12.8, 1, 160, 1, .65], ['mushroom_giant_a', 12.2, .6, 90, .9, .6], ['mushroom_giant_b', 11.4, 14.8, 40, .95, .6], ['mushroom_giant_a', -12.2, 14.6, 0, .85, .55], ['mushroom_giant_b', -5, -12.8, 60, .8, .5],
+    // The giants stand behind the hedge: inside, a stem beside it would pin the explorer in a corner.
+    props: [['mushroom_giant_a', -11.8, -15, 20, 1.25, .8], ['mushroom_giant_b', 9.8, -16.2, 0, 1.2, .75], ['mushroom_giant_a', -1, -18.8, 200, 1.1, .7], ['mushroom_giant_b', -19.2, -2.4, 160, 1.15, .7], ['mushroom_giant_a', 19, -1.6, 90, 1.1, .7], ['mushroom_giant_b', 13.2, 15.8, 40, .95, .6], ['mushroom_giant_a', -13.4, 15.8, 0, .85, .55], ['mushroom_giant_b', -19.4, 6.8, 60, .9, .55], ['mushroom_giant_b', 18.8, 7.4, 100, .85, .5],
       ['lantern_post', -4.4, 14.6, 160, 1, .3], ['lantern_post', 4.4, 14.6, 20, 1, .3], ['stump_seat', -8.6, -3.4, 0, 1, .55], ['stump_seat', 8.4, -4.4, 50, 1, .55]],
-    cover: [['toadstools', 30, 8, 13], ['glow_shrooms', 16, 9.5, 13], ['flowers', 24, 7, 13], ['fern', 14, 10.5, 13], ['tuft', 26, 5, 13]],
-    floor: [[0, 0, 12.5, '#4f9a34', .7], [0, -.5, 7.4, '#a7793c', .85]],
+    cover: [['toadstools', 32, 8, 14.5], ['glow_shrooms', 18, 9.5, 14.5], ['flowers', 28, 7, 14.5], ['fern', 16, 11, 14.5], ['tuft', 26, 5, 14.5]],
+    floor: [[0, 0, 13.5, '#4f9a34', .7], [0, -.5, 7.4, '#a7793c', .85]],
   },
   'blue-lake': {
     props: [['stump_seat', -12.8, 5.4, 60, 1, .5], ['lantern_post', -13.4, -.8, 150, 1, .3], ['lily_big', 5.6, 3.6, 0, 1.2], ['lily_big', -4.6, 6, 130, 1]],
