@@ -93,6 +93,8 @@ export class SceneQueue {
     const seen = this.save().tale?.seen, scene = typeof id === 'string' ? id : null; if (scene && seen && !seen.includes(scene)) seen.push(scene);
     this.onDone(scene);
   }
+  /** Ends a scene whose deed the player has finished under its words. */
+  expire() { if (this.view && !this.fresh(this.waiting[0])) this.skip(); }
   /** Another save came into play. */
   clear() { this.waiting = []; this.view = null; this.page = 0; this.gap = 0; }
   get playing() { return this.view?.scene ?? null; }

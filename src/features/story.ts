@@ -110,6 +110,7 @@ export function mount(s: GameServices) {
     const last = done[done.length - 1], sum = (k: 'energy' | 'xp' | 'potions') => done.reduce((n, d) => n + d[k], 0), potions = sum('potions');
     s.toast(`${t(last.deed.title)} ✓ · ϟ +${sum('energy')} · +${sum('xp')} EXP${potions ? ` · 🧪 ×${potions}` : ''}`, '🔥');
     s.tone(last.deed.sweeps ? 'rewardLarge' : 'rewardMedium');
+    queue.expire();
     for (const id of scenesAfter(done, currentDeed(save())?.id ?? null)) queue.add(id);
     guardians.sync();
   }
@@ -264,6 +265,8 @@ export function mount(s: GameServices) {
       if (told() && !document.hidden) {
         const st = save(); cropCount = countCrops();
         if (hollow) hollow.hint = isWarm(st, 'forest') && st.tale?.settled.includes('treant') ? 'The Ancient Treant rests here, warm at last' : guarded;
+        // Pepper in the middle of her beds: while a deed wants her, she comes before the bed under her feet.
+        const cook = w.entities.find(e => e.id === 'friend:pepper') as (Entity & { awaited?: boolean }) | undefined; if (cook) { const f = currentDeed(st)?.finish; cook.awaited = !!f && ('talk' in f || 'meal' in f && cropCount >= CROPS_FOR_MEAL); }
         const before = st.tale?.notes.length ?? 0; if (!w.interior && w.planet === 'home') { visit(st, w.position.x, w.position.z); approach(); fight(step); }
         if (due(st).length) finish(); else if ((st.tale?.notes.length ?? 0) !== before) g.change(() => {});
         keep();

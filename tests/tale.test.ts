@@ -174,6 +174,7 @@ test('scenes: one at a time, never while busy, once per save, skippable', () => 
 });
 test('scenes: long ones have pages, a moment that passed is dropped, and a reload brings back what was cut short', () => {
   const s = M.newGame(), q = new S.SceneQueue(() => s); q.add('feast'); const one = q.tick(0, false)!; assert.equal(one.pages, 4, 'one speaker a page'); q.next(); const two = q.tick(0, false)!; assert.equal(two.page, 1); assert.notDeepEqual(two.lines, one.lines); q.next(); q.tick(0, false); q.next(); q.tick(0, false); q.next(); assert.ok(s.tale!.seen.includes('feast'));
+  q.add('get-strong'); q.tick(5, false); q.tick(1, false); assert.equal(q.playing, 'get-strong'); q.expire(); assert.equal(q.playing, 'get-strong'); s.tale!.done.push('c1.strong'); q.expire(); assert.equal(q.playing, null, 'its deed was finished under its words'); s.tale!.done = []; q.tick(5, false);
   q.add('fence'); s.tale!.done.push('p.ember', 'p.weapon', 'p.gate'); assert.equal(q.tick(5, false), null); assert.equal(q.tick(5, false), null);
   assert.deepEqual(S.owedScenes(s, 'c1.pepper', false), ['fence-saved']);
   assert.deepEqual(S.owedScenes(load('save-mid'), 'c1.pepper', true), ['changed']);
