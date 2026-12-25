@@ -19090,5 +19090,520 @@
         }
       }
     }
+  },
+  "ember": {
+    "generator": "art/blender/kit/build_ember.py",
+    "blender": "5.2.5 LTS",
+    "units": "metres",
+    "coordinates": "Blender: Z up, front -Y; glTF: Y up, front +Z; origin at each piece's ground centre",
+    "file": "ember.glb",
+    "bytes": 45528,
+    "limit_bytes": 46080,
+    "nodes": {
+      "stone_hand": {
+        "triangles": 1656,
+        "vertices": 1045,
+        "materials": [
+          "Hand stone",
+          "Hand stone dark",
+          "Hand gold",
+          "Leaf A",
+          "Leaf B"
+        ],
+        "bounds": {
+          "min": [
+            -1.75,
+            -1.789,
+            0.0
+          ],
+          "max": [
+            1.914,
+            1.68,
+            2.312
+          ]
+        }
+      },
+      "hand_coal_cold": {
+        "triangles": 129,
+        "vertices": 93,
+        "materials": [
+          "Coal"
+        ],
+        "bounds": {
+          "min": [
+            -0.617,
+            -0.727,
+            0.469
+          ],
+          "max": [
+            0.586,
+            0.477,
+            0.93
+          ]
+        }
+      },
+      "hand_coal_lit": {
+        "triangles": 309,
+        "vertices": 207,
+        "materials": [
+          "Lamp glow",
+          "Campfire flame"
+        ],
+        "bounds": {
+          "min": [
+            -0.617,
+            -0.727,
+            0.469
+          ],
+          "max": [
+            0.586,
+            0.477,
+            2.117
+          ]
+        }
+      },
+      "lamp_friend": {
+        "triangles": 268,
+        "vertices": 179,
+        "materials": [
+          "Hand stone",
+          "Fence post",
+          "Leaf B",
+          "Mushroom cap"
+        ],
+        "bounds": {
+          "min": [
+            -0.359,
+            -0.359,
+            0.0
+          ],
+          "max": [
+            0.359,
+            0.344,
+            1.656
+          ]
+        }
+      },
+      "lamp_friend_glow": {
+        "triangles": 50,
+        "vertices": 31,
+        "materials": [
+          "Lamp glow"
+        ],
+        "bounds": {
+          "min": [
+            -0.297,
+            -0.289,
+            0.977
+          ],
+          "max": [
+            0.297,
+            0.289,
+            1.383
+          ]
+        }
+      },
+      "soup_pot": {
+        "triangles": 260,
+        "vertices": 175,
+        "materials": [
+          "Soup pot",
+          "Soup",
+          "Leaf B",
+          "Mushroom cap",
+          "Mushroom spots",
+          "Fence rail"
+        ],
+        "bounds": {
+          "min": [
+            -0.445,
+            -0.32,
+            0.0
+          ],
+          "max": [
+            0.445,
+            0.32,
+            0.734
+          ]
+        }
+      },
+      "honey_cake": {
+        "triangles": 244,
+        "vertices": 194,
+        "materials": [
+          "Mushroom spots",
+          "Cake",
+          "Honey",
+          "Mushroom cap",
+          "Leaf B"
+        ],
+        "bounds": {
+          "min": [
+            -0.281,
+            -0.281,
+            0.0
+          ],
+          "max": [
+            0.281,
+            0.281,
+            0.367
+          ]
+        }
+      },
+      "feast_table": {
+        "triangles": 1090,
+        "vertices": 856,
+        "materials": [
+          "Fence rail",
+          "Log end",
+          "Fence post",
+          "Mushroom cap",
+          "Mushroom spots",
+          "Soup pot",
+          "Soup",
+          "Leaf B",
+          "Cake",
+          "Honey",
+          "Lamp glow"
+        ],
+        "bounds": {
+          "min": [
+            -2.547,
+            -0.695,
+            0.0
+          ],
+          "max": [
+            2.547,
+            0.695,
+            1.32
+          ]
+        }
+      },
+      "feast_bench": {
+        "triangles": 68,
+        "vertices": 76,
+        "materials": [
+          "Fence post",
+          "Log end"
+        ],
+        "bounds": {
+          "min": [
+            -1.203,
+            -0.266,
+            0.0
+          ],
+          "max": [
+            1.203,
+            0.266,
+            0.398
+          ]
+        }
+      }
+    }
+  },
+  "places_land": {
+    "generator": "art/blender/kit/build_places_land.py",
+    "blender": "5.2.5 LTS",
+    "units": "metres",
+    "coordinates": "Blender: Z up, front -Y; glTF: Y up, front +Z; origin at each piece's ground centre",
+    "file": "places-land.glb",
+    "bytes": 73800,
+    "limit_bytes": 76800,
+    "nodes": {
+      "cliff": {
+        "triangles": 220,
+        "vertices": 266,
+        "materials": [
+          "Red rock A",
+          "Red rock B",
+          "Sand top"
+        ],
+        "bounds": {
+          "min": [
+            -2.0,
+            -1.32,
+            0.0
+          ],
+          "max": [
+            2.0,
+            1.25,
+            3.07
+          ]
+        }
+      },
+      "cliff_low": {
+        "triangles": 103,
+        "vertices": 123,
+        "materials": [
+          "Red rock A",
+          "Red rock B",
+          "Sand top"
+        ],
+        "bounds": {
+          "min": [
+            -2.0,
+            -1.062,
+            0.0
+          ],
+          "max": [
+            2.0,
+            1.008,
+            1.031
+          ]
+        }
+      },
+      "cliff_corner": {
+        "triangles": 171,
+        "vertices": 166,
+        "materials": [
+          "Red rock A",
+          "Red rock B",
+          "Sand top"
+        ],
+        "bounds": {
+          "min": [
+            -1.203,
+            -1.305,
+            0.0
+          ],
+          "max": [
+            1.234,
+            1.242,
+            3.203
+          ]
+        }
+      },
+      "red_arch": {
+        "triangles": 315,
+        "vertices": 286,
+        "materials": [
+          "Red rock A",
+          "Red rock B",
+          "Sand top"
+        ],
+        "bounds": {
+          "min": [
+            -3.273,
+            -4.023,
+            0.0
+          ],
+          "max": [
+            3.305,
+            4.102,
+            5.18
+          ]
+        }
+      },
+      "cart_broken": {
+        "triangles": 1032,
+        "vertices": 737,
+        "materials": [
+          "Plank",
+          "Fence rail",
+          "Fence post",
+          "Honey",
+          "Pumpkin",
+          "Leaf A"
+        ],
+        "bounds": {
+          "min": [
+            -2.328,
+            -1.391,
+            0.0
+          ],
+          "max": [
+            2.297,
+            1.078,
+            2.305
+          ]
+        }
+      },
+      "bear_den": {
+        "triangles": 1174,
+        "vertices": 875,
+        "materials": [
+          "Red rock A",
+          "Red rock B",
+          "Sand top",
+          "Bark dark",
+          "Mushroom cap",
+          "Mushroom spots",
+          "Plank",
+          "Honey",
+          "Pumpkin",
+          "Fence post",
+          "Log end",
+          "Lamp glow"
+        ],
+        "bounds": {
+          "min": [
+            -3.094,
+            -2.953,
+            0.0
+          ],
+          "max": [
+            2.969,
+            3.0,
+            4.047
+          ]
+        }
+      },
+      "shell_big": {
+        "triangles": 479,
+        "vertices": 317,
+        "materials": [
+          "Leaf B",
+          "Log end",
+          "Turtle shell",
+          "Bark dark"
+        ],
+        "bounds": {
+          "min": [
+            -2.57,
+            -2.57,
+            0.0
+          ],
+          "max": [
+            2.461,
+            2.445,
+            2.039
+          ]
+        }
+      },
+      "boardwalk": {
+        "triangles": 340,
+        "vertices": 246,
+        "materials": [
+          "Plank",
+          "Fence rail",
+          "Log end",
+          "Fence post",
+          "Honey",
+          "Leaf B"
+        ],
+        "bounds": {
+          "min": [
+            -2.0,
+            -1.539,
+            0.0
+          ],
+          "max": [
+            2.0,
+            1.555,
+            0.617
+          ]
+        }
+      },
+      "lily_big": {
+        "triangles": 276,
+        "vertices": 228,
+        "materials": [
+          "Leaf B",
+          "Leaf A",
+          "Lily pink",
+          "Honey"
+        ],
+        "bounds": {
+          "min": [
+            -1.055,
+            -1.055,
+            0.0
+          ],
+          "max": [
+            1.062,
+            1.062,
+            0.422
+          ]
+        }
+      },
+      "reed_totem": {
+        "triangles": 392,
+        "vertices": 342,
+        "materials": [
+          "Fence post",
+          "Mushroom cap",
+          "Mushroom spots",
+          "Honey",
+          "Croc wood",
+          "Bark dark",
+          "Leaf A",
+          "Leaf B"
+        ],
+        "bounds": {
+          "min": [
+            -0.641,
+            -1.141,
+            0.0
+          ],
+          "max": [
+            0.625,
+            0.711,
+            2.344
+          ]
+        }
+      },
+      "mushroom_giant_a": {
+        "triangles": 675,
+        "vertices": 455,
+        "materials": [
+          "Mushroom stem",
+          "Mushroom spots",
+          "Mushroom cap"
+        ],
+        "bounds": {
+          "min": [
+            -1.953,
+            -1.531,
+            0.0
+          ],
+          "max": [
+            2.148,
+            2.531,
+            4.562
+          ]
+        }
+      },
+      "mushroom_giant_b": {
+        "triangles": 737,
+        "vertices": 497,
+        "materials": [
+          "Mushroom stem",
+          "Mushroom spots",
+          "Mushroom orange"
+        ],
+        "bounds": {
+          "min": [
+            -2.0,
+            -1.039,
+            0.0
+          ],
+          "max": [
+            2.031,
+            2.039,
+            3.391
+          ]
+        }
+      },
+      "stepping_stone_big": {
+        "triangles": 57,
+        "vertices": 39,
+        "materials": [
+          "Rock",
+          "Leaf B"
+        ],
+        "bounds": {
+          "min": [
+            -0.867,
+            -0.805,
+            0.0
+          ],
+          "max": [
+            0.898,
+            0.734,
+            0.141
+          ]
+        }
+      }
+    }
   }
 }
