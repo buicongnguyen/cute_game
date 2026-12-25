@@ -20,15 +20,15 @@ vec4 land=vec4(.0,1.,.95-.95*smoothstep(.0,6.,distance(at,vec2(.0,-4.8))),.0);
 #ifdef USE_GRADIENTMAP
 if(textureSize(gradientMap,0).y>8)land=textureLod(gradientMap,(at+vec2(150.,152.))/300.,.0);
 #endif
-vec3 dir=vec3(viewMatrix[ 0 ][ 2 ],viewMatrix[ 1 ][ 2 ],viewMatrix[ 2 ][ 2 ]),ink=material.diffuseColor;
+vec3 dir=vec3(viewMatrix[0].z,viewMatrix[1].z,viewMatrix[2].z),ink=material.diffuseColor;
 float pack=floor(-ambientLightColor.b/1000.),ring=-ambientLightColor.b-pack*1000.,edge=floor(ambientLightColor.g/1000.+.5),
 past=distance(at,vec2(ambientLightColor.r,ambientLightColor.g-edge*1000.))-ring,
 ember=1.-smoothstep(.0,4.6,distance(at,cameraPosition.xz-dir.xz*cameraPosition.y/dir.y)),grey=dot(ink,vec3(.3,.5,.2));
 duskCold=mix(land.r,land.g,ring>998.?ambientLightColor.r:smoothstep(.0,6.,past))*pack/100.;
 edge*=.1*abs(land.g-land.r)*(1.-smoothstep(.0,3.6,abs(past-3.2)));
-duskGlow=duskCold*(land.b*vec3(3.9,2.,.5)+ember*vec3(2.1,1.25,.55))+edge*vec3(4.4,2.8,1.);
-ink=mix(ink,vec3(1.5,.95,.42)*grey,.16*duskCold*land.b+.45*edge);
-duskCold*=1.-.8*min(1.,land.b+.8*ember);
+duskGlow=duskCold*(land.b*vec3(4.6,2.,.4)+ember*vec3(2.1,1.25,.55))+edge*vec3(4.4,2.8,1.);
+ink=mix(ink,vec3(2.1,1.1,.3)*grey,min(.32,ink.g)*step(ink.b,ink.g)*duskCold*land.b+.45*edge);
+duskCold*=1.-.8*min(1.,1.3*land.b+.8*ember);
 ink=mix(ink,vec3(.22,.44,1.5)*grey,.5*duskCold);
 ink.b -=.6*duskCold*max(.0,ink.b-ink.g);
 material.diffuseColor=ink;
@@ -40,9 +40,9 @@ const chunk = T.ShaderChunk.lights_fragment_begin;
 if (!chunk.includes('duskCold')) T.ShaderChunk.lights_fragment_begin = patchShader(chunk, {
   'IncidentLight directLight;': `IncidentLight directLight;\n${DUSK}`,
   'getDirectionalLightInfo( directionalLight, directLight );': `getDirectionalLightInfo( directionalLight, directLight );
-directLight.color = mix( directLight.color, ${SUN}, duskCold );`,
-  'vec3 irradiance = getAmbientLightIrradiance( ambientLightColor );': 'vec3 irradiance = ambientLightColor.b < 0.0 ? duskGlow : ambientLightColor;',
-  'irradiance += getHemisphereLightIrradiance( hemisphereLights[ i ], geometryNormal );': `irradiance += mix( getHemisphereLightIrradiance( hemisphereLights[ i ], geometryNormal ), mix( ${GROUND}, ${SKY}, 0.5 * dot( geometryNormal, hemisphereLights[ i ].direction ) + 0.5 ), duskCold );`,
+directLight.color=mix(directLight.color,${SUN},duskCold);`,
+  'vec3 irradiance = getAmbientLightIrradiance( ambientLightColor );': 'vec3 irradiance=ambientLightColor.b<.0?duskGlow:ambientLightColor;',
+  'irradiance += getHemisphereLightIrradiance( hemisphereLights[ i ], geometryNormal );': `irradiance+=mix(getHemisphereLightIrradiance(hemisphereLights[ i ],geometryNormal),mix(${GROUND},${SKY},.5*dot(geometryNormal,hemisphereLights[ i ].direction)+.5),duskCold);`,
 });
 
 const EVEN = 999;

@@ -9,7 +9,7 @@ import { DuskLight, startDusk } from '../src/dusk.ts';
 import { HAND, HAND_CLEAR, offHand, roundHand } from '../src/hand.ts';
 import { homeMap } from '../src/maps/bake.ts';
 import { warmPlaces } from '../src/warmth.ts';
-import { coldField, FRIEND_LAMPS, glowField, LAND, mapGlows, paint, SWEEP, sweepReach } from '../src/features/warmth-view.ts';
+import { coldField, FRIEND_LAMPS, glowField, lampStands, LAND, mapGlows, paint, SWEEP, sweepReach } from '../src/features/warmth-view.ts';
 import { postFor } from '../src/friend-crew.ts';
 
 const load = (name: string) => M.parseSave(readFileSync(new URL(`../promo/${name}.json`, import.meta.url), 'utf8'))!;
@@ -22,7 +22,7 @@ const cell = (field: Float32Array, x: number, z: number) => field[Math.floor(z +
 
 test('the dusk is part of the shader every toon material shares, and reads its numbers from one light', () => {
   const chunk = T.ShaderChunk.lights_fragment_begin;
-  for (const piece of ['ambientLightColor.b < 0.0', 'duskCold );\n\t\t', ', duskCold );']) assert.ok(chunk.includes(piece) || piece.endsWith('\t'), piece);
+  for (const piece of ['if(ambientLightColor.b<.0)', 'directLight.color=mix(', 'irradiance+=mix(', '?duskGlow:ambientLightColor']) assert.ok(chunk.includes(piece), piece);
   // The shader's own arithmetic (dusk.ts) on what the light carries.
   const read = (l: DuskLight) => { const pack = Math.floor(-l.color.b / 1000), edge = Math.floor(l.color.g / 1000 + .5); return { strength: pack / 100, ring: -l.color.b - pack * 1000, edge: edge / 10, x: l.color.r, z: l.color.g - edge * 1000 }; };
   assert.deepEqual(read(new DuskLight().ring(-98, -40, 30, 1, 1)), { strength: 1, ring: 30, edge: 1, x: -98, z: -40 });
@@ -90,4 +90,12 @@ test('a save with beds and decorations where the hand is now: the beds move with
   assert.deepEqual([a, b].map(x => x.inbox!.filter(n => n.title === 'The stone hand moved in').map(n => n.params!.n)), [[had - 1], [had - 1]], 'told once in News');
   assert.equal(reload(b).inbox!.length, b.inbox!.length); assert.equal(reload(M.newGame()).inbox, undefined, 'nothing to tell');
   const again = reload(b); assert.deepEqual(again.plots, b.plots); assert.deepEqual(again.chest, b.chest); assert.deepEqual(again.decorations, b.decorations);
+});
+
+test('each friend\'s lamp has its stand in its place and a cap of its own colour, in one geometry', () => {
+  const one = new T.BoxGeometry(.4, .2, .4).translate(0, 1.47, 0), n = one.getAttribute('position').count; one.setAttribute('color', new T.BufferAttribute(new Float32Array(n * 3).fill(.3), 3));
+  const all = lampStands(one), at = all.getAttribute('position'), color = all.getAttribute('color'), tones = new Set<string>();
+  assert.equal(at.count, n * FRIEND_LAMPS.length); assert.equal(all.index!.count, one.index!.count * FRIEND_LAMPS.length);
+  FRIEND_LAMPS.forEach(([, x, z], j) => { let mx = 0, mz = 0; for (let i = j * n; i < (j + 1) * n; i++) { mx += at.getX(i) / n; mz += at.getZ(i) / n; } assert.ok(Math.abs(mx - x) < 1e-5 && Math.abs(mz - z) < 1e-5); tones.add([0, 1, 2].map(c => color.getComponent(j * n, c).toFixed(3)).join()); });
+  assert.equal(tones.size, FRIEND_LAMPS.length);
 });

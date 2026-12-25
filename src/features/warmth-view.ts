@@ -66,7 +66,20 @@ export function mapGlows({ data }: BakedMap): Glow[] {
 const VILLAGE: readonly Glow[] = [[0, -3.9, 6.5, 1], [-3.2, -6, 4.5, .7], [3.2, -6, 4.5, .7], [1, 10.5, 5, .85]];
 
 /** The friends' keepsake lamps round the hand, inside the ground HOME_CLEARANCE keeps free; the fourth spot waits for a friend to come. */
-export const FRIEND_LAMPS = [['pepper', 2.05, 1.4], ['sprout', -2.05, 1.4], ['clover', -2.2, -1.45]] as const;
+export const FRIEND_LAMPS = [['pepper', 2.05, 1.4, '#ff4f6d'], ['sprout', -2.05, 1.4, '#35c8f2'], ['clover', -2.2, -1.45, '#ffc21f']] as const;
+/** One geometry with every stand in its place, the acorn cap and the heart on the stem in that friend's colour. */
+export function lampStands(stand: T.BufferGeometry) {
+  const at = stand.getAttribute('position'), n = at.count, k = FRIEND_LAMPS.length, out = new T.BufferGeometry(), tone = new T.Color(), index: number[] = [];
+  for (const name of ['position', 'normal', 'color']) { const from = stand.getAttribute(name), to = new Float32Array(n * k * 3); for (let i = 0; i < n * k; i++) for (let c = 0; c < 3; c++) to[i * 3 + c] = from.getComponent(i % n, c); out.setAttribute(name, new T.BufferAttribute(to, 3)); }
+  const position = out.getAttribute('position'), color = out.getAttribute('color');
+  FRIEND_LAMPS.forEach(([, x, z, own], j) => { for (let i = j * n; i < (j + 1) * n; i++) {
+    const y = position.getY(i), front = position.getZ(i), light = color.getX(i) + color.getY(i) + color.getZ(i);
+    if (y > 1.35 && y < 1.6 || y > .5 && y < .75 && front > .125) { tone.set(own); const shade = y > 1.35 ? Math.min(1, .62 + light * .5) : 1; color.setXYZ(i, tone.r * shade, tone.g * shade, tone.b * shade); }
+    position.setX(i, position.getX(i) + x); position.setZ(i, front + z);
+  } });
+  const from = stand.index; for (let j = 0; j < k; j++) for (let i = 0; i < (from?.count ?? n); i++) index.push(j * n + (from ? from.getX(i) : i));
+  out.setIndex(index); out.computeBoundingSphere(); return out;
+}
 
 /** Seconds of the sweep, and how far its edge has come (m) after `t`: 32 m, as far as a screen shows, in the time it is watched, then off to the end of the world. */
 export const SWEEP = 2.5;
@@ -98,15 +111,14 @@ export function mount(s: GameServices) {
   drawShade();
 
   // ---- The friends' lamps: one draw for the stands, one for the glass of those who are home.
-  let lamps: { root: T.Object3D; glass: T.InstancedMesh | null } | null = null, homeMask = -1;
+  let lamps: { root: T.Object3D; glass: T.InstancedMesh } | null = null, homeMask = -1;
+  let stands: T.BufferGeometry | undefined;
   const placed = new T.Matrix4(), dressLamps = () => {
     const stand = emberKit.mergedParts('lamp_friend'), glow = emberKit.mergedParts('lamp_friend_glow'); if (!stand || !glow) return;
-    let glass: T.InstancedMesh | null = null;
-    for (const [parts, lit] of [[stand, false], [glow, true]] as const) for (const p of parts) {
-      const mesh = new T.InstancedMesh(p.geometry, p.material, FRIEND_LAMPS.length); mesh.name = lit ? 'friend-lamp-glass' : 'friend-lamps'; mesh.castShadow = !lit; mesh.receiveShadow = true; mesh.raycast = () => {};
-      FRIEND_LAMPS.forEach(([, x, z], i) => mesh.setMatrixAt(i, placed.makeTranslation(x, 0, z).multiply(p.matrix))); mesh.computeBoundingSphere(); mesh.userData.environment = true;
-      w.root.add(mesh); if (lit) glass = mesh;
-    }
+    // Both shapes outlive a rebuild of the world (sharedKit): they are made once.
+    if (!stands) { stands = lampStands(stand[0].geometry); stands.userData.sharedKit = true; }
+    const posts = new T.Mesh(stands, stand[0].material), glass = new T.InstancedMesh(glow[0].geometry, glow[0].material, FRIEND_LAMPS.length); posts.name = 'friend-lamps'; glass.name = 'friend-lamp-glass'; posts.castShadow = posts.receiveShadow = true; glass.frustumCulled = false;
+    for (const mesh of [posts, glass]) { mesh.raycast = () => {}; mesh.userData.environment = true; w.root.add(mesh); }
     for (const [, x, z] of FRIEND_LAMPS) w.obstacle(x, z, .32);
     lamps = { root: w.root, glass }; homeMask = -1;
   };
