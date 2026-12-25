@@ -14,6 +14,7 @@ Built with Blender by headless generators (5.2.5 LTS since 2026-11-27; earlier m
 - `blender/kit/build_weapons.py`: swords, blasters, rods and other held weapons, plus the seven pets.
 - `blender/kit/build_items.py`: icons for materials, foods, seeds and farm supplies.
 - `blender/kit/build_wilds.py`: the home wilds pieces: swamp tree, log, toadstools, red rock, dead tree, dry bush, crystals, fern and reeds.
+- `blender/kit/build_places_west.py`: the road to Sprout's Hollow: bridge, heart tree, two hedges, tent, campfire with a separate flame, lantern post, signpost, log gate and stump seat.
 - `blender/kit/build_worlds_bright.py`: candy, toy, cloud, jungle and ocean scenery.
 - `blender/kit/build_worlds_harsh.py`: ice, lava and night-world scenery.
 - `blender/kit/build_space.py`: the starship (with a separate flame), its launch pad, stardust and three asteroids.
@@ -48,6 +49,7 @@ Built with Blender by headless generators (5.2.5 LTS since 2026-11-27; earlier m
 | `pets.glb` | Seven pets; the parrot, firefly and dragon have separate wings that flap | 1,268–1,440 each | 249 KB |
 | `space.glb` | Starship with a separate `flame`, launch pad (deck at 0.31 m), stardust, rock, ice and lava asteroids | 100–2,360 each | 129 KB |
 | `wilds.glb` | Nine home-wilds pieces for the forest, swamp and canyon, also used for reeds around every pond | 114–496 each | 67 KB |
+| `places-west.glb` | Eleven pieces for the road to Sprout's Hollow and the places along it | 125–1,616 each | 60 KB |
 | `worlds-bright.glb` | Lollipop tree, candy cane, gumdrops, donut, cupcake, toy blocks, toy ball, cloud tree, sky rock, jungle tree, palm, coral | 150–523 each | 126 KB |
 | `worlds-harsh.glb` | Snowy pine, ice spire, snow rock, snowman, lava rock, obsidian, ash tree, small volcano, night tree | 120–416 each | 95 KB |
 
@@ -74,6 +76,7 @@ blender -b --factory-startup --python art/blender/kit/build_wear.py -- --install
 blender -b --factory-startup --python art/blender/kit/build_weapons.py -- --install --render
 blender -b --factory-startup --python art/blender/kit/build_items.py -- --install --render
 blender -b --factory-startup --python art/blender/kit/build_wilds.py -- --install --render
+blender -b --factory-startup --python art/blender/kit/build_places_west.py -- --install --render
 blender -b --factory-startup --python art/blender/kit/build_worlds_bright.py -- --install --render
 blender -b --factory-startup --python art/blender/kit/build_worlds_harsh.py -- --install --render
 blender -b --factory-startup --python art/blender/kit/build_space.py -- --install --render

@@ -18825,5 +18825,270 @@
         "bytes": 4300
       }
     }
+  },
+  "places_west": {
+    "generator": "art/blender/kit/build_places_west.py",
+    "blender": "5.2.5 LTS",
+    "units": "metres",
+    "coordinates": "Blender: Z up, front -Y; glTF: Y up, front +Z; origin at each piece's ground centre",
+    "file": "places-west.glb",
+    "bytes": 61356,
+    "limit_bytes": 61440,
+    "nodes": {
+      "bridge_wood": {
+        "triangles": 690,
+        "vertices": 574,
+        "materials": [
+          "Fence rail",
+          "Plank",
+          "Log end",
+          "Fence post",
+          "Lamp glow",
+          "Mushroom cap"
+        ],
+        "bounds": {
+          "min": [
+            -4.094,
+            -2.062,
+            0.0
+          ],
+          "max": [
+            4.094,
+            2.062,
+            1.273
+          ]
+        }
+      },
+      "tree_heart": {
+        "triangles": 1616,
+        "vertices": 1145,
+        "materials": [
+          "Bark",
+          "Fence rail",
+          "Bark dark",
+          "Heart amber",
+          "Lamp glow",
+          "Leaf sun",
+          "Leaf A",
+          "Leaf B",
+          "Pine A",
+          "Mushroom cap"
+        ],
+        "bounds": {
+          "min": [
+            -3.422,
+            -1.945,
+            0.0
+          ],
+          "max": [
+            3.43,
+            3.125,
+            7.047
+          ]
+        }
+      },
+      "thicket": {
+        "triangles": 350,
+        "vertices": 288,
+        "materials": [
+          "Pine A",
+          "Leaf A",
+          "Leaf B",
+          "Bark",
+          "Mushroom cap"
+        ],
+        "bounds": {
+          "min": [
+            -1.664,
+            -0.82,
+            0.0
+          ],
+          "max": [
+            1.719,
+            0.766,
+            2.234
+          ]
+        }
+      },
+      "thicket_low": {
+        "triangles": 241,
+        "vertices": 217,
+        "materials": [
+          "Pine A",
+          "Leaf A",
+          "Leaf B",
+          "Bark",
+          "Mushroom cap"
+        ],
+        "bounds": {
+          "min": [
+            -1.727,
+            -0.781,
+            0.0
+          ],
+          "max": [
+            1.664,
+            0.812,
+            1.023
+          ]
+        }
+      },
+      "tent_camp": {
+        "triangles": 427,
+        "vertices": 398,
+        "materials": [
+          "Canvas",
+          "Mushroom spots",
+          "Fence post",
+          "Bark dark",
+          "Log end",
+          "Mushroom cap"
+        ],
+        "bounds": {
+          "min": [
+            -1.969,
+            -1.422,
+            0.0
+          ],
+          "max": [
+            2.102,
+            1.422,
+            2.227
+          ]
+        }
+      },
+      "campfire": {
+        "triangles": 226,
+        "vertices": 197,
+        "materials": [
+          "Bark dark",
+          "Rock",
+          "Fence post",
+          "Log end"
+        ],
+        "bounds": {
+          "min": [
+            -0.844,
+            -0.883,
+            0.0
+          ],
+          "max": [
+            0.828,
+            0.789,
+            0.602
+          ]
+        }
+      },
+      "campfire_flame": {
+        "triangles": 125,
+        "vertices": 80,
+        "materials": [
+          "Campfire flame",
+          "Lamp glow"
+        ],
+        "bounds": {
+          "min": [
+            -0.32,
+            -0.312,
+            0.203
+          ],
+          "max": [
+            0.352,
+            0.281,
+            1.156
+          ]
+        }
+      },
+      "lantern_post": {
+        "triangles": 242,
+        "vertices": 173,
+        "materials": [
+          "Rock",
+          "Fence post",
+          "Lamp glow",
+          "Mushroom cap"
+        ],
+        "bounds": {
+          "min": [
+            -0.352,
+            -0.297,
+            0.0
+          ],
+          "max": [
+            0.773,
+            0.375,
+            2.156
+          ]
+        }
+      },
+      "signpost": {
+        "triangles": 178,
+        "vertices": 167,
+        "materials": [
+          "Fence post",
+          "Log end",
+          "Rock",
+          "Leaf B"
+        ],
+        "bounds": {
+          "min": [
+            -0.688,
+            -0.281,
+            0.0
+          ],
+          "max": [
+            0.75,
+            0.297,
+            2.258
+          ]
+        }
+      },
+      "log_gate": {
+        "triangles": 746,
+        "vertices": 614,
+        "materials": [
+          "Bark",
+          "Log end",
+          "Mushroom cap",
+          "Bark dark",
+          "Lamp glow",
+          "Leaf A"
+        ],
+        "bounds": {
+          "min": [
+            -3.344,
+            -0.641,
+            0.0
+          ],
+          "max": [
+            3.344,
+            0.57,
+            3.039
+          ]
+        }
+      },
+      "stump_seat": {
+        "triangles": 183,
+        "vertices": 147,
+        "materials": [
+          "Bark",
+          "Log end",
+          "Leaf B",
+          "Mushroom cap"
+        ],
+        "bounds": {
+          "min": [
+            -0.625,
+            -0.594,
+            0.0
+          ],
+          "max": [
+            0.625,
+            0.594,
+            0.547
+          ]
+        }
+      }
+    }
   }
 }
