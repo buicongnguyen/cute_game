@@ -26,16 +26,19 @@ if ( ambientLightColor.b < 0.0 ) {
 	duskCold = mix( land.r, land.g, duskRing > 998.0 ? ambientLightColor.r : smoothstep( 0.0, 6.0, duskFar ) ) * duskPack / 100.0;
 	duskEdge *= 0.1 * abs( land.g - land.r ) * ( 1.0 - smoothstep( 0.0, 3.0, abs( duskFar - 2.0 ) ) );
 	vec3 duskLook = vec3( viewMatrix[ 0 ][ 2 ], viewMatrix[ 1 ][ 2 ], viewMatrix[ 2 ][ 2 ] );
-	float duskEmber = 1.0 - smoothstep( 0.3, 5.0, distance( duskAt, cameraPosition.xz - duskLook.xz * cameraPosition.y / duskLook.y ) );
-	float duskLamp = min( 1.0, land.b + 0.62 * duskEmber );
-	duskGlow = duskCold * ( land.b * vec3( 3.4, 1.7, 0.45 ) + duskEmber * vec3( 1.5, 0.85, 0.35 ) ) + duskEdge * vec3( 5.0, 3.6, 1.4 );
-	duskCold *= 1.0 - 0.72 * duskLamp;
-	material.diffuseColor = mix( material.diffuseColor, vec3( 0.30, 0.55, 1.35 ) * dot( material.diffuseColor, vec3( 0.3, 0.5, 0.2 ) ), 0.45 * duskCold );
+	float duskEmber = 1.0 - smoothstep( 0.0, 4.6, distance( duskAt, cameraPosition.xz - duskLook.xz * cameraPosition.y / duskLook.y ) );
+	float duskLamp = min( 1.0, land.b + 0.8 * duskEmber );
+	duskGlow = duskCold * ( land.b * vec3( 3.9, 2.0, 0.5 ) + duskEmber * vec3( 2.1, 1.25, 0.55 ) ) + duskEdge * vec3( 3.4, 2.3, 0.9 );
+	float duskGrey = dot( material.diffuseColor, vec3( 0.3, 0.5, 0.2 ) );
+	material.diffuseColor = mix( material.diffuseColor, vec3( 1.5, 0.95, 0.42 ) * duskGrey, 0.16 * duskCold * land.b + 0.45 * duskEdge );
+	duskCold *= 1.0 - 0.8 * duskLamp;
+	material.diffuseColor = mix( material.diffuseColor, vec3( 0.22, 0.44, 1.5 ) * duskGrey, 0.5 * duskCold );
+	material.diffuseColor.b -= 0.6 * duskCold * max( 0.0, material.diffuseColor.b - material.diffuseColor.g );
 }
 #endif
 `;
 /** Sun, sky and ground light of the dusk (linear): a lilac last light, a deep blue sky, a plum bounce. */
-const SUN = 'vec3( 0.52, 0.42, 1.75 )', SKY = 'vec3( 0.20, 0.26, 1.75 )', GROUND = 'vec3( 0.34, 0.16, 1.0 )';
+const SUN = 'vec3( 0.58, 0.46, 1.70 )', SKY = 'vec3( 0.20, 0.25, 1.62 )', GROUND = 'vec3( 0.36, 0.14, 1.05 )';
 const chunk = T.ShaderChunk.lights_fragment_begin;
 if (!chunk.includes('duskCold')) T.ShaderChunk.lights_fragment_begin = patchShader(chunk, {
   'IncidentLight directLight;': `IncidentLight directLight;${DUSK}`,

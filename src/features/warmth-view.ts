@@ -66,10 +66,12 @@ export const SWEEP = 2.5;
 export const sweepReach = (t: number) => t < SWEEP ? 45 * (t / SWEEP) ** 1.25 : 45 + 320 * ((t - SWEEP) / 1.4) ** 2;
 const DONE = SWEEP + 1.4, FADE = 1.2;
 
+const FIREFLY = { n: 1, color: ['#ffe08a', '#c8ff8a'], glow: true, speed: .5, up: .5, size: .09, life: 2.6, gravity: -.12, y: .7 };
+
 export function mount(s: GameServices) {
-  const w = s.world, { homeMap, ramp, warmPlaces, GUARDIANS, DUSK_SKY, emberKit, lightHand, mapShade, mapPoint } = s.home, map = homeMap();
+  const w = s.world, { homeMap, ramp, warmPlaces, GUARDIANS, DUSK_SKY, outlineMaterial, emberKit, lightHand, mapShade, mapPoint } = s.home, map = homeMap();
   const calm = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
-  const tone = new T.Color(), dusk = new T.Color(DUSK_SKY[1]), PETALS = ['#ffd36a', '#ff9fc4', '#fff3c4', '#ffb14a'];
+  const tone = new T.Color(), dusk = new T.Color(DUSK_SKY[1]), ink = outlineMaterial(), day = ink.color.clone(), rim = new T.Color('#a9b8ff'), PETALS = ['#ffd36a', '#ff9fc4', '#fff3c4', '#ffb14a'];
 
   // ---- The land: painted beside the toon ramp, whose five steps are stretched over the first rows, where the toon shader reads them as before.
   let warm = warmPlaces(s.state()), field = coldField(map, warm);
@@ -121,7 +123,7 @@ export function mount(s: GameServices) {
   const at = (x: number, z: number) => field[Math.max(0, Math.min(SIZE - 1, Math.floor(z + SIZE / 2))) * SIZE + Math.max(0, Math.min(SIZE - 1, Math.floor(x + SIZE / 2)))];
   // What the Colossus does to the sky light tells how far its own dusk has come (colossus.ts): this one steps back as much.
   const sky = w.scene.children.find((o): o is T.HemisphereLight => o instanceof T.HemisphereLight);
-  let save = s.state(), look = 0, clock = 0, here = at(w.position.x, w.position.z), ember: T.Object3D | undefined;
+  let save = s.state(), look = 0, fly = 0, clock = 0, here = at(w.position.x, w.position.z), ember: T.Object3D | undefined;
   const check = () => {
     const now = s.state(), next = warmPlaces(now), place = PLACES.find(p => next[p] !== warm[p]);
     if (place && now !== save) { sweep = null; show(next); if (w.hand) lightHand(w.hand, next.village); } // another save: its own state, no show
@@ -130,7 +132,7 @@ export function mount(s: GameServices) {
     ember = w.hand?.children.find(o => o.name === 'coal-lit');
   };
   s.onFrame(dt => {
-    const light = w.dusk, rig = w.look; if (!light || !rig || w.planet !== 'home' || light.parent !== w.root || w.interior) return;
+    const light = w.dusk, rig = w.look; if (!light || !rig || w.planet !== 'home' || light.parent !== w.root || w.interior) { ink.color.copy(day); return; }
     clock += dt; if ((look -= dt) <= 0) { look = .25; check(); }
     const strength = w.flatSky && sky ? Math.max(0, 1 - (1 - sky.intensity / rig.hemi[2]) / .55) : 1;
     let cold = at(w.position.x, w.position.z);
@@ -150,6 +152,12 @@ export function mount(s: GameServices) {
     if (!sweep) light.even(0, over ? 0 : strength);
     here += (cold - here) * Math.min(1, dt * 4);
     if (!w.flatSky) { tone.set(rig.sky[1]).lerp(dusk, here); w.skyColor.copy(tone); if (w.scene.fog instanceof T.Fog) w.scene.fog.color.copy(tone); }
+    ink.color.copy(day).lerp(rim, here * strength); // everyone who moves wears a rim of moonlight instead of ink
+    // Fireflies: a slow spark now and then from the glow pool that is drawn anyway; none with reduced motion or on Battery saver.
+    if (here > .6 && (fly -= dt) <= 0) {
+      fly = .3; const a = Math.random() * Math.PI * 2, r = 3 + Math.random() * 9;
+      if (!calm?.matches && s.quality() !== 'low') w.fx?.burst({ x: w.position.x + Math.sin(a) * r, z: w.position.z + Math.cos(a) * r }, FIREFLY);
+    }
     if (ember?.visible) ember.scale.y = 1 + Math.sin(clock * 9) * .035 + Math.sin(clock * 14.3) * .025;
   });
 }
