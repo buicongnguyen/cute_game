@@ -26,7 +26,7 @@ import { levelAllows } from './level-gates.ts';
 import { AUDIO_DEFAULTS, parseAudio } from './audio-settings.ts';
 import { isTreeCrop } from './tree-crops.ts';
 import { noteHistory, parseHistory, type Snapshot } from './insight-history.ts';
-import { parseInbox, type InboxItem } from './news-inbox.ts';
+import { addInbox, parseInbox, type InboxItem } from './news-inbox.ts';
 import { parseFirstRun, tutorialGrow, type FirstRun } from './first-run.ts';
 import { parsePlaceFlags, type PlaceFlags } from './place-flags.ts';
 import { newTale, parseTale, type TaleSave } from './tale-save.ts';
@@ -444,10 +444,13 @@ export function settleBeds(s: SaveState) {
 }
 /** Decorations standing where the stone hand is now go back to the bag, or to the chest when it is full (even past its limit: nothing is lost). */
 function clearHand(s: SaveState) {
+    const before = s.decorations.length;
     s.decorations = s.decorations.filter(d => {
         if (Math.hypot(d.x, d.z) >= HAND_CLEAR + (ITEMS[d.id]?.collider || .3)) return true;
         if (!addItem(s, d.id)) s.chest[d.id] = (s.chest[d.id] || 0) + 1; return false;
     });
+    const n = before - s.decorations.length;
+    if (n) addInbox(s.inbox ??= [], { kind: 'other', icon: '🖐️', title: 'The stone hand moved in', text: 'It stands where {n} of your decorations stood. They are safe in your bag, or in the chest if the bag was full.', params: { n } });
 }
 /**
  * Saves on an older bed layout (none: 2.25 m grid; 2: 1.8 m grid with thick frames): starting beds still on their
@@ -1018,7 +1021,6 @@ export function parseSave(raw: string | null): SaveState | null {
             }
         // Layout 4 (24-bed cap): older saves are trimmed to 24 and their beds moved onto the 6 x 4 grid (shrinkGarden).
         const bedKey = (i: number) => { const p = bedPosition(s, i); return `${p.x.toFixed(2)},${p.z.toFixed(2)}`; }, oldKeys = new Map(s.plots.map((p, i) => [p, bedKey(i)]));
-        clearHand(s);
         if (v.gardenLayout === GARDEN_LAYOUT) { trimGarden(s); settleBeds(s); } else shrinkGarden(s, v.gardenLayout === 3 ? 3 : v.gardenLayout === 2 ? 2 : 1);
         if (!s.gardenTrim && record(v.gardenTrim) && Number.isSafeInteger(v.gardenTrim.beds) && v.gardenTrim.beds > 0) s.gardenTrim = { beds: Math.min(99, v.gardenTrim.beds), energy: integer(v.gardenTrim.energy), items: inventory(v.gardenTrim.items) };
         s.farm = parseFarm(v.farm);
@@ -1041,6 +1043,7 @@ export function parseSave(raw: string | null): SaveState | null {
         const rescue = parseRescue(v.rescue); if (rescue) s.rescue = rescue;
         { const history = parseHistory(v.history); if (history.length) s.history = history; }
         { const inbox = parseInbox(v.inbox); if (inbox.length) s.inbox = inbox; }
+        clearHand(s);
         { const run = parseFirstRun(v.firstRun); if (run) s.firstRun = run; else delete s.firstRun; } // older saves: no tutorial, full HUD
         { const flags = parsePlaceFlags(v.placeFlags); if (flags) s.placeFlags = flags; } // older saves: made on first use (place-flags.ts backfillFlags)
         { const tale = parseTale(v.tale); if (tale) s.tale = tale; else delete s.tale; }

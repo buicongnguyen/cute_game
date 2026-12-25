@@ -123,7 +123,7 @@ export function mount(s: GameServices) {
   const show = (next: Warm) => { field = coldField(map, next); paint(data, 0, field); ramp.needsUpdate = true; warm = next; over = PLACES.every(p => next[p]); drawShade(); };
   const steps: (() => void)[] = [];
   const begin = (next: Warm, place: HomePlace) => {
-    const boss = place === 'village' ? null : w.enemies.find(e => e.type === GUARDIANS[place].boss); const { field: after, work } = coldWork(map, next);
+    const his = (e: { kind: string; type?: string }) => place !== 'village' && e.type === GUARDIANS[place].boss, boss = w.enemies.find(his) ?? w.entities.find(his); /* a calm guardian is no enemy any more (story/calm.ts) */ const { field: after, work } = coldWork(map, next);
     // One piece of the work a frame, so a phone does not stumble as the sweep begins.
     steps.push(...work, () => { paint(data, 1, field); field = after; }, () => { paint(data, 0, field); ramp.needsUpdate = true; }, () => {
       warm = next; over = PLACES.every(p => next[p]);

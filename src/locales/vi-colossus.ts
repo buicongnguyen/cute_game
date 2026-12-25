@@ -35,7 +35,6 @@ export const COLOSSUS_VI: Record<string, string> = {
   'in {time}': 'sau {time}',
   'Redrock Canyon · until 24:00': 'Hẻm Núi Đá Đỏ · đến 24:00',
   'Defeated today · back tomorrow at 08:00': 'Đã bị hạ hôm nay · trở lại lúc 08:00 ngày mai',
-  'Ember well': 'Giếng Tro Than',
   'The stone hand': 'Bàn tay đá',
   'KEEPER OF THE EMBER': 'NGƯỜI GIỮ THAN HỒNG',
   'Lower the lid': 'Hạ nắp xuống',

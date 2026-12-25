@@ -675,7 +675,7 @@ export class World {
       const cook=group(cyl('#71646b',1.2,.8,1.1,0,.55),cyl('#fc9b51',.7,.7,.12,0,1.12),box('#49454e',1.8,.12,.15,0,1.3));this.addEntity('cook','Volcano kitchen','🔥',cook,1,10.5,1.4);this.obstacle(1,10.5,1);
       for(let i=0;i<this.state.plots.length;i++)this.makePlot(i);
       this.buildPen();
-      const hand=this.hand=group(cyl('#b697c2',1.4,1.1,.85,0,.42));hand.userData.prop='well';this.addEntity('well','Ember well','🪨',hand,0,0,2);this.obstacle(0,0,HAND.r);this.dressHand();if(!emberKit.requested)void emberKit.load().then(()=>this.dressHand());
+      const hand=this.hand=group(cyl('#b697c2',1.4,1.1,.85,0,.42));hand.userData.prop='well';this.addEntity('well','The stone hand','🔥',hand,0,0,2);this.obstacle(0,0,HAND.r);this.dressHand();if(!emberKit.requested)void emberKit.load().then(()=>this.dressHand());
       for(let i=0;i<54;i++){
         const a=i/54*Math.PI*2;if(Math.abs(Math.sin(a*2))<.32)continue;
         const g=this.kit('fence')??group(box('#b18459',.16,1,.16,-1,.5),box('#b18459',.16,1,.16,1,.5),box('#edbe77',2.1,.12,.1,0,.4),box('#edbe77',2.1,.12,.1,0,.8));g.position.set(Math.cos(a)*18,0,Math.sin(a)*18);g.rotation.y=-a-Math.PI/2;this.root.add(g);

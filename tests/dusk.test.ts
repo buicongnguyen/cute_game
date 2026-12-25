@@ -63,7 +63,7 @@ test('the sweep crosses the view in its two and a half seconds and then the whol
   assert.equal(sweepReach(0), 0); assert.ok(sweepReach(.5) > 3 && sweepReach(1.2) > 11 && sweepReach(1.2) < 16); assert.ok(Math.abs(sweepReach(SWEEP) - 32) < 1e-9); assert.ok(sweepReach(SWEEP + 1.4) > 300);
 });
 
-test('the hand stands at the heart of the village as the Ember well, and everyone who arrives stands beside it', () => {
+test('the hand stands at the heart of the village under the well's old kind, and everyone who arrives stands beside it', () => {
   const w = built(load('save-new')), well = w.entities.filter(e => e.kind === 'well');
   assert.equal(well.length, 1); assert.deepEqual([well[0].x, well[0].z], [HAND.x, HAND.z]); assert.ok(w.obstacles.some(o => o.x === HAND.x && o.z === HAND.z && o.r === HAND.r));
   assert.ok(Math.hypot(w.position.x, w.position.z) > HAND.r + .5);
@@ -87,5 +87,7 @@ test('a save with beds and decorations where the hand is now: the beds move with
   const full = old(); for (const k of Object.keys(M.ITEMS)) if (k !== id && !M.addItem(full, k)) break; full.chest = { wood: 120 }; const b = reload(full);
   assert.equal(b.bag[id], undefined); assert.equal(b.chest[id], 2); assert.equal(b.chest.wood, 120); assert.equal(count(b), had);
   // Loading again changes nothing more.
+  assert.deepEqual([a, b].map(x => x.inbox!.filter(n => n.title === 'The stone hand moved in').map(n => n.params!.n)), [[had - 1], [had - 1]], 'told once in News');
+  assert.equal(reload(b).inbox!.length, b.inbox!.length); assert.equal(reload(M.newGame()).inbox, undefined, 'nothing to tell');
   const again = reload(b); assert.deepEqual(again.plots, b.plots); assert.deepEqual(again.chest, b.chest); assert.deepEqual(again.decorations, b.decorations);
 });

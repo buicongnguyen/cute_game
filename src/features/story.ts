@@ -13,7 +13,7 @@ import type { SaveState } from '../model.ts';
 import type { StoryGoal } from '../story/seam.ts';
 import { addSettingsRow } from '../settings-extras.ts';
 import { inFight } from '../fight-state.ts';
-import { AFTER_DEFEAT, CALLS, REMATCH, SPEAKERS, VISITS } from '../story/lines.ts';
+import { AFTER_DEFEAT, CALLS, REMATCH, SPEAKERS, VISITS, type SceneId } from '../story/lines.ts';
 import { CHAPTER_NAMES, CROPS_FOR_MEAL, DEEDS, ENDING, advance, chapterOpen, currentDeed, deedProgress, deedTarget, due, keepTale, makeMeal, mealWanted, openTale, placesOnMap, talk, taleKey, visit, type DeedDone, type Speaker } from '../story/deeds.ts';
 import { SceneQueue, CALL_EVERY_S, owedScenes, pickCall, sceneFor, scenesAfter, type Page } from '../story/scenes.ts';
 import { gifted, isGuardian } from '../story/guardians.ts';
@@ -39,7 +39,7 @@ export function mount(s: GameServices) {
   // The banner of the hollow says who is there now.
   const hollow = s.home.homeMap().data.places.find(p => p.id === 'sprout-hollow') as { hint: string } | undefined, guarded = hollow?.hint ?? '';
   const guardians = new Guardians(w, save, at), queue = new SceneQueue(save);
-  let known: SaveState | null = null, clock = 0, cropCount = 0, stored = '', fallen = 0, callClock = 3, callTurn = 0, asked = -9999, cramped = 0, foe: Enemy | null = null, hail: { e: Enemy; sight: number; until: number } | null = null, gifts = false;
+  let known: SaveState | null = null, clock = 0, cropCount = 0, stored = '', fallen = 0, callClock = 3, callTurn = 0, asked = -9999, cramped = 0, held: { scene: SceneId; until: number } | null = null, foe: Enemy | null = null, hail: { e: Enemy; sight: number; until: number } | null = null, gifts = false;
 
   // ---- the player's crops, for Pepper's pot ----
   const stock = () => Object.keys(rules.CROPS).flatMap(id => [id, 'cooked_' + id]).map(id => ({ id, count: rules.pantry(save(), id) })).filter(x => x.count > 0).sort((a, b) => (rules.ITEMS[a.id]?.sell ?? 0) - (rules.ITEMS[b.id]?.sell ?? 0));
@@ -86,7 +86,7 @@ export function mount(s: GameServices) {
 
   // ---- a save comes into play ----
   function open() {
-    known = save(); queue.clear(); guardians.built(); foe = null; hail = null;
+    known = save(); held = null; w.holdWarmth = false; queue.clear(); guardians.built(); foe = null; hail = null;
     if (!told()) { bar.show(null); return; }
     let kept: string | null = null; try { kept = localStorage.getItem(taleKey(g.saveKey())); } catch { /* no storage: nothing kept */ }
     const fresh = !save().tale; let changed = false;
@@ -95,6 +95,9 @@ export function mount(s: GameServices) {
     for (const id of owedScenes(save(), currentDeed(save())?.id ?? null, changed)) queue.add(id);
     guardians.built();
   }
+  /** Holds the colour back until this scene's first words are on the bar (features/warmth-view.ts waits for it), a few seconds at most. */
+  function hold(scene: SceneId) { if (!spoken()) return; w.holdWarmth = true; held = { scene, until: performance.now() + 7000 }; }
+  function release() { if (held && (performance.now() > held.until || shown?.scene === held.scene || save().tale?.seen.includes(held.scene))) { held = null; w.holdWarmth = false; } }
   /** The browser's own copy of the record, once the save itself is stored (features/story.ts is the only one to write it). */
   function keep() {
     const copy = keepTale(save()); if (copy === stored) return;
@@ -183,7 +186,7 @@ export function mount(s: GameServices) {
     },
     tells(what) {
       if (!told() || !known) return false;
-      if (what === 'gift') return true;
+      if (what === 'gift') { hold('first-coal'); return true; }
       const region = REGIONS.find(r => GUARDIANS[r].boss === what || GUARDIANS[r].friend === what); return !!region && chapterOpen(region);
     },
     page: dialog => dialog === 'journal' ? journal() : hand(),
@@ -244,6 +247,7 @@ export function mount(s: GameServices) {
 
   s.on('creatureDefeat', ({ enemy }) => {
     if (!told() || !isGuardian(enemy.type)) return;
+    if (enemy !== guardians.playing && enemy.type === 'treant') hold('treant-calm'); else if (enemy !== guardians.playing && enemy.type === 'bear' && chapterOpen('canyon')) hold('bear-calm');
     // The save learns of it right after this event; the guardian kneels on the next frame instead of blinking out.
     queueMicrotask(() => { const again = guardians.beaten(enemy, Date.now()); guardians.sync(0); if (again) s.toast(t('Good match! You both needed that.'), GUARDIAN_ICON[enemy.type!]); });
   });
@@ -267,6 +271,7 @@ export function mount(s: GameServices) {
       }
     }
     if (queue.busy || bar.open) turn(dt);
+    if (held) release();
   });
   addSettingsRow('comfort', () => `<div class="settings-row"><div><strong>Story talk</strong><small>Off: the story's lines wait in News instead</small></div><button class="toggle ${spoken() ? 'on' : ''}" role="switch" aria-checked="${spoken()}" aria-label="Story talk" data-story-talk></button></div>`, root => {
     const b = root?.querySelector<HTMLElement>('[data-story-talk]'); if (b) b.onclick = () => { s.setPref('story-talk', spoken() ? 'off' : 'on'); s.tone('click'); b.classList.toggle('on', spoken()); b.setAttribute('aria-checked', String(spoken())); turn(0); };

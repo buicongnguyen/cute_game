@@ -81,6 +81,9 @@ export default {
   'It is still catching its breath': 'Nó còn đang thở dốc',
   'A friendly match! It pulls its punches about as well as you do.': 'Đấu giao hữu! Nó nương tay cũng chẳng giỏi hơn sếp đâu.',
   'Good match! You both needed that.': 'Trận hay lắm! Cả hai đều cần khởi động mà.',
+  // A decoration stood where the hand is now (model.ts clearHand)
+  'The stone hand moved in': 'Bàn tay đá dọn tới làng',
+  'It stands where {n} of your decorations stood. They are safe in your bag, or in the chest if the bag was full.': 'Nó đứng ngay chỗ {n} món trang trí của sếp. Chúng vẫn an toàn trong ba lô, hoặc trong rương nếu ba lô đầy.',
   // Prologue
   'Grow something. The old stone hand only warms up for things that grow.': 'Hãy trồng gì đó. Bàn tay đá già chỉ ấm lên vì những thứ biết lớn.',
   'It lit! I knew you had warm hands, boss. I am Pepper, the cook.': 'Sáng rồi! Em biết ngay là tay sếp ấm mà. Em là Hạt Tiêu, đầu bếp của làng.',
