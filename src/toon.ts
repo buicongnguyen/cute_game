@@ -47,12 +47,14 @@ export const TOON_RAMP = perfFlags.ownRamp ? makeRamp(TOON_OWN) : TOON_RAMP_CLAS
 let warm = true;
 /**
  * Under a cool sun (the Night Planet's moon) the two light steps turn neutral: a cream light would grey its blue
- * surfaces. Five texels are sent again, only when a planet with the other kind of sun is built.
+ * surfaces. The texture is sent again, only when a planet with the other kind of sun is built.
  */
 export function warmRamp(on: boolean) {
   if (on === warm || TOON_RAMP === TOON_RAMP_CLASSIC) return;
   warm = on;
-  for (const i of [3, 4]) (TOON_RAMP.image.data as Uint8Array).set(on ? TOON_OWN[i] : [TOON_OWN[i][0], TOON_OWN[i][0], TOON_OWN[i][0]], i * 4);
+  // The first row holds the ramp; it is 300 texels wide once the land grid shares the texture (features/warmth-view.ts).
+  const { data, width } = TOON_RAMP.image as { data: Uint8Array; width: number };
+  for (let x = Math.ceil(width * .6); x < width; x++) { const step = TOON_OWN[Math.floor(x * 5 / width)]; data.set(on ? step : [step[0], step[0], step[0]], x * 4); }
   TOON_RAMP.needsUpdate = true;
 }
 /**

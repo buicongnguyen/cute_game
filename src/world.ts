@@ -26,7 +26,7 @@ import { manageSceneMatrices, updateSceneMatrices, freezeStaticTree } from './sc
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { disposeOwnedTextures, keepAlive } from './dispose-tree.ts';
 import { hardScale, creatureLevelScale, type Difficulty } from './difficulty.ts';
-import { bakeModel, gatherPart, refinedAssets, sceneryKit, cropKit, heroKit, heroKitFor, tuckEars, wearKit, weaponKit, weaponModelName, disguiseKit, petKit, bossPetKit, spaceKit, wildsKit, brightKit, harshKit, dressingKit, placesKit, isShared, type RefinedAsset, type RefinedAssetLibrary } from './assets.ts';
+import { bakeModel, emberKit, gatherPart, refinedAssets, sceneryKit, cropKit, heroKit, heroKitFor, tuckEars, wearKit, weaponKit, weaponModelName, disguiseKit, petKit, bossPetKit, spaceKit, wildsKit, brightKit, harshKit, dressingKit, placesKit, isShared, type RefinedAsset, type RefinedAssetLibrary } from './assets.ts';
 import { Effects } from './fx.ts';
 import { applyDye } from './dye-render.ts';
 import { baseOf, isDye } from './dye-skins.ts';
@@ -59,6 +59,7 @@ import {deferFlash,flashMaterialsOf,flashMaterialsSoFar} from './flash-materials
 import {SUN_OFFSET,isLit,toonMaterial,type LitMaterial} from './toon.ts';
 import {PALETTE} from './planet-palette.ts';
 import {startDusk,type DuskLight} from './dusk.ts';
+import {dressHand} from './ember-hand.ts';import {HAND} from './hand.ts';import {isWarm} from './warmth.ts';
 import {applyLook,planetLook,setGrade,skyTexture,skyInView,lightPool,NIGHT_GLOW,type PlanetLook} from './look.ts';
 import {TargetMarker,TARGET_HOLD,TAP_RED} from './target-marker.ts';
 import {TelegraphDecals} from './telegraph.ts';
@@ -362,14 +363,10 @@ export class World {
     // Indoors the entity list is the interior's: a model that lands then must still dress the outdoor buildings.
     for (const entity of this.outdoorEntities) { this.applyRefinedAsset(entity, assets); if (entity.kind === 'travel') this.dressRocket(entity); }
     this.syncBeds(assets);
-    // Props such as the well are scenery with their own model, kept out of batching.
-    for (const prop of this.root.children.filter(o => o.userData.prop && o.userData.refinedAsset !== o.userData.prop)) {
-      const visual = assets.clone(prop.userData.prop as RefinedAsset);
-      if (!visual) continue;
-      for (const child of [...prop.children]) { prop.remove(child); this.disposeTree(child); }
-      prop.add(visual); prop.userData.refinedAsset = prop.userData.prop;
-    }
+    this.dressHand();
   }
+  /** The stone hand of the village (ember-hand.ts), dressed once its file is there; its coal burns once the village is warm. */
+  hand?:T.Group;/** The story holds a place's change of colour back until its scene is over (features/warmth-view.ts waits). */holdWarmth=false;private dressHand(){if(this.hand&&this.planet==='home')dressHand(this.hand,isWarm(this.state,'village'));}
   private applyRefinedAsset(entity: Entity, assets: RefinedAssetLibrary = refinedAssets) {
     const asset = ENTITY_ASSETS[entity.kind];
     if (!asset || entity.mesh.userData.refinedAsset === asset) return;
@@ -677,7 +674,7 @@ export class World {
       const cook=group(cyl('#71646b',1.2,.8,1.1,0,.55),cyl('#fc9b51',.7,.7,.12,0,1.12),box('#49454e',1.8,.12,.15,0,1.3));this.addEntity('cook','Volcano kitchen','🔥',cook,1,10.5,1.4);this.obstacle(1,10.5,1);
       for(let i=0;i<this.state.plots.length;i++)this.makePlot(i);
       this.buildPen();
-      const well=group(cyl('#a0a8a2',1,1,.8,0,.4,0,10),cyl('#63c5ed',.72,.72,.05,0,.83),box('#957651',.12,2.2,.12,-.85,1.5),box('#957651',.12,2.2,.12,.85,1.5),box('#cc9f78',2.4,.15,1.8,0,2.6));well.userData.prop='well';this.addEntity('well','Ember well','🪨',well,-7,-11,1.6);this.obstacle(-7,-11,1.2);
+      const hand=this.hand=new T.Group();hand.userData.prop='well';this.addEntity('well','Ember well','🪨',hand,HAND.x,HAND.z,2);this.obstacle(HAND.x,HAND.z,HAND.r);this.dressHand();if(!emberKit.requested)void emberKit.load().then(()=>this.dressHand());
       for(let i=0;i<54;i++){
         const a=i/54*Math.PI*2;if(Math.abs(Math.sin(a*2))<.32)continue;
         const g=this.kit('fence')??group(box('#b18459',.16,1,.16,-1,.5),box('#b18459',.16,1,.16,1,.5),box('#edbe77',2.1,.12,.1,0,.4),box('#edbe77',2.1,.12,.1,0,.8));g.position.set(Math.cos(a)*18,0,Math.sin(a)*18);g.rotation.y=-a-Math.PI/2;this.root.add(g);

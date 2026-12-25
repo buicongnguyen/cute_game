@@ -17,7 +17,7 @@ import { Box3, Mesh, Vector3 } from 'three';
 import { World, type Entity, type Enemy } from './world.ts';
 import { dogCoatOf } from './dog-world.ts';
 import { dogFollows } from './guard-dog.ts';
-import { KitLibrary, refinedAssets, sceneryKit, cropKit, fishKit, heroKit, spaceKit, wildsKit, brightKit, harshKit, dressingKit, placesKit, KIT_FILES } from './assets.ts';
+import { KitLibrary, refinedAssets, sceneryKit, cropKit, fishKit, heroKit, spaceKit, wildsKit, brightKit, harshKit, dressingKit, placesKit, emberKit, KIT_FILES } from './assets.ts';
 import { onArtLoaded } from './art-retry.ts';
 import { LateArtQueue } from './late-art.ts';
 import { parseHouse, activity } from './house-activities.ts';
@@ -132,11 +132,12 @@ if(typeof document!=='undefined'){document.addEventListener('input',e=>{const i=
 import { loadGraphics, saveGraphics, QUALITY, RESOLUTION, RESOLUTION_SETTINGS, type QualitySetting, type ResolutionSetting } from './graphics.ts';
 import { frameSteps } from './frame-steps.ts';
 import { createDrops } from './drops-view.ts';
-import { Minimap, drawTerrain, drawWays, mapPoint, MAP_PX } from './minimap.ts';
+import { Minimap, drawTerrain, drawWays, mapPoint, mapShade, MAP_PX } from './minimap.ts';
 import { homeMap } from './maps/bake.ts';
 import { toonMaterial, TOON_RAMP } from './toon.ts';
-import { warmPlaces } from './warmth.ts';
+import { GUARDIANS, warmPlaces } from './warmth.ts';
 import { DUSK_SKY } from './dusk.ts';
+import { lightHand } from './ember-hand.ts';
 import { groundKeep } from './look.ts';
 import { produceLots, sellProduce, upgradeCards, cookSellPlan } from './item-views.ts';
 import { cookSellHtml, treeFertilizerNote } from './econ-ui.ts';
@@ -2368,7 +2369,7 @@ app.addEventListener('click',async event=>{
     case 'go':go(button.dataset.kind!);break;
     case 'shop-rod':shopTab=rodShopTab;shopFocus='rod';if(IG.isFolded('shop','tool'))IG.toggleFold('shop','tool');go('shop');break;
     case 'wild':{closeDialog();const destinations:Record<string,[number,number]>={forest:[-30,0],meadow:[0,30],swamp:[0,-30],canyon:[30,0]};const kind=button.dataset.kind??'forest',destination=destinations[kind]??[0,-30],armed=wildArmed?.kind===kind&&Date.now()<wildArmed.until,route=wildRoute(destination,armed);world.walkTo(route.x,route.z);if(route.inside){wildArmed=null;toast('Follow the path beyond the garden gate.','🍄');}else{wildArmed={kind,until:Date.now()+45000};toast(wildDanger(state.level)?'Wild creatures ahead, and they come in packs! Get ready at the village edge, then choose this place on the map again to walk in.':'You are at the edge of the wild. Choose this place on the map again to walk in.','⚠️');}break;}
-    case 'return-home':if(state.planet!=='home')flyHome();else{endFishing();huntingPending=null;movement.clear();closeDialog();world.position.set(0,0,0);world.destination=null;world.route=[];world.selected=null;world.pondTap=null;updateHunting(0);toast('Home, sweet home.','🏡');}break;
+    case 'return-home':if(state.planet!=='home')flyHome();else{endFishing();huntingPending=null;movement.clear();closeDialog();world.position.set(0,0,2.6);world.destination=null;world.route=[];world.selected=null;world.pondTap=null;updateHunting(0);toast('Home, sweet home.','🏡');}break;
     case 'interact':interactPrompted();break;case 'attack':if(!airOn()||(event as MouseEvent).detail===0){if(!useInstead(true))basicAttack();}break;/* with jumping on a pointer attacked as it went down (below), so that it can be held: this is the keyboard's press of the button */case 'jump':if(airOn()&&(event as MouseEvent).detail===0){jumpInput.down();jumpInput.up();}break;/* a pointer already jumped on the way down (below): this is the keyboard's press of the button */case 'skill':skill(index);break;
     case 'fish-again':fish(fishPond);break;
     case 'reel':if(fishGame){if(event.detail===0)fishGame.input.toggle();}else if(button.classList.contains('hunt'))void throwHarpoon();else if(button.classList.contains('cast'))fish(fishPond);break;
@@ -2587,5 +2588,5 @@ if(import.meta.env.DEV||import.meta.env.VITE_PERF_HOOK)Object.assign(window,{__r
 initPlatform(message=>toast(message));
 // Development builds expose the game to browser tests; production builds leave this out.
 /** What the feature modules get from this file; features.ts makes their services of it (game-services.ts). */
-const serviceHost:ServiceHost={world,state:()=>state,perform,toast,tone,audio:sfx.graph,openDialog,closeDialog,modal:()=>modal,onFrame:gameBridge.onFrame,slot:activeSlot,touch:isTouch,quality:()=>graphics.level,vibrate,health:()=>state.hp/M.maxHp(state),connect,showZone,t,home:{homeMap,placesKit,toonMaterial,ramp:TOON_RAMP,warmPlaces,DUSK_SKY,groundKeep,drawTerrain,drawWays,mapPoint,MAP_PX}};
+const serviceHost:ServiceHost={world,state:()=>state,perform,toast,tone,audio:sfx.graph,openDialog,closeDialog,modal:()=>modal,onFrame:gameBridge.onFrame,slot:activeSlot,touch:isTouch,quality:()=>graphics.level,vibrate,health:()=>state.hp/M.maxHp(state),connect,showZone,t,home:{homeMap,placesKit,toonMaterial,ramp:TOON_RAMP,warmPlaces,GUARDIANS,DUSK_SKY,groundKeep,drawTerrain,drawWays,mapPoint,MAP_PX,mapShade,emberKit,lightHand}};
 if(import.meta.env.DEV||import.meta.env.VITE_PERF_HOOK)Object.assign(window,{__zoo:{get services(){return services;},inbox,controls,gainFeed,gainDemo:()=>gainFeed.demo(),surgeView,questWalk,get welcomeBack(){return welcomeBack;},pinHero:(spot:{x:number;z:number}|null)=>{world.perfPin=spot;},newsDemo:()=>{const before=state.level;state.level=Math.max(before+1,4);levelCheck(before);updateHud();},breakables,flags:perfFlags,matrixStats,updateSceneMatrices,world,get colossus(){return colossus;},get ranking(){return rankingApi;},get news(){return newsApi;},get insight(){return insight;},loadInsight,openInsight,panel:(type:string)=>{if(type==='wardrobe'){bagMode='wardrobe';inventory();}else({news:inbox.open,bag:inventory,shop,upgrade:upgrades,looks:()=>lookShop.open(),sell:market,travel:planets,map,quests,settings,help,craft:crafting,cook:cooking,chest:storage} as Record<string,()=>void>)[type]?.();},house,bench,combat,resetCombat,skill,airSwing,skillList,fight:{powerCharge,powerStrike,streak,attackHold,attackDown,get charge(){return attackCharge;},get counter(){return counterView;},get on(){return airOn();},set on(v:boolean){airCombat=v;syncAirCombat();},jumpInput,comboMeter,slideCombo,get touch(){return touchFight;},set touch(v:boolean){touchFight=v;},get pending(){return pendingPress;},tryJump,basicAttack,startDive,jumpBlock,get spaceKey(){return spaceKey;},get sure(){return sureLeft;}},challenges,keysGuide,startChallenge:(type:string)=>perform('startChallenge',{kind:type}),get cooldowns(){return cooldowns;},get airCooldowns(){return airCooldowns;},lookShop,drops,crew,fishingView,pondSplash,huntingView,guardianView,helperView,farmHelperView,get fishGame(){return fishGame;},get state(){return state;},planets,launch,flyHome,get flight(){return flight;},spaceView,toast,showZone,dialogs:{shop,market,inventory,settings,quests,help,map,upgrades,crafting,decorations,storage,cooking,forgeMenu,testerShop}}});

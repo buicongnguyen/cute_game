@@ -26,7 +26,6 @@ export const REFINED_ASSET_FILES = {
   chest: modelUrl('storage-chest.glb'),
   workshop: modelUrl('workshop.glb'),
   kitchen: modelUrl('kitchen.glb'),
-  well: modelUrl('well.glb'),
 } as const;
 
 // Multi-model kits: one GLB holds many small named models (trees, flowers, crops).
@@ -51,6 +50,7 @@ export const KIT_FILES = {
   helper: modelUrl('helper.glb'),
   cage: modelUrl('cage.glb'),
   places: modelUrl('places-west.glb'),
+  ember: modelUrl('ember.glb'),
 } as const;
 export const HERO_FILE = modelUrl('hero.glb');
 
@@ -587,5 +587,7 @@ export const farmKit = new KitLibrary([KIT_FILES.farm]);
 export const helperKit = new KitLibrary([KIT_FILES.helper]);
 /** The bridge, hedges, camp and heart tree of the home map's places (maps/home.ts); features/home-map.ts loads it after Start. */
 export const placesKit = new KitLibrary([KIT_FILES.places]);
+/** The stone hand with its coal, the friends' lamps and the feast (ember-hand.ts, features/warmth-view.ts). */
+export const emberKit = new KitLibrary([KIT_FILES.ember]);
 /** The prisoners' cages (cage-view.ts), loaded the first time a cage is shown. */
 export const cageKit = new KitLibrary([KIT_FILES.cage]);

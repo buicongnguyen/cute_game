@@ -55,24 +55,101 @@ export function mapGlows({ data }: BakedMap): Glow[] {
   for (const c of data.crossings) if (c.look === 'bridge') out.push([c.x - 3.4, c.z, 4.6, .7], [c.x + 3.4, c.z, 4.6, .7]);
   return out;
 }
-/** The village by dusk: the cottage's door and windows, the kitchen fire, the well-lit crystal; the hand's coal and the friends' lamps join when they burn. */
+/** The village by dusk: the cottage's door and windows, the kitchen fire. */
 const VILLAGE: readonly Glow[] = [[0, -3.9, 6.5, 1], [-3.2, -6, 4.5, .7], [3.2, -6, 4.5, .7], [1, 10.5, 5, .85]];
 
+/** The friends' keepsake lamps round the hand, inside the ground HOME_CLEARANCE keeps free; the fourth spot waits for a friend to come. */
+export const FRIEND_LAMPS = [['pepper', 2.05, 1.4], ['sprout', -2.05, 1.4], ['clover', -2.2, -1.45]] as const;
+
+/** Seconds of the sweep, and how far its edge has come (m) after `t`: 45 m in the time it is watched, then off to the end of the world. */
+export const SWEEP = 2.5;
+export const sweepReach = (t: number) => t < SWEEP ? 45 * (t / SWEEP) ** 1.25 : 45 + 320 * ((t - SWEEP) / 1.4) ** 2;
+const DONE = SWEEP + 1.4, FADE = 1.2;
+
 export function mount(s: GameServices) {
-  const w = s.world, { homeMap, ramp, warmPlaces, DUSK_SKY } = s.home, map = homeMap();
-  const day = new T.Color(), dusk = new T.Color(DUSK_SKY[1]);
-  let now = warmPlaces(s.state()), after = coldField(map, now);
+  const w = s.world, { homeMap, ramp, warmPlaces, GUARDIANS, DUSK_SKY, emberKit, lightHand, mapShade, mapPoint } = s.home, map = homeMap();
+  const calm = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
+  const tone = new T.Color(), dusk = new T.Color(DUSK_SKY[1]), PETALS = ['#ffd36a', '#ff9fc4', '#fff3c4', '#ffb14a'];
+
+  // ---- The land: painted beside the toon ramp, whose five steps are stretched over the first rows, where the toon shader reads them as before.
+  let warm = warmPlaces(s.state()), field = coldField(map, warm);
   const data = new Uint8Array(LAND * LAND * 4), image = ramp.image as { data: Uint8Array; width: number; height: number };
-  // The ramp's five steps stretched over the first rows: the toon shader reads them there as before.
   for (let y = 0; y < TOP; y++) for (let x = 0; x < LAND; x++) for (let c = 0; c < 4; c++) data[(y * LAND + x) * 4 + c] = image.data[Math.floor(x * image.width / LAND) * 4 + c];
-  paint(data, 0, after); paint(data, 1, after); paint(data, 2, glowField([...mapGlows(map), ...VILLAGE]));
+  paint(data, 0, field); paint(data, 1, field); paint(data, 2, glowField([...mapGlows(map), ...VILLAGE]));
   ramp.dispose(); ramp.image = { data, width: LAND, height: LAND } as typeof ramp.image; ramp.magFilter = ramp.minFilter = T.LinearFilter; ramp.needsUpdate = true;
-  /** How cold the explorer's place is, from the grid (nearest metre, eased over time). */
-  const coldAt = (x: number, z: number) => after[Math.max(0, Math.min(SIZE - 1, Math.floor(z + SIZE / 2))) * SIZE + Math.max(0, Math.min(SIZE - 1, Math.floor(x + SIZE / 2)))];
-  s.onFrame(() => {
-    const light = w.dusk; if (!light || w.planet !== 'home') return;
-    light.even(0);
-    const k = coldAt(w.position.x, w.position.z), look = w.look; if (!look || w.flatSky) return;
-    day.set(look.sky[1]).lerp(dusk, k); w.skyColor.copy(day); if (w.scene.fog instanceof T.Fog) w.scene.fog.color.copy(day);
+
+  // ---- The map: the same blue over the cold places.
+  const shade = document.createElement('canvas'); shade.width = shade.height = SIZE / 2;
+  const drawShade = () => {
+    const ctx = shade.getContext('2d'), n = SIZE / 2, pixels = ctx?.createImageData?.(n, n); if (!ctx || !pixels?.data) return;
+    for (let j = 0, o = 0; j < n; j++) for (let i = 0; i < n; i++, o += 4) { pixels.data[o] = 74; pixels.data[o + 1] = 92; pixels.data[o + 2] = 214; pixels.data[o + 3] = 225 * field[j * 2 * SIZE + i * 2]; }
+    ctx.putImageData(pixels, 0, 0); mapShade.version++;
+  };
+  mapShade.paint = ctx => { const a = mapPoint(-SIZE / 2, -SIZE / 2), size = mapPoint(SIZE / 2, 0).x - a.x; ctx.save(); ctx.globalCompositeOperation = 'multiply'; ctx.drawImage(shade, a.x, a.y, size, size); ctx.restore(); };
+  drawShade();
+
+  // ---- The friends' lamps: one draw for the stands, one for the glass of those who are home.
+  let lamps: { root: T.Object3D; glass: T.InstancedMesh | null } | null = null, homeMask = -1;
+  const placed = new T.Matrix4(), dressLamps = () => {
+    const stand = emberKit.mergedParts('lamp_friend'), glow = emberKit.mergedParts('lamp_friend_glow'); if (!stand || !glow) return;
+    let glass: T.InstancedMesh | null = null;
+    for (const [parts, lit] of [[stand, false], [glow, true]] as const) for (const p of parts) {
+      const mesh = new T.InstancedMesh(p.geometry, p.material, FRIEND_LAMPS.length); mesh.name = lit ? 'friend-lamp-glass' : 'friend-lamps'; mesh.castShadow = !lit; mesh.receiveShadow = true; mesh.raycast = () => {};
+      FRIEND_LAMPS.forEach(([, x, z], i) => mesh.setMatrixAt(i, placed.makeTranslation(x, 0, z).multiply(p.matrix))); mesh.computeBoundingSphere(); mesh.userData.environment = true;
+      w.root.add(mesh); if (lit) glass = mesh;
+    }
+    for (const [, x, z] of FRIEND_LAMPS) w.obstacle(x, z, .32);
+    lamps = { root: w.root, glass }; homeMask = -1;
+  };
+  const lightLamps = () => {
+    const glass = lamps?.glass, friends = s.state().friends ?? []; if (!glass) return;
+    let mask = 0; FRIEND_LAMPS.forEach(([id], i) => { if (friends.some(f => f.id === id && f.home)) mask |= 1 << i; });
+    if (mask === homeMask) return; homeMask = mask;
+    let n = 0; const p = emberKit.mergedParts('lamp_friend_glow')![0]; FRIEND_LAMPS.forEach(([, x, z], i) => { if (mask & 1 << i) glass.setMatrixAt(n++, placed.makeTranslation(x, 0, z).multiply(p.matrix)); });
+    glass.count = n; glass.visible = n > 0; glass.instanceMatrix.needsUpdate = true;
+  };
+
+  // ---- The sweep. `before` and `after` are the land grid's two channels; between sweeps only `after` is read.
+  let sweep: { t: number; x: number; z: number; spark: number; fade: boolean } | null = null, over = PLACES.every(p => warm[p]);
+  const show = (next: Warm) => { field = coldField(map, next); paint(data, 0, field); ramp.needsUpdate = true; warm = next; over = PLACES.every(p => next[p]); drawShade(); };
+  const begin = (next: Warm, place: HomePlace) => {
+    const boss = place === 'village' ? null : w.enemies.find(e => e.type === GUARDIANS[place].boss);
+    paint(data, 1, field); show(next); sweep = { t: 0, x: boss?.x ?? 0, z: boss?.z ?? 0, spark: 0, fade: !!calm?.matches };
+    s.tone('discover');
+    if (place === 'village' && w.hand) { lightHand(w.hand, true); w.fx?.burst({ x: 0, y: .8, z: 0 }, { n: 26, color: PETALS, glow: true, speed: 3, up: 6, size: .16, life: 1.3, gravity: 5 }); }
+  };
+  const at = (x: number, z: number) => field[Math.max(0, Math.min(SIZE - 1, Math.floor(z + SIZE / 2))) * SIZE + Math.max(0, Math.min(SIZE - 1, Math.floor(x + SIZE / 2)))];
+  // What the Colossus does to the sky light tells how far its own dusk has come (colossus.ts): this one steps back as much.
+  const sky = w.scene.children.find((o): o is T.HemisphereLight => o instanceof T.HemisphereLight);
+  let save = s.state(), look = 0, clock = 0, here = at(w.position.x, w.position.z), ember: T.Object3D | undefined;
+  const check = () => {
+    const now = s.state(), next = warmPlaces(now), place = PLACES.find(p => next[p] !== warm[p]);
+    if (place && now !== save) { sweep = null; show(next); if (w.hand) lightHand(w.hand, next.village); } // another save: its own state, no show
+    else if (place && !w.holdWarmth && !sweep) { if (next[place]) begin(next, place); else show(next); }
+    save = now; if (emberKit.ready && lamps?.root !== w.root) dressLamps(); lightLamps();
+    ember = w.hand?.children.find(o => o.name === 'coal-lit');
+  };
+  s.onFrame(dt => {
+    const light = w.dusk, rig = w.look; if (!light || !rig || w.planet !== 'home' || light.parent !== w.root || w.interior) return;
+    clock += dt; if ((look -= dt) <= 0) { look = .25; check(); }
+    const strength = w.flatSky && sky ? Math.max(0, 1 - (1 - sky.intensity / rig.hemi[2]) / .55) : 1;
+    let cold = at(w.position.x, w.position.z);
+    if (sweep) {
+      sweep.t += dt; const { t } = sweep, reach = sweepReach(t);
+      if (sweep.fade ? t >= FADE : t >= DONE) sweep = null;
+      else if (sweep.fade) light.even(1 - t / FADE, strength);
+      else {
+        light.ring(sweep.x, sweep.z, reach, strength, s.pref('flashes') === 'low' ? .3 : 1);
+        if (Math.hypot(w.position.x - sweep.x, w.position.z - sweep.z) > reach) cold = here;
+        if (t < SWEEP && (sweep.spark -= dt) <= 0) {
+          sweep.spark = .07; const a = Math.random() * Math.PI * 2, x = sweep.x + Math.sin(a) * reach, z = sweep.z + Math.cos(a) * reach;
+          if (Math.hypot(x - w.position.x, z - w.position.z) < 24) w.fx?.burst({ x, z }, { n: 5, color: PETALS, glow: Math.random() < .5, speed: 1.6, up: 4.5, size: .15, life: 1.1, gravity: 5, y: .3 });
+        }
+      }
+    }
+    if (!sweep) light.even(0, over ? 0 : strength);
+    here += (cold - here) * Math.min(1, dt * 4);
+    if (!w.flatSky) { tone.set(rig.sky[1]).lerp(dusk, here); w.skyColor.copy(tone); if (w.scene.fog instanceof T.Fog) w.scene.fog.color.copy(tone); }
+    if (ember?.visible) ember.scale.y = 1 + Math.sin(clock * 9) * .035 + Math.sin(clock * 14.3) * .025;
   });
 }
