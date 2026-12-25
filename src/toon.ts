@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { patchShader } from './shader-patch.ts';
 import type { PlanetId } from './content.ts';
 import { perfFlags } from './perf-flags.ts';
 
@@ -26,7 +27,8 @@ export function rampAt(steps: readonly (number | readonly number[])[], dotNL: nu
  * any renderer compiles a shader), so no shader program is added; with a grey ramp the result is the same as before.
  */
 export function installRampColour() {
-  T.ShaderChunk.gradientmap_pars_fragment = T.ShaderChunk.gradientmap_pars_fragment.replace('vec3( texture2D( gradientMap, coord ).r )', 'texture2D( gradientMap, coord ).rgb');
+  const chunk = T.ShaderChunk.gradientmap_pars_fragment, colour = 'textureLod( gradientMap, coord, 0.0 ).rgb';
+  if (!chunk.includes(colour)) T.ShaderChunk.gradientmap_pars_fragment = patchShader(chunk, { 'vec3( textureLod( gradientMap, coord, 0.0 ).r )': colour });
 }
 installRampColour();
 

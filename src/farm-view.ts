@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { patchShader } from './shader-patch.ts';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { bakeModel, farmKit } from './assets.ts';
 import { toonMaterial } from './toon.ts';
@@ -117,15 +118,16 @@ function animalMaterial() {
   if (sharedMaterial) return sharedMaterial;
   const m = sharedMaterial = toonMaterial({ vertexColors: true }); m.userData.sharedKit = true;
   m.onBeforeCompile = shader => {
-    shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute float coatMask;\nattribute vec4 coatA;\nattribute vec3 coatB;')
-      .replace('#include <color_vertex>', `#include <color_vertex>
+    shader.vertexShader = patchShader(shader.vertexShader, {
+      '#include <common>': '#include <common>\nattribute float coatMask;\nattribute vec4 coatA;\nattribute vec3 coatB;',
+      '#include <color_vertex>': `#include <color_vertex>
 #ifdef USE_COLOR
   if (coatMask > .5) {
     float fleck = fract(sin(dot(floor(position * 24.0), vec3(12.9898, 78.233, 37.719))) * 43758.5453);
     vColor.rgb *= (coatMask > 1.5 || fleck < coatA.w) ? coatB : coatA.rgb;
   }
-#endif`);
+#endif`,
+    });
   };
   m.customProgramCacheKey = () => 'farm-coat';
   return m;

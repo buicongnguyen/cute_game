@@ -1,4 +1,4 @@
-/** Desktop/mobile CPU, matrix and GPU-buffer review for Three.js r180.
+/** Desktop/mobile CPU, matrix and GPU-buffer review for Three.js.
  * Set PLAYWRIGHT_MODULE to an installed Playwright index.mjs, then:
  * npm run perf:work -- http://127.0.0.1:5299/ --mobile --cpu 4 --out report.json
  * Uses isolated storage; synchronous seeded work is NOT a real-device FPS benchmark.

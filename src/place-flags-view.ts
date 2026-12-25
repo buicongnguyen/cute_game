@@ -14,6 +14,7 @@
  * browser keeps them per explorer name in localStorage and puts them back after each server update.
  */
 import * as T from 'three';
+import { patchShader } from './shader-patch.ts';
 import { TOON_RAMP } from './toon.ts';
 import { windClock } from './cover-cards.ts';
 import { terrainHeight, type EnvironmentLayout } from './environments.ts';
@@ -84,9 +85,9 @@ function kit() {
   material.userData.sharedKit = true;
   material.onBeforeCompile = shader => {
     shader.uniforms.flagTime = windClock; shader.uniforms.flagColor = color;
-    shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute vec2 aFlag;\nattribute float aPlant;\nuniform float flagTime;\nuniform vec3 flagColor;')
-      .replace('#include <begin_vertex>', [
+    shader.vertexShader = patchShader(shader.vertexShader, {
+      '#include <common>': '#include <common>\nattribute vec2 aFlag;\nattribute float aPlant;\nuniform float flagTime;\nuniform vec3 flagColor;',
+      '#include <begin_vertex>': [
         'vec3 transformed = vec3(position);',
         '#ifdef USE_INSTANCING',
         'vec3 flagRoot = instanceMatrix[3].xyz;',
@@ -101,8 +102,9 @@ function kit() {
         'float flagGrow = aPlant > 0.0 ? clamp((flagTime - aPlant) / .55, 0.0, 1.0) : 1.0;',
         'float flagPop = 1.0 + 2.4 * pow(flagGrow - 1.0, 3.0) + 1.4 * pow(flagGrow - 1.0, 2.0);',
         'transformed *= flagPop;',
-      ].join('\n'))
-      .replace('#include <color_vertex>', '#include <color_vertex>\n#ifdef USE_COLOR\nvColor.rgb = mix(vColor.rgb, vColor.rgb * flagColor, aFlag.y);\n#endif');
+      ].join('\n'),
+      '#include <color_vertex>': '#include <color_vertex>\n#ifdef USE_COLOR\nvColor.rgb = mix(vColor.rgb, vColor.rgb * flagColor, aFlag.y);\n#endif',
+    });
   };
   material.customProgramCacheKey = () => 'place-flag';
   shared = { geometry, material, color };

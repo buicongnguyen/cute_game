@@ -155,5 +155,5 @@ Aspects: data · rules · flow · layout · visuals · feel · audio · text · 
 | World | Planets | data | 9 planets | verified | | drift | table-diff unchanged |
 | World | Collections | data | 6 collection groups | verified | | drift | table-diff unchanged |
 | Platform | Manifest | mobile | display fullscreen, 3 icons | partial | 1 | probe:recon manifest | Clone manifest display standalone, 2 icons |
-| Platform | Engine version | performance | three.js r186 | partial | 1 | probe:recon stack | Clone r180 |
+| Platform | Engine version | performance | three.js r186 | done | 1 | probe:recon stack | Clone r188 |
 | Performance | Download | performance | 399 GLB, 23.6 MB at start | done | | probe:recon-diff 14.1 MB dev | Clone loads 24 GLB, scenery on demand |
