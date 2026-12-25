@@ -27,13 +27,13 @@ export const groundBase = (planet: PlanetId) => PALETTE.ground[planet].base ?? P
 const DANGER_BAND = 4;
 const SAMPLES = [[0, 0], [4.5, 0], [-4.5, 0], [0, 4.5], [0, -4.5], [3.2, 3.2], [-3.2, -3.2], [3.2, -3.2], [-3.2, 3.2]];
 /**
- * The region a point of home is painted as: zoneAt, with its straight borders bent by up to 7 m out in the wilds, so no border
+ * The region a point of home is painted as: zoneAt, with its straight borders bent by several metres out in the wilds, so no border
  * is a ruler line. Only the paint: levels, the banner and the server go by zoneAt.
  */
 const bent = { x: 0, z: 0 };
 function paintZone(x: number, z: number) {
-  const k = smoothstep(Math.hypot(x, z), 20, 42) * 14;
-  bent.x = x + (noise2(x * .06 + 9.2, z * .06) - .5) * k; bent.z = z + (noise2(x * .06, z * .06 + 31.7) - .5) * k; return zoneAt(bent);
+  const k = smoothstep(Math.hypot(x, z), 20, 44) * 12, wide = noise2(x * .024 + 3.1, z * .024 + 5.3) - .5;
+  bent.x = x + (noise2(x * .07 + 9.2, z * .07) - .5 + wide * 1.5) * k; bent.z = z + (noise2(x * .07, z * .07 + 31.7) - .5 - wide * 1.5) * k; return zoneAt(bent);
 }
 const scratch = new T.Color();
 

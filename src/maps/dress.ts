@@ -72,7 +72,7 @@ export function placePieces(map: BakedMap, looks: Readonly<Record<string, PlaceD
       const [ax, az] = at(total * k / n), [bx, bz] = at(total * (k + 1) / n), x = (ax + bx) / 2, z = (az + bz) / 2, long1 = Math.hypot(bx - ax, bz - az) || 1, turn = Math.atan2(az - bz, bx - ax);
       // The colliders come with the map (bake.ts), so these pieces carry no radius.
       if (w.cliff) {
-        add(w.low ? 'cliff_low' : 'cliff', x, z, turn + (dice(row, k, 60) < .5 && !w.low ? Math.PI : 0), long1 / 4 * 1.04);
+        add(w.low ? 'cliff_low' : 'cliff', x, z, turn, long1 / 4 * 1.03);
         // A round stack closes the ends of a high cliff and every sharp turn.
         if (!w.low && (!k || Math.abs(Math.atan2(Math.sin(turn - was), Math.cos(turn - was))) > .3)) add('cliff_corner', ax, az, dice(row, k, 61) * TAU, 1 + dice(row, k, 62) * .12);
         if (!w.low && k === n - 1) add('cliff_corner', bx, bz, row, 1.08);

@@ -19,7 +19,7 @@ const mirror = (side: Lane[]): Lane[] => [...side.map(([at, ...rest]): Lane => [
 const RIVER = (half: number, [foam, shallow, mid, deep]: readonly string[]): Lane[] => mirror([[half + 1.7, '#d9b867', 0, true], [half + .75, '#e8c878', .85, true], [half + .12, '#f6e2a4', 1, true], [half - .1, foam, 1, false], [half - .55, shallow, 1, false], [half - 1.25, mid, 1, false], [0, deep, 1, false]]);
 const BLUE = ['#b9f1f5', '#4fcdf2', '#22a5e6', '#1583cf'], SWAMP = ['#d3f5b4', '#6ad6a0', '#34b28c', '#1f8f78'];
 const ROAD = (half: number, [out, edge, sand, middle]: readonly string[]): Lane[] => mirror([[half + .7, out, 0, true], [half + .05, edge, .95, true], [half - .35, sand, 1, true], [0, middle, 1, true]]);
-const GRASS_ROAD = ['#b79c52', '#d3ab62', '#edc983', '#f6d998'], CLAY_ROAD = ['#b8622c', '#c87a3e', '#ffd99a', '#ffe9ba'];
+const GRASS_ROAD = ['#b79c52', '#d3ab62', '#edc983', '#f6d998'], CLAY_ROAD = ['#b8622c', '#c4733a', '#ffc67a', '#ffd795'];
 const BASE = .8;
 /** 32 x 128 pixels of light streaks; column 0 is plain, for the banks and the road. */
 function streaks() {
