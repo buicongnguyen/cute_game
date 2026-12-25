@@ -70,6 +70,8 @@ How it behaves:
 - Talk uses a small bar with a portrait: at most two short lines at a time, skippable, never over a control, never during a fight.
 - Story guardians in solo play keep the damage done when the player is defeated, and stay calm after being settled, with a rematch on request.
 - Dusk must keep the hero, creatures and red attack rings easy to see.
+- The dusk is drawn inside the toon shader (`src/dusk.ts`): a grid of the land, painted beside the toon ramp's texture by `src/features/warmth-view.ts`, says how cold each metre is and where lamplight falls. No extra pass or draw. The sweep follows the save by itself: as soon as `warmPlaces` says a place is warm it starts, from the hand or from the guardian. A scene that must finish first sets `world.holdWarmth = true` and clears it when the colour may spread.
+- The stone hand (`src/hand.ts`) stands at 0,0 with a solid radius of 1.6 m; beds and decorations keep 3 m away, which includes the friends' lamps.
 
 ## Phases
 
