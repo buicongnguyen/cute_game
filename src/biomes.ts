@@ -162,8 +162,10 @@ function hazardAt(layout: EnvironmentLayout, x: number, z: number, pad: number) 
   return false;
 }
 
+/** The world's seeded stream: its whole state is the seed, so a stream can be picked up again where an older one stood. */
+export function seeded(seed: number) { return () => { seed = Math.imul(seed ^ seed >>> 15, 1 | seed); seed ^= seed + Math.imul(seed ^ seed >>> 7, 61 | seed); return ((seed ^ seed >>> 14) >>> 0) / 4294967296; }; }
 /** A small seeded stream (mulberry32) keyed by the planet's name. */
-function seeded(key: string) {
+function named(key: string) {
   let a = [...key].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619), 2166136261) >>> 0;
   return () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 }
@@ -180,7 +182,16 @@ class Occupancy {
   add(x: number, z: number, r: number) { const k = this.key(Math.floor(x / 4), Math.floor(z / 4)); const list = this.cells.get(k) ?? []; list.push({ x, z, r: Math.min(r, 4) }); this.cells.set(k, list); }
 }
 
+/**
+ * Home scenery: one stream per part of the world, each picked up exactly where December 2026's single stream stood when
+ * it reached that part in a new game. So the village, each wild and the border keep their trees whatever happens to the
+ * others (a bed bought in the village used to shift every tree beyond it).
+ */
+const HOME_SEEDS = { village: 1626260564, forest: -1964480201, meadow: -1964177331, swamp: -530696892, canyon: 1756454669, rim: -583430030 } as const;
+
 export function planDecor({ planet, layout, random, free, ponds = [], clearings = [] }: DecorContext): DecorPlacement[] {
+  const home = planet === 'home', from = (part: keyof typeof HOME_SEEDS) => { if (home) random = seeded(HOME_SEEDS[part]); };
+  from('village');
   const out: DecorPlacement[] = [], taken = new Occupancy(), between = (a: number, b: number) => a + random() * (b - a), cleared = clearingGrid(clearings);
   // Sea pieces (coral) sit on the sea floor; everything else stands on the land.
   const place = (type: string, x: number, z: number, radius: number, scale = between(.8, 1.25), sea = false) => {
@@ -211,12 +222,14 @@ export function planDecor({ planet, layout, random, free, ponds = [], clearings 
       if (Math.abs(x) < 1.3 || Math.abs(z) < 1.3 || taken.taken(x, z, .6) || !free(x, z, .6)) continue;
       place(kind < .35 ? 'flowers' : kind < .85 ? 'tuft' : 'bush', x, z, 0, kind < .85 ? between(.8, 1.25) : between(.6, .9));
     }
-    for (const [zone, rules] of Object.entries(HOME_DECOR) as [keyof typeof HOME_DECOR, DecorRule[]][])
-      for (const rule of rules) scatterRule(rule, SECTORS[zone], zone, 21);
+    for (const [zone, rules] of Object.entries(HOME_DECOR) as [keyof typeof HOME_DECOR, DecorRule[]][]) {
+      from(zone); for (const rule of rules) scatterRule(rule, SECTORS[zone], zone, 21);
+    }
   } else for (const rule of PLANET_DECOR[planet]?.decor ?? []) scatterRule(rule);
   // The border: three loose rows of tall pieces just outside the walkable circle.
   const rim = PLANET_DECOR[planet]?.rim;
   if (planet === 'home' || rim?.length) {
+    from('rim');
     const step = planet === 'home' ? .03 : .032;
     for (let a = 0; a < Math.PI * 2; a += step) for (let row = 0; row < 3; row++) {
       const r = RIM_START + row * 3.2 + between(-1, 1), angle = a + between(-.02, .02) + row * .02, x = Math.cos(angle) * r, z = Math.sin(angle) * r;
@@ -227,8 +240,9 @@ export function planDecor({ planet, layout, random, free, ponds = [], clearings 
     }
   }
   // Dressing last, from its own stream (see DRESSING): it never shifts the pieces above.
-  const own = seeded(planet);
-  for (const [type, count] of DRESSING[planet] ?? []) for (let placed = 0, tries = 0; placed < count && tries < count * 20; tries++) {
+  const own = named(planet);
+  // At home the stream is read to a fixed length, so a piece left out somewhere never adds one elsewhere.
+  for (const [type, count] of DRESSING[planet] ?? []) for (let placed = 0, tries = 0; home ? tries < 1274 && count : placed < count && tries < count * 20; tries++) {
     const a = own() * Math.PI * 2, d = Math.sqrt(own() * (1 - (12 / 138) ** 2) + (12 / 138) ** 2) * 138, x = Math.cos(a) * d, z = Math.sin(a) * d, rotation = own() * Math.PI * 2, scale = 1.6 + own() * .8;
     if (planet === 'home' && (trailDistance(x, z) < 2.6 || zoneAt({ x, z }) === 'swamp')) continue;
     if (taken.taken(x, z, .35) || !free(x, z, .35)) continue;

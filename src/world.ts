@@ -7,7 +7,8 @@ import {beginTitanAttack,stepTitanAttack,titanTelegraphs,isTitanSkill,sanitizeTi
 import {TitanAttackView} from './titan-view.ts';
 import {dungeonKit} from './dungeon-view.ts';
 import {colossusGearKit} from './colossus-art.ts';
-import { DECOR, planDecor, kitsFor, type DecorPlacement } from './biomes.ts';
+import { DECOR, planDecor, kitsFor, seeded, type DecorPlacement } from './biomes.ts';
+import { HOME_CREATURES } from './maps/home-spawns.ts';
 import { buildScatter, disposeScatter, fallbackParts, updateScatterReach, updateScatterShadows } from './scatter.ts';
 import { OccluderFade } from './occluders.ts';
 import { INDOOR_Y } from './house.ts';
@@ -60,7 +61,7 @@ import {TargetMarker,TARGET_HOLD,TAP_RED} from './target-marker.ts';
 import {TelegraphDecals} from './telegraph.ts';
 import {LAVA_ORE_RULES,type LavaWeatherSnapshot} from './lava-weather.ts';
 import {createHarpoonProjectile} from './harpoon-art.ts';
-import {creatureTravelPace,ENEMY_TYPES,HOME_SPAWNS,PLANET_SPAWNS,PLANET_BOSSES,FOREST_RAPTOR_COUNT,enemyScale,type EnemyDefinition} from './enemy-types.ts';
+import {creatureTravelPace,ENEMY_TYPES,PLANET_SPAWNS,PLANET_BOSSES,enemyScale,type EnemyDefinition} from './enemy-types.ts';
 import {BOSS_DRAW,chargeTouches} from './boss-body.ts';
 import {STAGGER,adoptStaggerView,newStagger,staggerBroken,staggerDamage,staggerHit,type Stagger,type StaggerBlow,type StaggerView} from './boss-stagger.ts';
 import {BossFeel,isSolidBoss,type FeelHost} from './boss-feel.ts';
@@ -160,7 +161,6 @@ function ball(color: string, radius: number, x = 0, y = 0, z = 0, detail = 1) { 
 function box(color: string, w: number, h: number, d: number, x = 0, y = 0, z = 0) { return mesh(new T.BoxGeometry(w, h, d), color, x, y, z); }
 function cyl(color: string, top: number, bottom: number, h: number, x = 0, y = 0, z = 0, sides = 12) { return mesh(new T.CylinderGeometry(top, bottom, h, sides), color, x, y, z); }
 function group(...children: T.Object3D[]) { const g = new T.Group(); if(children.length)g.add(...children); return g; }
-function seeded(seed: number) { return () => { seed = Math.imul(seed ^ seed >>> 15, 1 | seed); seed ^= seed + Math.imul(seed ^ seed >>> 7, 61 | seed); return ((seed ^ seed >>> 14) >>> 0) / 4294967296; }; }
 /**
  * The explorer model stands 2.3 m, the reference's hero 1.79 m. At 0.84 (about 1.95 m, the head is
  * bigger) the explorer is as tall on screen under the reference camera as the reference's hero in
@@ -713,11 +713,11 @@ export class World {
     // Ponds draw their own soft sandy shore (pond-view.ts): a halo on the ground's 3 m vertex grid came out jagged.
     const sunk=planet==='lava'?(x:number,z:number)=>layout.pools.some(p=>Math.hypot(x-p.x,z-p.z)<p.r+1)?-1.12:Math.hypot(x-layout.nest.x,z-layout.nest.z)<layout.nest.r+1?-.25:0:undefined;
     // Creatures are placed before the scenery, which then leaves a clearing around each spawn point (CC-7).
-    const angles:Record<string,number>={canyon:0,meadow:Math.PI/2,forest:Math.PI,swamp:-Math.PI/2};let enemyIndex=0;
-    const placeEnemy=(type:string,zone?:string,boss=false)=>{
+    let enemyIndex=0;
+    const placeEnemy=(type:string,boss=false)=>{
       const def=ENEMY_TYPES[type];if(!def)return;const spawnIndex=enemyIndex++;
       for(let attempt=0;attempt<500;attempt++){
-        let a=zone?angles[zone]+(rng()-.5)*1.3:rng()*Math.PI*2,d=boss?100+rng()*24:27+rng()*97,x=Math.cos(a)*d,z=Math.sin(a)*d;
+        let a=rng()*Math.PI*2,d=boss?100+rng()*24:27+rng()*97,x=Math.cos(a)*d,z=Math.sin(a)*d;
         if(planet==='cloud'){const islands=this.environment.layout.islands,isl=islands[1+(enemyIndex%(islands.length-1))];a=rng()*Math.PI*2;d=rng()*(isl.r-3);x=isl.x+Math.cos(a)*d;z=isl.z+Math.sin(a)*d;}
         if(this.obstacles.some(o=>Math.hypot(x-o.x,z-o.z)<o.r+def.radius+1)||this.enemies.some(e=>Math.hypot(x-e.x,z-e.z)<(def.titan&&e.boss?25:2.4)))continue;
         if(planet==='lava'&&terrainHeight(this.environment.layout,{x,z})<-.4)continue;
@@ -725,15 +725,13 @@ export class World {
       }
     };
     if(planet==='home'){
-      for(const [zone,spawns] of Object.entries(HOME_SPAWNS))for(const [type,count] of spawns)for(let i=0;i<count;i++)placeEnemy(type,zone);
-      for(const [type,zone] of [['bear','canyon'],['treant','forest'],['croc','swamp'],['mushking','meadow']])placeEnemy(type,zone,true);
-    }else{for(const [type,count] of PLANET_SPAWNS[planet]??[])for(let i=0;i<count;i++)placeEnemy(type);for(const type of PLANET_BOSSES[planet]??[])placeEnemy(type,undefined,true);}
-    const titan=TITAN_BY_PLANET[planet];if(titan)placeEnemy(titan,planet==='home'?'canyon':undefined,true);
+      // Home creatures stand where the map says (maps/home-spawns.ts): a new one never moves the others.
+      for(const [index,type,x,z] of HOME_CREATURES)this.spawnSpecies(type,x,z,index);
+    }else{for(const [type,count] of PLANET_SPAWNS[planet]??[])for(let i=0;i<count;i++)placeEnemy(type);for(const type of PLANET_BOSSES[planet]??[])placeEnemy(type,true);const titan=TITAN_BY_PLANET[planet];if(titan)placeEnemy(titan,true);}
     if(planet==='lava'){
       const dragon=this.enemies.find(e=>e.type==='dragon');if(dragon){dragon.x=dragon.homeX=this.environment.layout.nest.x;dragon.z=dragon.homeZ=this.environment.layout.nest.z;dragon.hp=0;dragon.respawn=999999;dragon.mesh.visible=false;}
       for(let i=0;i<18;i++){const minion=this.spawnSpecies('minislime',30,30,enemyIndex++)!;minion.hp=0;minion.respawn=999999;minion.mesh.visible=false;}
     }
-    if(planet==='home')for(let i=0;i<FOREST_RAPTOR_COUNT;i++)placeEnemy('forest_raptor','forest');
     dressWorld(planet,this.enemies,(type,index)=>this.spawnSpecies(type,30,30,index)); // elite roles and the splitter's dormant children (elite-world.ts)
     const free=(x:number,z:number,r:number)=>!someObstacleNear(this.obstacles,x,z,x,z,r,o=>Math.hypot(x-o.x,z-o.z)<o.r+r)&&!this.entities.some(e=>Math.hypot(x-e.x,z-e.z)<e.radius+r);
     this.decor=planDecor({planet,layout,random:rng,free,ponds,clearings:this.enemies.filter(e=>e.respawn<999999).map(e=>({x:e.homeX,z:e.homeZ,type:e.type}))});
