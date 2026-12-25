@@ -53,9 +53,13 @@ export const HOME_DRESS: Readonly<Record<string, PlaceDress>> = {
     floor: [[0, 0, 12.5, '#6f8f3a', .8], [0, -1, 7.4, '#75663a', .9]],
   },
   'mushroom-court': {
-    // The giants grow out of the hedge itself: a stem beside it would leave corners that pin the explorer.
-    props: [['mushroom_giant_a', -13.4, -9.4, 20, 1.25, .8], ['mushroom_giant_b', 13.2, -9.6, 0, 1.2, .75], ['mushroom_giant_a', .4, -16.2, 200, 1.15, .7], ['mushroom_giant_b', -7.4, -13.6, 160, 1.05, .7], ['mushroom_giant_b', 7.6, -13.6, 60, .95, .6], ['mushroom_giant_b', -16.6, -.6, 160, 1.1, .7], ['mushroom_giant_a', 16.4, -.8, 90, 1.1, .7], ['mushroom_giant_b', 13.2, 15.8, 40, .95, .6], ['mushroom_giant_a', -13.4, 15.8, 0, .85, .55], ['mushroom_giant_b', -16.6, 7.6, 60, .9, .55], ['mushroom_giant_b', 16.2, 7.4, 100, .85, .5],
-      ['lantern_post', -4.4, 14.6, 160, 1, .3], ['lantern_post', 4.4, 14.6, 20, 1, .3], ['stump_seat', -8.6, -3.4, 0, 1, .55], ['stump_seat', 8.4, -4.4, 50, 1, .55]],
+    // A fairy ring with doors on all sides. Ten metres round the king stay free, and a giant either stands well clear or grows out
+    // of a hedge: a gap between the two would pin the explorer. The young ones inside are walked through like ferns: they are what
+    // a phone sees from the middle (5 m to each side), the giants east and west what a wide screen sees.
+    props: [['mushroom_giant_a', -4.3, -2.6, 20, .4], ['mushroom_giant_b', 4.4, -2, 0, .46], ['mushroom_giant_b', -4.2, 3.4, 100, .36], ['mushroom_giant_a', 4.3, 3.9, 90, .34],
+      ['mushroom_giant_b', -3.8, -11.6, 160, .72, .4], ['mushroom_giant_a', 4, -12, 30, .68, .4], ['mushroom_giant_a', -13, -5, 20, .9, .55], ['mushroom_giant_b', 13.2, -4.6, 0, .95, .55], ['mushroom_giant_b', -12.8, 4, 100, .7, .4], ['mushroom_giant_a', 12.8, 4.6, 90, .68, .4],
+      ['mushroom_giant_a', -14.4, -14.4, 200, 1.25, .8], ['mushroom_giant_b', 14.4, -14.4, 60, 1.25, .8], ['mushroom_giant_a', -6.6, 11.6, 0, .8, .45], ['mushroom_giant_b', 6.8, 11.4, 40, .85, .45],
+      ['lantern_post', -3.7, 14.6, 160, 1, .3], ['lantern_post', 3.7, 14.6, 20, 1, .3], ['stump_seat', -8.2, -16.4, 0, 1, 0], ['stump_seat', 8, -16.6, 50, 1, 0]],
     cover: [['toadstools', 32, 8, 14.5], ['glow_shrooms', 18, 9.5, 14.5], ['flowers', 28, 7, 14.5], ['fern', 16, 11, 14.5], ['tuft', 26, 5, 14.5]],
     floor: [[0, 0, 13.5, '#4f9a34', .7], [0, -.5, 7.4, '#a7793c', .85]],
   },

@@ -47,8 +47,9 @@ export const HOME: MapData = {
     { cliff: true, low: true, line: [[74, 31.6], [84, 32], [92, 30]] },
     { cliff: true, line: [[118, -33], [124, -24], [126, -13]] },
     { cliff: true, line: [[127, 12], [130, 22], [128, 33]] },
-    // Mushroom Court, open to the south.
-    { line: [[-21.5, 118], [-14.6, 108], [-17.4, 94.4], [-32, 86.4], [-46.6, 94.4], [-49.4, 108], [-42.5, 118]] },
+    // Mushroom Court: two arcs behind the ring of giants. Open to every side, so that nobody is driven out by one door in a fight.
+    { line: [[-38.5, 84.6], [-46.4, 88.6], [-51.4, 96]] },
+    { line: [[-25.5, 84.6], [-17.6, 88.6], [-12.6, 96]] },
   ],
   places: [
     { id: 'gate-green', name: 'Gate Green', icon: '🌀', region: 'meadow', x: 0, z: 29, r: 9, clear: 0, hint: 'Doors to other adventures' },
