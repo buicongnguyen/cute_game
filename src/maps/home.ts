@@ -6,7 +6,7 @@ import type { MapData } from './types.ts';
  */
 export const HOME: MapData = {
   river: { width: 5, line: [[-14, -118], [-34, -96], [-46, -66], [-44, -30], [-42, 2], [-44, 30], [-32, 58], [-10, 80], [16, 90], [31, 99]] },
-  creek: { width: 4, line: [[15, -127], [23.5, -118], [23.5, -107], [17.5, -100.5], [9, -98.5], [.5, -101], [-5, -107], [-9, -115]] },
+  creek: { width: 4, line: [[15.5, -127.5], [25.6, -118], [25.6, -105.5], [19, -98], [9, -95.6], [-1, -98], [-6.6, -105], [-10, -115]] },
   // The village, Lily Pond, Guardian Lake, Twin Pond and the far forest pond; then the river's source and the lagoon.
   ponds: [[-7.5, 11.2, 3.3], [10, 52, 9], [40, 105, 11], [-70, 35, 8], [-105, -30, 7], [-14, -118, 7], [9, -131, 9]],
   roadWidth: 3.2,
@@ -15,14 +15,14 @@ export const HOME: MapData = {
     { id: 'boardwalk', x: -45.8, z: -70, half: 1.6, look: 'boards' },
     { id: 'stepping-stones', x: -34, z: 55, half: 1.8, look: 'stones' },
     { id: 'meadow-bridge', x: 3.4, z: 85.3, half: 1.8, look: 'bridge' },
-    { id: 'lagoon-walk', x: 9, z: -98.5, half: 1.7, look: 'boards' },
+    { id: 'lagoon-walk', x: 9, z: -95.6, half: 1.7, look: 'boards' },
   ],
   roads: [
     { id: 'west', to: 'sprout-hollow', line: [[-17.6, 0], [-30, 1], [-42, 2], [-54, 4], [-65, 12], [-76, 21], [-83, 32], [-90, 41], [-97, 38], [-98, 27], [-98, 17]] },
     { id: 'camp', to: 'wood-camp', line: [[-54, 4], [-61, -3], [-65, -12], [-67.5, -20]] },
     { id: 'east', to: 'bear-den', line: [[17.6, 0], [25, .8], [34, 2], [40, -1.5], [43.5, -9], [46, -17.5], [51, -26.5], [60, -32.5], [72, -38], [84, -42.5], [96, -46], [103, -50], [104, -58]] },
     { id: 'turtle', to: 'turtle-basin', line: [[34, 2], [40, 8], [44, 17], [50, 28], [60, 38], [71, 46], [82, 54], [91, 60], [98, 62]] },
-    { id: 'north', to: 'croc-lagoon', line: [[0, -17.6], [1.4, -26], [2, -31], [0, -38], [-3.7, -48], [-2.4, -57], [-.5, -68], [1.4, -78], [5, -87], [8.6, -94], [9, -99], [9.4, -106]] },
+    { id: 'north', to: 'croc-lagoon', line: [[0, -17.6], [1.4, -26], [2, -31], [0, -38], [-3.7, -48], [-2.4, -57], [-.5, -68], [1.4, -78], [4.6, -85], [8.2, -91], [9, -96], [9.3, -103.5]] },
     { id: 'south', to: 'mushroom-court', line: [[0, 17.6], [1.5, 27], [1.6, 34], [-1.8, 42], [-4, 50], [-2.4, 57], [-.7, 66], [.8, 76], [3.4, 85.3], [3, 93], [-1, 101], [-6, 111], [-11, 121], [-20, 129], [-29, 128], [-32, 120], [-32, 110]] },
     { id: 'lake', to: 'blue-lake', line: [[3, 93], [7, 101], [15, 106], [26, 107]] },
   ],
@@ -60,7 +60,7 @@ export const HOME: MapData = {
     { id: 'farmer-cart', name: "Farmer's Cart", icon: '🎃', region: 'canyon', x: 60, z: -38, r: 8, clear: 9, hint: 'Pumpkins everywhere, and very large paw prints', way: 'Through the Red Arch, then along the ridge.', flag: [6.4, 1.6] },
     { id: 'bear-den', name: "King Bear's Den", icon: '🐻', region: 'canyon', x: 104, z: -64, r: 14, clear: 19, hint: 'Something big is trying to sleep in there', way: 'Follow the east road to its end.', flag: [-6.6, 11.4] },
     { id: 'turtle-basin', name: 'Turtle Basin', icon: '🐢', region: 'canyon', x: 102, z: 62, r: 13, clear: 19, hint: 'One of these hills is breathing', way: 'Turn south at the Red Arch.', flag: [-12, -8] },
-    { id: 'croc-lagoon', name: 'Crocodile Lagoon', icon: '🐊', region: 'swamp', x: 9, z: -110, r: 13, clear: 17, hint: 'Warm mud, cold eyes', way: 'Follow the north road over the boardwalk.', flag: [5.6, 7.4] },
+    { id: 'croc-lagoon', name: 'Crocodile Lagoon', icon: '🐊', region: 'swamp', x: 9, z: -110, r: 13, clear: 19, hint: 'Warm mud, cold eyes', way: 'Follow the north road over the boardwalk.', flag: [6.4, 9.4] },
     { id: 'mushroom-court', name: 'Mushroom Court', icon: '🍄', region: 'meadow', x: -32, z: 103, r: 13, clear: 22, hint: 'Hats off for the Mushroom King', way: 'Follow the south road over the river, to its end.', flag: [4.8, 12.4] },
     { id: 'blue-lake', name: 'Guardian Lake', icon: '🎏', region: 'meadow', x: 40, z: 105, r: 15, clear: 0, hint: 'The big lake far south in the meadow.' },
   ],

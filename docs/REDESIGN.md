@@ -50,7 +50,7 @@ One seamless home world, described by plain data in `src/maps/` (no three.js, so
 
 The river is 5 m wide, from a swamp pond at about (-14,-118) down the west side (about 42 m from the village) to Blue Lake (40,105). Crossings: Old Bridge, a boardwalk near (-45,-70), stepping stones near (-34,55) and a meadow bridge near (-1,84). Swimmers may cross anywhere. Roads are smooth curves, 3.2 m wide, and every road ends at a place.
 
-The land as built also has a stream round Crocodile Lagoon (one more crossing, the boardwalk at (9,-98)), the river's source pond at (-14,-118), and Guardian Lake at (40,105) as a named place.
+The land as built also has a stream round Crocodile Lagoon (one more crossing, the boardwalk at (9,-96)), the river's source pond at (-14,-118), and Guardian Lake at (40,105) as a named place.
 
 To add a place later: one entry in `src/maps/home.ts`, a road to it, its pieces in `src/maps/home-dress.ts`, run the map check. Nothing else.
 

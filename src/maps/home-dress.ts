@@ -47,10 +47,10 @@ export const HOME_DRESS: Readonly<Record<string, PlaceDress>> = {
     floor: [[0, 0, 12.5, '#e0a258', .8], [0, 0, 7, '#b98a44', .7]],
   },
   'croc-lagoon': {
-    props: [['reed_totem', -3.4, 7.8, 10, 1.15, .6], ['reed_totem', 3.4, 7.8, -10, 1.15, .6], ['lily_big', 7, -24, 0, 1.3], ['lily_big', -3.4, -17.8, 80, 1.1], ['lily_big', 2.2, -15.4, 200, 1], ['lily_big', -4.4, -25.4, 140, 1.4], ['lily_big', 4.6, -18.6, 300, .9],
-      ['lily_big', -19, -5, 20, 1.1], ['lily_big', -26, -11, 160, 1.3], ['lily_big', -20.6, -12.4, 250, .9], ['tree_swamp', 11, -9.4, 0, 1.2, .6], ['tree_swamp', -10, -8.4, 90, 1.25, .6], ['tree_swamp', -9.8, 5.6, 30, 1, .55], ['log', 9.6, -1.4, 100, 1.4, .5], ['log', -8.8, -1.8, 60, 1.3, .5], ['tree_swamp', -10, 15.6, 0, 1.15, .6], ['tree_swamp', 11, 16, 0, 1.2, .6]],
-    cover: [['reeds', 34, 9.6, 12.5], ['tuft', 24, 6, 12], ['glow_shrooms', 12, 9, 12], ['fern', 10, 9, 12]],
-    floor: [[0, 0, 11.5, '#6f8f3a', .8], [0, -1, 7.4, '#75663a', .9]],
+    props: [['reed_totem', -3.4, 10, 10, 1.15, .6], ['reed_totem', 3.4, 10, -10, 1.15, .6], ['lily_big', 7, -24, 0, 1.3], ['lily_big', -3.4, -17.8, 80, 1.1], ['lily_big', 2.2, -15.4, 200, 1], ['lily_big', -4.4, -25.4, 140, 1.4], ['lily_big', 4.6, -18.6, 300, .9],
+      ['lily_big', -19, -5, 20, 1.1], ['lily_big', -26, -11, 160, 1.3], ['lily_big', -20.6, -12.4, 250, .9], ['tree_swamp', 12.6, -10.4, 0, 1.2, .6], ['tree_swamp', -9.6, -9.6, 90, 1.25, .6], ['log', 12.4, -2, 100, 1.4, .5], ['log', -11.2, -2, 60, 1.3, .5], ['tree_swamp', -10.4, 19.4, 0, 1.15, .6], ['tree_swamp', 11, 19.6, 0, 1.2, .6]],
+    cover: [['reeds', 40, 11.4, 14.5], ['tuft', 24, 6, 14], ['glow_shrooms', 14, 10, 14], ['fern', 12, 10.5, 14]],
+    floor: [[0, 0, 12.5, '#6f8f3a', .8], [0, -1, 7.4, '#75663a', .9]],
   },
   'mushroom-court': {
     // The giants grow out of the hedge itself: a stem beside it would leave corners that pin the explorer.
