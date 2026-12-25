@@ -28,6 +28,7 @@ import { noteHistory, parseHistory, type Snapshot } from './insight-history.ts';
 import { parseInbox, type InboxItem } from './news-inbox.ts';
 import { parseFirstRun, tutorialGrow, type FirstRun } from './first-run.ts';
 import { parsePlaceFlags, type PlaceFlags } from './place-flags.ts';
+import { newTale, parseTale, type TaleSave } from './tale-save.ts';
 import { fits, noteFull, noteDelivered, clearFullNote, delivering, chestFits, nextExpansion, hasExpansionMaterials, isStorageKind, type StorageKind } from './storage-slots.ts';
 import { pruneBags, bagId, parseDeathBags, MAX_DEATH_BAGS, type DeathBag } from './death-bags.ts';
 export * from './storage-slots.ts';
@@ -92,7 +93,7 @@ export type Counters = {
 };
 export interface SaveState {
     version: 1;
-    contentVersion: 3;
+    contentVersion: 4;
     name: string;
     color: string;
     level: number;
@@ -208,6 +209,8 @@ export interface SaveState {
     firstRun?: FirstRun;
     /** Arrival flags (place-flags.ts): one per place reached, where it stands and when. Missing = made on first use (older saves: every planet landed on). */
     placeFlags?: PlaceFlags;
+    /** The story (tale-save.ts); missing = a save from before it, filled once after Start (story/deeds.ts openTale). */
+    tale?: TaleSave;
 }
 export const COLORS = ['#4aa8ff', '#ff7ab0', '#6fd35a', '#ffb13d', '#a07bff', '#ff5a5a'];
 export const SAVE_KEY = 'cute-game-save-v1';
@@ -215,7 +218,7 @@ export const SAVE_KEY = 'cute-game-save-v1';
 export const CRIT_DAMAGE = 4;
 /** A critical hit landed from a jump (air swing, dive, air skills) deals this many times the damage instead. */
 export const AIR_CRIT_DAMAGE = 8;
-export function newGame(name = 'Clover', color = COLORS[0]): SaveState { return { version: 1, contentVersion: 3, forge: {}, nextPlantId: 0, name: name.slice(0, 20) || 'Clover', color, level: 1, xp: 0, hp: 100, energy: 0, bag: {}, chest: {}, gear: {}, plots: Array.from({ length: STARTING_PLOTS }, (_, i) => ({ crop: null, plantedAt: 0, ...defaultBed(i) })), gardenLayout: GARDEN_LAYOUT, farm: emptyFarm(), counters: { harvests: 0, sold: 0, bought: 0, equipped: 0, kills: 0, upgrades: 0, fish: 0, skills: 0 }, quest: 0, healthUp: 0, attackUp: 0, defenseUp: 0, critUp: 0, planet: 'home', visited: ['home'], discovered: ['home'], settings: { sound: true, musicVolume: AUDIO_DEFAULTS.musicVolume, sfxVolume: AUDIO_DEFAULTS.sfxVolume, vibrate: AUDIO_DEFAULTS.vibrate, lowGraphics: false, difficulty: 'easy' }, worldRewards: { mineReadyAt: {}, collectedGifts: {}, giftReadyAt: {}, resourceReadyAt: {}, lava: { gateOpen: false, braziers: [] } }, buffs: {}, sizeEffect: null, decorations: [], nextDecorationId: 1, collection: {}, fishRecords: {}, progression: createProgression(), savedAt: Date.now(), welcome: 'pending', looks: { owned: ['tall'], style: 'girl-tall-none-bare' } }; }
+export function newGame(name = 'Clover', color = COLORS[0]): SaveState { return { version: 1, contentVersion: 4, tale: newTale(), forge: {}, nextPlantId: 0, name: name.slice(0, 20) || 'Clover', color, level: 1, xp: 0, hp: 100, energy: 0, bag: {}, chest: {}, gear: {}, plots: Array.from({ length: STARTING_PLOTS }, (_, i) => ({ crop: null, plantedAt: 0, ...defaultBed(i) })), gardenLayout: GARDEN_LAYOUT, farm: emptyFarm(), counters: { harvests: 0, sold: 0, bought: 0, equipped: 0, kills: 0, upgrades: 0, fish: 0, skills: 0 }, quest: 0, healthUp: 0, attackUp: 0, defenseUp: 0, critUp: 0, planet: 'home', visited: ['home'], discovered: ['home'], settings: { sound: true, musicVolume: AUDIO_DEFAULTS.musicVolume, sfxVolume: AUDIO_DEFAULTS.sfxVolume, vibrate: AUDIO_DEFAULTS.vibrate, lowGraphics: false, difficulty: 'easy' }, worldRewards: { mineReadyAt: {}, collectedGifts: {}, giftReadyAt: {}, resourceReadyAt: {}, lava: { gateOpen: false, braziers: [] } }, buffs: {}, sizeEffect: null, decorations: [], nextDecorationId: 1, collection: {}, fishRecords: {}, progression: createProgression(), savedAt: Date.now(), welcome: 'pending', looks: { owned: ['tall'], style: 'girl-tall-none-bare' } }; }
 /** Rewards that do not already grow with level (achievements, the daily check-in) are multiplied by this (FIX-PLAN 5.4):
  * 1 at level 1 (unchanged), 1.9 at 10, 3.4 at 25, 4.9 at 40, capped at 6 (level 51). Shared by the browser and the server (progression.ts). */
 export const levelRewardBonus = (level: number) => 1 + (Math.max(1, Math.min(51, Number.isFinite(level) ? Math.floor(level) : 1)) - 1) / 10;
@@ -1031,6 +1034,7 @@ export function parseSave(raw: string | null): SaveState | null {
         { const inbox = parseInbox(v.inbox); if (inbox.length) s.inbox = inbox; }
         { const run = parseFirstRun(v.firstRun); if (run) s.firstRun = run; else delete s.firstRun; } // older saves: no tutorial, full HUD
         { const flags = parsePlaceFlags(v.placeFlags); if (flags) s.placeFlags = flags; } // older saves: made on first use (place-flags.ts backfillFlags)
+        { const tale = parseTale(v.tale); if (tale) s.tale = tale; else delete s.tale; }
         const looks = parseLooks(v.looks); if (looks) s.looks = looks; else delete s.looks; // older saves keep the look they had: the default hero
         dropUnownedFriendLooks(s);
         s.nextDecorationId = Math.max(integer(v.nextDecorationId, 1), s.decorations.length + 1, ...s.decorations.map(d => Number(d.uid.replace('decor-', '')) + 1).filter(Number.isFinite));

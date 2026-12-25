@@ -11,7 +11,7 @@ import type { SaveState } from './model.ts';
  * Pure logic over a Storage-like object; the banner lives in save-guard-ui.ts.
  */
 export const SUPPORTED_VERSION = 1;
-export const SUPPORTED_CONTENT = 3;
+export const SUPPORTED_CONTENT = 4;
 export const BACKUPS_KEPT = 3;
 
 export type StorageLike = Pick<Storage, 'getItem' | 'setItem' | 'removeItem' | 'key' | 'length'>;

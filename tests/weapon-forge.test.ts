@@ -27,7 +27,7 @@ test('enhancement is shared by copies and multiplies the complete pre-buff attac
 });
 test('crop migration preserves old deadlines and generation once; new plantings receive new durations and identities',()=>{
   const old=JSON.parse(JSON.stringify(M.newGame()));old.contentVersion=2;old.plots[0]={crop:'carrot',plantedAt:1_000_000};old.bag={carrot:4};old.energy=123;
-  let s=M.parseSave(JSON.stringify(old))!;assert.equal(s.contentVersion,3);assert.equal(s.plots[0].growDuration,10_000);assert.equal(M.cropProgress(s.plots[0],1_005_000),.5);
+  let s=M.parseSave(JSON.stringify(old))!;assert.equal(s.contentVersion,4);assert.equal(s.plots[0].growDuration,10_000);assert.equal(M.cropProgress(s.plots[0],1_005_000),.5);
   const generation=s.plots[0].generation;s=M.parseSave(JSON.stringify(s))!;assert.equal(s.plots[0].generation,generation);assert.equal(s.plots[0].growDuration,10_000);
   assert.equal(s.bag.carrot,4);assert.equal(s.energy,123);assert.equal(M.harvest(s,0,1_010_000),'carrot');
   assert.ok(M.plant(s,0,'carrot',1_010_000));assert.equal(s.plots[0].growDuration,100_000);assert.notEqual(s.plots[0].generation,generation);

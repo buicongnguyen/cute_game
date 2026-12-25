@@ -60,6 +60,6 @@ test('the counters match story steps 0-11 done', () => {
   assert.deepEqual(s.visited, ['home']);
   // The file is the save as the game itself writes it back: nothing parseSave would drop or add.
   const text = readFileSync(new URL('../promo/save-mid.json', import.meta.url), 'utf8').trim();
-  assert.equal(JSON.stringify(M.parseSave(text)), text);
+  assert.equal(JSON.stringify(M.parseSave(text)), text.replace('"contentVersion":3', '"contentVersion":4')); // a save from before the story (content 4)
   for (const id of Object.keys(s.bag)) assert.ok(Object.hasOwn(M.ITEMS, id), `${id} is a game item`);
 });

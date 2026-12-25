@@ -87,6 +87,7 @@ special-offers.ts
 storage-slots.ts
 story-catchup.ts
 story-gifts.ts
+tale-save.ts
 titan-content.ts
 titan-patterns.ts
 tree-crops.ts
