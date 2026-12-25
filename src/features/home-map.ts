@@ -111,14 +111,22 @@ function bigMap(s: GameServices, spot: HTMLElement) {
   shade?.(ctx); box.append(canvas);
   const mark = (x: number, z: number, icon: string, name: string, cls = '') => {
     const p = mapPoint(x, z), el = document.createElement('span'), i = document.createElement('i'); i.textContent = icon; el.className = cls; el.style.left = `${p.x / MAP_PX * 100}%`; el.style.top = `${p.y / MAP_PX * 100}%`;
-    el.append(i); if (name) { const b = document.createElement('b'); b.textContent = s.t(name); el.append(b); } box.append(el);
+    el.append(i); if (name) { const b = document.createElement('b'); b.textContent = s.t(name); el.append(b); } box.append(el); return el;
   };
   mark(0, 0, '🏡', 'Clover Village', 'up');
   for (const p of homeMap().data.places) mark(p.x, p.z, p.icon, p.name, /camp|hollow|court/.test(p.id) ? 'up' : ''); // names above or below, so none covers its neighbour
   for (const [x, z, name] of [[101, 16, 'Redrock Canyon'], [30, -78, 'Chomper Swamp'], [40, 68, 'Blue Lake Meadow'], [-78, -62, 'Mushroom Forest']] as const) mark(x, z, '', name, 'region');
-  const goal = w.story?.mark(); if (goal) mark(goal.x, goal.z, '⭐', goal.name, 'goal'); // the story's next place
+  const goal = w.story?.mark(), star = goal && mark(goal.x, goal.z, '⭐', goal.name, 'goal'); // the story's next place
   mark(w.position.x, w.position.z, '📍', '', 'you');
   spot.replaceWith(box);
+  // Every name beside its icon where it covers no other and stays on the map: the star's first, the lands' last. What finds no room is not written.
+  const edge = box.getBoundingClientRect(), laid: DOMRect[] = [], order = (el: Element) => el === star ? 0 : el.classList.contains('region') ? 2 : 1;
+  const fits = (r: DOMRect) => r.left > edge.left + 5 && r.right < edge.right - 5 && r.top > edge.top + 5 && r.bottom < edge.bottom - 5 && !laid.some(o => r.left < o.right && r.right > o.left && r.top < o.bottom && r.bottom > o.top);
+  for (const el of Array.from(box.querySelectorAll('span')).sort((a, b) => order(a) - order(b))) {
+    const name = el.querySelector('b'), first = el.className; if (!name) continue;
+    const free = ['', 'left', 'right', 'up'].some(side => { el.className = `${first} ${side}`; const r = name.getBoundingClientRect(); return fits(r) && laid.push(r); });
+    if (!free) { el.className = first; if (el === star) laid.push(name.getBoundingClientRect()); else name.remove(); }
+  }
 }
 
 export function mount(s: GameServices) {

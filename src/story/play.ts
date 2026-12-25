@@ -190,9 +190,9 @@ export function mount(s: GameServices) {
     tracker() {
       if (!told() || !known) return null;
       const st = save(), deed = currentDeed(st);
-      if (!deed) return { icon: flown(st) ? '🔥' : '🚀', title: t(ENDING.title), task: t(flown(st) ? ENDING.title : ENDING.rocket), chapter: '✓', part: 1 };
+      if (!deed) return { icon: flown(st) ? '🔥' : '🚀', title: t(ENDING.title), task: t(flown(st) ? ENDING.title : ENDING.rocket), count: '', chapter: '✓', part: 1 };
       const p = deedProgress(st, deed, cropCount);
-      return { icon: ICONS[deed.speaker], title: t(deed.title), task: `${p.have}/${p.need} ${t(deed.goal)}`, chapter: t(CHAPTER_NAMES[deed.chapter]), part: p.have / p.need };
+      return { icon: ICONS[deed.speaker], title: t(deed.title), task: p.need > 1 ? `${p.have}/${p.need} ${t(deed.goal)}` : t(deed.goal), count: `${p.have}/${p.need}`, chapter: t(CHAPTER_NAMES[deed.chapter]), part: p.have / p.need };
     },
     target(walk) {
       if (!told() || !known) return undefined;

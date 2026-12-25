@@ -7,6 +7,7 @@
  */
 import type { World, Enemy, Entity } from '../world.ts';
 import type { SaveState } from '../model.ts';
+import { setFace } from './calm-face.ts';
 import { guardianMode, isGuardian, keepDamage, restingShare, rematchReady, type FightPlace } from './guardians.ts';
 
 export const GUARDIAN_ICON: Record<string, string> = { treant: '🌳', bear: '🐻', croc: '🐊', mushking: '🍄' };
@@ -17,14 +18,14 @@ const SEEN = 46;
 const BEDS: Record<string, readonly [x: number, z: number]> = { bear: [104, -69.5] };
 /** Seconds on its knees before it walks home, and how fast (m/s). */
 const KNEEL = 9, WALK = 2.8;
-/** How each one rests: lowered by `down` m, this tall and wide, its head tipped forward, rolled over. */
-const REST: Record<string, { down: number; tall: number; wide: number; nod: number; roll: number }> = {
-  treant: { down: .3, tall: .76, wide: 1.1, nod: -.16, roll: 0 },
+/** How each one rests: lowered by `down` m, this tall and wide, its head tipped forward. */
+const REST: Record<string, { down: number; tall: number; wide: number; nod: number }> = {
+  treant: { down: .3, tall: .76, wide: 1.1, nod: -.16 },
   // Asleep on his belly, chin on his paws.
-  bear: { down: .5, tall: .62, wide: 1.2, nod: .3, roll: 0 },
-  // On his back in the warm mud.
-  croc: { down: -1.15, tall: .9, wide: 1, nod: 0, roll: Math.PI },
-  mushking: { down: .12, tall: .9, wide: 1.06, nod: -.12, roll: 0 },
+  bear: { down: .5, tall: .62, wide: 1.2, nod: .3 },
+  // Up to the chin in the warm mud.
+  croc: { down: .62, tall: .92, wide: 1, nod: -.1 },
+  mushking: { down: .12, tall: .9, wide: 1.06, nod: -.12 },
 };
 
 export class Guardians {
@@ -36,7 +37,7 @@ export class Guardians {
     this.world = world; this.save = save; this.at = at;
     // Creature models that arrive late dress the calm ones too.
     const restyle = world.restyleCreatures.bind(world);
-    world.restyleCreatures = () => { const mine = [...this.calm.keys()], w = this.world; w.enemies.push(...mine); restyle(); w.enemies.splice(w.enemies.length - mine.length, mine.length); };
+    world.restyleCreatures = () => { const mine = [...this.calm.keys()], w = this.world; w.enemies.push(...mine); restyle(); w.enemies.splice(w.enemies.length - mine.length, mine.length); for (const e of mine) setFace(e.mesh, e.type!, true); };
   }
   /** The world was built anew, or another save came into play. */
   built() { for (const e of this.calm.keys()) this.wake(e); this.calm.clear(); this.solids.clear(); this.away.clear(); this.match = null; this.sync(1); }
@@ -60,7 +61,7 @@ export class Guardians {
     w.enemies = w.enemies.filter(x => x !== e);
     Object.assign(e, { kind: 'guardian', icon: GUARDIAN_ICON[e.type!], hp: e.baseMaxHp ?? e.maxHp, maxHp: e.baseMaxHp ?? e.maxHp, phase: 'idle', dying: 0, stun: 0, respawn: 0, lift: 0, statuses: {}, stagger: undefined, telegraphs: [], skillEffects: [], enraged: false, scaled: false });
     e.mesh.visible = true; if (w.lastHit?.e === e) w.lastHit = null; if (w.selected === e) { w.selected = null; w.destination = null; w.route = []; w.ring.visible = false; }
-    this.calm.set(e, knelt); const [x, z] = this.bed(e);
+    setFace(e.mesh, e.type!, true); this.calm.set(e, knelt); const [x, z] = this.bed(e);
     if (knelt >= 1 || Math.hypot(e.x - x, e.z - z) < .5) this.settle(e); else this.away.set(e, KNEEL);
   }
   private bed(e: Enemy) { return BEDS[e.type!] ?? [e.homeX, e.homeZ]; }
@@ -72,7 +73,7 @@ export class Guardians {
   }
   private wake(e: Enemy) {
     const w = this.world, solid = this.solids.get(e); this.solids.delete(e); this.away.delete(e); w.obstacles = w.obstacles.filter(o => o !== solid);
-    e.kind = 'enemy'; e.icon = '👑'; if (w.entities.includes(e) && !w.enemies.includes(e)) w.enemies.push(e);
+    setFace(e.mesh, e.type!, false); e.kind = 'enemy'; e.icon = '👑'; if (w.entities.includes(e) && !w.enemies.includes(e)) w.enemies.push(e);
   }
   /** The calm guardian behind a thing of the world, or null. */
   of(e: Entity): Enemy | null { return this.calm.has(e as Enemy) ? e as Enemy : null; }
@@ -108,7 +109,7 @@ export class Guardians {
     const ease = k * k * (3 - 2 * k), breath = Math.sin(w.time * 1.3), look = REST[e.type!]; if (k !== was) this.calm.set(e, k);
     w.updateEnemyVisual(e, dt);
     // Down to rest, breathing slowly; now and then a leaf or a spark of warmth rises from it.
-    e.mesh.position.y -= look.down * ease; e.mesh.scale.y *= 1 - (1 - look.tall) * ease + breath * .02; e.mesh.scale.x *= 1 + (look.wide - 1) * ease; e.mesh.scale.z *= 1 + (look.wide - 1) * ease; e.mesh.rotation.x += look.nod * ease; e.mesh.rotation.z = e.mesh.rotation.z * (1 - ease) + look.roll * ease;
+    e.mesh.position.y -= look.down * ease; e.mesh.scale.y *= 1 - (1 - look.tall) * ease + breath * .02; e.mesh.scale.x *= 1 + (look.wide - 1) * ease; e.mesh.scale.z *= 1 + (look.wide - 1) * ease; e.mesh.rotation.x += look.nod * ease; e.mesh.rotation.z *= 1 - ease;
     if (e.type === 'bear' && k === 1 && d < 16 && (this.snore -= dt) <= 0) { this.snore = 2.8; w.fx?.text({ x: e.x + .8, y: 1.1, z: e.z + .6 }, '💤', 'callout'); }
     if (d < 18 && (this.leaf -= dt) <= 0) { this.leaf = 1.6; w.fx?.burst({ x: e.x, y: 1.4, z: e.z }, { n: 3, color: LEAVES, glow: true, size: .14, speed: 1.1, up: 1.8, y: .6, life: 1.6, gravity: -.2 }); }
   };

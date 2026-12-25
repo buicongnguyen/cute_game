@@ -10,7 +10,7 @@ import type { Seat } from '../friend-crew.ts';
 export interface StoryGoal { place: 'story'; target: Entity; label: string; spot?: true }
 export interface StorySeam {
   /** The deed on the main tracker, or null while the story is not in play. */
-  tracker(): { icon: string; title: string; task: string; chapter: string; part: number } | null;
+  tracker(): { icon: string; title: string; task: string; /** "0/3", for the folded chip. */ count: string; chapter: string; part: number } | null;
   /** Where the deed leads; null: nowhere right now (`walk`: a tap on the tracker, else also when the explorer is all but there); undefined: the story is not in play. */
   target(walk?: true): StoryGoal | null | undefined;
   /** The deed's place on the maps. */

@@ -45,7 +45,7 @@ export default {
   'Calm the big croc': 'Dỗ Cá Sấu Chúa',
   'Something big is sulking in the cold lagoon.': 'Có con gì to lắm đang dỗi trong đầm nước lạnh.',
   'Warm the meadow': 'Sưởi ấm đồng cỏ',
-  'Calm the big hat': 'Dỗ dành Vua Nấm',
+  'Calm the big hat': 'Dỗ Vua Nấm',
   'He pulled his hat down and talks to nobody.': 'Ông ấy kéo mũ sụp xuống, chẳng nói với ai câu nào.',
   'Join the table': 'Vào bàn tiệc',
   'All four lands are warm, and the soup is ready.': 'Cả bốn vùng đất đều ấm rồi, và súp đã chín.',
