@@ -23,7 +23,7 @@ export const HOME: MapData = {
     { id: 'gate-green', name: 'Gate Green', icon: '🌀', region: 'meadow', x: 0, z: 29, r: 9, clear: 0, hint: 'Doors to other adventures' },
     {
       id: 'old-bridge', name: 'Old Bridge', icon: '🌉', region: 'forest', x: -42, z: 2, r: 4, clear: 7, hint: 'The way over the river, into the forest', way: 'Follow the road from the west gate.', flag: [-5, -2.6],
-      props: [['lantern_post', 5.4, -2.9, 200, 1, .3], ['lantern_post', -5.4, 3.1, 20, 1, .3], ['signpost', -11.2, -1.4, 20, 1, .3], ['tree_round', 6.8, -6.6, 50, 1.25, .65], ['tree_pine', -5.6, -7.4, 0, 1.2, .5], ['tree_pine', 8.9, -4.2, 90, 1, .45]],
+      props: [['lantern_post', 5.4, -2.9, 200, 1, .3], ['lantern_post', -5.4, 3.1, 20, 1, .3], ['signpost', -11.2, -1.4, 20, 1, .3], ['tree_round', 5.6, -7.6, 50, 1.25, .65], ['tree_pine', -5.6, -7.4, 0, 1.2, .5]],
       cover: [['reeds', 10, 4.6, 7], ['flowers', 8, 4.6, 7.5]],
     },
     {
