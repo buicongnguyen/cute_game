@@ -113,7 +113,7 @@ test('shots pass over water and hedges but not through trees and cliffs', () => 
   // A cliff stops both a walker and a shot.
   const at = (x: number, z: number) => list.some(o => Math.hypot(x - o.x, z - o.z) < o.r);
   for (const [x, z] of [[29, -9], [104.5, -81], [104, 44.5]]) assert.ok(at(x, z), `${x}, ${z} is rock`);
-  assert.ok(!at(9, -98.5) && !at(-32, 86.4), 'the creek and the hedge of the court let shots by');
+  assert.ok(!at(9, -98.5) && !at(-82, 9), 'the creek and the hedge of the hollow let shots by');
 });
 
 test('a bag dropped long ago where the river runs now lies on its bank, and the save keeps its numbers', () => {

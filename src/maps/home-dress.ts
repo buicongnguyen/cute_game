@@ -53,8 +53,8 @@ export const HOME_DRESS: Readonly<Record<string, PlaceDress>> = {
     floor: [[0, 0, 11.5, '#6f8f3a', .8], [0, -1, 7.4, '#75663a', .9]],
   },
   'mushroom-court': {
-    // The giants stand behind the hedge: inside, a stem beside it would pin the explorer in a corner.
-    props: [['mushroom_giant_a', -11.8, -15, 20, 1.25, .8], ['mushroom_giant_b', 9.8, -16.2, 0, 1.2, .75], ['mushroom_giant_a', -1, -18.8, 200, 1.1, .7], ['mushroom_giant_b', -19.2, -2.4, 160, 1.15, .7], ['mushroom_giant_a', 19, -1.6, 90, 1.1, .7], ['mushroom_giant_b', 13.2, 15.8, 40, .95, .6], ['mushroom_giant_a', -13.4, 15.8, 0, .85, .55], ['mushroom_giant_b', -19.4, 6.8, 60, .9, .55], ['mushroom_giant_b', 18.8, 7.4, 100, .85, .5],
+    // The giants grow out of the hedge itself: a stem beside it would leave corners that pin the explorer.
+    props: [['mushroom_giant_a', -13.4, -9.4, 20, 1.25, .8], ['mushroom_giant_b', 13.2, -9.6, 0, 1.2, .75], ['mushroom_giant_a', .4, -16.2, 200, 1.15, .7], ['mushroom_giant_b', -7.4, -13.6, 160, 1.05, .7], ['mushroom_giant_b', 7.6, -13.6, 60, .95, .6], ['mushroom_giant_b', -16.6, -.6, 160, 1.1, .7], ['mushroom_giant_a', 16.4, -.8, 90, 1.1, .7], ['mushroom_giant_b', 13.2, 15.8, 40, .95, .6], ['mushroom_giant_a', -13.4, 15.8, 0, .85, .55], ['mushroom_giant_b', -16.6, 7.6, 60, .9, .55], ['mushroom_giant_b', 16.2, 7.4, 100, .85, .5],
       ['lantern_post', -4.4, 14.6, 160, 1, .3], ['lantern_post', 4.4, 14.6, 20, 1, .3], ['stump_seat', -8.6, -3.4, 0, 1, .55], ['stump_seat', 8.4, -4.4, 50, 1, .55]],
     cover: [['toadstools', 32, 8, 14.5], ['glow_shrooms', 18, 9.5, 14.5], ['flowers', 28, 7, 14.5], ['fern', 16, 11, 14.5], ['tuft', 26, 5, 14.5]],
     floor: [[0, 0, 13.5, '#4f9a34', .7], [0, -.5, 7.4, '#a7793c', .85]],
