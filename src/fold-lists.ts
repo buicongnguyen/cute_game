@@ -17,7 +17,6 @@ export const FOLD_RULES: Record<string, Rule> = {
 const LEVEL_OF: Record<string, string> = { plant: '.chip-lock', shop: '.chip-gate' };
 /** Panels unfolded by a tap during this visit. */
 const unfolded = new Set<string>();
-export const resetFolds = () => unfolded.clear();
 
 /** Folds the locked rows of the panel `type` drawn in `body`; returns how many rows were folded. */
 export function foldLists(type: string, body: ParentNode & Element): number {

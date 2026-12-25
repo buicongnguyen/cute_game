@@ -176,4 +176,3 @@ export class Shots {
   }
   update(dt: number) { for (const s of this.list) { if (s.t >= 1) { s.mesh.visible = false; continue; } s.t = Math.min(1, s.t + dt / .22); s.mesh.position.set(s.fx + (s.tx - s.fx) * s.t, 1.1 + Math.sin(s.t * Math.PI) * .4, s.fz + (s.tz - s.fz) * s.t); } }
 }
-export const powerIcon = (kind: PowerKind) => assetUrl(`icons/ctf/${kind}.webp`);

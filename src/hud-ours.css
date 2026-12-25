@@ -164,15 +164,11 @@ svg.hi { display: block; width: 1em; height: 1em; flex: none; overflow: visible;
 #app #hud .tracker-stack { left: calc(var(--edge) + var(--safe-left)); top: calc(var(--edge) + var(--safe-top) + var(--hero-h) + 8px); }
 /* Roomy screens: compact task rows stay below the hero on the left. */
 @media (min-width: 601px) and (min-height: 521px) {
-  #app #hud .tracker-panels, #app #hud #tracker-chip { position: static; right: auto; top: auto; }
-  #app #hud .tracker-panels { width: 236px; gap: 6px; }
   html[lang="vi"] #app #hud .quest-tracker .eyebrow { padding-right: 78px; } /* "Thu gọn" is wider than "Fold" */
   #app #hud .quest-tracker, #app #hud .bounty-tracker, #app #hud .challenge-tracker { border-radius: 14px; border-left: 5px solid var(--honey); }
   #app #hud .bounty-tracker { border-left-color: #ff7fa8; }
   #app #hud .challenge-tracker { border-left-color: #ff8a2a; background: linear-gradient(90deg, rgba(120, 60, 10, .78), var(--glass)); }
-  #app #hud .tracker-stack { width: 236px; }
 }
-@media (min-width: 601px) and (min-height: 521px) and (max-width: 900px) { #app #hud .tracker-panels { width: 220px; } }
 
 /* ------------------------------------------------------------------ Fight cluster */
 #app #hud .skill {
@@ -359,7 +355,6 @@ body.air-combat #app #hud .skill[hidden] { display: none; }
    slips start below it. */
 @media (min-width: 601px) and (min-height: 521px) and (max-width: 1000px) {
   #app #hud .home-button, #app #hud.joystick-on .home-button, #app #hud.joystick-on.joystick-right .home-button { right: var(--col); top: calc(var(--map-top) + var(--mm) + 10px) !important; }
-  #app #hud .tracker-panels, #app #hud #tracker-chip { top: calc(var(--map-top) + var(--mm) + 10px + max(40px, var(--b)) + 10px); }
   #app .colossus-banner { width: min(400px, 36vw, calc(100vw - 2 * (var(--hero-w) + var(--edge) + 14px))); }
 }
 /* With a creature selected the target frame takes the top centre; the Colossus bar steps down under it. */
@@ -375,7 +370,7 @@ body.air-combat #app #hud .skill[hidden] { display: none; }
   #app #hud .avatar { display: none; }
   #app #hud .player-card { grid-template-areas: "face name" "details details"; column-gap: 5px; padding-left: 8px; }
   #app #hud .level-badge { position: static; height: 16px; min-width: 20px; box-shadow: none; }
-  #app #hud .player-name { padding-left: 0; height: 16px; line-height: 16px; }
+  #app #hud .player-name { height: 16px; line-height: 16px; }
   #app #hud .player-details { width: var(--hero-in); }
 }
 
@@ -429,15 +424,11 @@ body.in-rescue #app #hud .home-button { right: calc(var(--edge) + var(--safe-rig
   #app .colossus-banner:not(.open) .cb-text, #app .colossus-banner:not(.open) .cb-pct { display: none; }
   #app .colossus-banner:not(.open) .cb-icon { width: 32px; height: 32px; font-size: 18px; }
   #app .colossus-banner.open { width: min(300px, 40vw); max-width: none; }
-  body #app #colossus-banner.open small, body #app #colossus-banner.open .cb-meter { display: block; }
-  body #app #colossus-banner.open .cb-pct { display: inline; }
   #app .colossus-banner.near { display: none; }
 }
 /* Opened by a tap, it shows everything, even while the guide keeps the banner folded. */
 @media (max-width: 600px) {
   body #app #colossus-banner.open { max-width: none; }
-  body #app #colossus-banner.open small, body #app #colossus-banner.open .cb-meter { display: block; }
-  body #app #colossus-banner.open .cb-pct { display: inline; }
 }
 
 /* Desktop, with jumping on: the basic attack and Jump join the tray as its two left-hand buttons, each with its key and name. */
@@ -480,7 +471,6 @@ body.in-rescue #app #hud .home-button { right: calc(var(--edge) + var(--safe-rig
 }
 @media (max-height: 360px) and (orientation: landscape) {
   /* Left-handed the paw takes the left side: the chips and quick-eat go to the right, under the dock and above the stick. */
-  #app #hud.joystick-right .tracker-stack { left: auto; right: calc(var(--edge) + var(--safe-right)); top: calc(var(--menu-bottom, 96px) + 14px); align-items: flex-end; }
   #app #hud.joystick-right .movement-joystick { bottom: max(8px, env(safe-area-inset-bottom)); }
 }
 /* Portrait phones: the hint over the crown steps aside while a creature is chosen (the target frame stands there). 360 px and

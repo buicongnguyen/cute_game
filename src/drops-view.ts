@@ -1,4 +1,3 @@
-import { t } from './i18n.ts';
 /**
  * Draws ground loot cheaply: every drop is a camera-facing card cut from a runtime atlas of our own
  * 160 px item icons (public/assets/icons), all in ONE InstancedMesh, over ONE instanced rarity-ring mesh.
@@ -8,7 +7,7 @@ import { t } from './i18n.ts';
 import * as T from 'three';
 import { patchShader } from './shader-patch.ts';
 import { terrainHeight, type EnvironmentLayout } from './environments.ts';
-import { DROP, DropManager, RING_COLORS, blinkVisible, dropLabel, rarityOf, type Drop, type Rarity } from './drops.ts';
+import { DropManager, RING_COLORS, blinkVisible, rarityOf, type Drop, type Rarity } from './drops.ts';
 
 const CELL = 128, GRID = 8, SLOTS = GRID * GRID, INK = '#3a2433';
 /** Card size in metres and its backward lean, so the 52° camera does not squash it to a sliver. */
@@ -66,12 +65,12 @@ export class DropView {
   cards: T.InstancedMesh; rings: T.InstancedMesh; atlas: IconAtlas;
   private cell: T.InstancedBufferAttribute; private capacity = 0;
   private tags = new Map<number, { el: HTMLElement; text: string; warn: boolean }>();
-  private m = new T.Matrix4(); private q = new T.Quaternion(); private e = new T.Euler(0, 0, 0, 'YXZ'); private s = new T.Vector3(); private p = new T.Vector3(); private v = new T.Vector3();
+  private m = new T.Matrix4(); private q = new T.Quaternion(); private e = new T.Euler(0, 0, 0, 'YXZ'); private s = new T.Vector3(); private p = new T.Vector3();
   private colors: Record<Rarity, T.Color> = { common: new T.Color(RING_COLORS.common), rare: new T.Color(RING_COLORS.rare), legendary: new T.Color(RING_COLORS.legendary) };
   private cardMat: T.MeshBasicMaterial; private ringGeo = new T.RingGeometry(.55, .75, 32).rotateX(-Math.PI / 2); private cardGeo = new T.PlaneGeometry(1, 1);
   private ringMat = new T.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: .7, depthWrite: false });
 
-  constructor(private scene: T.Scene, private layer: HTMLElement, iconUrl: (id: string) => string | null) {
+  constructor(private scene: T.Scene, layer: HTMLElement, iconUrl: (id: string) => string | null) {
     this.atlas = new IconAtlas(iconUrl); this.cardMat = cardMaterial(this.atlas.texture);
     this.cell = new T.InstancedBufferAttribute(new Float32Array(0), 2);
     this.cards = this.rings = null!; this.grow(32);
@@ -176,4 +175,3 @@ export function createDrops(world: DropWorld, h: DropHooks, seed = (Date.now() &
   };
   return api;
 }
-export type Drops = ReturnType<typeof createDrops>;

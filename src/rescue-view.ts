@@ -17,7 +17,7 @@ import { KitLibrary, modelUrl, bakeModel } from './assets.ts';
 import { toonMaterial } from './toon.ts';
 import { ENEMY_TYPES } from './enemy-types.ts';
 import { RESCUE, MISSIONS, DEFENCES, FIELDS, type MissionId, type DefenceKind, type Point } from './rescue-content.ts';
-import { pointAt, type Field, type RsRun, type RsEnemy, type RsDefence } from './rescue-rules.ts';
+import { pointAt, type Field, type RsRun, type RsDefence } from './rescue-rules.ts';
 import { REACT, reactCurve, type Reaction } from './hit-react.ts';
 
 export const rescueKit = new KitLibrary([modelUrl('rescue.glb')]); rescueKit.warmOnLoad = true;
@@ -211,7 +211,7 @@ export class EnemyViews {
   private props: Array<T.InstancedMesh[]> = [];
   private blobs: T.InstancedMesh;
   private m = new T.Matrix4(); private m2 = new T.Matrix4(); private q = new T.Quaternion(); private v = new T.Vector3(); private s = new T.Vector3(); private c = new T.Color(); private up = new T.Vector3(0, 1, 0);
-  private tint: T.Color; private cap: number; private roll = new T.Quaternion(); private z = new T.Vector3(0, 0, 1); private icy = new T.Color('#bfe9ff'); private t2 = new T.Matrix4();
+  private tint: T.Color; private cap: number; private roll = new T.Quaternion(); private z = new T.Vector3(0, 0, 1); private icy = new T.Color('#bfe9ff');
   constructor(mission: MissionId, makeModel: EnemyModelFn, cap = RESCUE.maxLive + 8) {
     this.root.name = 'rescue-raiders'; this.cap = cap; this.tint = new T.Color(MISSIONS[mission].tint);
     const kinds = new Set(Object.values(MISSIONS[mission].kinds));
@@ -311,6 +311,4 @@ export class ShotViews {
     for (const z of this.zaps) { if (z.t <= 0) { z.mesh.visible = false; continue; } z.t -= dt; z.mesh.scale.x = z.mesh.scale.y = .05 + Math.random() * .08; }
   }
 }
-/** The local position of an enemy for effects (world conversion happens in the runtime). */
-export const enemyAt = (e: RsEnemy) => ({ x: e.x, z: e.z });
 export { DEFENCES };

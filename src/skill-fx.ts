@@ -120,7 +120,6 @@ export class SkillFx {
     this.root.add(this.decalMesh, this.glow.mesh, this.core.mesh);
     scene.add(this.root);
   }
-  setEffects(fx: Effects | null) { this.fx = fx; }
   private makeBand() {
     const band = new T.Mesh(this.bandShape, new T.MeshBasicMaterial({ color: '#ff3a1a', map: bandCard(), transparent: true, opacity: .2, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1 }));
     band.visible = false; band.renderOrder = 1; band.scale.set(GAZE.width, 1, GAZE.length); band.name = 'gaze-band'; this.root.add(band); return band;

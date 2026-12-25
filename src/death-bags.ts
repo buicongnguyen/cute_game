@@ -1,4 +1,4 @@
-import { ITEMS, PLANETS, canonicalItem, type Inventory, type PlanetId } from './content.ts';
+import { PLANETS, type Inventory, type PlanetId } from './content.ts';
 
 /**
  * Bags dropped where the explorer fell, like the reference (Zoo Pet `onPlayerDeath`: the whole backpack is cleared into
@@ -17,7 +17,6 @@ export const bagAlive = (bag: DeathBag, now: number) => now - bag.at < DEATH_BAG
 export function liveBags(s: { deathBags?: DeathBag[] }, now: number, planet?: string) { return (s.deathBags ?? []).filter(b => bagAlive(b, now) && (planet === undefined || b.planet === planet)); }
 /** Drops expired bags (their items are gone, as in the reference). */
 export function pruneBags(s: { deathBags?: DeathBag[] }, now: number) { if (!s.deathBags) return; s.deathBags = s.deathBags.filter(b => bagAlive(b, now)); if (!s.deathBags.length) delete s.deathBags; }
-export const bagCount = (bag: DeathBag) => Object.values(bag.items).reduce((n: number, v) => n + (v ?? 0), 0);
 /** Time left as "23h 05m" / "4m". */
 export function bagTimeLeft(bag: DeathBag, now: number) { const ms = Math.max(0, bag.at + DEATH_BAG_MS - now), h = Math.floor(ms / 3600_000), m = Math.floor(ms % 3600_000 / 60_000); return h ? `${h}h ${String(m).padStart(2, '0')}m` : `${Math.max(1, m)}m`; }
 /** A fresh id for a bag dropped at `now`, unique within the save. */
@@ -37,9 +36,4 @@ export function parseDeathBags(raw: unknown, legacy: unknown, savedAt: number, i
   add(legacy, savedAt);
   if (Array.isArray(raw)) for (const b of raw.slice(-MAX_DEATH_BAGS * 2)) add(b, savedAt);
   return out.sort((a, b) => a.at - b.at).slice(-MAX_DEATH_BAGS);
-}
-/** An item list for a toast: "3 Carrot, 1 Leather and 2 more". */
-export function bagLine(items: Inventory, name: (id: string) => string, max = 3) {
-  const list = Object.entries(items).filter(([id, n]) => (n ?? 0) > 0 && Object.hasOwn(ITEMS, canonicalItem(id)));
-  return { text: list.slice(0, max).map(([id, n]) => `${n} ${name(id)}`).join(', '), more: Math.max(0, list.length - max) };
 }

@@ -16,5 +16,3 @@ if (live) {
 const global = globalThis as unknown as { innerWidth?: number; innerHeight?: number };
 export const viewWidth = () => live ? width : global.innerWidth ?? 0;
 export const viewHeight = () => live ? height : global.innerHeight ?? 0;
-/** Re-reads the size now (a resize handler that already ran before this one's listener was added). */
-export const refreshViewport = () => { if (live) sync(); };

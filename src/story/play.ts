@@ -53,7 +53,7 @@ export function mount(s: GameServices) {
     const own = save().friends?.find(f => f.id === who), friend: Friend = own ?? { id: who as FriendId, role: who === 'clover' ? 'farm' : who === 'sprout' ? 'garden' : 'cook', rescuedAt: 0, gear: {}, look: 'girl-chibi-none-bare' };
     const key = who + JSON.stringify(friend.gear) + friend.look + (friend.grown ?? 0), known = faces.get(key); if (known !== undefined) return known;
     let url = ''; try { url = g.face(friend); } catch { /* the emoji stands in */ }
-    if (url.length > 900) faces.set(key, url); else url = '';
+    if (url.length > 4000) faces.set(key, url); else url = ''; // a face is over 10 KB; less means its parts have not arrived: the emoji stands in, and the next line asks again
     return url;
   }
 

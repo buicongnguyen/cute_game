@@ -61,7 +61,7 @@ body.indoors .keys-guide { display: none !important; }
   #hud .skill > span { font-size: 27px; }
   /* Home: the phones' spot, beside the minimap under the menu row, away from the fight keys and the trackers. */
   #hud .home-button, #hud.joystick-on .home-button, #hud.joystick-on.joystick-right .home-button {
-    position: fixed; left: auto; right: calc(var(--edge) + var(--mm) + 10px); top: calc(var(--edge) + var(--safe-top) + var(--b) + 8px); bottom: auto;
+    position: fixed; left: auto; right: calc(var(--edge) + var(--mm) + 10px); bottom: auto;
     height: 40px; padding: 0 14px 0 11px; border-width: 2px; font-size: 18px;
   }
   /* The guide replaces the old one-line hint. It is a low strip along the bottom edge (WP16): its rows flow side by side and wrap,
