@@ -15,6 +15,7 @@ import { addSettingsRow } from '../settings-extras.ts';
 import { inFight } from '../fight-state.ts';
 import { AFTER_DEFEAT, CALLS, OLD_NEWS, REMATCH, SPEAKERS, VISITS, type SceneId } from './lines.ts';
 import { dayLine, today } from './days.ts';
+import { Feast } from './feast.ts';
 import { CHAPTER_NAMES, CROPS_FOR_MEAL, DEEDS, ENDING, advance, chapterOpen, currentDeed, deedProgress, deedTarget, due, keepTale, makeMeal, mealWanted, openTale, placesOnMap, soonRipe, talk, taleKey, visit, warmBeds, type DeedDone, type Speaker } from './deeds.ts';
 import { SceneQueue, CALL_EVERY_S, owedScenes, pickCall, sceneFor, scenesAfter, type Page } from './scenes.ts';
 import { gifted, isGuardian } from './guardians.ts';
@@ -48,7 +49,7 @@ export function mount(s: GameServices) {
   const banners = s.home.homeMap().data.places.flatMap(p => { const calm = CALM_HINTS[p.id]; return calm ? [{ place: p as { hint: string }, cold: p.hint, region: calm[0], calm: calm[1] }] : []; });
   const guardians = new Guardians(w, save, at), queue = new SceneQueue(save);
   let known: SaveState | null = null, clock = 0, cropCount = 0, stored = '', fallen = 0, callClock = 3, callTurn = 0, asked = -9999, cramped = 0, held: { scene: SceneId; until: number } | null = null, foe: Enemy | null = null, hail: { e: Enemy; sight: number; until: number } | null = null, gifts = false, opened = 0;
-  let feast: import('./feast.ts').Feast | null = null, laying = false;
+  let feast: Feast | null = null;
 
   // ---- the player's crops, for Pepper's pot ----
   const stock = () => Object.keys(rules.CROPS).flatMap(id => [id, 'cooked_' + id]).map(id => ({ id, count: rules.pantry(save(), id) })).filter(x => x.count > 0).sort((a, b) => (rules.ITEMS[a.id]?.sell ?? 0) - (rules.ITEMS[b.id]?.sell ?? 0));
@@ -315,7 +316,7 @@ export function mount(s: GameServices) {
         const before = st.tale?.notes.length ?? 0; if (!w.interior && w.planet === 'home') { visit(st, w.position.x, w.position.z); approach(); fight(step); hello(st); }
         if (mealWanted(st) && w.planet === 'home') warm(st);
         const dine = currentDeed(st)?.id === 'f.feast';
-        if (dine && !feast && !laying) { laying = true; void import('./feast.ts').then(m => { feast = new m.Feast(s); }).catch(() => { setTimeout(() => { laying = false; }, 8000); }); }
+        if (dine) feast ??= new Feast(s);
         feast?.tick(step, dine || queue.has('feast'));
         if (due(st).length) finish(); else if ((st.tale?.notes.length ?? 0) !== before) g.change(() => {});
         keep();

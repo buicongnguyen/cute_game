@@ -1,7 +1,7 @@
 /**
  * The feast by the stone hand: once all four lands are warm the table stands there, the friends leave their work for it
  * (seam.ts `seats`, friend-crew.ts), and the explorer joins them. The table goes when the explorer walks away afterwards.
- * Fetched only then (story/play.ts). One mesh for everything on the ground: one draw and its shadow.
+ * One mesh for everything on the ground: one draw and its shadow.
  */
 import * as T from 'three';
 import type { GameServices } from '../game-services.ts';
