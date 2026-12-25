@@ -282,8 +282,6 @@ export class HouseView {
       if (v.spot.pose === 'stand') v.group.rotation.y = v.spot.facing + Math.sin(t * .4) * .35;
     }
   }
-  /** Draw calls the interior costs on its own (static batches, door, friends' meshes), as a rough budget. */
-  meshCount() { let n = 0; this.root.traverse(o => { if (o instanceof T.Mesh && o.visible) n++; }); return n; }
 }
 /**
  * The right arm tells what a friend is doing at each hangout (no props, no extra draws): stirring a pot, sipping tea,

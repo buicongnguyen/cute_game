@@ -12,7 +12,7 @@ import type { SaveState } from './model.ts';
 import { GUIDE_SECONDS, GARDEN_GUIDE, nearestEmptyBed, needsGardenGuide, edgeArrow, homeButtonUrgent, isTouch } from './guide.ts';
 import './guide.css';
 
-export interface GuideGoal { x: number; z: number; label: string }
+export interface GuideGoal { x: number; z: number; label: string; /** The story's: it stays until the player turns it off. */ keep?: boolean }
 interface GardenGuideHost {
   world: World; hud: HTMLElement; state: () => SaveState; bedAt: (i: number) => { x: number; z: number }; active: () => boolean;
   /** Chapter 1's next place when there is no bed to point at (null: none). */
@@ -22,6 +22,8 @@ interface GardenGuideHost {
   quiet?: () => boolean;
   /** The player turned the pointer off with its ×. */
   off?: () => boolean; setOff?: () => void;
+  /** The first bed's pointer does not tire either (the story points the way). */
+  keep?: () => boolean;
 }
 
 export function mountGardenGuide(host: GardenGuideHost) {
@@ -51,15 +53,15 @@ export function mountGardenGuide(host: GardenGuideHost) {
       const s = host.state(), on = host.active() && !host.off?.();
       const near = on && needsGardenGuide(s) ? nearestEmptyBed(s.plots, host.bedAt, host.world.position) : null, at = host.world.position;
       const bed = near && Math.hypot(near.x - at.x, near.z - at.z) <= GARDEN_GUIDE.reach ? near : null; // out in the wilds it would only point off screen
-      const goal: GuideGoal | null = bed ? { x: bed.x, z: bed.z, label: isTouch() ? '🌱 Tap a bed to plant' : '🌱 Click a bed to plant' } : on ? host.goal?.() ?? null : null;
+      const goal: GuideGoal | null = bed ? { x: bed.x, z: bed.z, label: isTouch() ? '🌱 Tap a bed to plant' : '🌱 Click a bed to plant', keep: host.keep?.() } : on ? host.goal?.() ?? null : null;
       group.visible = !!goal; pointer.hidden = !goal;
       if (!goal) return;
       const beforeSecond = Math.floor(visibleSeconds);
-      visibleSeconds += Math.max(0, dt);
+      if (!goal.keep) visibleSeconds += Math.max(0, dt);
       if (Math.floor(visibleSeconds) !== beforeSecond) {
         try { localStorage.setItem('zoo-guide-seconds:' + key, String(Math.min(GUIDE_SECONDS, visibleSeconds))); } catch { /* Session-only when storage is unavailable. */ }
       }
-      if (visibleSeconds >= GUIDE_SECONDS) { host.setOff?.(); pointer.hidden = true; group.visible = false; return; }
+      if (!goal.keep && visibleSeconds >= GUIDE_SECONDS) { host.setOff?.(); pointer.hidden = true; group.visible = false; return; }
       const pulse = 1 + Math.sin(time * 4.2) * .12;
       group.position.set(goal.x, .12, goal.z); ring.scale.setScalar(pulse); arrow.position.y = 2.4 + Math.sin(time * 4.2) * .35;
       const text = t(goal.label);

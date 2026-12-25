@@ -123,5 +123,3 @@ export function flagsOn(flags: PlaceFlags | undefined, planet: PlanetId | string
   if (flags) for (const p of PLACES) if (p.planet === planet && Object.hasOwn(flags, p.id)) { const [x, z, at] = flags[p.id]; out.push({ id: p.id, x, z, at }); }
   return out;
 }
-/** A short key of the flags (the HUD redraws only when it changes). */
-export const flagsKey = (flags: PlaceFlags | undefined) => flags ? Object.keys(flags).length : 0;

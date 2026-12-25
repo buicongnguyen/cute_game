@@ -212,7 +212,7 @@ export class CombatHud {
     if (boss) {
       if (boss.id !== this.bossId) { const icon = portrait(boss); document.getElementById('boss-icon')!.innerHTML = icon ?? '👑'; document.getElementById('boss-name')!.textContent = `👑 ${t(boss.name)}`; if (icon !== null) this.bossId = boss.id; }
       this.put(document.getElementById('boss-name')!, `👑 ${t(boss.name)}`);
-      const fill = document.getElementById('boss-fill')!, bw = `${boss.hp / boss.maxHp * 100}%`; if (fill.style.width !== bw) fill.style.width = bw;
+      const fill = document.getElementById('boss-fill')!, bw = `${boss.hp / boss.maxHp * (boss.part ?? 1) * 100}%`; if (fill.style.width !== bw) fill.style.width = bw;
       this.stagger(bar, boss, now);
     } else this.bossId = '';
     this.tell(enemies, boss, px, pz, now);

@@ -94,7 +94,7 @@ test('the well lists its four choices with what each pays, Automatic first, in E
   I.setLanguage('en');
   const en = W.wellChoicesHtml(words());
   assert.deepEqual(ids(en), ['auto', 'wild', 'soothed', 'asleep']);
-  for (const text of ['Automatic', 'Let it wake', 'Soothe it', 'Lower the lid', '30,000 EXP', '6,000 EXP (a fifth)', 'a 15% chance of the Cinderhorn Crown', 'the loot without the crown', 'plus 2 fire seeds', 'Each whole day it sleeps, the warm well gives 1 Fertilizer.', 'the final blow brings Little Cinderpeak', 'The first soothed win pays in full (30,000 EXP)'])
+  for (const text of ['Automatic', 'Let it wake', 'Soothe it', 'Lower the lid', '30,000 EXP', '6,000 EXP (a fifth)', 'a 15% chance of the Cinderhorn Crown', 'the loot without the crown', 'plus 2 fire seeds', 'Each whole day it sleeps, the warm hand gives 1 Fertilizer.', 'the final blow brings Little Cinderpeak', 'The first soothed win pays in full (30,000 EXP)'])
     assert.ok(en.includes(text), text);
   assert.ok(!en.includes('data-well-gift'), 'no gift row unless the lid is down');
   assert.match(W.wellChoicesHtml(words(), { autoPaid: true }), /The full-pay win is used: soothed wins pay 6,000 EXP and 2 fire seeds\./);
@@ -107,7 +107,7 @@ test('the well lists its four choices with what each pays, Automatic first, in E
   try {
     const vi = W.wellChoicesHtml(words(), { gift: 'ready' });
     assert.deepEqual(ids(vi), ['auto', 'wild', 'soothed', 'asleep']);
-    for (const text of ['Tự động', 'Để nó thức dậy', 'Xoa dịu nó', 'Hạ nắp xuống', '30.000 EXP', '6.000 EXP (một phần năm)', 'Vương Miện Sừng Tro', '2 hạt giống lửa', 'giếng ấm tặng 1 Phân Bón.', 'Cự Thạch Tí Hon', 'Mỗi lựa chọn được thưởng gì', '>Nhận</button>'])
+    for (const text of ['Tự động', 'Để nó thức dậy', 'Xoa dịu nó', 'Hạ nắp xuống', '30.000 EXP', '6.000 EXP (một phần năm)', 'Vương Miện Sừng Tro', '2 hạt giống lửa', 'bàn tay ấm tặng 1 Phân Bón.', 'Cự Thạch Tí Hon', 'Mỗi lựa chọn được thưởng gì', '>Nhận</button>'])
       assert.ok(vi.includes(text), text);
     for (const english of ['fight', 'EXP (a fifth)', 'fire seeds', 'final blow', 'Take it', ' pays ', 'The ']) assert.ok(!vi.includes(english), 'left in English: ' + english);
     for (const html of [W.wellChoicesHtml(words(), { autoPaid: true }), W.wellChoicesHtml(words(), { gift: 'taken' }), W.wellChoicesHtml(words(), { gift: 'full' })]) assert.doesNotMatch(html, /The |Today|Bag full|soothed wins/);
@@ -119,7 +119,7 @@ test('the well lists its four choices with what each pays, Automatic first, in E
   // The well dialog appends it (solo only), from its own chunk, and the level-20 News entry tells the trade-off.
   const main = readFileSync(new URL('../src/main.ts', import.meta.url), 'utf8');
   assert.match(main, /if\(!online\)void import\('\.\/colossus-well-ui\.ts'\)\.then\(m=>modal==='well'&&m\.mountWell\(\$\('#dialog-body'\),/);
-  assert.match(main, /'The Cinderpeak Colossus can wake for you now, soothed\. The Ember Well shows what each choice pays\.'/);
+  assert.match(main, /'The Cinderpeak Colossus can wake for you now, soothed\. The stone hand shows what each choice pays\.'/);
   assert.doesNotMatch(main, /from '\.\/colossus-well-ui\.ts'/, 'never a static import: the view is not in the start download');
   // The view imports types only: a run-time import of start code from this lazy chunk would re-split the start chunks.
   const view = readFileSync(new URL('../src/colossus-well-ui.ts', import.meta.url), 'utf8');

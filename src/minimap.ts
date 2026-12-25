@@ -42,6 +42,8 @@ export interface MapView {
   remotes: readonly { x: number; z: number }[];
   /** Arrival flags standing on this world (place-flags-view.ts), drawn as little flags in the explorer's colour. */
   flags?: readonly { x: number; z: number }[]; flagColor?: string;
+  /** The story's next place. */
+  goal?: { x: number; z: number } | null;
 }
 
 type Ctx = CanvasRenderingContext2D;
@@ -126,6 +128,8 @@ export function drawWays(ctx: Ctx) {
   for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.arc(MAP_C, MAP_C, 18 * s, i * Math.PI / 2 + gap, (i + 1) * Math.PI / 2 - gap); ctx.stroke(); }
 }
 
+/** Paints the blue of the cold places over the finished home land (features/warmth-view.ts); a new `version` draws the land again. */
+export const mapShade: { version: number; paint?: (ctx: Ctx) => void } = { version: 0 };
 /** The static layer: ground, water, trails, fence. */
 export function drawTerrain(ctx: Ctx, view: Pick<MapView, 'planet' | 'layout' | 'entities'>) {
   const { planet, layout } = view, s = MAP_SCALE;
@@ -144,6 +148,7 @@ export function drawTerrain(ctx: Ctx, view: Pick<MapView, 'planet' | 'layout' | 
   // Ponds and lakes (their fishing spots carry the water's half-extents).
   ctx.fillStyle = '#4cb8f0';
   for (const e of view.entities) if (e.pond) { const p = mapPoint(e.x, e.z); ctx.beginPath(); ctx.ellipse(p.x, p.y, Math.max(1.5, e.pond.rx * s), Math.max(1.2, e.pond.rz * s), 0, 0, TAU); ctx.fill(); }
+  if (planet === 'home') mapShade.paint?.(ctx);
 }
 
 /** One arrival flag on the map: a pole with a pennant in the explorer's colour, outlined in ink, its foot on the spot. */
@@ -154,6 +159,11 @@ export function drawFlagMark(ctx: Ctx, x: number, z: number, color = '#4aa8ff') 
   ctx.strokeStyle = '#fff6e0'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px, py - 8.5); ctx.stroke();
 }
 
+/** The story's next place: a gold star with an ink edge. */
+export function star(ctx: Ctx, x: number, y: number, r: number) {
+  ctx.beginPath(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - Math.PI / 2, k = i % 2 ? r * .48 : r; ctx.lineTo(x + Math.cos(a) * k, y + Math.sin(a) * k); } ctx.closePath();
+  ctx.lineJoin = 'round'; ctx.strokeStyle = '#3a2433'; ctx.lineWidth = r * .36; ctx.stroke(); ctx.fillStyle = '#ffd23f'; ctx.fill();
+}
 /** Markers over the terrain: buildings, arrival flags, creatures, beds, players and the explorer's arrow. */
 export function drawMarkers(ctx: Ctx, view: MapView) {
   const { position: me } = view;
@@ -173,6 +183,7 @@ export function drawMarkers(ctx: Ctx, view: MapView) {
     if (!e.mesh.visible || Math.hypot(e.x - me.x, e.z - me.z) > CREATURE_RANGE) continue;
     ctx.fillStyle = aggro(e) ? '#ff2d55' : '#c0392b'; disc(ctx, e.x, e.z, 2);
   }
+  if (view.goal) { const p = mapPoint(view.goal.x, view.goal.z); star(ctx, p.x, p.y, 7.5); }
   ctx.fillStyle = '#fff'; ctx.strokeStyle = '#ff7ab0'; ctx.lineWidth = 2;
   for (const r of view.remotes) { const p = mapPoint(r.x, r.z); ctx.beginPath(); ctx.arc(p.x, p.y, 3.5, 0, TAU); ctx.fill(); ctx.stroke(); }
   // The explorer: a cream arrow outlined in ink, pointing where they face (facing = atan2(dx, dz), 0 = south).
@@ -193,7 +204,7 @@ export class Minimap {
     this.wait -= dt; if (this.wait > 0) return; this.wait = .2;
     const view = this.view(); if (!view) return;
     const ctx = this.canvas.getContext('2d'); if (!ctx) return;
-    const key = `${view.planet}:${view.entities.filter(e => 'pond' in e && e.pond).length}`;
+    const key = `${mapShade.version}${view.planet}:${view.entities.filter(e => 'pond' in e && e.pond).length}`;
     if (key !== this.terrainKey) {
       this.terrain ??= typeof OffscreenCanvas === 'function' ? new OffscreenCanvas(MAP_PX, MAP_PX) : Object.assign(document.createElement('canvas'), { width: MAP_PX, height: MAP_PX });
       const tctx = this.terrain.getContext('2d') as Ctx | null; if (!tctx) return;

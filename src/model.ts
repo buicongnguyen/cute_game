@@ -1,5 +1,5 @@
 import { ITEMS, CROPS, PLANETS, RECIPES, DISGUISES, FISH, FISH_WEIGHTS, LOOT_TABLES, UPGRADES, STARTING_PLOTS, MAX_EXTRA_PLOTS, LEGACY_MAX_PLOTS, MAX_DECORATIONS, STORY_STEPS, canonicalItem, type ItemId, type Inventory, type GearSlot, type CropId, type PlanetId, type BuffKey, type BuffDef, type WeaponDef } from './content.ts';
-import { createProgression, normalizeProgression, recordEvent, progressEntries, claimProgress, type ProgressionState } from './progression.ts';
+import { createProgression, normalizeProgression, recordEvent, claimProgress, type ProgressionState } from './progression.ts';
 import { parseHelper, type HelperState } from './helper-state.ts';
 import { parseFriends, parseBosses, noteBossDefeat, type Friend } from './friends-state.ts';
 import { parseDungeon, type DungeonSave } from './dungeon-save.ts';
@@ -9,6 +9,7 @@ import { parseHouse, type HouseState } from './house-activities.ts';
 import { parseLooks, type Looks } from './looks.ts';
 import { uniformSpecial } from './uniform-skills.ts';
 import { dropUnownedFriendLooks } from './friend-looks.ts';
+import { HAND_CLEAR } from './hand.ts';
 import { clearOfPen, inYard, emptyFarm, parseFarm, type FarmState } from './farm.ts';
 import { forgeLevel, parseForge } from './weapon-forge.ts';
 import { sideGun, isGun, SIDE_ATK_SHARE, type Hand } from './weapon-pair.ts';
@@ -17,7 +18,7 @@ import { levelledStat, parseGearLevels, parseJumpLevel, parseSkillLevels } from 
 import { LEGACY_CROP_IDS } from './content.ts';
 import { cropLevel, cropXp, cropGrowTime, sellPrice, kitchenOpen, isDifficulty, difficultyOf, rewardScale, bedUpgradeScale, type Difficulty } from './difficulty.ts';
 import { parseHunting, type HuntingState } from './fish-hunting.ts';
-import { looseQuantity, pantry, usePantry, hasMaterials, useMaterials } from './pantry.ts';
+import { looseQuantity, usePantry, hasMaterials, useMaterials } from './pantry.ts';
 import { isPetSlot, isPenned, slotKind, wornCount, freePetSlot, syncDogPet } from './pet-slots.ts';
 export { PET_SLOTS, DOG_PET, isPetSlot, isPenned, slotKind, wornCount, slotWearing, freePetSlot, petIds, dogWorn, companionId, ownsDog, syncDogPet, type PetSlot } from './pet-slots.ts';
 import { specialPrice } from './special-offers.ts';
@@ -25,9 +26,10 @@ import { levelAllows } from './level-gates.ts';
 import { AUDIO_DEFAULTS, parseAudio } from './audio-settings.ts';
 import { isTreeCrop } from './tree-crops.ts';
 import { noteHistory, parseHistory, type Snapshot } from './insight-history.ts';
-import { parseInbox, type InboxItem } from './news-inbox.ts';
+import { addInbox, parseInbox, type InboxItem } from './news-inbox.ts';
 import { parseFirstRun, tutorialGrow, type FirstRun } from './first-run.ts';
 import { parsePlaceFlags, type PlaceFlags } from './place-flags.ts';
+import { newTale, parseTale, type TaleSave } from './tale-save.ts';
 import { fits, noteFull, noteDelivered, clearFullNote, delivering, chestFits, nextExpansion, hasExpansionMaterials, isStorageKind, type StorageKind } from './storage-slots.ts';
 import { pruneBags, bagId, parseDeathBags, MAX_DEATH_BAGS, type DeathBag } from './death-bags.ts';
 export * from './storage-slots.ts';
@@ -92,7 +94,7 @@ export type Counters = {
 };
 export interface SaveState {
     version: 1;
-    contentVersion: 3;
+    contentVersion: 4;
     name: string;
     color: string;
     level: number;
@@ -208,6 +210,8 @@ export interface SaveState {
     firstRun?: FirstRun;
     /** Arrival flags (place-flags.ts): one per place reached, where it stands and when. Missing = made on first use (older saves: every planet landed on). */
     placeFlags?: PlaceFlags;
+    /** The story (tale-save.ts); missing = a save from before it, filled once after Start (story/deeds.ts openTale). */
+    tale?: TaleSave;
 }
 export const COLORS = ['#4aa8ff', '#ff7ab0', '#6fd35a', '#ffb13d', '#a07bff', '#ff5a5a'];
 export const SAVE_KEY = 'cute-game-save-v1';
@@ -215,7 +219,7 @@ export const SAVE_KEY = 'cute-game-save-v1';
 export const CRIT_DAMAGE = 4;
 /** A critical hit landed from a jump (air swing, dive, air skills) deals this many times the damage instead. */
 export const AIR_CRIT_DAMAGE = 8;
-export function newGame(name = 'Clover', color = COLORS[0]): SaveState { return { version: 1, contentVersion: 3, forge: {}, nextPlantId: 0, name: name.slice(0, 20) || 'Clover', color, level: 1, xp: 0, hp: 100, energy: 0, bag: {}, chest: {}, gear: {}, plots: Array.from({ length: STARTING_PLOTS }, (_, i) => ({ crop: null, plantedAt: 0, ...defaultBed(i) })), gardenLayout: GARDEN_LAYOUT, farm: emptyFarm(), counters: { harvests: 0, sold: 0, bought: 0, equipped: 0, kills: 0, upgrades: 0, fish: 0, skills: 0 }, quest: 0, healthUp: 0, attackUp: 0, defenseUp: 0, critUp: 0, planet: 'home', visited: ['home'], discovered: ['home'], settings: { sound: true, musicVolume: AUDIO_DEFAULTS.musicVolume, sfxVolume: AUDIO_DEFAULTS.sfxVolume, vibrate: AUDIO_DEFAULTS.vibrate, lowGraphics: false, difficulty: 'easy' }, worldRewards: { mineReadyAt: {}, collectedGifts: {}, giftReadyAt: {}, resourceReadyAt: {}, lava: { gateOpen: false, braziers: [] } }, buffs: {}, sizeEffect: null, decorations: [], nextDecorationId: 1, collection: {}, fishRecords: {}, progression: createProgression(), savedAt: Date.now(), welcome: 'pending', looks: { owned: ['tall'], style: 'girl-tall-none-bare' } }; }
+export function newGame(name = 'Clover', color = COLORS[0]): SaveState { return { version: 1, contentVersion: 4, tale: newTale(), forge: {}, nextPlantId: 0, name: name.slice(0, 20) || 'Clover', color, level: 1, xp: 0, hp: 100, energy: 0, bag: {}, chest: {}, gear: {}, plots: Array.from({ length: STARTING_PLOTS }, (_, i) => ({ crop: null, plantedAt: 0, ...defaultBed(i) })), gardenLayout: GARDEN_LAYOUT, farm: emptyFarm(), counters: { harvests: 0, sold: 0, bought: 0, equipped: 0, kills: 0, upgrades: 0, fish: 0, skills: 0 }, quest: 0, healthUp: 0, attackUp: 0, defenseUp: 0, critUp: 0, planet: 'home', visited: ['home'], discovered: ['home'], settings: { sound: true, musicVolume: AUDIO_DEFAULTS.musicVolume, sfxVolume: AUDIO_DEFAULTS.sfxVolume, vibrate: AUDIO_DEFAULTS.vibrate, lowGraphics: false, difficulty: 'easy' }, worldRewards: { mineReadyAt: {}, collectedGifts: {}, giftReadyAt: {}, resourceReadyAt: {}, lava: { gateOpen: false, braziers: [] } }, buffs: {}, sizeEffect: null, decorations: [], nextDecorationId: 1, collection: {}, fishRecords: {}, progression: createProgression(), savedAt: Date.now(), welcome: 'pending', looks: { owned: ['tall'], style: 'girl-tall-none-bare' } }; }
 /** Rewards that do not already grow with level (achievements, the daily check-in) are multiplied by this (FIX-PLAN 5.4):
  * 1 at level 1 (unchanged), 1.9 at 10, 3.4 at 25, 4.9 at 40, capped at 6 (level 51). Shared by the browser and the server (progression.ts). */
 export const levelRewardBonus = (level: number) => 1 + (Math.max(1, Math.min(51, Number.isFinite(level) ? Math.floor(level) : 1)) - 1) / 10;
@@ -353,12 +357,12 @@ export function fertilize(s: SaveState, index: number, timeOrItem: number | stri
 }
 /**
  * Ground at home that a garden bed must stay off (G2D-4), matching World.build: the cottage, stalls, chest, crystal,
- * starship pad, workshop, kitchen, well, village trees (crown, not just trunk), the fence-side bushes and the pond.
+ * starship pad, workshop, kitchen, stone hand, village trees (crown, not just trunk), the fence-side bushes and the pond.
  * The animal pen (farm.ts PEN) is checked as a rectangle in bedClear.
  */
 export const HOME_CLEARANCE: readonly { x: number; z: number; r: number }[] = [
     { x: 0, z: -8, r: 3.2 }, { x: 9, z: 2.5, r: 2 }, { x: 9.6, z: 10.6, r: 2 }, { x: -3.3, z: -4.9, r: 1 }, { x: 8.5, z: -7, r: 1.5 },
-    { x: 13.5, z: -3, r: 2 }, { x: 5.5, z: 6.5, r: 1.3 }, { x: 1, z: 10.5, r: 1.4 }, { x: -7, z: -11, r: 1.4 }, { x: -7.5, z: 11.2, r: 3.6 },
+    { x: 13.5, z: -3, r: 2 }, { x: 5.5, z: 6.5, r: 1.3 }, { x: 1, z: 10.5, r: 1.4 }, { x: 0, z: 0, r: HAND_CLEAR }, { x: -7.5, z: 11.2, r: 3.6 },
     ...[[-13, -8], [-14, 7], [3, -13], [10, -11], [14, 5], [-2, 15]].map(([x, z]) => ({ x, z, r: 1.2 })),
     ...Array.from({ length: 16 }, (_, i) => { const a = (i + .5) / 16 * Math.PI * 2; return { x: Math.cos(a) * 16.4, z: Math.sin(a) * 16.4, r: .8 }; }),
 ];
@@ -431,12 +435,22 @@ export function settleBeds(s: SaveState) {
     s.plots.forEach((p, i) => {
         const { x, z } = bedPosition(s, i), r = p.rotation ?? 0;
         const crowded = s.plots.slice(0, i).some((q, j) => { const b = bedPosition(s, j); return !bedsApart(x, z, r, b.x, b.z, q.rotation ?? 0); });
-        // The nine starting beds are laid out by hand; only check them against each other.
-        if (!crowded && (i < STARTING_PLOTS || bedClear(x, z, r))) return;
+        // The nine starting beds are laid out by hand; only check them against each other and the stone hand, which came later.
+        if (!crowded && (i < STARTING_PLOTS ? Math.hypot(Math.max(0, Math.abs(x) - bedSpan(r)), Math.max(0, Math.abs(z) - bedSpan(r))) >= HAND_CLEAR : bedClear(x, z, r))) return;
         const spot = freeBedSpot(s, bedSpots(s).slice(0, i)); if (!spot) return;
         p.x = spot.x; p.z = spot.z; delete p.rotation; moved++;
     });
     return moved;
+}
+/** Decorations standing where the stone hand is now go back to the bag, or to the chest when it is full (even past its limit: nothing is lost). */
+function clearHand(s: SaveState) {
+    const before = s.decorations.length;
+    s.decorations = s.decorations.filter(d => {
+        if (Math.hypot(d.x, d.z) >= HAND_CLEAR + (ITEMS[d.id]?.collider || .3)) return true;
+        if (!addItem(s, d.id)) s.chest[d.id] = (s.chest[d.id] || 0) + 1; return false;
+    });
+    const n = before - s.decorations.length;
+    if (n) addInbox(s.inbox ??= [], { kind: 'other', icon: '🖐️', title: 'The stone hand moved in', text: 'It stands where {n} of your decorations stood. They are safe in your bag, or in the chest if the bag was full.', params: { n } });
 }
 /**
  * Saves on an older bed layout (none: 2.25 m grid; 2: 1.8 m grid with thick frames): starting beds still on their
@@ -692,7 +706,6 @@ export function travel(s: SaveState, id: PlanetId) { if (!canLand(s, id))
 /** Stardust collected in space: a little energy and, now and then, a star shard. */
 export function collectStardust(s: SaveState, rng: () => number = Math.random) { s.energy += 3; const shard = rng() < .08 && addItem(s, 'starshard'); return shard; }
 export const QUESTS = STORY_STEPS.map((q, i) => ({ title: q.title, task: q.title, target: q.target, icon: q.icon, counter: q.condition || q.event || 'level', energy: 0, xp: 0, hint: `Chapter ${q.chapter + 1} · Step ${i + 1}` }));
-export function questProgress(s: SaveState) { return progressEntries(s, 'story')[0]?.progress || 0; }
 export function claimQuest(s: SaveState) { return claimProgress(s, 'story', `story:${s.progression.story.index}`); }
 /** boost scales every drop chance (Hard: rewardScale). */
 export function rollLoot(type: string, luck = 0, rng: () => number = Math.random, boost = 1) { const loot: {
@@ -1029,8 +1042,10 @@ export function parseSave(raw: string | null): SaveState | null {
         const rescue = parseRescue(v.rescue); if (rescue) s.rescue = rescue;
         { const history = parseHistory(v.history); if (history.length) s.history = history; }
         { const inbox = parseInbox(v.inbox); if (inbox.length) s.inbox = inbox; }
+        clearHand(s);
         { const run = parseFirstRun(v.firstRun); if (run) s.firstRun = run; else delete s.firstRun; } // older saves: no tutorial, full HUD
         { const flags = parsePlaceFlags(v.placeFlags); if (flags) s.placeFlags = flags; } // older saves: made on first use (place-flags.ts backfillFlags)
+        { const tale = parseTale(v.tale); if (tale) s.tale = tale; else delete s.tale; }
         const looks = parseLooks(v.looks); if (looks) s.looks = looks; else delete s.looks; // older saves keep the look they had: the default hero
         dropUnownedFriendLooks(s);
         s.nextDecorationId = Math.max(integer(v.nextDecorationId, 1), s.decorations.length + 1, ...s.decorations.map(d => Number(d.uid.replace('decor-', '')) + 1).filter(Number.isFinite));

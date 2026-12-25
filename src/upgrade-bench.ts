@@ -18,7 +18,6 @@ import { chainKind, chainPower } from './five-rules.ts';
 import { whirlRadius, slamRadius, lobSplash, quakeRadius } from './skill-info.ts';
 import { sortByPower, powerChip, ownedScore, gearProgressHtml } from './item-power.ts';
 import { groupItems, groupedHtml, GEAR_ORDER } from './item-groups.ts';
-import './upgrade-bench.css';
 
 export type BenchTab = 'gear' | 'skills';
 export interface BenchSkill { name: string; icon: string; cd: number }

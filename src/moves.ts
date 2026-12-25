@@ -97,11 +97,6 @@ export function airDashTurn(progress: number, heading: number, stick: number | n
   if (turned || stick === null || !Number.isFinite(stick) || progress < AIR_MOVES.dash.turnAfter || progress >= 1) return null;
   const off = Math.atan2(Math.sin(stick - heading), Math.cos(stick - heading)); return Math.abs(off) > AIR_MOVES.dash.turnAngle ? stick : null;
 }
-/** Seconds a move keeps the explorer busy from the press: wind-up, the move itself, recovery. */
-export function moveTime(move: MoveId) {
-  const m = MOVES[move];
-  return move === 'rush' ? m.windup + MOVES.rush.length / MOVES.rush.speed + m.recovery : m.windup + m.recovery;
-}
 /** Total damage factor of one cast on one creature standing in the best place. */
 export function movePower(move: MoveId) { return move === 'lob' ? MOVES.lob.centre : MOVES[move].power; }
 /** Damage factor one creature takes from a move cast as often as its cooldown allows, starting ready, in `seconds` (the plan's ten-second measure). */

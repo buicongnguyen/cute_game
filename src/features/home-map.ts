@@ -65,14 +65,15 @@ export function ribbons(texture: T.Texture, { homeMap, toonMaterial, groundKeep 
 
 /** The map dialog's picture, drawn from the map itself, with the names of the places on it. */
 function bigMap(s: GameServices, spot: HTMLElement) {
-  const { homeMap, drawTerrain, drawWays, mapPoint, MAP_PX } = s.home, w = s.world, scale = 4, canvas = document.createElement('canvas'), box = document.createElement('div'), small = Object.assign(document.createElement('canvas'), { width: MAP_PX, height: MAP_PX });
+  const { homeMap, drawTerrain, drawWays, mapPoint, MAP_PX, mapShade } = s.home, w = s.world, scale = 4, canvas = document.createElement('canvas'), box = document.createElement('div'), small = Object.assign(document.createElement('canvas'), { width: MAP_PX, height: MAP_PX });
   canvas.width = canvas.height = MAP_PX * scale; box.className = 'home-map';
   const ctx = canvas.getContext('2d'), land = small.getContext('2d'); if (!ctx || !land) return;
+  const shade = mapShade.paint; mapShade.paint = undefined; // laid once, over everything
   drawTerrain(land, { planet: 'home', layout: w.environment.layout, entities: w.entities } as Pick<MapView, 'planet' | 'layout' | 'entities'>);
-  ctx.imageSmoothingQuality = 'high'; ctx.drawImage(small, 0, 0, canvas.width, canvas.height); ctx.scale(scale, scale); drawWays(ctx);
+  mapShade.paint = shade; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(small, 0, 0, canvas.width, canvas.height); ctx.scale(scale, scale); drawWays(ctx);
   ctx.fillStyle = '#4cb8f0'; ctx.strokeStyle = '#f3dfa6'; ctx.lineWidth = .8;
   for (const e of w.entities) if (e.pond) { const p = mapPoint(e.x, e.z); ctx.beginPath(); ctx.arc(p.x, p.y, e.pond.rx * MAP_PX / 288, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); }
-  box.append(canvas);
+  shade?.(ctx); box.append(canvas);
   const mark = (x: number, z: number, icon: string, name: string, cls = '') => {
     const p = mapPoint(x, z), el = document.createElement('span'), i = document.createElement('i'); i.textContent = icon; el.className = cls; el.style.left = `${p.x / MAP_PX * 100}%`; el.style.top = `${p.y / MAP_PX * 100}%`;
     el.append(i); if (name) { const b = document.createElement('b'); b.textContent = s.t(name); el.append(b); } box.append(el);
@@ -80,6 +81,7 @@ function bigMap(s: GameServices, spot: HTMLElement) {
   mark(0, 0, '🏡', 'Clover Village', 'up');
   for (const p of homeMap().data.places) mark(p.x, p.z, p.icon, p.name, /camp|hollow/.test(p.id) ? 'up' : ''); // names above or below, so none covers its neighbour
   for (const [x, z, name] of [[92, 26, 'Redrock Canyon'], [30, -78, 'Chomper Swamp'], [-30, 122, 'Blue Lake Meadow'], [-78, -62, 'Mushroom Forest']] as const) mark(x, z, '', name, 'region');
+  const goal = w.story?.mark(); if (goal) mark(goal.x, goal.z, '⭐', goal.name, 'goal'); // the story's next place
   mark(w.position.x, w.position.z, '📍', '', 'you');
   spot.replaceWith(box);
 }

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as M from '../src/model.ts';
 import { applyGameAction } from '../src/actions.ts';
-import { freshStart, SPOT_CLEAR, SPOT_APART, SPOT_HUB, critterSpots, isFirstSeen, markSeen, hasSeen, CALM_UNTIL_LEVEL, CRITTER, CRITTERS, TUTORIAL_GROW_MS, TUTORIAL_PLANTS, calmHud, nearestCritter, parseFirstRun, tendCritters, tutorialFightStep, tutorialPreview, type CritterWorld } from '../src/first-run.ts';
+import { freshStart, SOUP_PLANTS, SPOT_CLEAR, SPOT_APART, SPOT_HUB, critterSpots, isFirstSeen, markSeen, hasSeen, CALM_UNTIL_LEVEL, CRITTER, CRITTERS, TUTORIAL_GROW_MS, TUTORIAL_PLANTS, calmHud, nearestCritter, parseFirstRun, tendCritters, tutorialFightStep, tutorialPreview, type CritterWorld } from '../src/first-run.ts';
 import { FIRST_VI } from '../src/locales/vi-first.ts';
 import { VI_PACK } from '../src/locales/vi-pack.ts';
 import { STORY_STEPS } from '../src/content.ts';
@@ -26,7 +26,7 @@ test('a new player save carries firstRun; an older save loads without it and a s
   assert.equal(old().firstRun, undefined);
   const s = M.newGame(); s.firstRun = { plants: 2, fought: 1 };
   assert.deepEqual(M.parseSave(JSON.stringify(s))!.firstRun, { plants: 2, fought: 1 });
-  assert.deepEqual(parseFirstRun({ plants: 99, fought: 2, food: 1 }), { plants: TUTORIAL_PLANTS, food: 1 });
+  assert.deepEqual(parseFirstRun({ plants: 99, fought: 2, food: 1 }), { plants: SOUP_PLANTS, food: 1 });
   assert.equal(parseFirstRun('x'), undefined);
 });
 

@@ -238,7 +238,7 @@ export const VI_UI: Record<string, string> = {
   'All': 'Tất cả',
   'Something good is growing': 'Những điều tốt lành đang lớn lên',
   'Bring crops, fish, or materials to sell here.': 'Mang nông sản, cá hoặc nguyên liệu tới đây để bán.',
-  'Visit the garden': 'Ghé thăm vườn',
+  'Visit the garden': 'Ghé thăm vườn', 'Visit the garden →': 'Ghé thăm vườn →',
   'Store {item}, {count}': 'Cất {item}, {count}',
   'Store {item}, {count} (equipped)': 'Cất {item}, {count} (đang trang bị)',
   'Take {item}, {count}': 'Lấy {item}, {count}',

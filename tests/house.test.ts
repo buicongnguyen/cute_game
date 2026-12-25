@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import * as T from 'three';
-import { createGltfLoader } from '../src/assets.ts';
+import { createGltfLoader, wearKit } from '../src/assets.ts';
 import { World } from '../src/world.ts';
 import { newGame, type SaveState } from '../src/model.ts';
 import { applyGameAction } from '../src/actions.ts';
@@ -120,6 +120,16 @@ test('other explorers show only on their side of the door (pose height tags the 
   house.enter(w);
   w.updateRemotePlayer('out', { x: 1, z: 1, y: 0 }); w.updateRemotePlayer('in', { x: 1, z: 1, y: INDOOR_Y });
   assert.equal(mesh('out').visible, false); assert.equal(mesh('in').visible, true); assert.equal(mesh('in').position.y, 0);
+});
+
+test('a neighbour far out of view wears stand-ins and downloads nothing; coming near dresses them', () => {
+  const w = homeWorld(), loads = wearKit.requested; w.position.set(0, 0, 0);
+  const far = { x: 90, z: 0, y: 0, planet: 'home', gear: { hat: 'hat_party' } } as any;
+  w.updateRemotePlayer('p', far); const before = w.remotePlayers.get('p')!.mesh;
+  assert.equal(before.userData.plain, true); assert.equal(wearKit.requested, loads, 'no hat file for someone nobody sees');
+  w.updateRemotePlayer('p', { ...far, x: 88 }); assert.equal(w.remotePlayers.get('p')!.mesh, before, 'still far: left alone');
+  w.updateRemotePlayer('p', { x: 12, z: 0, y: 0, planet: 'home' } as any); const near = w.remotePlayers.get('p')!;
+  assert.notEqual(near.mesh, before); assert.ok(!near.mesh.userData.plain); assert.equal(near.pose.gear?.hat, 'hat_party'); assert.equal(wearKit.requested, true);
 });
 
 test('give and take round-trip with the bag; the stub and the action agree', () => {

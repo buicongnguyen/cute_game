@@ -5,9 +5,9 @@ import {TITANS,TITAN_BY_PLANET,type TitanId} from './titan-content.ts';
 import {titanKit,titanArt,titanFallback} from './titan-art.ts';
 import {beginTitanAttack,stepTitanAttack,titanTelegraphs,isTitanSkill,sanitizeTitanAttacks,type TitanAttack,type TitanTarget,type TitanMark} from './titan-patterns.ts';
 import {TitanAttackView} from './titan-view.ts';
-import {dungeonKit} from './dungeon-view.ts';
-import {colossusGearKit} from './colossus-art.ts';
+import {dungeonKit,colossusGearKit} from './mode-kits.ts';
 import { DECOR, planDecor, kitsFor, seeded, type DecorPlacement } from './biomes.ts';
+import type { StorySeam } from './story/seam.ts';
 import { HOME_CREATURES } from './maps/home-spawns.ts';
 import { besideWalls, homeMap, namedPlace, type Solid } from './maps/bake.ts';
 import { posts } from './maps/fill.ts';
@@ -26,7 +26,7 @@ import { manageSceneMatrices, updateSceneMatrices, freezeStaticTree } from './sc
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { disposeOwnedTextures, keepAlive } from './dispose-tree.ts';
 import { hardScale, creatureLevelScale, type Difficulty } from './difficulty.ts';
-import { bakeModel, gatherPart, refinedAssets, sceneryKit, cropKit, heroKit, heroKitFor, tuckEars, wearKit, weaponKit, weaponModelName, disguiseKit, petKit, bossPetKit, spaceKit, wildsKit, brightKit, harshKit, dressingKit, placesKit, isShared, type RefinedAsset, type RefinedAssetLibrary } from './assets.ts';
+import { KIT_FILES, bakeModel, emberKit, gatherPart, refinedAssets, sceneryKit, cropKit, heroKit, heroKitFor, tuckEars, wearKit, weaponKit, weaponModelName, disguiseKit, petKit, bossPetKit, spaceKit, wildsKit, brightKit, harshKit, dressingKit, placesKit, isShared, type RefinedAsset, type RefinedAssetLibrary, type KitLibrary } from './assets.ts';
 import { Effects } from './fx.ts';
 import { applyDye } from './dye-render.ts';
 import { baseOf, isDye } from './dye-skins.ts';
@@ -40,7 +40,7 @@ import { FarmPenView, farmKit, PEN_PROPS, BACK_FENCE, BACK_FENCE_Z } from './far
 import { GuardDogs } from './dog-world.ts';
 import { PetCompanion } from './pet-world.ts';
 import { FLYING_PETS, petFollows } from './pet-pen.ts';
-import { creatureKit, creatureArt, adoptCreatureModel } from './creature-art.ts';
+import { creatureKit, creatureArt, adoptCreatureModel, CREATURE_PARTS } from './creature-art.ts';
 import { lateArtParts, type LateArt } from './late-art.ts';
 import type { RoamArea } from './farm-roam.ts';
 import { STARTING_PLOTS, MAX_EXTRA_PLOTS } from './content.ts';
@@ -52,12 +52,14 @@ import { isGun } from './weapon-pair.ts';
 import {EnvironmentSimulation,createEnvironmentLayout,environmentWalkable,inWater,terrainHeight,zoneAt,type EnvironmentStatus,type EnvironmentEvent,type LightningState} from './environments.ts';
 import {EnvironmentView} from './environment-art.ts';
 import {buildDecoration} from './decorations-art.ts';
-import {bossCalloutText,bossPhase,bossSkill,bossTelegraphs,BOSS_WINDUPS,BOSS_CALLOUTS,BOSS_TELEGRAPH_COLORS,CALLOUT_RANGE,CREATURE_TELEGRAPHS,telegraphProgress,hitControl,liftHeight,keepsChasing,BOSS_RESISTED,RESIST_SLOW,KNOCK_IMPULSE,BOSS_KNOCK,BOSS_REACH,BOSS_SKILLS,LEASH,type BossSkill} from './boss-patterns.ts';
+import {bossCalloutText,bossPhase,bossSkill,bossTelegraphs,BOSS_WINDUPS,BOSS_TELEGRAPH_COLORS,CALLOUT_RANGE,CREATURE_TELEGRAPHS,telegraphProgress,hitControl,liftHeight,keepsChasing,BOSS_RESISTED,RESIST_SLOW,KNOCK_IMPULSE,BOSS_KNOCK,BOSS_REACH,BOSS_SKILLS,LEASH,type BossSkill} from './boss-patterns.ts';
 import {addOutlines,setOutlinesEnabled,showOutlines} from './outline.ts';
 import {viewWidth,viewHeight} from './viewport.ts';
 import {deferFlash,flashMaterialsOf,flashMaterialsSoFar} from './flash-materials.ts';
 import {SUN_OFFSET,isLit,toonMaterial,type LitMaterial} from './toon.ts';
 import {PALETTE} from './planet-palette.ts';
+import {startDusk,type DuskLight} from './dusk.ts';
+import {dressHand} from './ember-hand.ts';import {HAND} from './hand.ts';import {isWarm} from './warmth.ts';
 import {applyLook,planetLook,setGrade,skyTexture,skyInView,lightPool,NIGHT_GLOW,type PlanetLook} from './look.ts';
 import {TargetMarker,TARGET_HOLD,TAP_RED} from './target-marker.ts';
 import {TelegraphDecals} from './telegraph.ts';
@@ -111,7 +113,7 @@ export interface Enemy { /** Its recoil from the last blow (hit-react.ts): looks
  * Applies to its skills and its basic attacks and charges alike. */
 export const bossCooldownScale=(e:{boss:boolean;hp:number;maxHp:number;enraged?:boolean})=>e.boss?(e.hp<e.maxHp*.5?.7:1)*(e.enraged?.6:1):1;
 export interface AvatarVisual {size:number;stealth:boolean;shield:boolean;flight:number;bat:boolean}
-export interface Enemy {titanAttacks?:TitanAttack[];titanLift?:number}
+export interface Enemy {titanAttacks?:TitanAttack[];titanLift?:number;/** The part of its full health a story guardian starts with (story/guardians.ts): `maxHp` is already that much smaller. */part?:number}
 /** A creature of the first fight (first-run.ts), and the ring its wind-up shows instead of its kind's own mark ('around': round itself, no ripple). */
 export interface Enemy {/** `tutorial` creatures go for the explorer inside the village's safe zone too (enemyTarget); no blow of theirs lands there but the lesson's. */tutorial?:boolean;warn?:{r:number;at:'self'|'front'|'target'|'around';color:string}}
 /** The first fight's lesson (features/tutorial-fight.ts sets it once mounted; without it the game plays as it always did). */
@@ -207,7 +209,7 @@ export class World {
   /** The explorer is inside the starship: hidden, with the companion. */
   boarded = false;
   onInteract: (e: Entity) => void = () => {}; onAttackEnemy: (e: Enemy) => void = () => {}; /** `cls`: 'ground' attacks pass under a jumping explorer (jump-rules.ts); everything else is 'body'. */ onDamage: (amount: number,source?:'melee'|'shot'|'hazard',enemyId?:string,cls?:AttackClass) => void = () => {};
-  onZone: (name: string, ahead?: boolean, quiet?: boolean) => void = () => {}; lastZone = ''; /** The region that place lies in (the music and the danger stars go by it). */ lastRegion = ''; hazardTimer = 0; lesson?:Lesson;
+  /** The story (story/play.ts), after Start. */ story?:StorySeam; onZone: (name: string, ahead?: boolean, quiet?: boolean) => void = () => {}; lastZone = ''; /** The region that place lies in (the music and the danger stars go by it). */ lastRegion = ''; hazardTimer = 0; lesson?:Lesson;
   /** Called after every world build, so views such as the fishing ponds can restock. */
   onBuilt?: () => void;
   /** A creature has just noticed the explorer. */
@@ -238,7 +240,7 @@ export class World {
   private enemyShots:Array<{id:string;ownerId:string;mesh:T.Mesh;vx:number;vz:number;life:number;damage:number;targetId?:string;targetEnemyId?:string;electric?:boolean;/** A pet has answered it (pet-guard-view.ts). */guarded?:boolean;/** Bounced off the knight's shield: the explorer's skill deals its damage (combat.reflect), not the shot. */reflected?:boolean}>=[];
   /** The Giant Toy Robot fires electric orbs (skill-fx.ts): a crackle each frame in flight and a small shock where each one ends. */
   onElectricShot?:(x:number,y:number,z:number,dx:number,dz:number)=>void;onElectricPop?:(x:number,z:number)=>void;
-  private sun: T.DirectionalLight; private cropMaterials: T.Material[] = [];
+  private sun: T.DirectionalLight;
   /** Garden crops as baked 2D cards (crop-cards.ts) once the crop kit has loaded; null until then. */
   cropCards: CropCards|null = null;
   /** Kill switch and A/B arm: draw the 3D crop models instead of the cards. */
@@ -323,9 +325,9 @@ export class World {
     const shadow=this.sun?.shadow?.camera;
     // How far from the camera target the ground in view reaches, plus a creature's size: beyond it nothing can be seen.
     this.viewReach=Math.max(...footprint.map(p=>Math.hypot(p.x,p.z)))+6;
+    this.viewEdges=[Math.max(...footprint.map(p=>p.x)),Math.min(...footprint.map(p=>p.z)),Math.max(...footprint.map(p=>p.z))];
     if(shadow){Object.assign(shadow,shadowBox(footprint,this.sunAxes??=lightAxes(this.sunOffset)));shadow.updateProjectionMatrix();}
   }
-  setQuality(low: boolean) { this.renderer.setPixelRatio(low ? 1 : Math.min(devicePixelRatio, 1.75)); this.renderer.shadowMap.enabled = !low; this.resize(); }
   /** Creatures cast shadows within this many metres of the view (graphics profile shadowReach). */
   shadowNear=16;private shadowReach=16;
   /** The shadow map is redrawn every this many frames (graphics profile shadowEvery; a phone's lighter step: 2). */
@@ -361,14 +363,10 @@ export class World {
     // Indoors the entity list is the interior's: a model that lands then must still dress the outdoor buildings.
     for (const entity of this.outdoorEntities) { this.applyRefinedAsset(entity, assets); if (entity.kind === 'travel') this.dressRocket(entity); }
     this.syncBeds(assets);
-    // Props such as the well are scenery with their own model, kept out of batching.
-    for (const prop of this.root.children.filter(o => o.userData.prop && o.userData.refinedAsset !== o.userData.prop)) {
-      const visual = assets.clone(prop.userData.prop as RefinedAsset);
-      if (!visual) continue;
-      for (const child of [...prop.children]) { prop.remove(child); this.disposeTree(child); }
-      prop.add(visual); prop.userData.refinedAsset = prop.userData.prop;
-    }
+    this.dressHand();
   }
+  /** The stone hand of the village (ember-hand.ts), dressed once its file is there; its coal burns once the village is warm. */
+  hand?:T.Group;/** The story holds a place's change of colour back until its scene is over (features/warmth-view.ts waits). */holdWarmth=false;private dressHand(){const h=this.hand;if(!h||h.children.length>1||!emberKit.ready||this.planet!=='home')return;for(const o of [...h.children]){h.remove(o);this.disposeTree(o as T.Group);}dressHand(h,isWarm(this.state,'village'));}
   private applyRefinedAsset(entity: Entity, assets: RefinedAssetLibrary = refinedAssets) {
     const asset = ENTITY_ASSETS[entity.kind];
     if (!asset || entity.mesh.userData.refinedAsset === asset) return;
@@ -436,8 +434,6 @@ export class World {
     if(target&&this.validTarget(target)){const h=target.kind==='enemy'?this.modelHeight(target):1.2;points[2].set(target.x,target.mesh.position.y+h*.5,target.z);n=3;}
     this.occluders?.update(dt,this.camera.position,n===3?points:explorerPoints,p,force);
   }
-  /** Re-tests and snaps the occluder fade for the current camera at once (probes and tests). */
-  fadeOccludersNow(){this.camera.updateMatrixWorld();this.updateScenery(1,true);}
   /** Where creature eyes glow on a dark planet outside the light (C8): the darkness gets a small hole at each. */
   eyeGlints(){
     const out:Array<{x:number;y:number;z:number;radius:number;creature:Enemy}>=[];if(!this.darknessActive())return out;
@@ -575,8 +571,10 @@ export class World {
     view.setBuilt(built);view.setSpeciesPens(this.state.farm?.speciesPens);if(built)this.penObstacles();
     view.setArea(this.roamArea());view.setCamera(this.camera);this.roamKeep=[];
     this.penKeepClock=0;
-    if(!farmKit.ready)void farmKit.load().then(()=>{if(farmKit.ready&&this.farmView===view)view.refresh();});
+    if(built)this.wantFarm();
   }
+  /** farm.glb (the pen's props and animals) is fetched for a pen that is built or about to be (main.ts penDialog); the marked plot needs none of it. */
+  wantFarm(){if(!farmKit.requested)void farmKit.load().then(()=>this.farmView?.refresh());}
   private penObstacles(){
     const {x,z}=M.PEN;
     for(const p of PEN_PROPS)this.obstacle(x+p.x,z+p.z,p.r*.85);
@@ -585,7 +583,7 @@ export class World {
   /** After the pen is bought: the yard, coop and props pop up in place and start blocking. */
   showPenBuilt(){
     const view=this.farmView;if(!view||view.isBuilt||!M.penBuilt(this.state))return false;
-    view.setBuilt(true,true);view.setSpeciesPens(this.state.farm?.speciesPens);this.penObstacles();this.penKeepClock=0;
+    view.setBuilt(true,true);this.wantFarm();view.setSpeciesPens(this.state.farm?.speciesPens);this.penObstacles();this.penKeepClock=0;
     const e=this.entities.find(v=>v.kind==='pen');if(e)e.name='Animal pen';return true;
   }
   private penKeepClock?:number;private roamKeep:{x:number;z:number;r:number}[]=[];
@@ -661,7 +659,7 @@ export class World {
     this.destination=null;this.route=[];this.selected=null;this.ring.visible=false;this.marker.visible=false;this.gateHits=0;
     for(const shot of this.enemyShots??[]){this.scene.remove(shot.mesh);shot.mesh.geometry.dispose();}this.enemyShots=[];
     this.environment=new EnvironmentSimulation(createEnvironmentLayout(planet));this.environmentView=new EnvironmentView(this.environment.layout);
-    const theme=PLANETS[planet],rng=seeded(9281+Object.keys(PLANETS).indexOf(planet)*399);
+    const rng=seeded(9281+Object.keys(PLANETS).indexOf(planet)*399);
     this.dressLook(planet);
     if(planet==='home'){
       this.addEntity('home','Your cottage','🏡',this.house(),0,-8,3.2);this.obstacle(0,-8,2.7);
@@ -676,7 +674,7 @@ export class World {
       const cook=group(cyl('#71646b',1.2,.8,1.1,0,.55),cyl('#fc9b51',.7,.7,.12,0,1.12),box('#49454e',1.8,.12,.15,0,1.3));this.addEntity('cook','Volcano kitchen','🔥',cook,1,10.5,1.4);this.obstacle(1,10.5,1);
       for(let i=0;i<this.state.plots.length;i++)this.makePlot(i);
       this.buildPen();
-      const well=group(cyl('#a0a8a2',1,1,.8,0,.4,0,10),cyl('#63c5ed',.72,.72,.05,0,.83),box('#957651',.12,2.2,.12,-.85,1.5),box('#957651',.12,2.2,.12,.85,1.5),box('#cc9f78',2.4,.15,1.8,0,2.6));well.userData.prop='well';this.addEntity('well','Ember well','🪨',well,-7,-11,1.6);this.obstacle(-7,-11,1.2);
+      const hand=this.hand=group(cyl('#b697c2',1.4,1.1,.85,0,.42));hand.userData.prop='well';this.addEntity('well','The stone hand','🔥',hand,0,0,2);this.obstacle(0,0,HAND.r);this.dressHand();if(!emberKit.requested)void emberKit.load().then(()=>this.dressHand());
       for(let i=0;i<54;i++){
         const a=i/54*Math.PI*2;if(Math.abs(Math.sin(a*2))<.32)continue;
         const g=this.kit('fence')??group(box('#b18459',.16,1,.16,-1,.5),box('#b18459',.16,1,.16,1,.5),box('#edbe77',2.1,.12,.1,0,.4),box('#edbe77',2.1,.12,.1,0,.8));g.position.set(Math.cos(a)*18,0,Math.sin(a)*18);g.rotation.y=-a-Math.PI/2;this.root.add(g);
@@ -821,7 +819,7 @@ export class World {
    */
   private kitFor(raw:string){
     const id=baseOf(raw),slot=M.ITEMS[raw]?.slot,kit=/^(hat|pet)_colossus$/.test(id)?colossusGearKit:/^(hat|pet)_t_/.test(id)?titanKit:/^pet_b_/.test(id)?bossPetKit:/^pet_dg_/.test(id)?dungeonKit:slot==='weapon'?weaponKit:slot==='disguise'?disguiseKit:slot==='pet'?petKit:wearKit;
-    if(!kit.requested)void kit.load().then(()=>{if(kit.ready)this.refreshAvatars();});
+    if(!kit.requested){if(this.farOff)this.plain=true;else void kit.load().then(()=>{if(kit.ready)this.refreshAvatars();});}
     return kit.ready&&kit.has(weaponModelName(id))?kit:null;
   }
   /**
@@ -832,7 +830,7 @@ export class World {
     const disguise=gear.disguise?M.DISGUISES[gear.disguise]:undefined,id=gear.disguise??'';
     const kitDisguise=!!id&&!!this.kitFor(id)&&heroKit.ready;
     // A body style downloads on first use; the default explorer stands in until it arrives.
-    const combo=toLook(look)??DEFAULT_LOOK,styled=heroKitFor(combo);if(styled!==heroKit&&!styled.requested)void styled.load().then(()=>{if(styled.ready)this.refreshAvatars();});
+    const combo=toLook(look)??DEFAULT_LOOK,styled=heroKitFor(combo);if(styled!==heroKit&&!styled.requested)if(this.farOff)this.plain=true;else void styled.load().then(()=>{if(styled.ready)this.refreshAvatars();});
     const base=styled.ready&&heroKit.ready?styled:heroKit,tint=disguise&&!kitDisguise?disguise.color:color,c=base.instance(tint)??this.chibi(tint);
     c.userData.look=base===heroKit?DEFAULT_LOOK:combo;const fit=fitOf(combo);if(base!==heroKit&&Object.keys(fit).length)c.userData.fit=fit;
     // The sprout pokes through hats and most costumes; the fairy crown and hero mask leave it showing.
@@ -978,11 +976,15 @@ export class World {
     if(titanKit.requested||typeof document==='undefined')return;const p=this.position;
     for(const e of this.enemies)if(Object.hasOwn(TITANS,e.type??'')&&Math.hypot(e.x-p.x,e.z-p.z)<45){void titanKit.load().then(()=>{if(titanKit.ready){this.restyleCreatures();this.refreshAvatars();}});return;}
   }
+  private asked=new Set<string>();
+  /** A kit's second file (assets.ts also), once: what waits for it is dressed when it is there. */
+  private more(kit:KitLibrary,url:string){if(typeof document==='undefined'||this.asked.has(url))return;this.asked.add(url);void kit.also(url).then(()=>this.refreshArt([url]));}
   /** A creature's drawn model: its creatures.glb art once that has loaded (creature-art.ts), else the procedural shapes. */
   private enemyModel(type:string,def:EnemyDefinition){
     if(!creatureKit.requested&&typeof document!=='undefined')void creatureKit.load().then(()=>{if(creatureKit.ready)this.restyleCreatures();});
     const titan=Object.hasOwn(TITANS,type); // titans.glb is fetched by wantTitanKit once one is near
     const art=titan?titanArt(type as TitanId):creatureArt(type);
+    if(!art&&creatureKit.ready&&Object.hasOwn(CREATURE_PARTS,type)&&!creatureKit.has(type))this.more(creatureKit,KIT_FILES.creaturesAway);
     // Plain body parts become one or two meshes; named parts (legs, wings, shell) keep animating on their own.
     const model=art??bakeModel(titan?titanFallback(type as TitanId):this.speciesModel(def),{deep:false,keep:o=>!!o.name});
     deferFlash(model);model.userData.creatureArt=!!art;model.scale.setScalar(enemyScale(type,def.boss));addOutlines(model);showOutlines(model,false);
@@ -1164,9 +1166,13 @@ export class World {
       const pets=(u.pets??=m.children.filter(o=>o.name==='remote-pet')) as T.Object3D[],follows=pets.length>0&&petFollows(remote.pose.planet??this.planet,remote.pose);for(const pet of pets)pet.visible=follows;
     }
   }
-  receiveRemoteHit(id:string,amount:number,stun=0){const e=this.enemies.find(e=>e.id===id);if(!e||e.hp<=0||!Number.isFinite(amount)||amount<0)return false;this.damageEnemy(e,amount,stun);return true;}
-  addRemotePlayer(id:string,pose:RemotePose){this.remotePlayers??=new Map();this.remoteRoot??=new T.Group();if(!this.remoteRoot.parent)this.scene.add(this.remoteRoot);this.removeRemotePlayer(id);const avatar=this.avatar(pose.color??'#6bafd0',pose.gear,pose.look);if(perfFlags.mergeRemoteAvatars)mergeParts(avatar,{exact:true});avatar.userData.remoteId=id;this.remoteRoot.add(avatar);pose.pets?.slice(0,2).forEach((petId,i)=>{const pet=this.petFor(petId);pet.name='remote-pet';pet.position.set(1,0,-.6-i*.6);avatar.add(pet);addOutlines(pet,{merge:true});});this.remotePlayers.set(id,{mesh:avatar,pose:{...pose}});this.updateRemotePlayer(id,pose);}
-  updateRemotePlayer(id:string,pose:RemotePose){if(!Number.isFinite(pose.x)||!Number.isFinite(pose.z))return;const remote=this.remotePlayers?.get(id);if(!remote){this.addRemotePlayer(id,pose);return;}if(JSON.stringify(pose.gear??remote.pose.gear)!==JSON.stringify(remote.pose.gear)||pose.color&&pose.color!==remote.pose.color||(pose.look??remote.pose.look)!==remote.pose.look){const avatar=this.avatar(pose.color??remote.pose.color??'#6bafd0',pose.gear??remote.pose.gear,pose.look??remote.pose.look);if(perfFlags.mergeRemoteAvatars)mergeParts(avatar,{exact:true});this.remoteRoot.remove(remote.mesh);this.disposeTree(remote.mesh);remote.mesh=avatar;avatar.userData.remoteId=id;this.remoteRoot.add(avatar);}remote.pose={...remote.pose,...pose};const current=remote.pose,indoor=(current.y??0)>=INDOOR_Y-10;// Each pose is a target the avatar glides to (per frame, below): poses arrive about every 100 ms and a tunnel bunches them, so setting the position outright made others jump and blink. First sight, big jumps and rebuilds snap.
+  /** Someone beyond the view wears stand-ins, and no costume file is fetched for them, until they or the explorer come near (`plain`: something was left out). */
+  private farOff=false;private plain=false;
+  /** The ground in view from the camera target: east and west, north, south. */ private viewEdges=[40,-40,40];
+  /** More than 14 m (two seconds' walk and a half) outside the ground in view. */
+  private outOfSight(p:{x:number;z:number}){const [x,n,s]=this.viewEdges??[40,-40,40],dz=p.z-this.position.z;return Math.abs(p.x-this.position.x)>x+14||dz<n-14||dz>s+14;}
+  addRemotePlayer(id:string,pose:RemotePose){this.farOff=this.outOfSight(pose);this.plain=false;this.remotePlayers??=new Map();this.remoteRoot??=new T.Group();if(!this.remoteRoot.parent)this.scene.add(this.remoteRoot);this.removeRemotePlayer(id);const avatar=this.avatar(pose.color??'#6bafd0',pose.gear,pose.look);if(perfFlags.mergeRemoteAvatars)mergeParts(avatar,{exact:true});avatar.userData.remoteId=id;this.remoteRoot.add(avatar);pose.pets?.slice(0,2).forEach((petId,i)=>{const pet=this.petFor(petId);pet.name='remote-pet';pet.position.set(1,0,-.6-i*.6);avatar.add(pet);addOutlines(pet,{merge:true});});this.farOff=false;avatar.userData.plain=this.plain;this.remotePlayers.set(id,{mesh:avatar,pose:{...pose}});this.updateRemotePlayer(id,pose);}
+  updateRemotePlayer(id:string,pose:RemotePose){if(!Number.isFinite(pose.x)||!Number.isFinite(pose.z))return;const remote=this.remotePlayers?.get(id);if(!remote||remote.mesh.userData.plain&&!this.outOfSight(pose)){this.addRemotePlayer(id,{...remote?.pose,...pose});return;}if(JSON.stringify(pose.gear??remote.pose.gear)!==JSON.stringify(remote.pose.gear)||pose.color&&pose.color!==remote.pose.color||(pose.look??remote.pose.look)!==remote.pose.look){const avatar=this.avatar(pose.color??remote.pose.color??'#6bafd0',pose.gear??remote.pose.gear,pose.look??remote.pose.look);if(perfFlags.mergeRemoteAvatars)mergeParts(avatar,{exact:true});this.remoteRoot.remove(remote.mesh);this.disposeTree(remote.mesh);remote.mesh=avatar;avatar.userData.remoteId=id;this.remoteRoot.add(avatar);}remote.pose={...remote.pose,...pose};const current=remote.pose,indoor=(current.y??0)>=INDOOR_Y-10;// Each pose is a target the avatar glides to (per frame, below): poses arrive about every 100 ms and a tunnel bunches them, so setting the position outright made others jump and blink. First sight, big jumps and rebuilds snap.
     {const ty=(current.y??0)-(indoor?INDOOR_Y:0),u=remote.mesh.userData,p=remote.mesh.position;u.target={x:current.x,y:ty,z:current.z,f:current.facing??0};
       // Its jump height, for ground attacks (remoteDodges): read from the pose, and only for as long as a real jump can last.
       {const air=indoor||!this.environment?0:poseAir(ty,terrainHeight(this.environment.layout,current),current.visual?.flight?1.7:0),now=this.time??0;if(air>0){u.airSince??=now;u.air=now-u.airSince<=MAX_AIR_SECONDS?air:0;}else{u.airSince=undefined;u.air=0;}}
@@ -1209,6 +1215,7 @@ export class World {
     if(this.plotMeshes.length<this.state.plots.length){for(let i=this.plotMeshes.length;i<this.state.plots.length;i++)this.makePlot(i);this.syncBeds();}else this.syncBeds();// level pips (signature-checked)
     const cards=this.cardsReady();
     this.state.plots.forEach((p,i)=>{
+      if(p.crop&&(M.isTreeCrop(p.crop)||M.CROPS[p.crop].level>=5))this.more(cropKit,M.isTreeCrop(p.crop)?KIT_FILES.fruitCrops:KIT_FILES.laterCrops);
       // One crop per bed with the reference's stages (G2D-2); the cards draw it when they are baked, else a 3D model does.
       const stage=cropStage(p.crop,cropProgress(p)),modelled=!!p.crop&&cropKit.has('crop_'+p.crop),carded=cards&&(!p.crop||!stage||this.cropCards!.has(stage===1?'sprout':p.crop)),signature=carded?'cards':p.crop+':'+stage+(modelled?':kit':'');
       if(this.cropSignatures[i]===signature)return;this.cropSignatures[i]=signature;const g=this.plotMeshes[i];this.disposeTree(g);g.clear();
@@ -1241,7 +1248,6 @@ export class World {
     for(const bag of M.liveBags(this.state,Date.now(),this.planet)){const e=this.addEntity('dropped','Your dropped backpack','🎒',deathBagModel(),...this.shownAt(bag),.8);e.id=deathBagEntityId(bag.id);}
   }
   /** CSS pixels of a world point. `front` is false behind the (perspective) camera, where x and y come out mirrored. */
-  private screenPoint=new T.Vector3();
   /** Projection x view, rebuilt once per render (the camera's view matrix only changes inside renderer.render), so a label costs one 4x4 multiply-free projection instead of two matrix passes. */
   private screenVP=new T.Matrix4();private screenVPSerial=-1;private screenVPKey=NaN;private renderSerial=0;
   screen(x:number,y:number,z:number) {
@@ -1680,7 +1686,7 @@ export class World {
   private feel(){const w=this;this.bossFeel??=new BossFeel();return this.feelHost??={get time(){return w.time;},get position(){return w.position;},get enemies(){return w.enemies;},get fx(){return w.fx??null;},get scene(){return w.scene;},get viewX(){return w.cameraTarget.x;},get viewZ(){return w.cameraTarget.z;},
     shove:(x,z,solid)=>{const was=this.passBodies;this.passBodies=!solid;try{this.move(x,z);}finally{this.passBodies=was;}},moveBoss:(e,x,z)=>{if(this.networkRole==='peer')return false;this.moveCreature(e as Enemy,x,z);return true;}};}
   dash() {for(let i=0;i<18;i++)this.move(Math.sin(this.facing)*.25,Math.cos(this.facing)*.25);this.burst(this.position.x,this.position.z,'#e8f5e1');}
-  private resolveOverlap(point:Point,obstacles:Obstacle[],clearance:number){
+  resolveOverlap(point:Point,obstacles:Obstacle[],clearance:number){
     // Only obstacles in nearby grid cells can touch the point (a push moves it, so each pass looks again).
     for(let pass=0;pass<8;pass++){let changed=false;for(const o of nearbyObstacles(obstacles,point.x,point.z,clearance+.015)){const distance=Math.hypot(point.x-o.x,point.z-o.z),minimum=o.r+clearance+.015;if(distance<minimum){const s=o as Partial<Solid>;/* a hedge or the river: straight out of its line, on the side it came from */if(s.nx!==undefined){const d=(point.x-o.x)*s.nx+(point.z-o.z)*s.nz!,by=(d<0?-minimum:minimum)-d;point.x+=s.nx*by;point.z+=s.nz!*by;changed=true;continue;}const angle=distance>.0001?Math.atan2(point.z-o.z,point.x-o.x):.73;point.x=o.x+Math.cos(angle)*minimum;point.z=o.z+Math.sin(angle)*minimum;changed=true;}}if(!changed)break;}
   }
@@ -2093,7 +2099,7 @@ export class World {
       this.moveCreature(e,(e.knockVX??0)*dt,(e.knockVZ??0)*dt);const k=Math.max(0,1-dt*8);e.knockVX=(e.knockVX??0)*k;e.knockVZ=(e.knockVZ??0)*k;
     }
   }
-  private updateEnemyVisual(e:Enemy,dt:number){
+  updateEnemyVisual(e:Enemy,dt:number){
     if(e.driver)return;
     // Only creatures near the view cast shadows; the shadow box reaches well past the screen,
     // and distant creatures would otherwise double their draw cost for shadows nobody sees.
@@ -2282,7 +2288,7 @@ export class World {
   }
   private sunOffset=new T.Vector3(...SUN_OFFSET);private sunAxes:[T.Vector3,T.Vector3]|null=null;
   /** The flat sky colour (also what the Colossus dims) and the gradient that replaces it while sky is on screen. */
-  skyColor=new T.Color();private skyStrip:T.Texture|null=null;/** The look in force and its flat sky colour. */ look?:PlanetLook;skyBase?:string;/** Set while something else tints the sky (the Colossus's dusk): the gradient stays off. */ flatSky=false;
+  dusk?:DuskLight;skyColor=new T.Color();skyStrip:T.Texture|null=null;/** The look in force and its flat sky colour. */ look?:PlanetLook;skyBase?:string;/** Set while something else tints the sky (the Colossus's dusk): the gradient stays off. */ flatSky=false;
   /** What the richer ground reads from this world: scenery overhead, water, glow and worn spots. */
   private groundDetail(ponds:readonly {x:number;z:number;r:number}[]):GroundDetail{
     const layout=this.environment.layout,tree=/tree|pine|palm/;
@@ -2297,7 +2303,7 @@ export class World {
     const look=planetLook(planet,PLANETS[planet].sky);
     this.look=look;this.skyBase=look.sky[perfFlags.richLook?1:0];this.flatSky=false;
     this.skyColor=new T.Color(this.skyBase);this.skyStrip=perfFlags.richLook?skyTexture(look.sky[0],look.sky[1]):null;
-    this.scene.background=this.skyColor;this.scene.fog=new T.Fog(look.sky[1],look.fog[0],look.fog[1]);
+    this.scene.background=this.skyColor;this.scene.fog=new T.Fog(look.sky[1],look.fog[0],look.fog[1]);if(planet==='home')this.root.add(this.dusk=startDusk(this.state,this.skyColor,this.scene.fog as T.Fog));
     if(this.renderer)setGrade(this.renderer,look);
     applyLook(look,this.hemi,this.sun,this.sunOffset??=new T.Vector3());this.sunAxes=null;
     // The shadow box lies in the sun's own axes, so it is fitted again when the sun moves.

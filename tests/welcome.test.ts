@@ -53,7 +53,7 @@ test('the gift is no offer at the start any more: Pepper brings it after the fir
   const { readFileSync } = await import('node:fs');
   const main = readFileSync(new URL('../src/main.ts', import.meta.url), 'utf8');
   assert.doesNotMatch(main, /welcomeDialog|settleWelcome|welcome-take|welcome-pass/, 'no lottery dialog at the start');
-  assert.match(main, /if\(gift&&state\.welcome==='done'&&type\.startsWith\('harvest'\)\)pepperGift\(\);/, 'her thank-you follows the harvest that settled it');
+  assert.match(main, /if\(gift&&state\.welcome==='done'&&type\.startsWith\('harvest'\)&&!world\.story\?\.tells\('gift'\)\)pepperGift\(\);/, 'her thank-you follows the harvest that settled it');
   assert.equal(F.WELCOME_ENERGY, 10_000);
   const { TESTER_ENERGY } = await import('../src/tester.ts'); assert.equal(TESTER_ENERGY, 1_000_000, 'the tester gift is untouched');
 });

@@ -55,7 +55,6 @@ export function nextGuardianRise(now: number) {
 export function guardianReady(hunting: Pick<HuntingState, 'guardianAt'> | undefined, now: number) {
   const at = hunting?.guardianAt; return !valid(at) || !valid(now) || now - at >= GUARDIAN_COOLDOWN_MS;
 }
-export const guardianReadyAt = (hunting: Pick<HuntingState, 'guardianAt'> | undefined) => valid(hunting?.guardianAt) ? hunting!.guardianAt! + GUARDIAN_COOLDOWN_MS : 0;
 /** Its loop in the lake at `now` (any time: the view also draws it sinking and rising). */
 export function guardianPose(pond: Pick<HuntPond, 'x' | 'z' | 'rx' | 'rz'>, now: number) {
   const at = (ms: number) => {

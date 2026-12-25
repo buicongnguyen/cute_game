@@ -79,7 +79,7 @@ export const VI_FRIEND_LINES: Record<string, string> = {
   'A cook never wastes a good ingredient.': 'Đầu bếp không bao giờ phí nguyên liệu ngon.',
   'Cooking is mostly choosing the right things to eat on the way.': 'Nấu ăn chủ yếu là chọn đúng thứ để nếm trên đường.',
   'Mmm, one tiny taste test. For science.': 'Mmm, nếm thử xíu thôi. Vì khoa học.',
-  'Pepper, you are a genius. Pepper is me.': 'Pepper ơi, bạn là thiên tài. Pepper là mình đó.',
+  'Pepper, you are a genius. Pepper is me.': 'Hạt Tiêu ơi, bạn là thiên tài. Hạt Tiêu là mình đó.',
   'These will make the stew sing.': 'Mấy thứ này sẽ làm nồi hầm hát lên.',
   'Straight from the garden to my basket.': 'Từ vườn thẳng vào giỏ mình.',
   'The kitchen is going to smell amazing.': 'Nhà bếp sắp thơm lừng rồi.',

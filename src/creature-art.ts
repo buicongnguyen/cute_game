@@ -13,6 +13,7 @@ import { PALETTE } from './planet-palette.ts';
  * names the animation already looks for (`leg0`-`leg3`, `wing-l`, `wing-r`). Creatures without art, and every
  * creature until the file arrives (or when it is missing), keep the procedural shapes.
  */
+/** Home's creatures; those of the other planets are in creatures-away.glb (KIT_FILES.creaturesAway), fetched on the way there. */
 export const creatureKit = new KitLibrary([KIT_FILES.creatures,KIT_FILES.forestBirds]);
 
 const LEGGED = ['body', 'leg_fl', 'leg_fr', 'leg_bl', 'leg_br'] as const;

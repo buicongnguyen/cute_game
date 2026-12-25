@@ -48,7 +48,7 @@ test('every event has a site that emits it, or a named later owner', () => {
 const performer = await mainHarness({ functions: ['perform'] });
 function game() {
   const state = M.parseSave(readFileSync(new URL('../promo/save-new.json', import.meta.url), 'utf8')), calls = [];
-  const ctx = performer.context({ state, actionHandler: null, Date, Math, structuredClone, save() {}, updateHud() {}, levelCheck() {}, pepperGift() { calls.push('pepper'); }, reportRefusal(type) { calls.push('refused:' + type); } });
+  const ctx = performer.context({ world: {}, state, actionHandler: null, Date, Math, structuredClone, save() {}, updateHud() {}, levelCheck() {}, pepperGift() { calls.push('pepper'); }, reportRefusal(type) { calls.push('refused:' + type); } });
   const ripen = (...beds) => { for (const index of beds) Object.assign(state.plots[index], { crop: 'carrot', plantedAt: 1 }); };
   return { state, ctx, calls, ripen };
 }

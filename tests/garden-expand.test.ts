@@ -52,7 +52,7 @@ test('placement refuses blocked spots and spots outside the fence', () => {
   assert.equal(M.bedSpotOk(s, M.PEN.x, M.PEN.z), false, 'the animal pen');
   assert.equal(M.bedSpotOk(s, M.PEN.x, M.PEN.z + M.PEN.hd + .9), false, 'the path around the pen');
   assert.equal(M.bedSpotOk(s, 0, -8), false, 'the cottage');
-  assert.equal(M.bedSpotOk(s, -7, -11), false, 'the well');
+  assert.equal(M.bedSpotOk(s, 1.8, 1.8), false, 'the stone hand');
   assert.equal(M.bedSpotOk(s, 0, 5), false, 'a stepping-stone trail');
   assert.equal(M.bedSpotOk(s, -15.5, 4), false, 'past the fence');
   assert.equal(M.bedSpotOk(s, 30, 30), false, 'far outside');

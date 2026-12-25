@@ -103,7 +103,7 @@ test('lava braziers, gate, daily chest and furnace cannot be replayed for reward
 });
 test('version1 migration aliases old inventory, gear, crops and dropped assets without loss',()=>{
   const old={...M.newGame(),contentVersion:undefined,plots:Array.from({length:8},()=>({crop:'turnip',plantedAt:now})),bag:{turnip:3,radish:2,sword:1,crystal:4,wood:2},chest:{fertilizer:3},gear:{weapon:'sword'},dropped:{x:1,z:2,planet:'candy',items:{ember:2,fish:4}},worldRewards:{collectedGifts:{toy:[0]},mineReadyAt:{}},savedAt:now};
-  const r=M.parseSave(JSON.stringify(old))!;assert.equal(r.contentVersion,3);assert.equal(r.plots.length,11);assert.equal(r.plots[0].crop,'radish');assert.deepEqual(r.bag,{radish:5,sword_wood:1,starshard:4,wood:2});assert.deepEqual(r.chest,{spore:3});assert.equal(r.gear.weapon,'sword_wood');assert.deepEqual(r.deathBags?.[0].items,{magma:2,fish_perch:4});assert.equal(r.deathBags?.[0].at,now,'an old bag counts from its last save');assert.equal(M.giftAvailable(r,'toy',0,now),false);assert.equal(M.giftAvailable(r,'toy',0,now+45000),true);assert.equal(reload(r).plots.length,11);
+  const r=M.parseSave(JSON.stringify(old))!;assert.equal(r.contentVersion,4);assert.equal(r.plots.length,11);assert.equal(r.plots[0].crop,'radish');assert.deepEqual(r.bag,{radish:5,sword_wood:1,starshard:4,wood:2});assert.deepEqual(r.chest,{spore:3});assert.equal(r.gear.weapon,'sword_wood');assert.deepEqual(r.deathBags?.[0].items,{magma:2,fish_perch:4});assert.equal(r.deathBags?.[0].at,now,'an old bag counts from its last save');assert.equal(M.giftAvailable(r,'toy',0,now),false);assert.equal(M.giftAvailable(r,'toy',0,now+45000),true);assert.equal(reload(r).plots.length,11);
 });
 test('the original six-bed save gains three fully positioned interactive beds and retains its color',()=>{
   const old={...M.newGame('Clover','#69c5ff'),contentVersion:undefined,plots:Array.from({length:6},(_,i)=>({crop:i===2?'carrot':null,plantedAt:i===2?1234:0})),bag:{rod:1,sword:1},energy:32,level:3};
@@ -144,13 +144,13 @@ test('new beds never land on village obstacles, and saved beds on top of them mo
   while (M.expandGarden(s));
   assert.equal(s.plots.length, 24);
   for (const p of s.plots.slice(9)) assert.ok(M.bedClear(p.x!, p.z!), `${p.x},${p.z}`);
-  // Explicit spots: the well and the cottage are refused.
+  // Explicit spots: the stone hand and the cottage are refused.
   const t = M.newGame(); t.energy = 1e4;
-  assert.equal(M.expandGarden(t, -7, -11), false); assert.equal(M.expandGarden(t, 0, -8), false); assert.equal(M.expandGarden(t, -13.65, 4.1), true);
-  // An old save with a bed on the well and one stacked on a starting bed.
-  const old = M.newGame(); old.plots.push({ crop: 'radish', plantedAt: 5, x: -7, z: -11 }, { crop: null, plantedAt: 0, x: -10.95, z: .05 });
-  const r = reload(old), [well, stacked] = r.plots.slice(9);
-  assert.ok(M.bedClear(well.x!, well.z!)); assert.equal(well.crop, 'radish'); assert.equal(well.plantedAt, 5);
+  assert.equal(M.expandGarden(t, 1.8, 1.8), false); assert.equal(M.expandGarden(t, 0, -8), false); assert.equal(M.expandGarden(t, -13.65, 4.1), true);
+  // An old save with a bed where the stone hand is now and one stacked on a starting bed.
+  const old = M.newGame(); old.plots.push({ crop: 'radish', plantedAt: 5, x: 1.8, z: 1.8 }, { crop: null, plantedAt: 0, x: -10.95, z: .05 });
+  const r = reload(old), [hand, stacked] = r.plots.slice(9);
+  assert.ok(M.bedClear(hand.x!, hand.z!)); assert.equal(hand.crop, 'radish'); assert.equal(hand.plantedAt, 5);
   assert.ok(r.plots.slice(0, 10).every(p => Math.max(Math.abs(p.x! - stacked.x!), Math.abs(p.z! - stacked.z!)) >= M.BED_GAP));
   assert.deepEqual(r.plots.slice(0, 9).map(p => [p.x, p.z]), M.newGame().plots.map(p => [p.x, p.z]));
 });

@@ -53,7 +53,7 @@ test('a kit whose file failed becomes ready, with its models, when a later retry
 });
 
 test('refined buildings and the explorer swap in after a late success', async () => {
-  const { p } = policy(), source = flaky(4 * 9, () => { const g = new T.Group(); g.add(new T.Mesh(new T.BoxGeometry(), new T.MeshStandardMaterial())); return g; });
+  const { p } = policy(), source = flaky(4 * 8, () => { const g = new T.Group(); g.add(new T.Mesh(new T.BoxGeometry(), new T.MeshStandardMaterial())); return g; });
   const assets = new RefinedAssetLibrary(source.load, p);
   await assets.loadAll();
   assert.equal(assets.has('cottage'), false);

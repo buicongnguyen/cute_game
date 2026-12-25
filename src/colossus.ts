@@ -161,8 +161,6 @@ export class ColossusEvent {
     const order = ['stomp', 'bite', 'slap', 'breath', 'grab', 'spit', 'sweep', 'meteor', 'stomp', 'roar'], i = order.indexOf(skill);
     if (i < 0 || !this.enemy) return false; this.count = i; this.attacks = []; this.nextAt = this.time; this.cast(); const a = this.attacks.at(-1); if (a) a.age = a.windup * at; return true;
   }
-  /** Testing: set the health share (offline), e.g. 0.2 to see it kneel. */
-  setHealth(share: number) { if (this.enemy) this.enemy.hp = Math.max(1, Math.round(this.enemy.maxHp * share)); }
 
   // ---- Server messages (online) ----
   applyServer(state: ColossusServerState) {
@@ -432,7 +430,7 @@ export class ColossusEvent {
       const loot = this.h.change(() => { const l = grantColossusReward(this.h.state(), lastHit, Math.random, false, undefined, pay); if (roar) extraXp = grantRoarBonus(this.h.state(), l, Math.random, xp); return l; });
       this.h.spawnLoot(loot, e.x - 6, e.z);
       if (this.h.gain) this.h.gain('xp', xp + Math.round(extraXp)); else this.h.floating(extraXp ? t('+{xp} EXP (roar hour)', { xp: xp + Math.round(extraXp) }) : `+${xp} EXP`, e.x - 6, e.z, 'xp');
-      if (firstAuto) this.h.toast(t('Paid in full this once. From now on a soothed win pays a fifth of the EXP plus fire seeds; wake it at the Ember Well for the full reward.'), '💧');
+      if (firstAuto) this.h.toast(t('Paid in full this once. From now on a soothed win pays a fifth of the EXP plus fire seeds; wake it at the stone hand for the full reward.'), '💧');
       this.h.world.fx?.orbs({ x: e.x, z: e.z }, 8, '#7ff0ff', () => this.h.world.position, () => this.h.tone('coin'));
       if (lastHit) this.h.toast(bare(t('👑 You landed the FINAL BLOW! Little Cinderpeak joins you.')), '👑');
       else this.h.toast(t('A neighbour landed the final blow. Your share of the spoils is on the ground.'), '🎁');

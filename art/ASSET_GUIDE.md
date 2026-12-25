@@ -15,6 +15,8 @@ Built with Blender by headless generators (5.2.5 LTS since 2026-11-27; earlier m
 - `blender/kit/build_items.py`: icons for materials, foods, seeds and farm supplies.
 - `blender/kit/build_wilds.py`: the home wilds pieces: swamp tree, log, toadstools, red rock, dead tree, dry bush, crystals, fern and reeds.
 - `blender/kit/build_places_west.py`: the road to Sprout's Hollow: bridge, heart tree, two hedges, tent, campfire with a separate flame, lantern post, signpost, log gate and stump seat.
+- `blender/kit/build_ember.py`: the stone hand with its cold and lit coal, the friend lamp, and the feast table, bench, soup and cake.
+- `blender/kit/build_places_land.py`: canyon cliffs, arch, cart, bear den and shell; swamp boardwalk, lily and totem; giant mushrooms and a stepping stone.
 - `blender/kit/build_worlds_bright.py`: candy, toy, cloud, jungle and ocean scenery.
 - `blender/kit/build_worlds_harsh.py`: ice, lava and night-world scenery.
 - `blender/kit/build_space.py`: the starship (with a separate flame), its launch pad, stardust and three asteroids.
@@ -38,9 +40,8 @@ Built with Blender by headless generators (5.2.5 LTS since 2026-11-27; earlier m
 | `storage-chest.glb` | Treasure chest with gold bands | 1,136 | 36 KB |
 | `workshop.glb` | Workbench, pegboard tools, anvil on a stump, striped awning | 3,364 | 100 KB |
 | `kitchen.glb` | Cauldron of soup over glowing embers | 2,440 | 60 KB |
-| `well.glb` | Stone well with a red gable roof and bucket | 2,824 | 88 KB |
 | `scenery.glb` | 11 pieces: blossom, round and pine trees, bush, flowers, grass tuft, rock, stepping stone, fence, gate, mushroom | 36–598 each | 82 KB |
-| `crops.glb` | A sprout plus one mature model for each of the 19 crops | 97–370 each | 197 KB |
+| `crops.glb`, `crops-later.glb` | A sprout plus one mature model for each of the 19 crops (the second file: crops from level 5 on) | 97–370 each | 197 KB |
 | `fish.glb` | 18 fish and a boot, each with a separately wagging tail, plus the bobber, lily pad, lily flower and reeds | 148–450 each | 308 KB |
 | `hero.glb` | The explorer: `body`, `head` (with the `head-leaf` sprout), both arms with hand grips, both legs | 3,304 | 77 KB |
 | `gear-wear.glb` | 19 hats that follow the head, 17 outfits whose sleeves follow the arms, and 5 pairs of boots that follow the legs | 324–1,072 each | 680 KB |
@@ -50,6 +51,8 @@ Built with Blender by headless generators (5.2.5 LTS since 2026-11-27; earlier m
 | `space.glb` | Starship with a separate `flame`, launch pad (deck at 0.31 m), stardust, rock, ice and lava asteroids | 100–2,360 each | 129 KB |
 | `wilds.glb` | Nine home-wilds pieces for the forest, swamp and canyon, also used for reeds around every pond | 114–496 each | 67 KB |
 | `places-west.glb` | Eleven pieces for the road to Sprout's Hollow and the places along it | 125–1,616 each | 60 KB |
+| `ember.glb` | Nine pieces: the stone hand, its coal, the friend lamp and the feast | 50–1,656 each | 44 KB |
+| `places-land.glb` | Thirteen pieces for the canyon, swamp and meadow places | 57–1,174 each | 73 KB |
 | `worlds-bright.glb` | Lollipop tree, candy cane, gumdrops, donut, cupcake, toy blocks, toy ball, cloud tree, sky rock, jungle tree, palm, coral | 150–523 each | 126 KB |
 | `worlds-harsh.glb` | Snowy pine, ice spire, snow rock, snowman, lava rock, obsidian, ash tree, small volcano, night tree | 120–416 each | 95 KB |
 
@@ -61,7 +64,7 @@ Ready but not loaded by the game yet:
 | --- | --- | ---: | ---: |
 | `farm.glb` | Farm pen: hen, chick, cow and calf, each split into body, head, legs, tail (and wings for the birds) around their joints; a 2 m fence segment, a gate with a swinging door, feed and water troughs, a coop and a hay bale; egg, milk bottle and egg basket | 128–1,490 each | 272 KB |
 
-The egg, milk and egg-basket icons (`icons/items/egg.webp`, `milk.webp`, `egg_basket.webp`) come from the same build. The offline worker keeps `farm.glb` the first time it is fetched instead of downloading it at install.
+The egg and milk icons (`icons/items/egg.webp`, `milk.webp`) come from the same build (it also draws an egg basket, which the game does not show and does not ship). The offline worker keeps `farm.glb` the first time it is fetched instead of downloading it at install.
 
 ## Rebuild
 
@@ -77,6 +80,8 @@ blender -b --factory-startup --python art/blender/kit/build_weapons.py -- --inst
 blender -b --factory-startup --python art/blender/kit/build_items.py -- --install --render
 blender -b --factory-startup --python art/blender/kit/build_wilds.py -- --install --render
 blender -b --factory-startup --python art/blender/kit/build_places_west.py -- --install --render
+blender -b --factory-startup --python art/blender/kit/build_ember.py -- --install --render
+blender -b --factory-startup --python art/blender/kit/build_places_land.py -- --install --render
 blender -b --factory-startup --python art/blender/kit/build_worlds_bright.py -- --install --render
 blender -b --factory-startup --python art/blender/kit/build_worlds_harsh.py -- --install --render
 blender -b --factory-startup --python art/blender/kit/build_space.py -- --install --render
@@ -90,6 +95,9 @@ Only the binary changes: names, pivots, materials and triangle counts stay; posi
 normals become 8-bit octahedral vectors and the game turns them back into floats on load (`createGltfLoader` in
 `src/assets.ts`). Blender cannot import meshopt, so generators that read an installed model use `style.import_glb`,
 which decodes a plain temporary copy first (`node art/compress-models.mjs --decode in.glb out.glb` does the same by hand).
+The same step cuts a file in parts where `SPLITS` says so: `creatures.glb` keeps the creatures of home, those of the
+other planets go to `creatures-away.glb` (fetched on the way there), and models nothing shows are left out. Pictures
+in `public/assets/icons/` that nothing shows fail `tests/item-icons.test.ts`: some generators still write a few.
 
 - `--install` copies the results into `public/`. Without it, output stays in `art/generated/kit/`, which is not tracked.
 - `--render` refreshes the previews. `--fbx` refreshes the Unity exports.

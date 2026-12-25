@@ -22,9 +22,9 @@ export const PROMPT_SWITCH_M = .8;
 export const PROMPT_VERBS: Readonly<Record<string, readonly [string, string]>> = {
   home: ['🚪', 'Enter cottage'], 'house-door': ['🚪', 'Go outside'], 'house-wardrobe': ['👕', 'Open wardrobe'], 'house-mirror': ['🪞', 'Use mirror'], 'house-bench': ['🛠️', 'Use upgrade bench'],
   craft: ['🔨', 'Open workshop'], chest: ['📦', 'Open chest'], sell: ['🛒', 'Sell at market'], shop: ['🛍️', 'Open shop'], cook: ['🍳', 'Cook'],
-  upgrade: ['💎', 'Use energy crystal'], well: ['🪨', 'Visit Ember Well'], travel: ['🚀', 'Board starship'], fish: ['🎣', 'Go fishing'],
+  upgrade: ['💎', 'Use energy crystal'], well: ['🪨', 'Visit the stone hand'], travel: ['🚀', 'Board starship'], fish: ['🎣', 'Go fishing'],
   pen: ['🐔', 'Visit animal pen'], animal: ['🐔', 'Visit animal pen'], decoration: ['🪴', 'Arrange decoration'], cage: ['🗝️', 'Open cage'],
-  friend: ['💬', 'Talk to {name}'], dropped: ['🎒', 'Pick up backpack'], gift: ['🎁', 'Open present'], mine: ['⛏️', 'Mine crystal'],
+  friend: ['💬', 'Talk to {name}'], guardian: ['💚', 'Visit {name}'], dropped: ['🎒', 'Pick up backpack'], gift: ['🎁', 'Open present'], mine: ['⛏️', 'Mine crystal'],
   'meteor-ore': ['☄️', 'Mine meteor'], 'fire-crystal': ['⛏️', 'Mine fire crystal'], 'magma-ore': ['⛏️', 'Mine magma ore'], 'obsidian-ore': ['⛏️', 'Mine obsidian'],
   clam: ['🐚', 'Open clam'], fruit: ['🍎', 'Pick fruit'], bounce: ['☁️', 'Jump to next island'], turtle: ['🐢', 'Ride turtle'], 'light-pillar': ['💡', 'Light pillar'],
   brazier: ['🔥', 'Light brazier'], furnace: ['🔥', 'Use furnace'], 'cave-gate': ['⛏️', 'Break gate'], 'cave-chest': ['🧰', 'Open treasure chest'],

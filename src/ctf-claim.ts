@@ -2,11 +2,10 @@
  * Flag Rush rewards through the shared action rules (actions.ts 'ctfClaim'): offline they run in the browser, and when
  * matches go online the server applies the same function with its own clock. A claim is checked against the clock (a
  * match cannot be claimed faster than it could be played), each match pays once, and six matches a day pay EXP.
- * Winners get the big share; captures, returns and knock-downs add a little (ctf-rules.ts matchXp).
+ * Winners get the big share; captures, returns and knock-downs add a little (ctf-content.ts matchXp).
  */
 import * as Game from './model.ts';
-import { CTF } from './ctf-content.ts';
-import { CTF_REWARD, matchXp } from './ctf-rules.ts';
+import { CTF, CTF_REWARD, matchXp } from './ctf-content.ts';
 import type { CtfSave } from './ctf-save.ts';
 
 /** Flag Rush days turn at midnight in Vietnam (UTC+7), like the vault's. */

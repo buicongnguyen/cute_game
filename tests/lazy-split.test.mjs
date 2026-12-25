@@ -20,7 +20,7 @@ test('main.ts reaches the optional modes only through modes.ts, loaded with impo
   }
   assert.match(main, /import\('\.\/modes\.ts'\)/);
   const modes = await read('modes.ts');
-  for (const name of ['initDungeon', 'initCtf', 'initRescue', 'ColossusEvent', 'initRanking', 'initNewsBoard']) assert.match(modes, new RegExp(`export \\{ ${name} \\}`));
+  for (const name of ['initDungeon', 'initCtf', 'initRescue', 'ColossusEvent', 'initRanking', 'initNewsBoard', 'SpaceView', 'initUpgradeBench']) assert.match(modes, new RegExp(`export \\{ ${name} \\}`));
 });
 
 test('the lazy modes keep their sheets in the cascade: ranking and colossus CSS load from main.ts, not from the lazy modules', async () => {
@@ -41,6 +41,28 @@ test('nothing outside modes.ts and the modes themselves imports a lazy mode modu
     }
   }
   assert.deepEqual(bad, [], 'a static import of a lazy mode module pulls its code back into the first download');
+});
+
+test('the modes\' own rules, fields and drawing code are reached only from the modes; the start has the small pay tables and kits', async () => {
+  // One small export used by the start once pulled 17 KB of these into the first download.
+  const modeOnly = /^(ctf-rules|ctf-ai|ctf-view|dungeon-flow|dungeon-patterns|dungeon-view|rescue-(?:content|rules|ai|view|ladder|camera)|colossus-(?:art|patterns|view))\.ts$/;
+  const mode = /^(modes|dungeon|ctf|rescue|colossus)(-[a-z]+)*\.ts$/, bad = [];
+  for (const file of (await readdir(new URL('../src/', import.meta.url))).filter(f => f.endsWith('.ts') && !modeOnly.test(f))) {
+    // The claims and the tables beside them run in the start (and on the server): they count as start code here.
+    if (mode.test(file) && !/^(ctf|dungeon|rescue|colossus)-(claim|pay|content|rules|save|rewards|sleep)\.ts$/.test(file)) continue;
+    for (const target of staticImports(await read(file))) if (modeOnly.test(target.replace(/^\.\//, ''))) bad.push(`${file} -> ${target}`);
+  }
+  assert.deepEqual(bad, []);
+});
+
+test('the star flight\'s view and the upgrade bench come with the modes, and the start keeps the bench\'s sheet', async () => {
+  const main = await read('main.ts'), bad = [];
+  assert.match(main, /import '\.\/upgrade-bench\.css'/);
+  assert.doesNotMatch(await read('upgrade-bench.ts'), /^import '\.\/upgrade-bench\.css'/m);
+  for (const file of (await readdir(new URL('../src/', import.meta.url))).filter(f => f.endsWith('.ts') && f !== 'modes.ts')) {
+    for (const target of staticImports(await read(file))) if (/^\.\/(space-view|upgrade-bench)\.ts$/.test(target)) bad.push(`${file} -> ${target}`);
+  }
+  assert.deepEqual(bad, []);
 });
 
 test('i18n.ts imports no Vietnamese catalog statically; vi-pack.ts is the one lazy entry', async () => {
@@ -82,7 +104,9 @@ test('the chunk rules: features.ts names its chunk, the phrase tables are pinned
   assert.equal(chunkName({ isEntry: false, name: 'features', moduleIds: ['/game/src/game-services.ts', 'C:\\game\\src\\features.ts'] }), 'features');
   assert.equal(chunkName({ isEntry: false, name: 'hud', moduleIds: ['/game/src/features/hud.ts'] }), 'hud', 'a feature module alone does not name a chunk');
   assert.equal(chunkName({ isEntry: true, name: 'index', moduleIds: ['/game/src/features.ts'] }), 'index', 'an entry keeps its name');
-  assert.deepEqual(LAZY_HOMES.map(([name]) => name), ['features-vi', 'features-audio', 'features']);
+  assert.deepEqual(LAZY_HOMES.map(([name]) => name), ['features-vi', 'features-audio', 'features-story', 'features']);
+  // The story: a lazy chunk of its own, named after src/story/play.ts.
+  assert.equal(chunkName({ isEntry: false, name: 'play', moduleIds: ['/game/src/story/scenes.ts', '/game/src/story/play.ts'] }), 'features-story');
   // The audio features: a lazy chunk of their own, named after src/features-audio.ts and not pinned either.
   for (const id of ['/game/src/features-audio.ts', '/game/src/features-audio/stingers.ts']) assert.equal(manualChunk(id), undefined, id);
   assert.equal(chunkName({ isEntry: false, name: 'x', moduleIds: ['/game/src/features-audio/radio.ts', 'C:\\game\\src\\features-audio.ts'] }), 'features-audio');
@@ -93,7 +117,8 @@ const chunk = (name, modules, imports = [], dynamicImports = []) => ({ name, ent
 const GOOD = { chunks: {
   'assets/index-a.js': chunk('index', ['src/main.ts', 'src/game-events.ts'], ['assets/rules-b.js'], ['assets/features-c.js', 'assets/modes-e.js']),
   'assets/rules-b.js': chunk('rules', ['src/i18n.ts', 'src/combat.ts'], [], ['assets/vi-pack-f.js']),
-  'assets/features-c.js': chunk('features', ['src/features.ts', 'src/features/moments.ts', 'src/story/scenes.ts', 'src/game-services.ts'], ['assets/rules-b.js'], ['assets/features-vi-d.js']),
+  'assets/features-c.js': chunk('features', ['src/features.ts', 'src/features/moments.ts', 'src/game-services.ts'], ['assets/rules-b.js'], ['assets/features-vi-d.js', 'assets/features-story-h.js']),
+  'assets/features-story-h.js': chunk('features-story', ['src/story/play.ts', 'src/story/scenes.ts'], ['assets/features-c.js']),
   'assets/features-vi-d.js': chunk('features-vi', ['src/features-vi/moments.ts']),
   'assets/modes-e.js': chunk('modes', ['src/modes.ts'], ['assets/rules-b.js']),
   'assets/vi-pack-f.js': chunk('vi-pack', ['src/locales/vi-pack.ts']),
@@ -109,7 +134,7 @@ test('a build whose lazy chunks are only reached by import() passes the lazy-spl
 });
 
 test('a feature module, a story module or a phrase table built into another chunk fails, and so does features.ts itself', () => {
-  for (const [module, home, wrong] of [['src/features/moments.ts', 'features', 'index'], ['src/story/scenes.ts', 'features', 'world'], ['src/features.ts', 'features', 'rules'], ['src/features-vi/moments.ts', 'features-vi', 'three'], ['src/features-vi/moments.ts', 'features-vi', 'features']]) {
+  for (const [module, home, wrong] of [['src/features/moments.ts', 'features', 'index'], ['src/story/scenes.ts', 'features-story', 'world'], ['src/features.ts', 'features', 'rules'], ['src/features-vi/moments.ts', 'features-vi', 'three'], ['src/features-vi/moments.ts', 'features-vi', 'features']]) {
     const problems = lazySplitProblems(change(c => {
       for (const item of Object.values(c)) item.modules = item.modules.filter(name => name !== module);
       c['assets/wrong.js'] = chunk(wrong, [module, 'src/other.ts']);
@@ -119,7 +144,7 @@ test('a feature module, a story module or a phrase table built into another chun
   }
   // Rollup folded the whole small chunk into the start: every module of it is named.
   const folded = lazySplitProblems(change(c => { c['assets/index-a.js'].modules.push(...c['assets/features-c.js'].modules); delete c['assets/features-c.js']; c['assets/index-a.js'].dynamicImports = ['assets/modes-e.js']; }), STARTS);
-  assert.deepEqual(folded.map(line => line.split(' is built into')[0]), ['src/features.ts', 'src/features/moments.ts', 'src/story/scenes.ts']);
+  assert.deepEqual(folded.map(line => line.split(' is built into')[0]), ['src/features.ts', 'src/features/moments.ts']);
 });
 
 test('a start that reaches a lazy chunk by a static import or a modulepreload fails, however far the way', () => {
@@ -165,8 +190,9 @@ const PROJECT = {
   'src/i18n.ts': "const extra: Record<string, string> = {};\nexport const t = (text: string) => extra[text] ?? text;\nexport async function addPhrases(loader: () => Promise<Record<string, string>>) { Object.assign(extra, await loader()); }\n",
   'src/sfx.ts': "export const sound = (kind: string) => kind.length;\n",
   // A feature that uses start code (a phrase and a sound) and a story module of its own.
-  'src/features/moments.ts': "import { t } from '../i18n.ts';\nimport { sound } from '../sfx.ts';\nimport { scene } from '../story/scenes.ts';\nexport function mount(services: { toast(text: string): void }) { services.toast(t('A moment') + sound('pop') + scene); }\n",
+  'src/features/moments.ts': "import { t } from '../i18n.ts';\nimport { sound } from '../sfx.ts';\nexport function mount(services: { toast(text: string): void }) { services.toast(t('A moment') + sound('pop')); void import('../story/play.ts').then(m => m.mount(services)); }\n",
   'src/story/scenes.ts': "export const scene = 'The kitchen garden';\n",
+  'src/story/play.ts': "import { t } from '../i18n.ts';\nimport { scene } from './scenes.ts';\n(globalThis as { told?: string }).told = scene;\nexport function mount(services: { toast(text: string): void }) { services.toast(t(scene)); }\n",
   'src/features-vi/moments.ts': "export default { 'A moment': 'Một khoảnh khắc' };\n",
   // An audio feature: it uses start code too, and lands in the audio features' own chunk.
   'src/features-audio/chime.ts': "import { sound } from '../sfx.ts';\nexport function mount(services: { toast(text: string): void }) { services.toast('chime' + sound('ready')); }\n",
@@ -174,16 +200,16 @@ const PROJECT = {
 
 test('built with the chunk rules of the game, a fixture feature lands in the lazy features chunk and its phrases in features-vi', async () => {
   const { map, starts, home, dist } = await buildProject('good', PROJECT);
-  assert.equal(home('src/features.ts'), 'features'); assert.equal(home('src/features/moments.ts'), 'features'); assert.equal(home('src/story/scenes.ts'), 'features');
+  assert.equal(home('src/features.ts'), 'features'); assert.equal(home('src/features/moments.ts'), 'features'); assert.equal(home('src/story/scenes.ts'), 'features-story', 'the story is a lazy chunk of its own');
   assert.equal(home('src/game-services.ts'), 'features', 'the services load with the features');
   assert.equal(home('src/features-vi/moments.ts'), 'features-vi');
   assert.equal(home('src/i18n.ts'), 'index'); assert.equal(home('src/sfx.ts'), 'index', 'what the start needs stays in the start, though a feature imports it too');
   assert.equal(home('src/features-audio/chime.ts'), 'features-audio'); assert.equal(home('src/features-audio.ts'), 'features-audio', 'the audio features are a lazy chunk of their own');
-  assert.deepEqual(Object.values(map.chunks).map(item => item.name).sort(), ['features', 'features-audio', 'features-vi', 'index'], 'three lazy chunks beside the start, and no fourth');
-  const audio = Object.keys(map.chunks).find(file => map.chunks[file].name === 'features-audio');
+  assert.deepEqual(Object.values(map.chunks).map(item => item.name).sort(), ['features', 'features-audio', 'features-story', 'features-vi', 'index'], 'four lazy chunks beside the start, and no fifth');
+  const audio = Object.keys(map.chunks).find(file => map.chunks[file].name === 'features-audio'), story = Object.keys(map.chunks).find(file => map.chunks[file].name === 'features-story');
   const [entry, features, phrases] = ['index', 'features', 'features-vi'].map(name => Object.keys(map.chunks).find(file => map.chunks[file].name === name));
   assert.deepEqual(map.chunks[entry].imports, []); assert.deepEqual(map.chunks[entry].dynamicImports, [features], 'the start reaches the features by import() only');
-  assert.deepEqual([...new Set(map.chunks[features].dynamicImports)].sort(), [phrases, audio].sort(), 'and the features reach their phrases and the audio features by import() only');
+  assert.deepEqual([...new Set(map.chunks[features].dynamicImports)].sort(), [phrases, audio, story].sort(), 'and the features reach their phrases and the audio features by import() only');
   assert.ok(!map.chunks[features].imports.includes(audio) && !map.chunks[entry].dynamicImports.includes(audio), 'the audio chunk is asked for by the features, after they have mounted');
   assert.deepEqual(lazySplitProblems(map, starts), []);
   assert.ok(existsSync(join(dist, features)) && existsSync(join(dist, phrases)));
@@ -192,7 +218,7 @@ test('built with the chunk rules of the game, a fixture feature lands in the laz
 
 test('the same project with a story module imported by the start fails the check', async () => {
   const { map, starts, home } = await buildProject('static', { ...PROJECT, 'src/main.ts': PROJECT['src/main.ts'] + "import { scene } from './story/scenes.ts';\ndocument.body.textContent = scene;\n" });
-  assert.notEqual(home('src/story/scenes.ts'), 'features');
+  assert.notEqual(home('src/story/scenes.ts'), 'features-story');
   const problems = lazySplitProblems(map, starts);
   assert.equal(problems.length, 1); assert.match(problems[0], /^src\/story\/scenes\.ts is built into the "index" chunk/);
 });

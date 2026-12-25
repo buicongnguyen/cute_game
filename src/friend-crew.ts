@@ -3,11 +3,12 @@ import * as M from './model.ts';
 import { cageKit, heroKit, wearKit, weaponKit, petKit } from './assets.ts';
 import { buildFriend, friendModel, friendSignature, poseFriend, FRIEND_SCALE, type FriendPose } from './friend-view.ts';
 import { CAGES, FRIENDS, FRIEND_IDS, canChangeOutfit, cageState, friendsOf, inVillage, nextFriendTask, resting, friendStage, friendHeight, type CageState, type Friend, type FriendId, type FriendTask, type WorkResult } from './friends.ts';
-import type { World, Entity } from './world.ts';
+import type { World, Entity, Enemy } from './world.ts';
 import { dropTree } from './dispose-tree.ts';
 import { lineFor, type LineScenario } from './friend-lines.ts';
 import { gaitSwing, hipOf, newGait, stepGait, type Gait } from './walk-cycle.ts';
 import { RESCUE_REACH, cageCandidates } from './cage-spots.ts';
+import { roundHand } from './hand.ts';
 import { idleAfter, idleChoice, lookFor, strollRoute, type Stop } from './friend-idle.ts';
 
 /**
@@ -91,7 +92,7 @@ export class FriendCrew {
     this.cages.clear(); this.builtFor = w.root; this.cageSig = this.cageSignature();
     for (const id of FRIEND_IDS) {
       const spec = CAGES[id], state = cageState(s, id); if (spec.planet !== w.planet || state === 'hidden') continue;
-      const boss = w.enemies.find(e => e.boss && e.type === spec.boss); if (!boss) continue;
+      const at = (e: Entity & { boss?: boolean; type?: string }) => !!e.boss && e.type === spec.boss, boss = (w.enemies.find(at) ?? w.entities.find(at)) as Enemy | undefined; /* a calm guardian is no enemy any more (story/calm.ts) */ if (!boss) continue;
       if (!cageKit.requested) void cageKit.load();
       const spot = this.spots.get(id) ?? this.cageSpot(boss.homeX, boss.homeZ), group = new T.Group(); group.name = 'cage-' + id; this.spots.set(id, spot);
       const frame = this.cagePart('cage'); if (frame) group.add(frame);
@@ -222,7 +223,7 @@ export class FriendCrew {
   }
   /** Moves towards `goal` and poses; true once within `stand` of it. */
   private walk(a: Actor, goal: { x: number; z: number }, dt: number, speed = 1.9, stand = .06) {
-    const dx = goal.x - a.x, dz = goal.z - a.z, d = Math.hypot(dx, dz);
+    const by = roundHand(a, goal), dx = by.x - a.x, dz = by.z - a.z, d = Math.hypot(dx, dz); if (by !== goal) stand = 0;
     // A margin, not d > stand: the stand point moves with the walker, so stepping exactly d - stand would approach it forever.
     if (d > stand + .02) {
       const step = Math.min(d - stand, Math.max(speed * .5, Math.min(speed, d * 2.5)) * dt); a.x += dx / d * step; a.z += dz / d * step;

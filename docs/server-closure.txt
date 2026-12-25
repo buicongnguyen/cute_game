@@ -19,12 +19,12 @@ context-gear.ts
 creature-sizes.ts
 ctf-claim.ts
 ctf-content.ts
-ctf-rules.ts
 ctf-save.ts
 death-bags.ts
 delivery.ts
 difficulty.ts
 dungeon-content.ts
+dungeon-flow.ts
 dungeon-rules.ts
 dungeon-save.ts
 dye-rules.ts
@@ -50,6 +50,7 @@ friends.ts
 gear-ceiling.ts
 growth.ts
 guard-dog.ts
+hand.ts
 helper-state.ts
 helper.ts
 home-care.ts
@@ -81,7 +82,7 @@ progression.ts
 ranking-logic.ts
 refusals.ts
 rescue-claim.ts
-rescue-content.ts
+rescue-pay.ts
 rescue-save.ts
 safe-zone.ts
 skill-upgrades.ts
@@ -90,6 +91,7 @@ special-offers.ts
 storage-slots.ts
 story-catchup.ts
 story-gifts.ts
+tale-save.ts
 titan-content.ts
 titan-patterns.ts
 tree-crops.ts

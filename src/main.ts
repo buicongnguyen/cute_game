@@ -17,14 +17,14 @@ import { Box3, Mesh, Vector3 } from 'three';
 import { World, type Entity, type Enemy } from './world.ts';
 import { dogCoatOf } from './dog-world.ts';
 import { dogFollows } from './guard-dog.ts';
-import { KitLibrary, refinedAssets, sceneryKit, cropKit, fishKit, heroKit, spaceKit, wildsKit, brightKit, harshKit, dressingKit, placesKit, KIT_FILES } from './assets.ts';
+import { KitLibrary, refinedAssets, sceneryKit, cropKit, fishKit, heroKit, spaceKit, wildsKit, brightKit, harshKit, dressingKit, placesKit, emberKit, KIT_FILES } from './assets.ts';
 import { onArtLoaded } from './art-retry.ts';
 import { LateArtQueue } from './late-art.ts';
 import { parseHouse, activity } from './house-activities.ts';
 import { HOUSE_FILE } from './house-view.ts';
 import { initArtNote } from './art-status.ts';
 import { SpaceFlight, planRoutes, type RouteOption, type SpaceEvent } from './space.ts';
-import { SpaceView } from './space-view.ts';
+import type { SpaceView } from './space-view.ts';
 import { ShipSequence } from './ship-sequence.ts';
 import { kitsFor } from './biomes.ts';
 import { ENEMY_TYPES } from './enemy-types.ts';
@@ -35,7 +35,7 @@ import { FishHuntingView } from './fish-hunting-view.ts';
 import { FISH_HUNT_COOLDOWN_MS, fishHuntTargets, huntingPondAt, type FishHuntResult } from './fish-hunting.ts';
 import { LakeGuardianView, guardianLake } from './lake-guardian-view.ts';
 import { decorIcon } from './icons.ts';
-import { CombatHud, fightNear, lootText, zoneInfo, aggro } from './hud-combat.ts';
+import { CombatHud, fightNear, zoneInfo, aggro } from './hud-combat.ts';
 import { QuestWalk } from './quest-walk.ts';
 import { initWelcomeBack, type WelcomeBackApi } from './welcome-back.ts';
 import { initWelcomeCards, CARDS_DIALOG } from './welcome-cards.ts';
@@ -45,7 +45,7 @@ import './loop.css';
 import './welcome-back.css';
 import { ChallengeDirector, renderChallenge } from './hud-challenge.ts';
 import { KeysGuide } from './hud-keys.ts';
-import { readAirCombat, saveAirCombat, BOSS_BLOCK_ON, AIR, AIR_WINDOW, BLOCK, COMBO, JUMP, ComboMeter, SlideCombo, airWindow, pressKind, DIVE, DODGE, JumpInput, blockShare, hitShare, jumpsFor, canJump, diveCap, diveCritical, diveMultiplier, dodges, jumpKeyAction, perfectDodge, readSpaceKey, saveSpaceKey, type ComboHit, type Landing, type SpaceKey } from './jump-rules.ts';
+import { readAirCombat, saveAirCombat, BOSS_BLOCK_ON, AIR, AIR_WINDOW, COMBO, JUMP, ComboMeter, SlideCombo, airWindow, pressKind, DIVE, DODGE, JumpInput, blockShare, hitShare, jumpsFor, canJump, diveCap, diveCritical, diveMultiplier, dodges, jumpKeyAction, perfectDodge, readSpaceKey, saveSpaceKey, type ComboHit, type Landing, type SpaceKey } from './jump-rules.ts';
 import './combo-counter.css';
 import { COUNTER, COUNTER_HTML, ComboCounterView, placeCounter, readHudBoxes, recordBest, summaryText, type Box, type CounterState, type Placement } from './combo-counter.ts';
 import { POWER, PowerCharge, powerArea, powerCap, powerReach, powerShape } from './power-rules.ts';
@@ -77,7 +77,7 @@ import { skillTuning } from './skill-upgrades.ts';
 import { skillPip } from './skill-pip.ts';
 import { skillTip, BUFF_CHIPS } from './skill-info.ts';
 import { skillSound } from './skill-sounds.ts';
-import { initUpgradeBench as mountUpgradeBench } from './upgrade-bench.ts';
+import './upgrade-bench.css'; // the bench itself is lazy (modes.ts); its sheet also dresses the bag and the shop
 import { CombatView } from './combat-view.ts';
 import { SkillFx } from './skill-fx.ts';
 import { terrainHeight, inWater } from './environments.ts';
@@ -87,9 +87,9 @@ import { GroundGestures } from './gestures.ts';
 import { ZOOM, clampZoom } from './camera-rig.ts';
 import {clearSegment,WORLD_BOUNDS} from './navigation.ts';
 import { journalBadges, journalTabsHtml, groupTarget, badgeCount, type JournalGroup } from './journal-badges.ts';
-import { progressEntries, claimProgress, recordEvent, dailyRerollsUsed, rerollDaily, startChallenge, storyStep, challengeTitle, asHelper, type ProgressKind } from './progression.ts';
+import { progressEntries, recordEvent, dailyRerollsUsed, storyStep, challengeTitle, asHelper, type ProgressKind } from './progression.ts';
 import { STORY_STEPS } from './content.ts';
-import { guideFinished, refuelForHome, questPlace, wildRoute, wildDanger, shopTabMatches, rodShopTab, energyKicker, chooseOwnPathHint, surpriseOk, COLOSSUS_BANNER_LEVEL, priceButtonState, formatEnergy } from './guide.ts';
+import { guideFinished, refuelForHome, questPlace, wildRoute, wildDanger, shopTabMatches, rodShopTab, energyKicker, chooseOwnPathHint, surpriseOk, COLOSSUS_BANNER_LEVEL, priceButtonState } from './guide.ts';
 import { mountGardenGuide, mountSpaceHome, watchTabScroll, type GuideGoal } from './guide-ui.ts';
 import { isTouch, GARDEN_GUIDE } from './guide.ts';
 import type { GameBridge, GameAction, NetworkHooks, NetworkDrop } from './game-bridge.ts';
@@ -132,11 +132,16 @@ if(typeof document!=='undefined'){document.addEventListener('input',e=>{const i=
 import { loadGraphics, saveGraphics, QUALITY, RESOLUTION, RESOLUTION_SETTINGS, type QualitySetting, type ResolutionSetting } from './graphics.ts';
 import { frameSteps } from './frame-steps.ts';
 import { createDrops } from './drops-view.ts';
-import { Minimap, drawTerrain, drawWays, mapPoint, MAP_PX } from './minimap.ts';
+import { Minimap, drawTerrain, drawWays, mapPoint, mapShade, MAP_PX } from './minimap.ts';
 import { homeMap } from './maps/bake.ts';
-import { toonMaterial } from './toon.ts';
-import { groundKeep } from './look.ts';
-import { produceLots, sellProduce, upgradeCards, cookSellPlan } from './item-views.ts';
+import { toonMaterial, TOON_RAMP } from './toon.ts';
+import { GUARDIANS, warmPlaces } from './warmth.ts';
+import { DUSK_SKY } from './dusk.ts';
+import { lightHand } from './ember-hand.ts';
+import { creatureKit } from './creature-art.ts';
+import { outlineMaterial } from './outline.ts';
+import { groundKeep, skyTexture } from './look.ts';
+import { produceLots, upgradeCards, cookSellPlan } from './item-views.ts';
 import { cookSellHtml, treeFertilizerNote } from './econ-ui.ts';
 import './econ-ui.css';
 import './item-views.css';
@@ -155,8 +160,8 @@ import { farmHelperPanel } from './farm-helper-ui.ts';
 import { homeChip } from './home-care.ts';
 import * as Restock from './farm-restock.ts';
 import './helper.css';
-import { FriendCrew, postFor } from './friend-crew.ts';
-import { setFriendDresser } from './friend-view.ts';
+import { FriendCrew } from './friend-crew.ts';
+import { setFriendDresser, friendModel, friendSignature } from './friend-view.ts';
 import { SaveGuard } from './save-guard.ts';
 import { installSaveGuardUi, restoreBackup, restoreRowHtml } from './save-guard-ui.ts';
 import { PROFILE_SLOTS, activeSlot, activeKey, slotKey, setActiveSlot } from './profiles.ts';
@@ -268,7 +273,7 @@ let colossus:ColossusEvent|null=null;
 /** The Village Almanac (insight.ts): the big-picture book and the disguise strength cards, one lazy chunk fetched when first needed. */
 let insight:import('./insight.ts').InsightApi|null=null,insightLoading:Promise<void>|null=null;
 function loadInsight():Promise<void>{return insightLoading??=import('./insight.ts').then(m=>{insight=m.initInsight({state:()=>state,openDialog,closeDialog,modal:()=>modal,art,esc,toast,panel:type=>{if(type==='shop')shop();else if(type==='bag')inventory();else if(type==='quests')quests();},go,journal:tab=>{journalTab=tab as ProgressKind;quests();},saveKey:activeKey,popups:()=>inbox.popups,
-  calm:()=>started&&!modal&&!uiBlocked()&&!placement&&!visiting&&!fishGame&&state.hp>0&&!world.interior&&!fightNear(world.enemies,world.position.x,world.position.z,16)&&!dungeonApi?.active&&!ctfApi?.active&&!rescueApi?.active});},error=>{insightLoading=null;throw error;});}
+  calm:()=>freeNow()&&!fightNear(world.enemies,world.position.x,world.position.z,16)});},error=>{insightLoading=null;throw error;});}
 function openInsight(...args:Parameters<import('./insight.ts').InsightApi['open']>){void loadInsight().then(()=>insight?.open(...args)).catch(()=>toast('The Almanac could not be opened. Check your connection and try again.','📒'));}
 let modes:typeof import('./modes.ts')|null=null,modesLoading:Promise<void>|null=null,rankingApi:{open():void}|null=null,newsApi:{open(tab?:'news'|'soon'):void}|null=null,rankingTapOff:(()=>void)|null=null;
 /**
@@ -283,7 +288,7 @@ async function perform<T=any>(type:string,payload:Record<string,unknown>={},{qui
   // online the save must stay as the server last sent it. A lookup that fails only means no event; the action still runs and reports its own refusal.
   let claim:ReturnType<typeof progressEntries>[number]|undefined;if(type==='claimQuest'||type==='claimProgress')try{claim=progressEntries(structuredClone(state),kind as ProgressKind).find(e=>type==='claimQuest'||e.id===payload.id);}catch{/* no event */}
   try{const result=actionHandler?(await actionHandler({type,payload})).result:applyGameAction(state,{type,payload},{now:Date.now(),random:Math.random});
-    if(state!==original)return undefined;if(!online)levelCheck(before);save();updateHud();if(gift&&state.welcome==='done'&&type.startsWith('harvest'))pepperGift();
+    if(state!==original)return undefined;if(!online)levelCheck(before);save();updateHud();if(gift&&state.welcome==='done'&&type.startsWith('harvest')&&!world.story?.tells('gift'))pepperGift();
     // Events for the feature modules (game-events.ts): the player's own harvest, and a claimed reward.
     if(result&&claim)emit('reward',{kind,entry:claim,energy:state.energy-energy});else if(result&&type.startsWith('harvest')){const crops=([] as string[]).concat(result as string|string[]);if(crops[0])emit('harvest',{crops,all:type!=='harvest',first:gift&&state.welcome==='done'});}
     return result as T;
@@ -352,7 +357,7 @@ app.innerHTML = `
 // The News inbox (news-inbox-ui.ts): level-ups, unlocks and rewards gather there instead of popping up mid-screen; the ⋯ More menu holds the dock buttons used less often.
 const goals=initGoals($('#hud'),{esc,openDialog});
 const inbox=initInbox({state:()=>state,save,esc,openDialog,closeDialog,modal:()=>modal||null,go:target=>{({quests,achievements:()=>{journalTab='achievements';quests();},bag:()=>{bagMode='bag';inventory();},insight:()=>openInsight('report'),map,shop,ranking:()=>{/* the "New game updates" entry: the board's News section */if(newsApi)newsApi.open();else if(rankingApi)rankingApi.open();else $<HTMLButtonElement>('#hud [data-action="ranking"]').click();},discovery:planets} as Record<string,()=>void>)[target]?.();}});
-const moreMenu=initMoreMenu();
+initMoreMenu();
 const refreshStaticLanguage=bindLanguage(app), refreshWorldLanguage=bindLanguage($('#world'));
 // Scenery is batched when a world is built, so give the small scenery kit a moment
 // to arrive first. A slow connection starts with the simple shapes instead.
@@ -381,7 +386,7 @@ const challenges=new ChallengeDirector({state:()=>state,active:()=>started&&surp
 const keysGuide=new KeysGuide($('#keys-guide'),(()=>{try{return localStorage;}catch{return null;}})());
 const combatHud=new CombatHud($('#world-labels'),(x,y,z)=>world.screen(x,y,z));let trackerMode:'auto'|'open'|'fold'='auto',wasFight=false;
 // The whole-world minimap (minimap.ts): terrain cached per world, markers redrawn five times a second.
-const minimap=new Minimap($<HTMLCanvasElement>('#minimap'),$('#map-caption'),()=>started?{planet:world.planet,layout:world.environment.layout,position:world.position,facing:world.facing,entities:world.entities,enemies:world.enemies,
+const minimap=new Minimap($<HTMLCanvasElement>('#minimap'),$('#map-caption'),()=>started?{goal:world.story?.mark(),planet:world.planet,layout:world.environment.layout,position:world.position,facing:world.facing,entities:world.entities,enemies:world.enemies,
   penBuilt:M.penBuilt(world.state),ready:[...world.entities.filter(e=>e.kind==='plot'&&!!world.state.plots[e.index!]?.crop&&M.cropProgress(world.state.plots[e.index!])>=1),...(world.planet==='home'?M.readyAnimals(world.state).flatMap(a=>world.farmView?.positionOf(a.uid)??[]):[])],remotes:[...world.remotePlayers.values()].filter(r=>r.mesh.visible).map(r=>r.mesh.position),flags:world.state===state?placeFlags.marks():[],flagColor:state.color}:null);
 const movement = new MovementControls(world.keys);
 const joystick=mountJoystick($('#hud'),()=>started&&!uiBlocked()&&!placement&&!flight,direction=>{world.joystickInput=direction;});
@@ -561,13 +566,15 @@ function levelCheck(before:number) {if(state.level>before){const after=state.lev
   const report=reportLevelFor(before,after);const popups=inbox.announce(report?{kind:'report',icon:'📒',title:'Level {level}!',text:'Your level {level} report card is ready',params:{level:after},open:'insight'}:{kind:'level',icon:'🌟',title:'Level {level}!',text:'A little stronger, a little braver.',params:{level:after},open:'insight'});
   for(const l of M.milestonesBetween(before,after))inbox.announce({kind:'milestone',icon:'🏅',title:'Milestone: level {level}',text:'+{energy} energy and a moonstone. Onward, legend!',params:{level:l,energy:M.milestoneReward(l).energy.toLocaleString()},open:'bag'});
   // The Colossus wakes for an explorer from level 20 (colossus-sleep.ts): one News entry as it stirs.
-  if(before<COLOSSUS_LEVEL&&after>=COLOSSUS_LEVEL)inbox.announce({kind:'other',icon:'🌋',title:'The Colossus stirs…',text:actionHandler||persistence?'From now on the Cinderpeak Colossus shows for you in Redrock Canyon at its daily hour.':colossusChoice()?'The Cinderpeak Colossus can wake for you now. Your choice at the Ember Well still holds.':'The Cinderpeak Colossus can wake for you now, soothed. The Ember Well shows what each choice pays.',open:'map'});
+  if(before<COLOSSUS_LEVEL&&after>=COLOSSUS_LEVEL)inbox.announce({kind:'other',icon:'🌋',title:'The Colossus stirs…',text:actionHandler||persistence?'From now on the Cinderpeak Colossus shows for you in Redrock Canyon at its daily hour.':colossusChoice()?'The Cinderpeak Colossus can wake for you now. Your choice at the stone hand still holds.':'The Cinderpeak Colossus can wake for you now, soothed. The stone hand shows what each choice pays.',open:'map'});
   if(popups){void loadInsight().then(()=>insight?.levelUp(before,after)).catch(()=>{});toast(`Level ${state.level}! A little stronger, a little braver.`,'🌟');for(const l of M.milestonesBetween(before,state.level))toast(t('Milestone: level {level}! +{energy} energy and a moonstone. Onward, legend!',{level:l,energy:M.milestoneReward(l).energy.toLocaleString()}),'🏅');}tone('level');world.burst(world.position.x,world.position.z,'#f5dc8f',35);levelFlash();}}
 /** M sits beside N (attack): in a fight it does nothing, so a slip never opens the map; a hint shows once a minute. The minimap still opens it. */
 let mapHintAt=0;function mapKeyHint(){const now=performance.now();if(now-mapHintAt<60000)return;mapHintAt=now;toast(t('The map opens after the fight (or tap the minimap).'),'🗺️');}
 /** A level-up shows itself once, quietly: the EXP bar and the level badge flash gold (hud-ours.css), no pop-up. */
 function levelFlash(){for(const el of [$('#xp-fill').parentElement,document.querySelector('#hud .level-badge')]){if(!el)continue;el.classList.remove('level-flash');void (el as HTMLElement).offsetWidth;el.classList.add('level-flash');el.addEventListener('animationend',()=>el.classList.remove('level-flash'),{once:true});}}
 function change<T>(action:()=>T):T {const before=state.level;const result=action();levelCheck(before);save();updateHud();return result;}
+/** Nothing holds the page: no panel, visit, cottage, flight, mode, placement or fishing, and the explorer stands. */
+function freeNow(){return started&&!uiBlocked()&&!placement&&!visiting&&!fishGame&&state.hp>0&&!world.interior&&!dungeonApi?.active&&!ctfApi?.active&&!rescueApi?.active;}
 function uiBlocked(){return !!modal||!!document.querySelector('#hud.ctl-editing')||!!document.querySelector('dialog[open]')||shipSequence?.busy||!!flight||arriving;}
 function botActive(){return started&&!actionHandler&&!document.hidden&&!uiBlocked()&&!placement&&!world.interior&&world.planet==='home'&&state.hp>0;}
 /** 'wardrobe' while the bag was opened from the bedroom wardrobe: it then lists only things to wear (house-stores.ts). */
@@ -585,7 +592,7 @@ function openDialog(type:string,title:string,body:string,kicker='MAKE YOURSELF A
     title='Fishing';kicker='';icon='🎣';body=`<p>${esc(t('Keep a fishing rod in your backpack to cast your line.'))}</p><p>${esc(reminder)}</p><button class="primary" data-action="shop-rod">${esc(t('Visit the outfitters'))}</button>`;
   }
   if(type==='cook'&&!M.kitchenOpen(state)&&!Tester.isTester(state)){placeNotices.show('kitchen-locked',t('Kitchen unlocks at level {level}.',{level:M.KITCHEN_LEVEL}),'🔒',true);return;}
-  if(type==='well'&&(actionHandler||persistence)){placeNotices.show('well-shared','The well is shared. The Colossus follows the server’s clock.','🪨',true);return;}
+  if(type==='well'&&(actionHandler||persistence)){placeNotices.show('well-shared','The hand is shared. The Colossus follows the server’s clock.','🪨',true);return;}
   if(type==='house-trophies'&&!(state.bosses??[]).length&&!(state.friends??[]).length){placeNotices.show('trophies-empty','Defeat bosses and rescue friends to fill this wall.','🏆',true);return;}
   $('#dialog').dataset.notice=type==='fish-help'?'intro':'';
   if(fishGame)endFishing();if($('#dialog-layer').hidden)tone('open');
@@ -617,15 +624,15 @@ function profilePicker(){
  * her (friends.ts firstHarvestGift, the server runs the same); this is the moment. It waits a beat for the harvest burst
  * and for any open panel to close, so it never stacks on another dialog.
  */
-function pepperGift(){const show=()=>{if(modal||!started){setTimeout(show,700);return;}tone('quest');openDialog('welcome',t('Your first harvest!'),`<p class="intro">${esc(t('Hi boss! I am Pepper, the village cook. What a lovely first harvest!'))}</p><p>${esc(t('I won 10,000 energy in the lottery. It is yours: spend it on seeds and gear!'))}</p><div class="button-row"><button class="primary" data-action="close">${esc(t('Thank you, Pepper!'))}</button></div>`,t('YOUR COOK'),'🍳');};setTimeout(show,900);}
+function pepperGift(){const show=()=>{if(modal||!started){setTimeout(show,700);return;}tone('quest');openDialog('welcome',t('Your first harvest!'),`<p class="intro">${esc(t('Hi boss! I am Pepper, the village cook. What a lovely first harvest!'))}</p><p>${esc(t('Here are the village savings: 10,000 energy. Get strong, and bring our people home.'))}</p><div class="button-row"><button class="primary" data-action="close">${esc(t('Thank you, Pepper!'))}</button></div>`,t('YOUR COOK'),'🍳');};setTimeout(show,900);}
 /** The three welcome cards of an untouched save (welcome-cards.ts); closing them in any way saves them as seen. */
 const welcomeCards=initWelcomeCards({openDialog,closeDialog,modal:()=>modal||null,seen:()=>void perform('firstRunSeen',{id:'cards'},{quiet:true}),touch:isTouch,planets:()=>Object.keys(M.PLANETS).length,tone:kind=>tone(kind as Parameters<typeof tone>[0]),esc});
 /** The feature modules (features.ts): one lazy chunk, asked for after the first played frame. `started` is told once they are mounted, so they hear it. */
-let featuresAsked=false,services:GameServices|undefined;
+let featuresAsked=false,startedAt=0,services:GameServices|undefined;
 function loadFeatures(load:()=>Promise<typeof import('./features.ts')>=()=>import('./features.ts')){if(featuresAsked)return;featuresAsked=true;const ask=(again:boolean)=>void load().then(m=>m.mountFeatures(serviceHost,addPhrases)).then(mounted=>{if(services)return;services=mounted;emit('started',{});},error=>{console.error(error);if(again)setTimeout(()=>ask(false),8000);}),once=()=>{frameListeners.delete(once);ask(true);};frameListeners.add(once);} // a fetch that fails is tried once more, 8 s later
 function retryFeatures(load?:Parameters<typeof loadFeatures>[0]){if(!services){featuresAsked=false;loadFeatures(load);}}
 radio.ask=retryFeatures; // and once more when the player asks for something that needs them (the radio); mountFeatures mounts once however often it is asked
-async function start() {setTimeout(()=>void loadInsight().catch(()=>{}),5000);/* the Almanac's chunk, once play is under way: its scores join the save's snapshots and a waiting report card is offered */settle();showTrimNote();await migrateDogStays();const name=$<HTMLInputElement>('#name-input').value.trim().slice(0,20)||state.name;if(name!==state.name)await perform('settings',{name});started=true;loadFeatures();$('#title-screen').hidden=true;$('#hud').hidden=false;const cards=welcomeCardsDue(state);if(cards)welcomeCards.show();welcomeBack??=initWelcomeBack({state:()=>state,newSave:(pending=>()=>pending)(state.welcome==='pending'),calm:()=>started&&!modal&&!uiBlocked()&&!placement&&!visiting&&!fishGame&&state.hp>0&&!fightNear(world.enemies,world.position.x,world.position.z,16)&&!dungeonApi?.active&&!ctfApi?.active&&!rescueApi?.active,colossusAsleep:()=>colossusLid(state.level)==='asleep',openDialog,closeDialog,modal:()=>modal||null,perform:(type,payload)=>perform(type,payload),toast:(text,icon)=>toast(text,icon),tone:kind=>tone(kind as Parameters<typeof tone>[0]),esc,saveKey:activeKey});world.readyTrail(()=>void compileAsyncSafe(world.renderer,world.scene,world.camera)); // warm the village's shaders off the first walk, and the weapon trail's off the first swing
+async function start() {setTimeout(()=>void loadInsight().catch(()=>{}),5000);/* the Almanac's chunk, once play is under way: its scores join the save's snapshots and a waiting report card is offered */settle();showTrimNote();await migrateDogStays();const name=$<HTMLInputElement>('#name-input').value.trim().slice(0,20)||state.name;if(name!==state.name)await perform('settings',{name});started=true;startedAt=performance.now();loadFeatures();$('#title-screen').hidden=true;$('#hud').hidden=false;const cards=welcomeCardsDue(state);if(cards)welcomeCards.show();welcomeBack??=initWelcomeBack({state:()=>state,newSave:(pending=>()=>pending)(state.welcome==='pending'),calm:()=>started&&!modal&&!uiBlocked()&&!placement&&!visiting&&!fishGame&&state.hp>0&&!fightNear(world.enemies,world.position.x,world.position.z,16)&&!dungeonApi?.active&&!ctfApi?.active&&!rescueApi?.active,colossusAsleep:()=>colossusLid(state.level)==='asleep',openDialog,closeDialog,modal:()=>modal||null,perform:(type,payload)=>perform(type,payload),toast:(text,icon)=>toast(text,icon),tone:kind=>tone(kind as Parameters<typeof tone>[0]),esc,saveKey:activeKey});world.readyTrail(()=>void compileAsyncSafe(world.renderer,world.scene,world.camera)); // warm the village's shaders off the first walk, and the weapon trail's off the first swing
   applyMovePad();save();updateHud();updateLabels();if(saved||!cards)toast(saved?t('Welcome back, {name}. Your garden missed you!',{name:state.name}):isTouch()?'Start small: tap a garden bed to plant your first carrot.':'Start small: click a garden bed to plant your first carrot.','🌱');showZone('Clover Village');}
 
 /** Beds that ripened while the game was closed: the helper harvests and replants each once (helper.ts catchUp). */
@@ -647,10 +654,11 @@ function updateHud() {
   {const x=world.position.x,z=world.position.z;if(started&&world.state===state)tendCritters(world as unknown as CritterWorld,state,!actionHandler&&!visiting);applyCalm($('#hud'),calmHud(state,{fighting:fightNear(world.enemies,x,z),creatureNear:world.enemies.some(e=>e.hp>0&&Math.hypot(e.x-x,e.z-z)<10)}));} // the first minutes (first-run.ts)
   setText($('#xp-text'),`EXP ${Math.floor(state.xp)} / ${M.xpNeeded(state.level)}`);
   {const xpTitle=t(`${Math.floor(state.xp)} / ${M.xpNeeded(state.level)} experience`),xpNode=$('.experience');if(xpNode.getAttribute('title')!==xpTitle)xpNode.setAttribute('title',xpTitle);}
-  const q=progressEntries(state,'story')[0],progress=q?.progress??0;
-  setText($('#quest-chapter'),t(state.quest<M.QUESTS.length?`${state.quest+1} / ${M.QUESTS.length}`:'ONGOING'));setText($('#quest-icon'),t(q?.icon??'🚀'));setText($('#quest-title'),t(q?.title??'A world of possibilities'));setText($('#quest-task'),t(q?`${q.title} · ${progress} / ${q.target}`:'Your next chapter awaits.'));setText($('#quest-count'),t(q?`${progress}/${q.target}`:''));
+  // The deed of the story (story/play.ts) is the main goal; the old steps are side goals then, collected here too. Until the story has loaded, a solo page shows neither.
+  const q=progressEntries(state,'story')[0],progress=q?.progress??0,deed=world.story?.tracker(),claim=$('#quick-claim');$('.quest-tracker').classList.toggle('waiting',!world.story&&!actionHandler&&!persistence&&performance.now()-startedAt<9000);
+  setText($('#quest-chapter'),deed?.chapter??t(state.quest<M.QUESTS.length?`${state.quest+1} / ${M.QUESTS.length}`:'ONGOING'));setText($('#quest-icon'),deed?.icon??t(q?.icon??'🚀'));setText($('#quest-title'),deed?.title??t(q?.title??'A world of possibilities'));setText($('#quest-task'),deed?.task??t(q?`${q.title} · ${progress} / ${q.target}`:'Your next chapter awaits.'));setText($('#quest-count'),deed?'':t(q?`${progress}/${q.target}`:''));
   const walk=questTarget();$('#quest-summary').classList.toggle('can-walk',!!walk);document.body.classList.toggle('guide-low-level',state.level<COLOSSUS_BANNER_LEVEL);
-  setWidth($('#quest-fill'),`${q?progress/q.target*100:100}%`);$('#quick-claim').hidden=!q?.complete;{const ready=journalBadges(state).total,dot=$('#quest-dot'),journal=$('.top-actions [data-action="quests"]'),label=ready?t('Quest journal, {n} to claim',{n:ready}):t('Quest journal');dot.hidden=!ready&&!q?.complete;dot.classList.toggle('journal-count',ready>0);setText(dot,badgeCount(ready));if(journal.getAttribute('aria-label')!==label)journal.setAttribute('aria-label',label);}
+  setWidth($('#quest-fill'),`${deed?deed.part*100:q?progress/q.target*100:100}%`);claim.hidden=!q?.complete;setText(claim,t(deed&&q?'Side goal: collect':'Collect your reward ✨'));{const ready=journalBadges(state).total,dot=$('#quest-dot'),journal=$('.top-actions [data-action="quests"]'),label=ready?t('Quest journal, {n} to claim',{n:ready}):t('Quest journal');dot.hidden=!ready&&!q?.complete;dot.classList.toggle('journal-count',ready>0);setText(dot,badgeCount(ready));if(journal.getAttribute('aria-label')!==label)journal.setAttribute('aria-label',label);}
   const skills=skillList(),bindings=keyboardBindings(state.settings.keyboardLayout);
   setText($('#movement-hint'),t(bindings.movement));
   {const journalTitle=t('Journal · {key}',{key:bindings.journal.toUpperCase()}),journalNode=$('.top-actions [data-action="quests"]');if(journalNode.getAttribute('title')!==journalTitle)journalNode.setAttribute('title',journalTitle);}
@@ -666,8 +674,8 @@ function updateHud() {
   const one=oneGoal(state),bounty=one?undefined:progressEntries(state,'bounties')[0];$('#bounty-tracker').hidden=!bounty; // one goal at a time on a new save (first-run.ts oneGoal)
   if(bounty){$('#bounty-title').textContent=t(bounty.title);$('#bounty-task').textContent=t(`${bounty.title} · ${bounty.progress}/${bounty.target}`);$('#bounty-count').textContent=t(bounty.claimed?'✓':`${bounty.progress}/${bounty.target}`);}
   const chal=one?null:challenges.view();renderChallenge($('#challenge-tracker'),chal);setText($('#chip-chal'),chal?chal.chip:'');keysGuide.render(state.settings.keyboardLayout,getLanguage(),airOn()?spaceKey:undefined,controls.customKeys(),started);
-  if(folded){$('#chip-quest').textContent=t(q?`${q.icon} ${progress}/${q.target}`:'🚀');$('#chip-bounty').textContent=t(bounty?`🎯 ${bounty.progress}/${bounty.target}`:'');}
-  watchTasks(q,folded); // a row that moved on ticks (gain-feed-ui.ts)
+  if(folded){$('#chip-quest').textContent=deed?`${deed.icon} ${deed.task.split(' ')[0]}`:t(q?`${q.icon} ${progress}/${q.target}`:'🚀');$('#chip-bounty').textContent=t(bounty?`🎯 ${bounty.progress}/${bounty.target}`:'');}
+  watchTasks(q,folded||!!deed); // a row that moved on ticks (gain-feed-ui.ts)
   // Light pools cut holes in the darkness; a lamp behind the perspective camera would project mirrored, so it is skipped.
   if(!dark.hidden){const holes=world.lightSources().flatMap(light=>{const p=world.screen(light.x,.7,light.z),edge=world.screen(light.x+light.radius,.7,light.z);return p.front?[`radial-gradient(circle ${Math.abs(edge.x-p.x)}px at ${p.x}px ${p.y}px, transparent 65%, black 100%)`]:[];});
     // Creatures' glowing eyes show through small holes outside the light (C8).
@@ -973,7 +981,7 @@ function quests(){
   // The story tab shows the whole chapter: finished steps, the current one, then what comes next.
   if(journalTab==='story'){
     const index=state.progression.story.index,chapter=storyStep(index).chapter,steps=STORY_STEPS.map((_,i)=>({...storyStep(i,state),i})).filter(step=>step.chapter===chapter&&index<STORY_STEPS.length);
-    const list=$('#dialog-body .quest-list');if(!list||!steps.length)return;
+    const list=$('#dialog-body .quest-list'),deeds=world.story?.page('journal');if(list&&deeds)list.insertAdjacentHTML('beforebegin',deeds);if(!list||!steps.length)return;
     const done=steps.filter(step=>step.i<index).map(step=>`<div class="quest-row complete"><span>✓</span><div><strong>${esc(step.title)}</strong><small>Step ${step.i+1} · complete</small></div></div>`).join('');
     const next=steps.filter(step=>step.i>index).map(step=>`<div class="quest-row locked"><span>🔒</span><div><strong>${esc(step.title)}</strong><small>Finish the step before to unlock</small></div></div>`).join('');
     list.insertAdjacentHTML('afterbegin',localizeHtml(`<div class="chapter-banner">${esc(storyStep(index).icon??'📖')} Chapter ${chapter+1} <b>${steps.filter(step=>step.i<index).length} / ${steps.length}</b></div>${done}`));
@@ -1011,11 +1019,11 @@ function wellDialog(){
   // `lid`: the player's own lid, or 'auto' for the level rule (the default: asleep below 20, soothed from 20 on; colossus-sleep.ts).
   const online=!!actionHandler||!!persistence,choice=colossusChoice(),lid=choice??'auto',level=state.level;
   const rule=!choice?`<p class="well-rule">🌙 ${esc(t(level<COLOSSUS_LEVEL?'Sleeping until level {need} (you are level {level}).':'Automatic: it comes soothed now that you are level {level}.',{need:COLOSSUS_LEVEL,level}))}</p>`:'';
-  const story=`<p class="intro">${esc(t('The old well was dug on the Cinderpeak Colossus’s sleeping shoulder. Its water stays warm because the giant is breathing under the stones.'))}</p>`;
+  const story=(online?'':world.story?.page('hand')??'')+`<h3>${esc(t('Cinderpeak Colossus'))}</h3><p class="intro">${esc(t('The hand belongs to the giant asleep under the hills. The coal stays warm because he is breathing under the stones.'))}</p>`;
   const pick=(action:string,icon:string,label:string,hint:string,on:boolean)=>`<button class="${on?'primary':'soft-button'} well-choice" data-action="${action}" aria-pressed="${on}">${icon} <span>${esc(t(label))}</span><small>${esc(t(hint))}</small></button>`;
   const body=online?`<p>${esc(t('In a shared world the Colossus belongs to everyone, so the lid will not budge. It wakes on the server’s clock.'))}</p>`
-    :`<p>${esc(t(lid==='soothed'?'The well water glows soft blue. The Colossus will still come, but gentle as a sleepy pup: with 200,000 health and blows fifty times lighter, under a normal sky.':lid==='asleep'?'The stone lid is down. The sky stays bright and the Colossus sleeps through its hour.':lid==='wild'?'The lid hangs open on its chain. The Colossus wakes at full strength and the canyon darkens.':'A heavy lid hangs on a chain beside the bucket, and a cool spring runs beneath it. Choose how the Colossus should wake.'))}</p>${rule}<div class="button-row well-choices">${pick('well-auto','🌙','Automatic',t('Asleep below level {need}, soothed from level {need} on.',{need:COLOSSUS_LEVEL}),!choice)}${pick('well-wild','🌋','Let it wake','The canyon darkens and the giant fights at full strength.',choice==='wild')}${pick('well-soothe','💧','Soothe it','It comes with 200,000 health and 50 times lighter blows, and the sky stays bright.',choice==='soothed')}${pick('well-sleep','🪨','Lower the lid','It sleeps through its hour. No fight.',choice==='asleep')}</div>`;
-  openDialog('well','The Ember Well',story+body,'REDROCK SPRING','🪨');if(!online)void import('./colossus-well-ui.ts').then(m=>modal==='well'&&m.mountWell($('#dialog-body'),{t,esc,fits:fitsBag,add:M.addItem,state:()=>state,change,toast,slot:activeKey(),lid:colossusLid(level)}),()=>{}); // what each choice pays, and the sleeping well's gift
+    :`<p>${esc(t(lid==='soothed'?'The spring glows soft blue. The Colossus will still come, but gentle as a sleepy pup: with 200,000 health and blows fifty times lighter, under a normal sky.':lid==='asleep'?'The stone lid is down. The sky stays bright and the Colossus sleeps through its hour.':lid==='wild'?'The lid hangs open on its chain. The Colossus wakes at full strength and the canyon darkens.':'A heavy stone lid hangs on a chain beside the hand, and a cool spring runs beneath it. Choose how the Colossus should wake.'))}</p>${rule}<div class="button-row well-choices">${pick('well-auto','🌙','Automatic',t('Asleep below level {need}, soothed from level {need} on.',{need:COLOSSUS_LEVEL}),!choice)}${pick('well-wild','🌋','Let it wake','The canyon darkens and the giant fights at full strength.',choice==='wild')}${pick('well-soothe','💧','Soothe it','It comes with 200,000 health and 50 times lighter blows, and the sky stays bright.',choice==='soothed')}${pick('well-sleep','🪨','Lower the lid','It sleeps through its hour. No fight.',choice==='asleep')}</div>`;
+  openDialog('well','The stone hand',story+body,'KEEPER OF THE EMBER','🔥');if(!online)void import('./colossus-well-ui.ts').then(m=>modal==='well'&&m.mountWell($('#dialog-body'),{t,esc,fits:fitsBag,add:M.addItem,state:()=>state,change,toast,slot:activeKey(),lid:colossusLid(level)}),()=>{}); // what each choice pays, and the sleeping well's gift
 }
 function cooking(){if(!M.kitchenOpen(state)&&!Tester.isTester(state)){openDialog('cook','A warm meal for the trail',`<p class="intro">🔒 ${esc(t('Unlocks at level {level}',{level:M.KITCHEN_LEVEL}))}</p>`,'VOLCANO KITCHEN');return;}const ingredients=M.pantryIds(state).filter(id=>M.ITEMS['cooked_'+id]).map(id=>[id,M.pantry(state,id)] as const);const cookTotal=ingredients.reduce((a,[,n])=>a+n,0);openDialog('cook','A warm meal for the trail',`<p class="intro">Cooked food heals more and lasts longer. Cooking here is free.</p>${cookTotal?`<button class="primary sell-produce cook-everything" data-action="cook-everything">${esc(t('Cook all → {count} meals',{count:cookTotal}))}</button>`:''}<div class="shop-grid">${ingredients.map(([id,n])=>`<div class="shop-item"><span class="shop-icon">${art(id,M.ITEMS[id].icon)}</span><div><strong>${esc(t(M.ITEMS[id].name))} <small>×${n}</small></strong><p>${esc(M.ITEMS['cooked_'+id].desc)}</p><span class="chips"><span class="chip cook-result">→ ${mini('cooked_'+id)} ${esc(t(M.ITEMS['cooked_'+id].name))}</span></span></div><div class="button-row"><button class="soft-button" data-action="cook-one" data-item="${id}">Cook 1</button><button class="primary" data-action="cook-all" data-item="${id}" aria-label="Cook all">All</button></div></div>`).join('')||'<p class="empty-state">Bring crops, fish, or meat from your adventures.</p>'}</div>${dishesHtml(state,farmUi)}${Tester.testerKitchenHtml(state,art)}`,'VOLCANO KITCHEN');}
 /**
@@ -1023,7 +1031,7 @@ function cooking(){if(!M.kitchenOpen(state)&&!Tester.isTester(state)){openDialog
  * With nothing waiting, either interaction opens the pen panel.
  */
 const farmUi:FarmUi={art,esc,mini,chips:materialChips,effect:effectText};let penShown='';
-function penDialog(){if(visiting)return;penShown=penSignature(state);const built=M.penBuilt(state);openDialog('pen',built?'Your animal pen':'A spot for an animal pen',penHtml(state,farmUi),built?'ANIMAL PEN':'PEN SITE',built?'🐔':'🪧');}
+function penDialog(){if(visiting)return;world.wantFarm();penShown=penSignature(state);const built=M.penBuilt(state);openDialog('pen',built?'Your animal pen':'A spot for an animal pen',penHtml(state,farmUi),built?'ANIMAL PEN':'PEN SITE',built?'🐔':'🪧');}
 /** Asks before feeding a crop that sells for more than the time it saves (farm.ts feedLoses); "Feed anyway" re-sends the button. */
 function feedConfirm(crop:string,action:string,id?:string){const item=M.ITEMS[crop];openDialog('feed-confirm','Feed this crop?',`<p class="intro">${esc(t('{crop} sells for ϟ {sell} at the market, more than feeding it saves. Feed it anyway?',{crop:t(item.name),sell:M.sellPrice(state,crop)}))}</p><div class="button-row"><button class="soft-button" data-action="pen-menu">${esc(t('Keep it'))}</button><button class="primary" data-action="${action}" ${id?`data-id="${esc(id)}"`:''} data-sure="1">${esc(t('Feed anyway'))}</button></div>`,'ANIMAL PEN',item.icon);}
 /** Buys the pen: the yard and coop pop up on the plot with a burst, then the panel offers animals. */
@@ -1253,7 +1261,7 @@ setFriendDresser((color,gear,look)=>world.friendAvatar(color,gear,look));
 const helperChat=new ChatBubbles(world,()=>!started||modal!=='');
 const friendsHomeTold=new Set<string>(),crew=new FriendCrew({world,chat:helperChat,own:()=>state,visiting:()=>!!visiting,flying:()=>!!flight||world.boarded,started:()=>started,
   robotBed:()=>helperView.task?.index,robotAnimal:()=>farmHelperView.task?.uid,heldBed,animalAt:uid=>world.farmView?.positionOf(uid)??undefined,perform:(type,payload)=>type==='rescueFriend'?perform(type,payload):workPerform(type,payload), // a rescue is the player's own tap; the rest are the friends' own jobs
-  rescued(id,at){emit('rescue',{id,at});const [hi,story]=RESCUE_LINES[id];tone('victory');world.fx?.burst({x:at.x,z:at.z},{n:30,color:['#ffe66d','#ffffff',FRIENDS[id].tint],size:.14,speed:5,up:6,y:.8});floating(hi,at.x,at.z,'level',1.4);toast(t(story),'💖');},
+  rescued(id,at){emit('rescue',{id,at});const [hi,story]=RESCUE_LINES[id];tone('victory');world.fx?.burst({x:at.x,z:at.z},{n:30,color:['#ffe66d','#ffffff',FRIENDS[id].tint],size:.14,speed:5,up:6,y:.8});floating(hi,at.x,at.z,'level',1.4);if(!world.story?.tells(id))toast(t(story),'💖');},
   locked(id){toast(lockedHint(id),'🔒');},
   worked(id,task,r,at){
     if(task.kind==='harvest'){harvestBurst(task.index,Object.keys(r.raw)[0]??'carrot','worker',at);world.syncCrops();}else if(task.kind==='plant'){plantBurst(task.index,'worker');world.syncCrops();}
@@ -1471,7 +1479,7 @@ stockPonds();
 // Ponds out of sight keep their code stand-ins and cost no download.
 {let fishKitAt=0;
 frameListeners.add(()=>{if(fishKit.requested)return;const now=performance.now();if(now<fishKitAt&&!fishGame)return;fishKitAt=now+400;
-  const p=world.position;if(!fishGame&&!world.outdoorEntities.some(e=>e.kind==='fish'&&Math.hypot(e.x-p.x,e.z-p.z)<e.radius+30))return;
+  const p=world.position;if(!started||!fishGame&&!world.outdoorEntities.some(e=>e.kind==='fish'&&Math.hypot(e.x-p.x,e.z-p.z)<e.radius+30))return;
   void fishKit.load().then(()=>{if(fishKit.ready&&!fishGame)stockPonds();});});}
 // The Blender explorer, gear and pets stream in after the world is playable.
 // Gear and pet files load on demand as the explorer puts them on (see World.kitFor).
@@ -1481,18 +1489,23 @@ void heroKit.load().then(()=>{if(heroKit.ready)world.refreshAvatars();});
 const heroFace=mountHeroFace(document.querySelector<HTMLElement>('#hud .avatar'),{spec:()=>heroKit.ready?{color:state.color,look:lookOf(state),gear:state.gear}:null,art:s=>world.avatarArt(s.gear,s.look),draw:s=>portraitShot(()=>world.portraitAvatar(s.color,s.gear,s.look)),busy:()=>world.selected?.kind==='enemy'||fightNear(world.enemies,world.position.x,world.position.z)});
 {const rebuild=world.refreshPlayer.bind(world);world.refreshPlayer=()=>{rebuild();heroFace.sync();};heroFace.sync();if(import.meta.env.DEV||import.meta.env.VITE_PERF_HOOK)Object.assign(window,{__face:heroFace});}
 // The cottage interior (house-ui.ts): the door, walking in and out, friends and their Dress panel.
-const house=initHouse({world,started:()=>started,visiting:()=>!!visiting,blocked:uiBlocked,perform:(type,payload)=>perform(type,payload),openDialog,closeDialog,modal:()=>modal,toast,tone:kind=>tone(kind as Parameters<typeof tone>[0]),ownGear:()=>{bagMode='wardrobe';inventory();},looks:()=>lookShop.open(),bench:()=>bench.open(),quests,soundOn:()=>syncAudio(state.settings).musicVolume>0,iconUrl:id=>`${iconUrl(`items/${id}.webp`)}`});
+const house=initHouse({world,started:()=>started,visiting:()=>!!visiting,blocked:uiBlocked,perform:(type,payload)=>perform(type,payload),openDialog,closeDialog,modal:()=>modal,toast,tone:kind=>tone(kind as Parameters<typeof tone>[0]),ownGear:()=>{bagMode='wardrobe';inventory();},looks:()=>lookShop.open(),bench:()=>void openBench(),quests,soundOn:()=>syncAudio(state.settings).musicVolume>0,iconUrl:id=>`${iconUrl(`items/${id}.webp`)}`});
 // The bedroom mirror's Look shop (look-shop.ts): body styles bought with energy, previewed like gear try-on.
 // A tap on an indoor label picks its thing, like a tap on the thing (labels themselves never take pointer events).
 house.house.labelBox=id=>{const a=labelAnchors.get(id);return a&&!a.off&&!modal&&labelNodes.get(id)?.hidden===false?labelRect(a):null;};
 const dyes=initDyeUi({state:()=>state,perform:(type,payload)=>perform(type,payload),art,refresh:()=>shop(),wear:async id=>{if(await perform('equip',{id}))equipFeedback(id);},toast,tone:kind=>tone(kind as Parameters<typeof tone>[0]),modal:()=>modal});
 const lookShop=initLookShop({world,perform:(type,payload)=>perform(type,payload),openDialog,modal:()=>modal,toast,tone:kind=>tone(kind as Parameters<typeof tone>[0]),endGearTryOn:()=>{if(tryingOn){tryingOn=null;world.tryOnGear=null;}}});
 frameListeners.add(dt=>house.frame(dt));frameListeners.add(dt=>challenges.tick(dt));
-// The craft room's upgrade bench (upgrade-bench.ts): gear levels and skill levels, both run through actions.ts.
-const bench=mountUpgradeBench({state:()=>state,perform:(type,payload)=>perform(type,payload) as never,openDialog,modal:()=>modal,toast,tone:kind=>tone(kind as Parameters<typeof tone>[0]),ui:()=>({art,chips:materialChips,skills:[...ownSkills(M.weaponStats({...state,gear:{...state.gear,disguise:undefined}}).special??'fist'),...(airOn()?[CHAIN_SKILL]:[])],moves:airOn(),jump:airOn(),disguised:!!state.gear.disguise,weaponKind:M.weaponStats({...state,gear:{...state.gear,disguise:undefined}}).kind})});
+/**
+ * Two screens nobody opens in the first seconds come with the modes (modes.ts, mountModes below): the star flight's view and the craft
+ * room's upgrade bench. A tap that comes first waits for them; when they cannot be fetched the player is told and the next tap asks again.
+ */
+let spaceView:SpaceView|undefined,bench:{open():void}|null=null;
+const lateScreens=()=>loadModes().catch(()=>{});
+async function openBench(){const under=modal;if(!bench)await lateScreens();if(!bench)toast('Connection interrupted. Please try again.','⚒️');else if(modal===under)bench.open();}
 world.onInteract=async(e)=>{
   if(!started||uiBlocked())return;tone();if(house.interact(e))return;if(visiting&&e.kind!=='travel'&&e.kind!=='plot'){toast('Enjoy looking around. Your own garden is waiting at home.','🌷');return;}const env=world.interactEnvironment(e);if(env){if(env.message)toast(env.message);save();updateHud();if(env.openCrafting){craftStation='forge';crafting();}return;}
-  if(e.kind==='plot')plotDialog(e.index!);else if(e.kind==='sell')market();else if(e.kind==='shop')shop();else if(e.kind==='chest')storage();else if(e.kind==='upgrade')upgrades();else if(e.kind==='cook')cooking();else if(e.kind==='well')wellDialog();else if(e.kind==='craft'){craftStation='craft';crafting();}else if(e.kind==='travel')planets();else if(e.kind==='fish')fish(e);
+  if(world.story?.tap(e))return;if(e.kind==='plot')plotDialog(e.index!);else if(e.kind==='sell')market();else if(e.kind==='shop')shop();else if(e.kind==='chest')storage();else if(e.kind==='upgrade')upgrades();else if(e.kind==='cook')cooking();else if(e.kind==='well')wellDialog();else if(e.kind==='craft'){craftStation='craft';crafting();}else if(e.kind==='travel')planets();else if(e.kind==='fish')fish(e);
   else if(e.kind==='pen')penTap();
   else if(e.kind==='decoration')decorMenu.open(String(e.mesh.userData.decorationUid??''));
   else if(e.kind==='cage')crew.tapCage(e);
@@ -1543,7 +1556,7 @@ function grantDefeat(e:{id:string;xp:number;boss:boolean;type?:string;name?:stri
   gainStat('xp',e.xp); // the EXP bar fills and shows +N (gain-feed.ts)
   // Loot lands on the ground (drops.ts); picking it up adds a line to the pickup list.
   drops.spawnLoot(loot,x,z);
-  if(e.boss){toast(`${e.name??'Boss'} defeated!`,'👑');tone('victory');}
+  if(e.boss){if(!world.story?.tells(e.type??''))toast(`${e.name??'Boss'} defeated!`,'👑');tone('victory');}
   // The first-defeat companion is banked straight into the bag (model.ts grantDefeat), never dropped on the ground.
   if(loot.pet)toast(`${t(M.ITEMS[loot.pet].name)} joined you! It waits in your bag.`,M.ITEMS[loot.pet].icon);
 }
@@ -2021,7 +2034,7 @@ function skill(index:number){
   if(!actionHandler)change(()=>recordEvent(state,'skill'));if(!disguise&&index===0){if(!own)world.spinT=2.2;else world.playerAttack(weapon.kind==='sword'?'sword':'fist');}else if(disguise?(disguise==='dz_knight'&&index===1)||(disguise==='dz_vietnam'&&index===1):index===1)world.fx?.burst(world.position,{n:10,color:'#f3e2bd',size:.14,speed:3,up:2,y:.1});tone(skillSound(index,disguise,weapon.special));emitAction({kind:'skill',index,special:disguise??weapon.special});
 }
 let dying=false;
-function checkDefeat(){if(!started||state.hp>0||dying)return false;if(dungeonApi?.active){dungeonApi.knockedOut();return true;}if(ctfApi?.active||rescueApi?.active){state.hp=1;return true;}/* Flag Rush respawns by its own rules: a match never drops a death bag */if(actionHandler){dying=true;void perform<{dropped?:boolean}>('die',{x:world.position.x,z:world.position.z}).then(r=>{dying=false;endFishing();resetCombat();rebuildHomePresentation('home');world.refreshPlayer();if(r)deathDialog(!!r.dropped);else toast('You are safe at home.','🏡');});return true;}endFishing();resetCombat();const bag=change(()=>M.die(state,world.position.x,world.position.z));rebuildHomePresentation('home');world.refreshPlayer();deathDialog(!!bag);return true;}
+function checkDefeat(){if(!started||state.hp>0||dying)return false;if(dungeonApi?.active){dungeonApi.knockedOut();return true;}if(ctfApi?.active||rescueApi?.active){state.hp=1;return true;}/* Flag Rush respawns by its own rules: a match never drops a death bag */world.story?.fell();if(actionHandler){dying=true;void perform<{dropped?:boolean}>('die',{x:world.position.x,z:world.position.z}).then(r=>{dying=false;endFishing();resetCombat();rebuildHomePresentation('home');world.refreshPlayer();if(r)deathDialog(!!r.dropped);else toast('You are safe at home.','🏡');});return true;}endFishing();resetCombat();const bag=change(()=>M.die(state,world.position.x,world.position.z));rebuildHomePresentation('home');world.refreshPlayer();deathDialog(!!bag);return true;}
 /** The knock-out card: where the backpack went (death-bags.ts) and what stays safe. */
 function deathDialog(dropped:boolean){openDialog('death','A little rest, then try again',`<div class="grow-illustration">${dropped?'🎒':'🌷'}</div><p class="center">${dropped?'Your backpack dropped where you fell. Walk back to the pink bag within 7 days to pick everything up.':M.keepsBag(state)?t('Your backpack is safe.'):t('Your backpack was empty, so nothing was lost.')}</p><p class="center muted">Your level, energy, worn gear and chest are safe.</p><button class="primary wide" data-action="close">Back on my feet →</button>`,'EVERY EXPLORER TAKES A TUMBLE');}
 world.onDamage=(amount,source='melee',enemyId,cls='body')=>{
@@ -2055,7 +2068,7 @@ world.onDecoyDamage=(owner,id,amount,source,enemyId)=>{
   if(owner===null)combat.hurtAlly(id,amount);
 };
 watchTabScroll($('#dialog-body'));
-const gardenGuide=mountGardenGuide({world,hud:$('#hud'),state:()=>state,bedAt:i=>M.bedPosition(state,i),active:()=>started&&!uiBlocked()&&!visiting&&!world.interior&&state.hp>0&&world.state===state&&world.planet==='home'&&!fightNear(world.enemies,world.position.x,world.position.z),key:activeKey,goal:()=>chapterGoal,quiet:()=>!!momentTips?.shown,off:guideIsOff,setOff:()=>{setGuideOff(true);questWalk.point(null);}});frameListeners.add(dt=>gardenGuide.frame(dt)); // never during a fight near the explorer (creatures chasing a neighbour 40 m away used to hide it for good)
+const gardenGuide=mountGardenGuide({world,hud:$('#hud'),state:()=>state,bedAt:i=>M.bedPosition(state,i),active:()=>started&&!uiBlocked()&&!visiting&&!world.interior&&state.hp>0&&world.state===state&&world.planet==='home'&&!fightNear(world.enemies,world.position.x,world.position.z),key:activeKey,goal:()=>chapterGoal,quiet:()=>!!momentTips?.shown,off:guideIsOff,keep:()=>!!world.story?.tracker(),setOff:()=>{setGuideOff(true);questWalk.point(null);}});frameListeners.add(dt=>gardenGuide.frame(dt)); // never during a fight near the explorer (creatures chasing a neighbour 40 m away used to hide it for good)
 /**
  * Chapter 1 of a new save points the way by itself (FIX-PLAN 4.6): the trail and the edge arrow go to the next step's
  * place, read five times a second; a ripe bed first while the step is the harvest; nothing while crops only grow or the
@@ -2063,14 +2076,16 @@ const gardenGuide=mountGardenGuide({world,hud:$('#hud'),state:()=>state,bedAt:i=
  * turns it back on.
  */
 let chapterGoal:(GuideGoal&{radius:number})|null=null,goalClock=0,guideOff=false,guideOffKey='',manualGuide=false;
-function guideIsOff(){const key=`zoo-guide-off:${activeKey()}`;if(key!==guideOffKey){guideOffKey=key;manualGuide=false;try{guideOff=localStorage.getItem(key)==='1';}catch{guideOff=false;}}return guideOff||(!manualGuide&&guideFinished(state));}
+function guideIsOff(){const key=`zoo-guide-off:${activeKey()}`;if(key!==guideOffKey){guideOffKey=key;manualGuide=false;try{guideOff=localStorage.getItem(key)==='1';}catch{guideOff=false;}}return guideOff||!manualGuide&&(world.story?.tracker()?!state.firstRun:guideFinished(state));}/* the story points the way for a new player until the pointer's × is pressed, for the others after a tap on the tracker */
 function setGuideOff(off:boolean){manualGuide=!off;guideOff=off;if(!off){try{localStorage.removeItem('zoo-guide-seconds:'+activeKey());}catch{/* session only */}}guideOffKey=`zoo-guide-off:${activeKey()}`;try{if(off)localStorage.setItem(guideOffKey,'1');else localStorage.removeItem(guideOffKey);}catch{/* lasts for this visit */}}
 const GOAL_LABEL:Record<string,string>={sell:'🧺 Sell at the market',shop:'🗡️ Buy or craft here',upgrade:'💎 The wishing crystal',fish:'🎣 Fish here',cook:'🍳 Cook here',travel:'🚀 Your starship',enemy:'⚔️ Defeat creatures'};
 function findChapterGoal():(GuideGoal&{radius:number})|null{
-  if(!started||!chapterOneGuide(state)||guideIsOff()||uiBlocked()||visiting||world.interior||world.planet!=='home'||world.state!==state)return null;
+  const story=!!world.story?.tracker();
+  if(!started||!story&&!chapterOneGuide(state)||guideIsOff()||uiBlocked()||visiting||world.interior||world.planet!=='home'||world.state!==state)return null;
   const x=world.position.x,z=world.position.z,step=storyStep(state.progression.story.index,state),now=Date.now();
-  if(step.event==='harvest'&&!fightNear(world.enemies,x,z)){const i=state.plots.findIndex(p=>p.crop&&M.cropProgress(p,now)>=1);if(i>=0){const at=M.bedPosition(state,i),far=Math.hypot(at.x-x,at.z-z);return far>4&&far<GARDEN_GUIDE.reach?{x:at.x,z:at.z,radius:1.2,label:'🧺 Ripe! Harvest here'}:null;}}
+  if(!story&&step.event==='harvest'&&!fightNear(world.enemies,x,z)){const i=state.plots.findIndex(p=>p.crop&&M.cropProgress(p,now)>=1);if(i>=0){const at=M.bedPosition(state,i),far=Math.hypot(at.x-x,at.z-z);return far>4&&far<GARDEN_GUIDE.reach?{x:at.x,z:at.z,radius:1.2,label:'🧺 Ripe! Harvest here'}:null;}}
   const goal=questTarget();if(!goal||goal.place==='bag')return null;
+  if(goal.label)return {x:goal.target.x,z:goal.target.z,radius:goal.target.radius,label:goal.label,keep:true};
   if(goal.place==='plot'&&state.plots[goal.target.index!]?.crop)return null; // every bed is growing: nothing to walk to yet
   const e=goal.target;return {get x(){return e.x;},get z(){return e.z;},radius:e.radius,label:goal.place==='plot'?(isTouch()?'🌱 Tap a bed to plant':'🌱 Click a bed to plant'):GOAL_LABEL[goal.place]??'✨ Your next goal'};
 }
@@ -2165,8 +2180,9 @@ export const gameBridge:GameBridge={
 };
 
 /** The story step's place (garden, market, outfitters...) while it is not done and the explorer is not already there: the tracker row walks there. */
-function questTarget(){
+function questTarget(walk?:true):{place:string;target:Entity;label?:string;spot?:true}|null{
   if(!started||visiting||state.planet!=='home'||world.interior||world.state!==state||fightNear(world.enemies,world.position.x,world.position.z))return null;
+  const story=world.story?.target(walk);if(story!==undefined)return story;
   const entry=progressEntries(state,'story')[0],step=storyStep(state.progression.story.index,state),place=entry&&!entry.complete?questPlace(step):null;
   // Steps with no place still point somewhere (first-run.ts): a creature for "defeat" and "use skills", the backpack for "equip".
   if(!place&&entry&&!entry.complete){if(step.event==='kill'||step.event==='skill'){const e=nearestCritter(world.enemies,world.position.x,world.position.z);return e&&Math.hypot(e.x-world.position.x,e.z-world.position.z)>4?{place:'enemy',target:e as unknown as Entity}:null;}if(step.condition==='equipped')return {place:'bag',target:null as unknown as Entity};}
@@ -2174,20 +2190,24 @@ function questTarget(){
   const target=world.entities.find(e=>e.kind===place&&(place!=='plot'||!state.plots[e.index!]?.crop))??world.entities.find(e=>e.kind===place);
   return target&&Math.hypot(target.x-world.position.x,target.z-world.position.z)>7?{place,target}:null;
 }
-function walkToQuest(){setGuideOff(false);const goal=questTarget();if(!goal)return false;tone('click');if(goal.place==='bag'){bagMode='bag';inventory();}else if(goal.place==='enemy'){closeDialog();world.select(goal.target);}else{go(goal.place);if(world.selected===goal.target)questWalk.start(goal.target);}return true;}
+function walkToQuest(){setGuideOff(false);const goal=questTarget(true);if(!goal)return false;tone('click');if(goal.place==='bag'){bagMode='bag';inventory();}else if(goal.place==='enemy'){closeDialog();world.select(goal.target);}else if(goal.label){closeDialog();questWalk.start(goal.target,goal.spot);}else{go(goal.place);if(world.selected===goal.target)questWalk.start(goal.target);}return true;}
 /** The guided quest walk (quest-walk.ts, FIX-PLAN 5.3): auto-fight holds back on the way unless attacked; a dotted trail shows the way. */
-const questWalk=new QuestWalk({get position(){return world.position;},get route(){return world.route;},get selected(){return world.selected;},get destination(){return world.destination;},get keys(){return world.keys;},get joystickInput(){return world.joystickInput;},get enemies(){return world.enemies;},select:e=>world.select(e),get scene(){return world.scene;},ground:p=>terrainHeight(world.environment.layout,p),path:to=>world.findPath(new Vector3(to.x,0,to.z))});
+const questWalk=new QuestWalk({get position(){return world.position;},get route(){return world.route;},get selected(){return world.selected;},get destination(){return world.destination;},get keys(){return world.keys;},get joystickInput(){return world.joystickInput;},get enemies(){return world.enemies;},select:e=>world.select(e),walkTo:(x,z)=>world.walkTo(x,z),get scene(){return world.scene;},ground:p=>terrainHeight(world.environment.layout,p),path:to=>world.findPath(new Vector3(to.x,0,to.z))});
 function go(kind:string){closeDialog();const entities=world.entities.filter(e=>e.kind===kind);const entity=kind==='plot'?entities.find(e=>!world.state.plots[e.index!]?.crop)||entities[0]:entities[0];if(entity){world.select(entity);toast(`Off to ${kind==='plot'?'the garden':entity.name.toLowerCase()}…`,'👣');}else toast('That place is back in Clover Village.','🏡');}
 // ---- The starship: take-off, a piloted flight between planets, and landing ----
 const SCENERY_KITS={scenery:sceneryKit,wilds:wildsKit,bright:brightKit,harsh:harshKit,dressing:dressingKit,places:placesKit};
 shipSequence=new ShipSequence(world,tone);const ship=shipSequence;
-const spaceView=new SpaceView($('#space-labels'),spaceKit);const spaceHome=mountSpaceHome($('#space-hud'));
+const spaceHome=mountSpaceHome($('#space-hud'));
 const spaceKeys=new Set<string>(),boostPointers=new Set<number>();let spacePointer:{pointerId:number;x:number;y:number}|null=null,boostHeld=false;
-const prefetch=(id:M.PlanetId)=>{for(const name of kitsFor(id))void SCENERY_KITS[name].load();};
+/** The files another planet shows: its scenery, and the creatures that live away from home. */
+const planetArt=(id:M.PlanetId)=>Promise.all([...kitsFor(id).map(name=>SCENERY_KITS[name].load()),...(id==='home'?[]:[creatureKit.also(KIT_FILES.creaturesAway)])]);
+const prefetch=(id:M.PlanetId)=>void planetArt(id);
 function leaveWorld(){if(house.inside)house.house.leave();/* the globe's Fly here starts indoors */closeDialog();resetCombat();cancelPlacement();endFishing();world.destination=null;world.route=[];world.selected=null;world.marker.visible=false;world.ring.visible=false;movement.clear();}
 async function launch(){
   if(ship.busy||flight||arriving||launchPending)return;launchPending=true;const launchingState=state;
   try{
+    if(!spaceView)await lateScreens();if(state!==launchingState)return;
+    if(!spaceView){toast('Connection interrupted. Please try again.','🚀');return;}
     const paid=await perform('launch');if(state!==launchingState)return;
     if(!paid){toast(`The starship needs ϟ ${M.LAUNCH_COST} energy to fill its tank.`,'⛽');return;}
     leaveWorld();toast('Lift-off in three, two, one…','🚀');
@@ -2211,11 +2231,11 @@ async function homeFromFlight(){const journey=flight;if(!journey||journey.landin
 function flyHome(){if(flight){void homeFromFlight();return;}if(ship.phase==='land'||arriving){if(!homeQueued){homeQueued=true;toast('Heading home once we land…','🚀');}return;}if(ship.busy||flight||launchPending)return;leaveWorld();ship.launch(()=>void arrive('home'));}
 function warp(then:()=>void){const flash=$('#warp-flash');flash.classList.add('show');setTimeout(()=>{then();setTimeout(()=>flash.classList.remove('show'),150);},600);}
 function enterSpace(){
-  flight=new SpaceFlight(state.planet,state.discovered);flight.setAutopilot(autopilotTarget);autopilotTarget=null;spaceView.build(flight,graphics.level==='low');
+  flight=new SpaceFlight(state.planet,state.discovered);flight.setAutopilot(autopilotTarget);autopilotTarget=null;spaceView!.build(flight,graphics.level==='low');
   $('#hud').hidden=true;$('#world-labels').hidden=true;$('#space-hud').hidden=false;
   if(flight.autopilot){const p=M.PLANETS[flight.autopilot.id];spaceHint(t('🧭 Autopilot to {planet}: sit back, or press Skip.',{planet:`${p.icon} ${t(p.name)}`}),5);}else spaceHint(matchMedia('(pointer: coarse)').matches?t('Hold anywhere to steer toward your finger · hold {boost} to speed up · fly close to a planet to land',{boost:`<b>${t('Boost')}</b>`}):t('Hold the mouse to steer (or {keys}) · {shift} boosts · fly close to a planet to land',{keys:'<kbd>W</kbd> <kbd>A</kbd> <kbd>D</kbd>',shift:'<kbd>Shift</kbd>'}),5);tone('cast');
 }
-function exitSpace(){flight=null;spaceView.hideLabels();clearHeldInput();$('#space-hud').hidden=true;$('#hud').hidden=false;$('#world-labels').hidden=false;}
+function exitSpace(){flight=null;spaceView!.hideLabels();clearHeldInput();$('#space-hud').hidden=true;$('#hud').hidden=false;$('#world-labels').hidden=false;}
 let hintTimer=0;
 function spaceHint(html:string,seconds=5){const hint=$('#space-hint');hint.innerHTML=localizeHtml(html);hint.classList.add('show');clearTimeout(hintTimer);hintTimer=window.setTimeout(()=>hint.classList.remove('show'),seconds*1000);}
 function spaceFloat(html:string){const el=document.createElement('div');el.className='space-float';el.innerHTML=localizeHtml(html);$('#space-floats').append(el);setTimeout(()=>el.remove(),1600);}
@@ -2228,7 +2248,7 @@ function tryLanding(){
 async function onSpaceEvent(event:SpaceEvent){
   switch(event.kind){
     case 'boost':tone('swing');break;
-    case 'bump':spaceView.shake=.5;tone('hit');break;
+    case 'bump':spaceView!.shake=.5;tone('hit');break;
     case 'empty':spaceHint('⛽ Out of fuel! Tap <b>Return home</b> to refill (ϟ 20) and fly back, or collect <b>stardust</b> ✨.',6);break;
     case 'edge':spaceHint('🌌 This is the edge of the universe. Tap <b>Return home</b> to fly back!',4);break;
     case 'dust':{const journey=flight,reward=await perform<{shard:boolean;nextDust?:{id:number;x:number;z:number}}>('collectStardust',{position:journey?{x:journey.x,z:journey.z}:undefined,dustId:event.id});if(!reward)break;if(journey&&flight===journey&&reward.nextDust){const dust=journey.layout.dust.find(d=>d.id===reward.nextDust!.id);if(dust)Object.assign(dust,reward.nextDust);}spaceFloat(`✨ +14 fuel · +3 ϟ${reward.shard?' · 🌟 Star shard!':''}`);tone(reward.shard?'rewardSmall':'coin');break;}
@@ -2246,7 +2266,7 @@ async function arrive(id:M.PlanetId){
     if(state!==arrivingState)return;
     const arrived=await perform<{cleansed?:number}|boolean>(id==='home'?'returnHome':'travel',{id});if(state!==arrivingState)return;
     if(!arrived){homeQueued=false;if(journey&&flight===journey){journey.landing=null;journey.autopilot=null;}else ship.reset();return;}
-    await Promise.race([Promise.all(kitsFor(id).map(name=>SCENERY_KITS[name].load())),new Promise(resolve=>setTimeout(resolve,2500))]);
+    await Promise.race([planetArt(id),new Promise(resolve=>setTimeout(resolve,2500))]);
     if(state!==arrivingState)return;
     if(flight)exitSpace();
     ship.reset();world.build(id);world.refreshPlayer();world.applyRefinedAssets();updateLabels();settle();
@@ -2260,12 +2280,12 @@ async function arrive(id:M.PlanetId){
 function updateSpace(dt:number){
   if(!flight)return;
   const k=spaceKeys,input={turn:(k.has('d')||k.has('arrowright')?1:0)-(k.has('a')||k.has('arrowleft')?1:0),thrust:k.has('w')||k.has('arrowup')?1:0,brake:k.has('s')||k.has('arrowdown'),boost:k.has('shift')||k.has(' ')||boostHeld,
-    aim:spacePointer?spaceView.aimAt(spacePointer.x/innerWidth*2-1,-(spacePointer.y/innerHeight)*2+1):null};
+    aim:spacePointer?spaceView!.aimAt(spacePointer.x/innerWidth*2-1,-(spacePointer.y/innerHeight)*2+1):null};
   // The autopilot flight plays sped up (4x), so a chosen trip takes seconds.
   for(let remaining=dt*(flight.autopilot?4:1);remaining>0&&flight;){const step=Math.min(.025,remaining);remaining-=step;for(const event of flight.step(step,input))onSpaceEvent(event);}
   if(!flight)return;
-  spaceView.update(dt,flight,flight.discovered,state.level,innerWidth,innerHeight);spaceView.render(world.renderer);
-  spaceView.drawRadar($<HTMLCanvasElement>('#space-radar').getContext('2d')!,flight,flight.discovered,flight.time);
+  spaceView!.update(dt,flight,flight.discovered,state.level,innerWidth,innerHeight);spaceView!.render(world.renderer);
+  spaceView!.drawRadar($<HTMLCanvasElement>('#space-radar').getContext('2d')!,flight,flight.discovered,flight.time);
   $('#fuel-fill').style.width=`${flight.fuel}%`;$('#fuel-fill').classList.toggle('low',flight.fuel<20);$('#fuel-text').textContent=t(String(Math.round(flight.fuel)));
   $('#space-speed').textContent=t(String(Math.round(flight.speed*10)));$('#space-energy').textContent=t(String(state.energy));
   spaceHome.update(flight);$('#autopilot-skip').hidden=!flight.autopilot;$('#boost-button').hidden=!!flight.autopilot;const land=$('#land-button'),over=flight.autopilot?null:flight.over;land.hidden=!over||!!flight.landing;
@@ -2366,7 +2386,7 @@ app.addEventListener('click',async event=>{
     case 'go':go(button.dataset.kind!);break;
     case 'shop-rod':shopTab=rodShopTab;shopFocus='rod';if(IG.isFolded('shop','tool'))IG.toggleFold('shop','tool');go('shop');break;
     case 'wild':{closeDialog();const destinations:Record<string,[number,number]>={forest:[-30,0],meadow:[0,30],swamp:[0,-30],canyon:[30,0]};const kind=button.dataset.kind??'forest',destination=destinations[kind]??[0,-30],armed=wildArmed?.kind===kind&&Date.now()<wildArmed.until,route=wildRoute(destination,armed);world.walkTo(route.x,route.z);if(route.inside){wildArmed=null;toast('Follow the path beyond the garden gate.','🍄');}else{wildArmed={kind,until:Date.now()+45000};toast(wildDanger(state.level)?'Wild creatures ahead, and they come in packs! Get ready at the village edge, then choose this place on the map again to walk in.':'You are at the edge of the wild. Choose this place on the map again to walk in.','⚠️');}break;}
-    case 'return-home':if(state.planet!=='home')flyHome();else{endFishing();huntingPending=null;movement.clear();closeDialog();world.position.set(0,0,0);world.destination=null;world.route=[];world.selected=null;world.pondTap=null;updateHunting(0);toast('Home, sweet home.','🏡');}break;
+    case 'return-home':if(state.planet!=='home')flyHome();else{endFishing();huntingPending=null;movement.clear();closeDialog();world.position.set(0,0,2.6);world.destination=null;world.route=[];world.selected=null;world.pondTap=null;updateHunting(0);toast('Home, sweet home.','🏡');}break;
     case 'interact':interactPrompted();break;case 'attack':if(!airOn()||(event as MouseEvent).detail===0){if(!useInstead(true))basicAttack();}break;/* with jumping on a pointer attacked as it went down (below), so that it can be held: this is the keyboard's press of the button */case 'jump':if(airOn()&&(event as MouseEvent).detail===0){jumpInput.down();jumpInput.up();}break;/* a pointer already jumped on the way down (below): this is the keyboard's press of the button */case 'skill':skill(index);break;
     case 'fish-again':fish(fishPond);break;
     case 'reel':if(fishGame){if(event.detail===0)fishGame.input.toggle();}else if(button.classList.contains('hunt'))void throwHarpoon();else if(button.classList.contains('cast'))fish(fishPond);break;
@@ -2391,7 +2411,7 @@ app.addEventListener('click',async event=>{
     case 'tester-planets':if(!button.dataset.sure){button.dataset.sure='1';button.textContent=t('Tap again to confirm');break;}if(testerDo(Tester.testerPlanets))toast(t('All planets unlocked'),'🪐');testerShop();break;
     case 'well-sleep':setColossusLid('asleep');toast(t('The lid thuds down. The canyon goes quiet and the sky clears.'),'🪨');wellDialog();break;
     case 'well-soothe':setColossusLid('soothed');toast(t('Cool spring water runs over the stones. The giant will be gentle today.'),'💧');wellDialog();break;
-    case 'well-auto':setColossusLid('auto');toast(t('The well looks after itself again: asleep below level {level}, soothed after.',{level:COLOSSUS_LEVEL}),'🌙');wellDialog();break;
+    case 'well-auto':setColossusLid('auto');toast(t('The lid looks after itself again: asleep below level {level}, soothed after.',{level:COLOSSUS_LEVEL}),'🌙');wellDialog();break;
     case 'well-wild':setColossusLid('wild');toast(t('You lift the lid. Far away, something heavy turns over.'),'🌋');wellDialog();break;
     case 'tester-exit':if(testerDo(Tester.exitTester)){toast(t('Tester mode is off. Your energy stays.'),'🧪');settings();}break;
     case 'tester-level':if(!button.dataset.sure){button.dataset.sure='1';button.textContent=t('Tap again to confirm');break;}if(testerDo(Tester.testerMaxLevel))world.refreshPlayer();testerShop();break;
@@ -2501,7 +2521,7 @@ function frame(now:number){
   // Landing from the ground slam squashes the explorer and jolts the camera.
   const airborne=combat.airborne>0;if(wasAirborne&&!airborne){world.landT=.25;slamImpact();}wasAirborne=airborne;
   // The explorer's pose follows the weapon, skills, fishing line and hit invulnerability.
-  const weaponKind=M.weaponStats(state).kind;world.weaponKind=state.gear.weapon&&M.ITEMS[state.gear.weapon]?.weapon?.kind==='rod'?'rod':weaponKind;world.pose=combat.pose;world.invulnerable=combatTimers.invulnerable>0;world.fishTension=fishGame?.simulation.tension??0;
+  const weaponKind=M.weaponStats(state).kind;world.weaponKind=state.gear.weapon&&M.ITEMS[state.gear.weapon]?.weapon?.kind==='rod'?'rod':weaponKind;world.pose=combat.pose;world.invulnerable=!world.perfPin&&combatTimers.invulnerable>0;world.fishTension=fishGame?.simulation.tension??0;
   questWalk.update(dt);autoAttack(weaponKind);
   updateHunting(dt);updateGuardian(dt);
   pondSplash.update(dt);villageFun.update(dt);breakables.update(dt);fishingView.update(dt,world.time,fishGame||fishingView.active?tipPosition():rodTip,world.interior?FAR_AWAY:world.position,fishGame?.simulation??null);
@@ -2544,6 +2564,9 @@ function loadModes():Promise<void>{
   return modesLoading??=import('./modes.ts').then(m=>{modes=m;mountModes(m);},error=>{modesLoading=null;throw error;});
 }
 function mountModes(m:typeof import('./modes.ts')){
+spaceView=new m.SpaceView($('#space-labels'),spaceKit);
+// The craft room's upgrade bench (upgrade-bench.ts): gear levels and skill levels, both run through actions.ts.
+bench=m.initUpgradeBench({state:()=>state,perform:(type,payload)=>perform(type,payload) as never,openDialog,modal:()=>modal,toast,tone:kind=>tone(kind as Parameters<typeof tone>[0]),ui:()=>({art,chips:materialChips,skills:[...ownSkills(M.weaponStats({...state,gear:{...state.gear,disguise:undefined}}).special??'fist'),...(airOn()?[CHAIN_SKILL]:[])],moves:airOn(),jump:airOn(),disguised:!!state.gear.disguise,weaponKind:M.weaponStats({...state,gear:{...state.gear,disguise:undefined}}).kind})});
 // The daily world boss (colossus.ts): offline it runs here on the local clock, online it mirrors the server's.
 colossus=new m.ColossusEvent({world,state:()=>state,online:()=>!!actionHandler,playing:()=>started&&!visiting&&!flight,
   defence:()=>M.activeStats(state).defense+combat.defenseBonus+(combat.statuses.armor>0?80:0),hurt:(amount,cls)=>world.onDamage(amount,'melee',COLOSSUS_ID,cls),
@@ -2575,7 +2598,7 @@ if(import.meta.env.DEV||import.meta.env.VITE_PERF_HOOK)Object.assign(window,{__r
 {
   const prefetchModes=()=>{if(!modes)void loadModes().catch(()=>{/* Offline and uncached: Play and the next tap try again. */});};
   if(import.meta.env.DEV||import.meta.env.VITE_PERF_HOOK)prefetchModes(); // the dev hooks (window.__vault, __ctf, __rescue, __zoo.colossus) exist as soon as the page does
-  else setTimeout(()=>{if(typeof requestIdleCallback==='function')requestIdleCallback(prefetchModes,{timeout:4000});else prefetchModes();},2000);
+  else{const ask=()=>{if(!started)setTimeout(ask,1000);else if(typeof requestIdleCallback==='function')requestIdleCallback(prefetchModes,{timeout:4000});else prefetchModes();};setTimeout(ask,2000);} // not before Start: nothing on the title needs them
   addEventListener('online',prefetchModes);
   // A tap on the leaderboard button before its chunk has arrived waits for it (the module binds its own click handler on mount).
   const rankingTap=()=>{if(!modes)void loadModes().then(()=>rankingApi?.open()).catch(()=>{});};
@@ -2585,5 +2608,5 @@ if(import.meta.env.DEV||import.meta.env.VITE_PERF_HOOK)Object.assign(window,{__r
 initPlatform(message=>toast(message));
 // Development builds expose the game to browser tests; production builds leave this out.
 /** What the feature modules get from this file; features.ts makes their services of it (game-services.ts). */
-const serviceHost:ServiceHost={world,state:()=>state,perform,toast,tone,audio:sfx.graph,openDialog,closeDialog,modal:()=>modal,onFrame:gameBridge.onFrame,slot:activeSlot,touch:isTouch,quality:()=>graphics.level,vibrate,health:()=>state.hp/M.maxHp(state),connect,showZone,t,home:{homeMap,placesKit,toonMaterial,groundKeep,drawTerrain,drawWays,mapPoint,MAP_PX}};
-if(import.meta.env.DEV||import.meta.env.VITE_PERF_HOOK)Object.assign(window,{__zoo:{get services(){return services;},inbox,controls,gainFeed,gainDemo:()=>gainFeed.demo(),surgeView,questWalk,get welcomeBack(){return welcomeBack;},pinHero:(spot:{x:number;z:number}|null)=>{world.perfPin=spot;},newsDemo:()=>{const before=state.level;state.level=Math.max(before+1,4);levelCheck(before);updateHud();},breakables,flags:perfFlags,matrixStats,updateSceneMatrices,world,get colossus(){return colossus;},get ranking(){return rankingApi;},get news(){return newsApi;},get insight(){return insight;},loadInsight,openInsight,panel:(type:string)=>{if(type==='wardrobe'){bagMode='wardrobe';inventory();}else({news:inbox.open,bag:inventory,shop,upgrade:upgrades,looks:()=>lookShop.open(),sell:market,travel:planets,map,quests,settings,help,craft:crafting,cook:cooking,chest:storage} as Record<string,()=>void>)[type]?.();},house,bench,combat,resetCombat,skill,airSwing,skillList,fight:{powerCharge,powerStrike,streak,attackHold,attackDown,get charge(){return attackCharge;},get counter(){return counterView;},get on(){return airOn();},set on(v:boolean){airCombat=v;syncAirCombat();},jumpInput,comboMeter,slideCombo,get touch(){return touchFight;},set touch(v:boolean){touchFight=v;},get pending(){return pendingPress;},tryJump,basicAttack,startDive,jumpBlock,get spaceKey(){return spaceKey;},get sure(){return sureLeft;}},challenges,keysGuide,startChallenge:(type:string)=>perform('startChallenge',{kind:type}),get cooldowns(){return cooldowns;},get airCooldowns(){return airCooldowns;},lookShop,drops,crew,fishingView,pondSplash,huntingView,guardianView,helperView,farmHelperView,get fishGame(){return fishGame;},get state(){return state;},planets,launch,flyHome,get flight(){return flight;},spaceView,toast,showZone,dialogs:{shop,market,inventory,settings,quests,help,map,upgrades,crafting,decorations,storage,cooking,forgeMenu,testerShop}}});
+const serviceHost:ServiceHost={world,state:()=>state,perform,toast,tone,audio:sfx.graph,openDialog,closeDialog,modal:()=>modal,onFrame:gameBridge.onFrame,slot:activeSlot,touch:isTouch,quality:()=>graphics.level,vibrate,health:()=>state.hp/M.maxHp(state),connect,showZone,t,story:{rules:{gainXp:M.gainXp,xpNeeded:M.xpNeeded,stowItem:M.stowItem,pantry:M.pantry,usePantry:M.usePantry,bedPosition:M.bedPosition,cropProgress:M.cropProgress,CROPS:M.CROPS,ITEMS:M.ITEMS},change,solo:()=>!actionHandler&&!persistence,free:freeNow,saveKey:activeKey,bubble:(who,text,at)=>helperChat.say(who,text,at,4.5,true),note:n=>void inbox.announce({kind:'quest',...n}),face:f=>heroKit.ready&&friendSignature(f).endsWith('1')?portraitShot(()=>friendModel(f)):''},home:{homeMap,placesKit,toonMaterial,ramp:TOON_RAMP,warmPlaces,GUARDIANS,DUSK_SKY,outlineMaterial,groundKeep,skyTexture,drawTerrain,drawWays,mapPoint,MAP_PX,mapShade,emberKit,lightHand}};
+if(import.meta.env.DEV||import.meta.env.VITE_PERF_HOOK)Object.assign(window,{__zoo:{get services(){return services;},inbox,controls,gainFeed,gainDemo:()=>gainFeed.demo(),surgeView,questWalk,get welcomeBack(){return welcomeBack;},pinHero:(spot:{x:number;z:number}|null)=>{world.perfPin=spot;},newsDemo:()=>{const before=state.level;state.level=Math.max(before+1,4);levelCheck(before);updateHud();},breakables,flags:perfFlags,matrixStats,updateSceneMatrices,world,get colossus(){return colossus;},get ranking(){return rankingApi;},get news(){return newsApi;},get insight(){return insight;},loadInsight,openInsight,panel:(type:string)=>{if(type==='wardrobe'){bagMode='wardrobe';inventory();}else({news:inbox.open,bag:inventory,shop,upgrade:upgrades,looks:()=>lookShop.open(),sell:market,travel:planets,map,quests,settings,help,craft:crafting,cook:cooking,chest:storage} as Record<string,()=>void>)[type]?.();},house,get bench(){return bench;},combat,resetCombat,skill,airSwing,skillList,fight:{powerCharge,powerStrike,streak,attackHold,attackDown,get charge(){return attackCharge;},get counter(){return counterView;},get on(){return airOn();},set on(v:boolean){airCombat=v;syncAirCombat();},jumpInput,comboMeter,slideCombo,get touch(){return touchFight;},set touch(v:boolean){touchFight=v;},get pending(){return pendingPress;},tryJump,basicAttack,startDive,jumpBlock,get spaceKey(){return spaceKey;},get sure(){return sureLeft;}},challenges,keysGuide,startChallenge:(type:string)=>perform('startChallenge',{kind:type}),get cooldowns(){return cooldowns;},get airCooldowns(){return airCooldowns;},lookShop,drops,crew,fishingView,pondSplash,huntingView,guardianView,helperView,farmHelperView,get fishGame(){return fishGame;},get state(){return state;},planets,launch,flyHome,get flight(){return flight;},get spaceView(){return spaceView;},toast,showZone,dialogs:{shop,market,inventory,settings,quests,help,map,upgrades,crafting,decorations,storage,cooking,forgeMenu,testerShop}}});

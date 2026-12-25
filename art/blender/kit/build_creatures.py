@@ -22,7 +22,8 @@ Outputs:
     art/generated/kit/models/creatures.glb        one top-level node per creature
     art/generated/kit/creatures-manifest.json     per creature: triangles, bounds, parts, pivots
     art/previews/kit/creatures.webp               (with --render) the render sheet
---install copies creatures.glb to public/assets/models/ and the manifest into art/asset-manifest.json
+--install copies creatures.glb to public/assets/models/ (`npm run art:compress` then moves the other planets'
+creatures to creatures-away.glb) and the manifest into art/asset-manifest.json
 (key "creatures"). --debug DIR writes a close-up per creature.
 
 Blender is Z up with -Y as the front; glTF is Y up with +Z as the front, in metres, at the game's

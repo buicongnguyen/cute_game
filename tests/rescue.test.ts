@@ -9,7 +9,8 @@ import * as M from '../src/model.ts';
 import { ITEMS } from '../src/content.ts';
 import { ENEMY_TYPES } from '../src/enemy-types.ts';
 import { applyGameAction } from '../src/actions.ts';
-import { RESCUE, MISSIONS, MISSION_IDS, FIELDS, DEFENCES, DEFENCE_KINDS, ROLES, LADDER_COST, LADDER_STEPS, BOOSTS, RESCUE_REWARD, heroAtk, type MissionId, type SquadRole } from '../src/rescue-content.ts';
+import { RESCUE, MISSIONS, MISSION_IDS, FIELDS, DEFENCES, DEFENCE_KINDS, ROLES, LADDER_COST, LADDER_STEPS, BOOSTS, heroAtk, type MissionId, type SquadRole } from '../src/rescue-content.ts';
+import { MISSION_PAY, RESCUE_REWARD } from '../src/rescue-pay.ts';
 import { RESCUE_VI } from '../src/locales/vi-rescue.ts';
 import { createRun, stepRun, startWave, placeDefence, upgradeDefence, sellDefence, buyStep, buyBoost, heroHit, hurtUnit, enemyNumbers, buildField, laneSlot, pointAt, nearestOnRoute, chooseOrientation, wideScreen, toWorld, toLocal, facingToWorld, fieldYaw, killSpark, squadRouted, ROUT_LEAKS, claimOf, hero, unit, ME, type RsRun, type SquadSpec } from '../src/rescue-rules.ts';
 import { simulate, autoPlan, anchorOf } from '../src/rescue-ai.ts';
@@ -30,6 +31,7 @@ test('waves: same-size planet creatures, health rising about 18% a wave (+40% on
   for (const id of MISSION_IDS) {
     const md = MISSIONS[id];
     assert.equal(md.waves.length, { toy: 6, candy: 7, jungle: 8 }[id], id);
+    assert.equal(MISSION_PAY[id].waveCount, md.waves.length, 'the claim (rescue-pay.ts) knows as many waves as the mission has');
     assert.ok(md.waves[md.waves.length - 1].boss && md.waves.slice(0, -1).every(w => !w.boss), 'only the last wave has the boss');
     md.waves.forEach((w, i) => {
       assert.ok(Math.abs(w.hp - Math.pow(1.18, i) * (w.boss ? 1.4 : 1)) < .002, `${id} wave ${i} hp`);

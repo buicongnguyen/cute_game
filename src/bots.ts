@@ -13,7 +13,7 @@ import { socialHold } from './social-hold.ts';
 import type { RemotePose } from './world.ts';
 import {
   FightWatch, bubbleCovers, fightTarget, type FightSense,
-  BOT_ID_PREFIX, MEET_PAUSE_MS, SAFE_RADIUS, ZONE_RADIUS, attackDamage, BOSS_SHY, bossDare, huntFor, restFor, visitStay, befriend, canMeet, choosePresent, gateRoute, givesPresent, inSafeZone, isBotId, isFriend, makeCast, newStore, nextVisitIn, parseStore, pickFoe, pickGoal, rallySpot, seeded, settleGift, walk, zoneOf,
+  BOT_ID_PREFIX, MEET_PAUSE_MS, ZONE_RADIUS, attackDamage, BOSS_SHY, bossDare, huntFor, restFor, visitStay, befriend, canMeet, choosePresent, gateRoute, givesPresent, inSafeZone, isBotId, isFriend, makeCast, newStore, nextVisitIn, parseStore, pickFoe, pickGoal, rallySpot, seeded, settleGift, walk, zoneOf,
   type BotDef, type BotStore, type GiftNote, type WalkCtx, type Walker, type Zone,
 } from './bot-logic.ts';
 import { clearWay } from './maps/bake.ts';
@@ -277,7 +277,7 @@ export function initBots(game: GameBridge) {
   /** Starts the walk through a gate: into the safe zone (a friend's visit) or back out to the hunting ground. */
   function commute(r: Run, to: Place) {
     r.mode = 'commute'; r.commuteTo = to; r.foe = null; busy = null;
-    r.route = to === 'garden' ? [...gateRoute(r.zone, true), { x: AREA.centre.x * .6 + (rand() - .5) * 6, z: AREA.centre.z * .6 + (rand() - .5) * 6 }] : [...gateRoute(r.zone, false), { x: r.zone.x, z: r.zone.z }];
+    r.route = to === 'garden' ? [...gateRoute(r.zone, true), { x: (rand() - .5) * 6, z: 4.6 + (rand() - .5) * 3 }] : [...gateRoute(r.zone, false), { x: r.zone.x, z: r.zone.z }];
     r.w.speed = r.def.flies ? 6 : 3.4; r.flyY = r.def.flies ? FLY_HEIGHT : 0;
   }
   function step(r: Run, dt: number) {
@@ -461,7 +461,7 @@ export function initBots(game: GameBridge) {
       return;
     }
     clock += Math.min(.1, dt);
-    const wasFighting = fighting; fightSense = sense(); fighting = fight.update(clock, fightSense);
+    fightSense = sense(); fighting = fight.update(clock, fightSense);
     // Any creature still chasing the explorer (hud-combat aggro) counts as a fight too, so the card waits for the very end of it.
     if (!fighting && socialHold(world.enemies)) fighting = true;
     if (fighting && busy) { const r = runs.get(busy); if (r && held(r)) holdNote(r); }
@@ -493,5 +493,4 @@ export function initBots(game: GameBridge) {
   }
   return { cast, store: () => store, accept: (id: string) => { const r = runs.get(id); if (r) accept(r); }, reset, runs, fighting: () => fighting };
 }
-export type NeighbourApi = ReturnType<typeof initBots>;
 void BOT_ID_PREFIX;

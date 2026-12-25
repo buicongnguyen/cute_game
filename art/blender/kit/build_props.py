@@ -780,54 +780,6 @@ def build_kitchen():
         ico(f'Steam {k}', r, (x, y, z), M('White'), 2)
 
 
-def build_well():
-    # Stone wall: a dark lining with staggered chunky stones and a cap course on top.
-    revolve('Well lining', [(0.66, 0.1), (0.66, 0.8)], M('Stone dark'), segs=16)
-    revolve('Water', [(0.0, 0.5), (0.7, 0.5)], M('Water'), segs=16)
-    course = 8
-    for row, (z0, z1, off) in enumerate(((0.0, 0.42, 0.0), (0.4, 0.8, 0.5))):
-        for i in range(course):
-            a0 = TAU * (i + off) / course + rad(1.6)
-            a1 = TAU * (i + 1 + off) / course - rad(1.6)
-            tone = ('Stone', 'Stone dark', 'Stone light')[(i + row) % 3]
-            sector(f'Well stone {row}.{i}', 0.68, 1.06, a0, a1, z0, z1, M(tone), n=1, bev=0.05, seg=1, taper=0.02)
-    for i in range(course):
-        a0 = TAU * (i + 0.25) / course + rad(1.6)
-        a1 = TAU * (i + 1.25) / course - rad(1.6)
-        sector(f'Well cap {i}', 0.62, 1.12, a0, a1, 0.8, 0.95, M('Stone light' if i % 2 else 'Stone'), n=2,
-               bev=0.05, seg=1)
-    # Posts, crank axle, rope and bucket.
-    for x in (-0.82, 0.82):
-        box(f'Well post {x}', (0.16, 0.16, 1.44), (x, 0.0, 1.62), M('Wood'), bev=0.04, seg=1)
-    cyl('Axle', 0.07, 1.8, (0, 0, 1.84), M('Wood light'), verts=8, bev=0.015, seg=1, rot=(0, rad(90), 0))
-    cyl('Rope drum', 0.14, 0.5, (0, 0, 1.84), M('Wood dark'), verts=10, bev=0.03, seg=1, rot=(0, rad(90), 0))
-    box('Crank arm', (0.06, 0.06, 0.34), (1.0, 0.0, 1.72), M('Wood dark'), bev=0.02, seg=1)
-    cyl('Crank handle', 0.045, 0.14, (1.02, 0.0, 1.57), M('Red'), verts=6, bev=0.01, seg=1, rot=(0, rad(90), 0))
-    cyl('Rope', 0.022, 0.62, (0, -0.02, 1.47), M('Wood light'), verts=6, bev=0.0)
-    revolve('Bucket', [(0.0, 0.0), (0.15, 0.0), (0.2, 0.26), (0.17, 0.26), (0.13, 0.04), (0.0, 0.04)],
-            M('Wood'), segs=10, loc=(0, -0.02, 0.92), smooth_angle=60)
-    torus('Bucket hoop', 0.185, 0.022, (0, -0.02, 1.08), M('Gold'), 10, 4)
-    torus('Bucket handle', 0.18, 0.016, (0, -0.02, 1.18), M('Wood dark'), 10, 4, rot=(rad(90), 0, 0))
-    ico('Bucket water', 0.15, (0, -0.02, 1.12), M('Water'), 1, scale=(1, 1, 0.25))
-    # Red gable roof, ridge running front to back so both slopes and the gable face the camera.
-    pitch = rad(32)
-    ridge_z = 2.74
-    for side in (-1, 1):
-        for row in range(3):
-            d = 0.19 + row * 0.29
-            x = side * d * math.cos(pitch)
-            z = ridge_z - d * math.sin(pitch) - 0.03 * row
-            box(f'Roof row {side}.{row}', (0.36, 1.26 - 0.03 * row, 0.1), (x, 0, z),
-                M('Red' if row % 2 == 0 else 'Terracotta'), bev=0.045, seg=2, rot=(0, side * pitch, 0))
-    box('Roof ridge', (0.2, 1.34, 0.16), (0, 0, ridge_z + 0.04), M('Wood light'), bev=0.06, seg=2)
-    for y in (-0.53, 0.53):
-        slab(f'Gable {y}', [(-0.76, 0.0), (0.76, 0.0), (0.0, 0.47)], 0.1, (0, y, 2.28), M('Wood'), bev=0.025,
-             seg=1)
-    box('Gable beam', (1.8, 0.12, 0.12), (0, -0.53, 2.24), M('Wood dark'), bev=0.03, seg=1)
-    box('Gable beam back', (1.8, 0.12, 0.12), (0, 0.53, 2.24), M('Wood dark'), bev=0.03, seg=1)
-    cyl('Gable medallion', 0.1, 0.05, (0, -0.6, 2.42), M('Gold'), verts=10, bev=0.0, rot=(rad(90), 0, 0))
-
-
 def build_rocket():
     # Launch pad with a hazard ring and blue lights.
     revolve('Pad', [(0.0, 0.0), (2.55, 0.0), (2.64, 0.07), (2.62, 0.2), (2.52, 0.27), (2.3, 0.28), (0.0, 0.28)],
@@ -876,7 +828,6 @@ BUILDERS = {
     'storage-chest': dict(file='storage-chest.glb', build=build_storage_chest, tris=1200, h=1.1, box=(1.3, 0.85)),
     'workshop': dict(file='workshop.glb', build=build_workshop, tris=4000, h=2.6, box=(2.4, 1.8)),
     'kitchen': dict(file='kitchen.glb', build=build_kitchen, tris=2500, h=1.6, radius=1.1),
-    'well': dict(file='well.glb', build=build_well, tris=3000, h=2.9, radius=1.15),
     'rocket': dict(file='rocket.glb', build=build_rocket, tris=4000, h=5.2, radius=2.7),
 }
 EPS = 1e-4
@@ -898,8 +849,6 @@ NOTES = {
                 'Hot ingot on the anvil uses the emissive Ember material.',
     'kitchen': 'Emissive: Ember (glowing coals and flame bodies), Flame (flame cores and soup bubbles), Soup '
                '(soup surface at z 1.03).',
-    'well': 'Gable roof ridge runs along Y so the gable (gold medallion) faces -Y; crank handle on +X; '
-            'water surface at z 0.5.',
     'rocket': 'Porthole faces -Y at z 2.35. Body r <= 0.93 (porthole rim about 0.96); the four diagonal fins '
               'reach r 1.42 (inside collision r 1.5); pad r 2.64. Pad light is emissive.',
 }
@@ -1052,7 +1001,7 @@ def build_all(keys, out_dir, stats=False, fbx=False):
 
 
 LAYOUT = {
-    'cottage': (0.0, 5.0), 'well': (-6.2, 6.0), 'wishing-crystal': (6.4, 6.0),
+    'cottage': (0.0, 5.0), 'wishing-crystal': (6.4, 6.0),
     'market-stall': (-6.2, 0.6), 'equipment-stall': (6.0, 0.6), 'storage-chest': (-2.6, 1.0),
     'workshop': (1.0, -3.6), 'kitchen': (-2.2, -3.6), 'garden-bed': (-7.0, -4.2),
     'rocket': (6.6, -5.0),

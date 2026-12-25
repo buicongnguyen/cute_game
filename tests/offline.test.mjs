@@ -347,6 +347,8 @@ test('music is on demand: no audio in the install list or in the background fill
   assert.equal(backgroundFill('/x/assets/audio/a.mp3'),false);assert.equal(backgroundFill('/x/assets/models/farm.glb'),true);assert.equal(backgroundFill('/x/assets/models/cottage.glb'),false);
   assert.equal(onDemand('/x/assets/audio/a.mp3'),true);assert.equal(onDemand('/cute_game/assets/audio/zoo-garden-theme.mp3'),true);
   assert.equal(onDemand('/x/assets/models/farm.glb'),true);assert.equal(onDemand('/x/assets/models/cottage.glb'),false,'the start models still install');
+  assert.ok(onDemand('/x/assets/models/creatures-away.glb')&&backgroundFill('/x/assets/models/creatures-away.glb'),'creatures of the other planets come with the background fill');
+  const spare='/x/assets/nunito-cyrillic-ext-wght-normal-D4X5GqEv.woff2';assert.ok(onDemand(spare)&&!backgroundFill(spare));assert.equal(onDemand('/x/assets/nunito-vietnamese-wght-normal-U01xdrZh.woff2'),false);
   assert.equal(onDemand('/x/assets/icons/items/a.webp'),false);assert.equal(onDemand('/x/assets/audio-AAAAAAAA.js'),false);assert.equal(isHashedBuildFile('/x/assets/audio/a.mp3'),false);
   const files={'index.html':'shell','assets/index-AAAAAAAA.js':'js','assets/audio/zoo-garden-theme.mp3':'theme','assets/models/farm.glb':'farm','assets/models/worlds-ice.glb':'ice','assets/models/cottage.glb':'cottage'};
   const source=await buildFixture(t,files,{base:'/x/'});

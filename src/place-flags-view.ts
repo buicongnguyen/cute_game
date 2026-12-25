@@ -14,8 +14,8 @@
  * browser keeps them per explorer name in localStorage and puts them back after each server update.
  */
 import * as T from 'three';
-import { patchShader } from './shader-patch.ts';
 import { besideWalls } from './maps/bake.ts';
+import { patchShader } from './shader-patch.ts';
 import { TOON_RAMP } from './toon.ts';
 import { windClock } from './cover-cards.ts';
 import { terrainHeight, type EnvironmentLayout } from './environments.ts';

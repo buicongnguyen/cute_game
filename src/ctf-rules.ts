@@ -13,7 +13,7 @@
  *    ctf-ai.ts steers around them, and the browser's own collision (world.ts) moves the explorer.
  * Offline, ctf.ts runs this in the browser with AI teams (ctf-ai.ts); rewards go through actions.ts (ctf-claim.ts).
  */
-import { CTF, FIELD, HEROES, POWERS, POWER_KINDS, POWER, heroStats, type PowerKind, type TeamId, type AiSkill } from './ctf-content.ts';
+import { CTF, FIELD, HEROES, POWERS, POWER_KINDS, POWER, heroStats, matchXp, type PowerKind, type TeamId, type AiSkill } from './ctf-content.ts';
 
 export interface CtfBuffs { zip: number; wisp: number; bigcap: number; evade: number; speed: number; speedTime: number; shield: number; shieldTime: number; pumpkin: number }
 export interface CtfPlayer {
@@ -355,15 +355,6 @@ function finish(m: CtfMatch, winner: TeamId | -1, reason: CtfResult['reason'], o
 export function forfeit(m: CtfMatch, team: TeamId) { const out: CtfEvent[] = []; if (m.phase !== 'over') finish(m, otherTeam(team), 'leave', out); return out; }
 
 // ---------------------------------------------------------------- rewards
-/** EXP for a finished match (our numbers; the reference keeps its own on the server). Winners get the big share. */
-export const CTF_REWARD = { win: 600, draw: 200, loss: 0, perCapture: 120, perReturn: 40, perKnock: 10, max: 1400, perDay: 12, minSeconds: 45 } as const;
-export function matchXp(o: { won: boolean; draw: boolean; caps: number; rets: number; kills: number; size: number }) {
-  const base = o.won ? CTF_REWARD.win : o.draw ? CTF_REWARD.draw : CTF_REWARD.loss;
-  const extra = Math.min(6, o.caps) * CTF_REWARD.perCapture + Math.min(10, o.rets) * CTF_REWARD.perReturn + Math.min(20, o.kills) * CTF_REWARD.perKnock;
-  // Bigger rooms are longer fights: up to +30% for 5v5.
-  const room = 1 + (Math.max(1, Math.min(5, o.size)) - 1) * .075;
-  return Math.min(CTF_REWARD.max, Math.round((base + extra) * room));
-}
 /** The EXP this player has earned in this (finished) match. */
 export function rewardFor(m: CtfMatch, id: string) {
   const p = player(m, id); if (!p || !m.result) return 0;

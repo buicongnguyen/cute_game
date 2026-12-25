@@ -1,6 +1,35 @@
 {
   "news": [
     {
+      "id": "2026-12-26-ember",
+      "date": "2026-12-26",
+      "icon": "🔥",
+      "title": {
+        "en": "A new story: the Ember went out",
+        "vi": "Câu chuyện mới: Than Hồng tắt rồi"
+      },
+      "items": {
+        "en": [
+          "🖐️ A stone hand stands in the village. It used to hold a warm coal. Grow something and light it again.",
+          "🌆 Cold places now lie in blue evening light. Calm the guardian of the forest and its colours come back for good.",
+          "🌱 Sprout is missing. Follow the new road west: over the bridge, past the camp, to Sprout's Hollow.",
+          "🍲 Pepper cooks a soup that makes the Ancient Treant easier to calm. If it beats you, it stays as tired as you left it.",
+          "🗺️ The map now has a river, bridges, roads and places with names. Tap the map to see them.",
+          "💾 Your save is safe. If you already beat the forest guardian, your forest is warm, and your old goals are still in the Journal.",
+          "⚡ The game downloads about a quarter less before you can play."
+        ],
+        "vi": [
+          "🖐️ Trong làng có một bàn tay đá. Trước đây nó giữ một hòn than ấm. Hãy trồng thứ gì đó để thắp lại.",
+          "🌆 Những nơi còn lạnh giờ chìm trong ánh chiều xanh. Dỗ được người gác rừng thì màu sắc sẽ trở lại mãi mãi.",
+          "🌱 Mầm Non mất tích rồi. Hãy theo con đường mới về phía tây: qua cầu, qua Trại Tiều Phu, đến tận Thung Lũng Mầm Non.",
+          "🍲 Hạt Tiêu nấu món súp giúp bạn dỗ Cây Cổ Thụ dễ hơn. Nếu bạn thua, nó vẫn mệt như lúc bạn dừng lại.",
+          "🗺️ Bản đồ giờ có sông, cầu, đường và những nơi có tên. Chạm vào bản đồ để xem.",
+          "💾 Dữ liệu chơi của bạn vẫn an toàn. Nếu bạn đã thắng người gác rừng, khu rừng của bạn đã ấm, và các mục tiêu cũ vẫn còn trong Nhật ký.",
+          "⚡ Trò chơi tải ít hơn khoảng một phần tư trước khi bạn chơi được."
+        ]
+      }
+    },
+    {
       "id": "2026-10-09-balance",
       "date": "2026-10-09",
       "icon": "⚖️",
