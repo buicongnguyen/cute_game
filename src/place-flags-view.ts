@@ -14,6 +14,7 @@
  * browser keeps them per explorer name in localStorage and puts them back after each server update.
  */
 import * as T from 'three';
+import { besideWalls } from './maps/bake.ts';
 import { TOON_RAMP } from './toon.ts';
 import { windClock } from './cover-cards.ts';
 import { terrainHeight, type EnvironmentLayout } from './environments.ts';
@@ -22,7 +23,7 @@ import { backfillFlags, flagSpot, flagsOn, parsePlaceFlags, placeAt, plantFlag, 
 /** The triangle budget of the flag model (checked by tests/flags.test.ts). */
 export const FLAG_TRIANGLES = 58;
 /** Most flags one world can hold (home: four wilds and four landmarks; a planet: its pad). */
-export const FLAG_CAPACITY = 8;
+export const FLAG_CAPACITY = 16;
 /** Flags farther than this from the camera's target cannot be on screen: the mesh is hidden. */
 export const FLAG_VIEW_RANGE = 60;
 /** The model is built at about the explorer's height and drawn this much bigger, so a flag reads at the game's camera distance. */
@@ -156,7 +157,7 @@ export function mountPlaceFlags(host: FlagHost) {
   /** Puts this world's flags into the mesh. `fresh` = the place planted just now (it pops up). */
   function rebuild(fresh?: string) {
     const w = host.world, list = flagsOn(flags(), w.planet), m = new T.Matrix4(), q = new T.Quaternion(), up = new T.Vector3(0, 1, 0), at = new T.Vector3(), size = new T.Vector3(FLAG_SCALE, FLAG_SCALE, FLAG_SCALE);
-    spots = list.slice(0, FLAG_CAPACITY); builtFor = [host.state(), w.planet];
+    spots = list.slice(0, FLAG_CAPACITY).map(f => w.planet === 'home' ? { ...f, ...besideWalls(f.x, f.z) } : f); /* beside the river or a hedge, if one lies there now */ builtFor = [host.state(), w.planet];
     spots.forEach((f, i) => {
       // Each flag leans its cloth a little its own way, always mostly toward the camera (it looks from the south).
       let h = 0; for (const c of f.id) h = (h * 31 + c.charCodeAt(0)) >>> 0;

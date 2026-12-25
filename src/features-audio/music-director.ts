@@ -214,7 +214,7 @@ export function mount(s: GameServices) {
   setInterval(() => {
     director.can = wish === 'live' || wish !== 'theme' && s.quality() === 'high';
     if (audioLevels.music > 0 && !graph.rest) {
-      scene.planet = w.planet; scene.zone = w.lastZone; scene.indoors = !!w.interior; scene.space = !!space && !space.hidden; scene.radio = !!radio.box?.playing;
+      scene.planet = w.planet; scene.zone = w.lastRegion || w.lastZone; scene.indoors = !!w.interior; scene.space = !!space && !space.hidden; scene.radio = !!radio.box?.playing;
       scene.mode = ''; if (body.contains('in-mode')) for (const name in MODES) if (body.contains(name)) scene.mode = MODES[name];
       const out = !scene.indoors && !scene.space; let chase = false;
       if (out) for (const e of w.enemies) if (hunting(e) && near(e, REACH)) { chase = true; break; }

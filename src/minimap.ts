@@ -1,7 +1,9 @@
 import { t } from './i18n.ts';
 import { PLANETS, YARD, type PlanetId } from './model.ts';
 import { zoneAt, type EnvironmentLayout } from './environments.ts';
-import { trailOffset, trailDistance, RIM_START } from './biomes.ts';
+import { trailOffset, homeRoad, RIM_START } from './biomes.ts';
+import { homeMap, namedPlace } from './maps/bake.ts';
+import type { Dot } from './maps/types.ts';
 import { aggro } from './hud-combat.ts';
 import { PALETTE } from './planet-palette.ts';
 
@@ -9,7 +11,8 @@ import { PALETTE } from './planet-palette.ts';
  * The map panel: a 150x150 2D canvas showing the whole world north-up at 75/144 px per metre, framed as a rounded
  * panel by the stylesheet (hud-ours.css). Home is drawn as the land really lies (stage 2 of docs/QUALITY-PLAN.md): the four
  * wilds melt into one another along wandering borders, with the dark rim wood around the island, each wild's own
- * marks (tree clumps, reed pools, meadow flowers, canyon ledges), the sand roads from the four gates, the village
+ * marks (tree clumps, reed pools, meadow flowers, canyon ledges), the river, the roads and the hedges as the map has them
+ * (maps/home.ts), the named places, the village
  * green, the ponds, the cottage and the starship; planets show their ground, islands, lava pools and tracks. On top: bosses always (a crown), other creatures within 40 m (red, brighter
  * when aggro), ready garden beds, the dropped backpack, other players and the explorer's arrow with its facing.
  * The terrain is drawn once per world into an offscreen canvas; markers redraw at most every 0.2 s (like the reference).
@@ -20,7 +23,7 @@ export const ZONE_COLORS = { home: '#93e06a', forest: '#5cbf57', meadow: '#a6e07
 export const ZONE_NAMES = { home: 'Clover Village', forest: 'Mushroom Forest', meadow: 'Blue Lake Meadow', swamp: 'Chomper Swamp', canyon: 'Redrock Canyon' } as const;
 /** Where the explorer stands, for the caption: the home zone by position, otherwise the planet (fixes "CLOVER VILLAGE" in the wilds). */
 export function mapCaption(planet: PlanetId, x: number, z: number): string {
-  return t(planet === 'home' ? ZONE_NAMES[zoneAt({ x, z })] : PLANETS[planet]?.name ?? '');
+  return t(planet === 'home' ? namedPlace(x, z)?.name ?? ZONE_NAMES[zoneAt({ x, z })] : PLANETS[planet]?.name ?? '');
 }
 /** World metres to canvas pixels. */
 export const mapPoint = (x: number, z: number) => ({ x: MAP_C + x * MAP_SCALE, y: MAP_C + z * MAP_SCALE });
@@ -73,8 +76,8 @@ function stream(seed: number) { let a = seed >>> 0; return () => { a = (a + 0x6d
 /** Each wild's own marks: [how many, colour, size]. */
 const MARKS = { forest: [90, '#3f9a45', 1.5], meadow: [46, '#d8f7a0', 1.1], swamp: [34, '#3f9e96', 1.7], canyon: [44, '#d48f52', 1.3] } as const;
 
-/** The home world: the lie of the land, each wild's marks, the roads and the village green. */
-function drawHome(ctx: Ctx) {
+/** The home world's land: the wilds' colours and marks. */
+function drawLand(ctx: Ctx) {
   const s = MAP_SCALE, image = ctx.createImageData?.(MAP_PX, MAP_PX);
   if (image?.data) {
     for (let py = 0, o = 0; py < MAP_PX; py++) for (let px = 0; px < MAP_PX; px++, o += 4) {
@@ -89,22 +92,34 @@ function drawHome(ctx: Ctx) {
     const [count, color, size] = MARKS[zone]; ctx.fillStyle = color; ctx.strokeStyle = color; ctx.lineWidth = 1.2; ctx.lineCap = 'round';
     for (let n = 0, tries = 0; n < count && tries < count * 12; tries++) {
       const a = random() * TAU, d = 26 + Math.sqrt(random()) * 116, x = Math.cos(a) * d, z = Math.sin(a) * d, r = size * (.7 + random() * .6);
-      if (zoneAt({ x, z }) !== zone || trailDistance(x, z) < 6) continue; n++;
+      if (zoneAt({ x, z }) !== zone || homeRoad(x, z) < 6) continue; n++;
       const p = mapPoint(x, z);
       if (zone === 'canyon') { ctx.beginPath(); ctx.moveTo(p.x - r * 1.6, p.y); ctx.lineTo(p.x + r * 1.6, p.y - r * .5); ctx.stroke(); }
       else if (zone === 'swamp') { ctx.beginPath(); ctx.ellipse(p.x, p.y, r * 1.5, r * .8, 0, 0, TAU); ctx.fill(); }
       else { ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, TAU); ctx.fill(); }
     }
   }
-  // Sand roads from the four gates to the border: a soft ink edge under the sand.
+}
+function stroke(ctx: Ctx, line: readonly Dot[], color: string, width: number) {
+  ctx.strokeStyle = color; ctx.lineWidth = width; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.beginPath();
+  line.forEach(([x, z], i) => { const p = mapPoint(x, z); if (i) ctx.lineTo(p.x, p.y); else ctx.moveTo(p.x, p.y); }); ctx.stroke();
+}
+/** What people made and the river: lines, so they stay crisp on the big map too (features/home-map.ts). */
+export function drawWays(ctx: Ctx) {
+  const s = MAP_SCALE, map = homeMap();
+  stroke(ctx, map.river, '#f3dfa6', 4.4); stroke(ctx, map.river, '#4cb8f0', 3);
+  // Sand roads: a soft ink edge under the sand. The west one is drawn on the map, the other three run from their gates to the border.
   for (const [color, width] of [['rgba(58, 36, 51, .3)', 3.6], ['#f3dfa6', 2.2]] as const) {
     ctx.strokeStyle = color; ctx.lineWidth = width; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-    for (const [ax, az] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+    for (const r of map.roads) stroke(ctx, r.line, color, width);
+    for (const [ax, az] of [[1, 0], [0, 1], [0, -1]]) {
       ctx.beginPath();
       for (let t = 18; t <= 148; t += 4) { const w = trailOffset(t), p = mapPoint(ax ? ax * t : w, az ? az * t : w); if (t === 18) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y); }
       ctx.stroke();
     }
   }
+  for (const h of map.hedges) stroke(ctx, h.line, '#1f7a35', 1.8);
+  for (const c of map.data.crossings) { const p = mapPoint(c.x, c.z); ctx.fillStyle = '#8a4a26'; ctx.fillRect(p.x - 2.6, p.y - 1.4, 5.2, 2.8); }
   // The village green with its hedge line, open at the four gates (world.ts: fences where |sin 2a| >= .32).
   ctx.fillStyle = ZONE_COLORS.home; disc(ctx, 0, 0, 18 * s);
   ctx.strokeStyle = '#fff6e0'; ctx.lineWidth = 1.5; const gap = Math.asin(.32) / 2;
@@ -115,7 +130,7 @@ function drawHome(ctx: Ctx) {
 export function drawTerrain(ctx: Ctx, view: Pick<MapView, 'planet' | 'layout' | 'entities'>) {
   const { planet, layout } = view, s = MAP_SCALE;
   ctx.clearRect(0, 0, MAP_PX, MAP_PX);
-  if (planet === 'home') drawHome(ctx);
+  if (planet === 'home') { drawLand(ctx); drawWays(ctx); }
   else {
     const [base, , pad] = PALETTE.ground[planet].base ?? PLANETS[planet].ground;
     ctx.fillStyle = planet === 'ocean' ? '#3a9ad9' : planet === 'cloud' ? '#d9e4ff' : base; ctx.fillRect(0, 0, MAP_PX, MAP_PX);

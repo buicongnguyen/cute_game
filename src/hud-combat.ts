@@ -1,4 +1,5 @@
 import { viewWidth, viewHeight } from './viewport.ts';
+import { HOME } from './maps/home.ts';
 import { t } from './i18n.ts';
 import * as T from 'three';
 import type { Enemy, Entity } from './world.ts';
@@ -87,6 +88,9 @@ const names = (types: readonly string[]) => types.map(type => t(ENEMY_TYPES[type
 /** Zone banner text: the detail names what lives there, the chip rates it ('★★ · Lv 4+ · King Bear'). For a zone far above the explorer features/tutorial-fight.ts turns the chip into a warning (dangerChip). */
 export function zoneInfo(name: string, planet: PlanetId | string): { detail: string; chip: string } {
   if (planet === 'home' && name === 'Clover Village') return { detail: t('A peaceful place · health restores here'), chip: t('Safe') };
+  // A named place on the home map: its own line, and the danger of the region it lies in.
+  const place = planet === 'home' ? HOME.places.find(p => p.name === name) : undefined;
+  if (place) return { detail: t(place.hint), chip: zoneInfo(Object.keys(HOME_ZONES).find(z => HOME_ZONES[z].id === place.region) ?? '', planet).chip };
   const home = planet === 'home' ? HOME_ZONES[name] : undefined, id = home?.id ?? planet, level = Math.max(1, (ZONE_DIFFICULTY[id] ?? 1) * 3 - 2);
   const spawns = home ? HOME_SPAWNS[home.id] : PLANET_SPAWNS[planet as PlanetId], bosses = home ? [home.boss] : PLANET_BOSSES[planet as PlanetId] ?? [];
   const stars = '★'.repeat(Math.max(1, Math.min(5, Math.ceil((ZONE_DIFFICULTY[id] ?? 1) / 1.3))));
