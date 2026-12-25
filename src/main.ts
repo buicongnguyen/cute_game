@@ -24,7 +24,7 @@ import { parseHouse, activity } from './house-activities.ts';
 import { HOUSE_FILE } from './house-view.ts';
 import { initArtNote } from './art-status.ts';
 import { SpaceFlight, planRoutes, type RouteOption, type SpaceEvent } from './space.ts';
-import { SpaceView } from './space-view.ts';
+import type { SpaceView } from './space-view.ts';
 import { ShipSequence } from './ship-sequence.ts';
 import { kitsFor } from './biomes.ts';
 import { ENEMY_TYPES } from './enemy-types.ts';
@@ -77,7 +77,7 @@ import { skillTuning } from './skill-upgrades.ts';
 import { skillPip } from './skill-pip.ts';
 import { skillTip, BUFF_CHIPS } from './skill-info.ts';
 import { skillSound } from './skill-sounds.ts';
-import { initUpgradeBench as mountUpgradeBench } from './upgrade-bench.ts';
+import './upgrade-bench.css'; // the bench itself is lazy (modes.ts); its sheet also dresses the bag and the shop
 import { CombatView } from './combat-view.ts';
 import { SkillFx } from './skill-fx.ts';
 import { terrainHeight, inWater } from './environments.ts';
@@ -1489,15 +1489,20 @@ void heroKit.load().then(()=>{if(heroKit.ready)world.refreshAvatars();});
 const heroFace=mountHeroFace(document.querySelector<HTMLElement>('#hud .avatar'),{spec:()=>heroKit.ready?{color:state.color,look:lookOf(state),gear:state.gear}:null,art:s=>world.avatarArt(s.gear,s.look),draw:s=>portraitShot(()=>world.portraitAvatar(s.color,s.gear,s.look)),busy:()=>world.selected?.kind==='enemy'||fightNear(world.enemies,world.position.x,world.position.z)});
 {const rebuild=world.refreshPlayer.bind(world);world.refreshPlayer=()=>{rebuild();heroFace.sync();};heroFace.sync();if(import.meta.env.DEV||import.meta.env.VITE_PERF_HOOK)Object.assign(window,{__face:heroFace});}
 // The cottage interior (house-ui.ts): the door, walking in and out, friends and their Dress panel.
-const house=initHouse({world,started:()=>started,visiting:()=>!!visiting,blocked:uiBlocked,perform:(type,payload)=>perform(type,payload),openDialog,closeDialog,modal:()=>modal,toast,tone:kind=>tone(kind as Parameters<typeof tone>[0]),ownGear:()=>{bagMode='wardrobe';inventory();},looks:()=>lookShop.open(),bench:()=>bench.open(),quests,soundOn:()=>syncAudio(state.settings).musicVolume>0,iconUrl:id=>`${iconUrl(`items/${id}.webp`)}`});
+const house=initHouse({world,started:()=>started,visiting:()=>!!visiting,blocked:uiBlocked,perform:(type,payload)=>perform(type,payload),openDialog,closeDialog,modal:()=>modal,toast,tone:kind=>tone(kind as Parameters<typeof tone>[0]),ownGear:()=>{bagMode='wardrobe';inventory();},looks:()=>lookShop.open(),bench:()=>void openBench(),quests,soundOn:()=>syncAudio(state.settings).musicVolume>0,iconUrl:id=>`${iconUrl(`items/${id}.webp`)}`});
 // The bedroom mirror's Look shop (look-shop.ts): body styles bought with energy, previewed like gear try-on.
 // A tap on an indoor label picks its thing, like a tap on the thing (labels themselves never take pointer events).
 house.house.labelBox=id=>{const a=labelAnchors.get(id);return a&&!a.off&&!modal&&labelNodes.get(id)?.hidden===false?labelRect(a):null;};
 const dyes=initDyeUi({state:()=>state,perform:(type,payload)=>perform(type,payload),art,refresh:()=>shop(),wear:async id=>{if(await perform('equip',{id}))equipFeedback(id);},toast,tone:kind=>tone(kind as Parameters<typeof tone>[0]),modal:()=>modal});
 const lookShop=initLookShop({world,perform:(type,payload)=>perform(type,payload),openDialog,modal:()=>modal,toast,tone:kind=>tone(kind as Parameters<typeof tone>[0]),endGearTryOn:()=>{if(tryingOn){tryingOn=null;world.tryOnGear=null;}}});
 frameListeners.add(dt=>house.frame(dt));frameListeners.add(dt=>challenges.tick(dt));
-// The craft room's upgrade bench (upgrade-bench.ts): gear levels and skill levels, both run through actions.ts.
-const bench=mountUpgradeBench({state:()=>state,perform:(type,payload)=>perform(type,payload) as never,openDialog,modal:()=>modal,toast,tone:kind=>tone(kind as Parameters<typeof tone>[0]),ui:()=>({art,chips:materialChips,skills:[...ownSkills(M.weaponStats({...state,gear:{...state.gear,disguise:undefined}}).special??'fist'),...(airOn()?[CHAIN_SKILL]:[])],moves:airOn(),jump:airOn(),disguised:!!state.gear.disguise,weaponKind:M.weaponStats({...state,gear:{...state.gear,disguise:undefined}}).kind})});
+/**
+ * Two screens nobody opens in the first seconds come with the modes (modes.ts, mountModes below): the star flight's view and the craft
+ * room's upgrade bench. A tap that comes first waits for them; when they cannot be fetched the player is told and the next tap asks again.
+ */
+let spaceView:SpaceView|undefined,bench:{open():void}|null=null;
+const lateScreens=()=>loadModes().catch(()=>{});
+async function openBench(){const under=modal;if(!bench)await lateScreens();if(!bench)toast('Connection interrupted. Please try again.','⚒️');else if(modal===under)bench.open();}
 world.onInteract=async(e)=>{
   if(!started||uiBlocked())return;tone();if(house.interact(e))return;if(visiting&&e.kind!=='travel'&&e.kind!=='plot'){toast('Enjoy looking around. Your own garden is waiting at home.','🌷');return;}const env=world.interactEnvironment(e);if(env){if(env.message)toast(env.message);save();updateHud();if(env.openCrafting){craftStation='forge';crafting();}return;}
   if(world.story?.tap(e))return;if(e.kind==='plot')plotDialog(e.index!);else if(e.kind==='sell')market();else if(e.kind==='shop')shop();else if(e.kind==='chest')storage();else if(e.kind==='upgrade')upgrades();else if(e.kind==='cook')cooking();else if(e.kind==='well')wellDialog();else if(e.kind==='craft'){craftStation='craft';crafting();}else if(e.kind==='travel')planets();else if(e.kind==='fish')fish(e);
@@ -2192,7 +2197,7 @@ function go(kind:string){closeDialog();const entities=world.entities.filter(e=>e
 // ---- The starship: take-off, a piloted flight between planets, and landing ----
 const SCENERY_KITS={scenery:sceneryKit,wilds:wildsKit,bright:brightKit,harsh:harshKit,dressing:dressingKit,places:placesKit};
 shipSequence=new ShipSequence(world,tone);const ship=shipSequence;
-const spaceView=new SpaceView($('#space-labels'),spaceKit);const spaceHome=mountSpaceHome($('#space-hud'));
+const spaceHome=mountSpaceHome($('#space-hud'));
 const spaceKeys=new Set<string>(),boostPointers=new Set<number>();let spacePointer:{pointerId:number;x:number;y:number}|null=null,boostHeld=false;
 /** The files another planet shows: its scenery, and the creatures that live away from home. */
 const planetArt=(id:M.PlanetId)=>Promise.all([...kitsFor(id).map(name=>SCENERY_KITS[name].load()),...(id==='home'?[]:[creatureKit.also(KIT_FILES.creaturesAway)])]);
@@ -2201,6 +2206,8 @@ function leaveWorld(){if(house.inside)house.house.leave();/* the globe's Fly her
 async function launch(){
   if(ship.busy||flight||arriving||launchPending)return;launchPending=true;const launchingState=state;
   try{
+    if(!spaceView)await lateScreens();if(state!==launchingState)return;
+    if(!spaceView){toast('Connection interrupted. Please try again.','🚀');return;}
     const paid=await perform('launch');if(state!==launchingState)return;
     if(!paid){toast(`The starship needs ϟ ${M.LAUNCH_COST} energy to fill its tank.`,'⛽');return;}
     leaveWorld();toast('Lift-off in three, two, one…','🚀');
@@ -2224,11 +2231,11 @@ async function homeFromFlight(){const journey=flight;if(!journey||journey.landin
 function flyHome(){if(flight){void homeFromFlight();return;}if(ship.phase==='land'||arriving){if(!homeQueued){homeQueued=true;toast('Heading home once we land…','🚀');}return;}if(ship.busy||flight||launchPending)return;leaveWorld();ship.launch(()=>void arrive('home'));}
 function warp(then:()=>void){const flash=$('#warp-flash');flash.classList.add('show');setTimeout(()=>{then();setTimeout(()=>flash.classList.remove('show'),150);},600);}
 function enterSpace(){
-  flight=new SpaceFlight(state.planet,state.discovered);flight.setAutopilot(autopilotTarget);autopilotTarget=null;spaceView.build(flight,graphics.level==='low');
+  flight=new SpaceFlight(state.planet,state.discovered);flight.setAutopilot(autopilotTarget);autopilotTarget=null;spaceView!.build(flight,graphics.level==='low');
   $('#hud').hidden=true;$('#world-labels').hidden=true;$('#space-hud').hidden=false;
   if(flight.autopilot){const p=M.PLANETS[flight.autopilot.id];spaceHint(t('🧭 Autopilot to {planet}: sit back, or press Skip.',{planet:`${p.icon} ${t(p.name)}`}),5);}else spaceHint(matchMedia('(pointer: coarse)').matches?t('Hold anywhere to steer toward your finger · hold {boost} to speed up · fly close to a planet to land',{boost:`<b>${t('Boost')}</b>`}):t('Hold the mouse to steer (or {keys}) · {shift} boosts · fly close to a planet to land',{keys:'<kbd>W</kbd> <kbd>A</kbd> <kbd>D</kbd>',shift:'<kbd>Shift</kbd>'}),5);tone('cast');
 }
-function exitSpace(){flight=null;spaceView.hideLabels();clearHeldInput();$('#space-hud').hidden=true;$('#hud').hidden=false;$('#world-labels').hidden=false;}
+function exitSpace(){flight=null;spaceView!.hideLabels();clearHeldInput();$('#space-hud').hidden=true;$('#hud').hidden=false;$('#world-labels').hidden=false;}
 let hintTimer=0;
 function spaceHint(html:string,seconds=5){const hint=$('#space-hint');hint.innerHTML=localizeHtml(html);hint.classList.add('show');clearTimeout(hintTimer);hintTimer=window.setTimeout(()=>hint.classList.remove('show'),seconds*1000);}
 function spaceFloat(html:string){const el=document.createElement('div');el.className='space-float';el.innerHTML=localizeHtml(html);$('#space-floats').append(el);setTimeout(()=>el.remove(),1600);}
@@ -2241,7 +2248,7 @@ function tryLanding(){
 async function onSpaceEvent(event:SpaceEvent){
   switch(event.kind){
     case 'boost':tone('swing');break;
-    case 'bump':spaceView.shake=.5;tone('hit');break;
+    case 'bump':spaceView!.shake=.5;tone('hit');break;
     case 'empty':spaceHint('⛽ Out of fuel! Tap <b>Return home</b> to refill (ϟ 20) and fly back, or collect <b>stardust</b> ✨.',6);break;
     case 'edge':spaceHint('🌌 This is the edge of the universe. Tap <b>Return home</b> to fly back!',4);break;
     case 'dust':{const journey=flight,reward=await perform<{shard:boolean;nextDust?:{id:number;x:number;z:number}}>('collectStardust',{position:journey?{x:journey.x,z:journey.z}:undefined,dustId:event.id});if(!reward)break;if(journey&&flight===journey&&reward.nextDust){const dust=journey.layout.dust.find(d=>d.id===reward.nextDust!.id);if(dust)Object.assign(dust,reward.nextDust);}spaceFloat(`✨ +14 fuel · +3 ϟ${reward.shard?' · 🌟 Star shard!':''}`);tone(reward.shard?'rewardSmall':'coin');break;}
@@ -2273,12 +2280,12 @@ async function arrive(id:M.PlanetId){
 function updateSpace(dt:number){
   if(!flight)return;
   const k=spaceKeys,input={turn:(k.has('d')||k.has('arrowright')?1:0)-(k.has('a')||k.has('arrowleft')?1:0),thrust:k.has('w')||k.has('arrowup')?1:0,brake:k.has('s')||k.has('arrowdown'),boost:k.has('shift')||k.has(' ')||boostHeld,
-    aim:spacePointer?spaceView.aimAt(spacePointer.x/innerWidth*2-1,-(spacePointer.y/innerHeight)*2+1):null};
+    aim:spacePointer?spaceView!.aimAt(spacePointer.x/innerWidth*2-1,-(spacePointer.y/innerHeight)*2+1):null};
   // The autopilot flight plays sped up (4x), so a chosen trip takes seconds.
   for(let remaining=dt*(flight.autopilot?4:1);remaining>0&&flight;){const step=Math.min(.025,remaining);remaining-=step;for(const event of flight.step(step,input))onSpaceEvent(event);}
   if(!flight)return;
-  spaceView.update(dt,flight,flight.discovered,state.level,innerWidth,innerHeight);spaceView.render(world.renderer);
-  spaceView.drawRadar($<HTMLCanvasElement>('#space-radar').getContext('2d')!,flight,flight.discovered,flight.time);
+  spaceView!.update(dt,flight,flight.discovered,state.level,innerWidth,innerHeight);spaceView!.render(world.renderer);
+  spaceView!.drawRadar($<HTMLCanvasElement>('#space-radar').getContext('2d')!,flight,flight.discovered,flight.time);
   $('#fuel-fill').style.width=`${flight.fuel}%`;$('#fuel-fill').classList.toggle('low',flight.fuel<20);$('#fuel-text').textContent=t(String(Math.round(flight.fuel)));
   $('#space-speed').textContent=t(String(Math.round(flight.speed*10)));$('#space-energy').textContent=t(String(state.energy));
   spaceHome.update(flight);$('#autopilot-skip').hidden=!flight.autopilot;$('#boost-button').hidden=!!flight.autopilot;const land=$('#land-button'),over=flight.autopilot?null:flight.over;land.hidden=!over||!!flight.landing;
@@ -2557,6 +2564,9 @@ function loadModes():Promise<void>{
   return modesLoading??=import('./modes.ts').then(m=>{modes=m;mountModes(m);},error=>{modesLoading=null;throw error;});
 }
 function mountModes(m:typeof import('./modes.ts')){
+spaceView=new m.SpaceView($('#space-labels'),spaceKit);
+// The craft room's upgrade bench (upgrade-bench.ts): gear levels and skill levels, both run through actions.ts.
+bench=m.initUpgradeBench({state:()=>state,perform:(type,payload)=>perform(type,payload) as never,openDialog,modal:()=>modal,toast,tone:kind=>tone(kind as Parameters<typeof tone>[0]),ui:()=>({art,chips:materialChips,skills:[...ownSkills(M.weaponStats({...state,gear:{...state.gear,disguise:undefined}}).special??'fist'),...(airOn()?[CHAIN_SKILL]:[])],moves:airOn(),jump:airOn(),disguised:!!state.gear.disguise,weaponKind:M.weaponStats({...state,gear:{...state.gear,disguise:undefined}}).kind})});
 // The daily world boss (colossus.ts): offline it runs here on the local clock, online it mirrors the server's.
 colossus=new m.ColossusEvent({world,state:()=>state,online:()=>!!actionHandler,playing:()=>started&&!visiting&&!flight,
   defence:()=>M.activeStats(state).defense+combat.defenseBonus+(combat.statuses.armor>0?80:0),hurt:(amount,cls)=>world.onDamage(amount,'melee',COLOSSUS_ID,cls),
