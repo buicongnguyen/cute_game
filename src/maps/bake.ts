@@ -71,7 +71,10 @@ export function cellAt(x: number, z: number, map = homeMap()) {
 }
 export const roadDistance = (x: number, z: number, map = homeMap()) => { let d = Infinity; for (const r of map.roads) d = Math.min(d, lineDistance(r.line, x, z)); return d; };
 /** The named place a point is in: places win over regions in the banner and on the map. */
-export function namedPlace(x: number, z: number, data: MapData = HOME): MapPlace | undefined { return data.places.find(p => Math.hypot(x - p.x, z - p.z) < p.r); }
+export function namedPlace(x: number, z: number, data: MapData = HOME): MapPlace | undefined {
+  for (const p of data.places) if (Math.hypot(x - p.x, z - p.z) < p.r) return p; // asked every frame: nothing is made
+  return undefined;
+}
 /** Something saved long ago may lie where the river or a hedge is now: the nearest spot beside it (the save keeps its own numbers). */
 export function besideWalls(x: number, z: number, clear = .9, map = homeMap()): { x: number; z: number } {
   for (let pass = 0; pass < 8; pass++) {
