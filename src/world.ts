@@ -58,6 +58,7 @@ import {viewWidth,viewHeight} from './viewport.ts';
 import {deferFlash,flashMaterialsOf,flashMaterialsSoFar} from './flash-materials.ts';
 import {SUN_OFFSET,isLit,toonMaterial,type LitMaterial} from './toon.ts';
 import {PALETTE} from './planet-palette.ts';
+import {startDusk,type DuskLight} from './dusk.ts';
 import {applyLook,planetLook,setGrade,skyTexture,skyInView,lightPool,NIGHT_GLOW,type PlanetLook} from './look.ts';
 import {TargetMarker,TARGET_HOLD,TAP_RED} from './target-marker.ts';
 import {TelegraphDecals} from './telegraph.ts';
@@ -2282,7 +2283,7 @@ export class World {
   }
   private sunOffset=new T.Vector3(...SUN_OFFSET);private sunAxes:[T.Vector3,T.Vector3]|null=null;
   /** The flat sky colour (also what the Colossus dims) and the gradient that replaces it while sky is on screen. */
-  skyColor=new T.Color();private skyStrip:T.Texture|null=null;/** The look in force and its flat sky colour. */ look?:PlanetLook;skyBase?:string;/** Set while something else tints the sky (the Colossus's dusk): the gradient stays off. */ flatSky=false;
+  dusk?:DuskLight;skyColor=new T.Color();private skyStrip:T.Texture|null=null;/** The look in force and its flat sky colour. */ look?:PlanetLook;skyBase?:string;/** Set while something else tints the sky (the Colossus's dusk): the gradient stays off. */ flatSky=false;
   /** What the richer ground reads from this world: scenery overhead, water, glow and worn spots. */
   private groundDetail(ponds:readonly {x:number;z:number;r:number}[]):GroundDetail{
     const layout=this.environment.layout,tree=/tree|pine|palm/;
@@ -2297,7 +2298,7 @@ export class World {
     const look=planetLook(planet,PLANETS[planet].sky);
     this.look=look;this.skyBase=look.sky[perfFlags.richLook?1:0];this.flatSky=false;
     this.skyColor=new T.Color(this.skyBase);this.skyStrip=perfFlags.richLook?skyTexture(look.sky[0],look.sky[1]):null;
-    this.scene.background=this.skyColor;this.scene.fog=new T.Fog(look.sky[1],look.fog[0],look.fog[1]);
+    this.scene.background=this.skyColor;this.scene.fog=new T.Fog(look.sky[1],look.fog[0],look.fog[1]);if(planet==='home')this.root.add(this.dusk=startDusk(this.state,this.skyColor,this.scene.fog as T.Fog));
     if(this.renderer)setGrade(this.renderer,look);
     applyLook(look,this.hemi,this.sun,this.sunOffset??=new T.Vector3());this.sunAxes=null;
     // The shadow box lies in the sun's own axes, so it is fitted again when the sun moves.
