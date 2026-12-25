@@ -68,14 +68,17 @@ export class Guardians {
     const w = this.world, m = this.match;
     if (m && (!w.enemies.includes(m) || m.hp === m.maxHp && m.phase === 'idle' && Math.hypot(m.x - w.position.x, m.z - w.position.z) > 28)) { this.match = null; if (w.enemies.includes(m)) this.sync(0); }
     if (w.interior) return;
-    for (const [e, was] of this.calm) {
-      if (e.mesh.parent !== w.root) continue;
-      const d = Math.hypot(e.x - w.position.x, e.z - w.position.z); if (d > SEEN) { e.mesh.visible = false; continue; }
-      const k = Math.min(1, was + dt * .7), ease = k * k * (3 - 2 * k), breath = Math.sin(w.time * 1.3); if (k !== was) this.calm.set(e, k);
-      w.updateEnemyVisual(e, dt);
-      // Down on its knees, face up, breathing slowly; now and then a leaf or a spark of warmth rises from it.
-      e.mesh.position.y -= .3 * ease; e.mesh.scale.y *= 1 - .24 * ease + breath * .02; e.mesh.scale.x *= 1 + .1 * ease; e.mesh.scale.z *= 1 + .1 * ease; e.mesh.rotation.x -= .16 * ease; e.mesh.rotation.z *= 1 - ease;
-      if (d < 18 && (this.leaf -= dt) <= 0) { this.leaf = 1.6; w.fx?.burst({ x: e.x, y: 1.4, z: e.z }, { n: 3, color: LEAVES, glow: true, size: .14, speed: 1.1, up: 1.8, y: .6, life: 1.6, gravity: -.2 }); }
-    }
+    this.dt = dt; this.calm.forEach(this.pose);
   }
+  private dt = 0;
+  /** Made once: nothing is allocated for the calm ones per frame. */
+  private readonly pose = (was: number, e: Enemy) => {
+    const w = this.world, dt = this.dt; if (e.mesh.parent !== w.root) return;
+    const d = Math.hypot(e.x - w.position.x, e.z - w.position.z); if (d > SEEN) { e.mesh.visible = false; return; }
+    const k = Math.min(1, was + dt * .7), ease = k * k * (3 - 2 * k), breath = Math.sin(w.time * 1.3); if (k !== was) this.calm.set(e, k);
+    w.updateEnemyVisual(e, dt);
+    // Down on its knees, face up, breathing slowly; now and then a leaf or a spark of warmth rises from it.
+    e.mesh.position.y -= .3 * ease; e.mesh.scale.y *= 1 - .24 * ease + breath * .02; e.mesh.scale.x *= 1 + .1 * ease; e.mesh.scale.z *= 1 + .1 * ease; e.mesh.rotation.x -= .16 * ease; e.mesh.rotation.z *= 1 - ease;
+    if (d < 18 && (this.leaf -= dt) <= 0) { this.leaf = 1.6; w.fx?.burst({ x: e.x, y: 1.4, z: e.z }, { n: 3, color: LEAVES, glow: true, size: .14, speed: 1.1, up: 1.8, y: .6, life: 1.6, gravity: -.2 }); }
+  };
 }
