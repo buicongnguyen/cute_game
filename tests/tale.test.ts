@@ -127,6 +127,16 @@ test('a save without Pepper is never stuck: the stone hand takes her place', () 
   const s = load('save-mid'); s.friends = undefined; D.openTale(s); assert.equal(current(s), 'c1.pepper'); assert.equal(D.deedTarget(s, D.currentDeed(s)!).kind, 'hand');
   assert.equal(D.talk(s, 'hand'), true); assert.deepEqual(step(s), ['c1.pepper']);
 });
+test('a record lost to an old tab comes back from the copy, without what the save itself no longer shows', () => {
+  const s = load('save-mid'); D.openTale(s); D.talk(s, 'pepper'); step(s); D.visit(s, -68, -24); step(s); s.tale!.seen.push('camp'); s.tale!.hurt.treant = .4; s.tale!.choices.a = 'b';
+  const back = load('save-mid'); assert.equal(D.openTale(back, D.keepTale(s)), false, 'no "what changed" again'); assert.equal(back.energy, load('save-mid').energy, 'nothing is paid twice');
+  assert.equal(current(back), 'c1.strong'); assert.deepEqual(back.tale, s.tale); assert.deepEqual(step(back), []);
+  // The Treant had been beaten and Sprout was home, and the old tab's save knows neither: the fight is open again, nothing is stuck.
+  s.bosses = ['home:treant']; rescue(s, 'sprout'); s.friends!.at(-1)!.home = true; step(s);
+  const lost = load('save-mid'); D.openTale(lost, D.keepTale(s)); assert.equal(current(lost), 'c1.treant'); assert.equal(G.guardianMode(lost, 'treant', solo), 'cold'); assert.equal(G.gifted(lost, 'treant'), true);
+  for (const bad of ['{', 'null', '7', '{"tale":5}', D.keepTale({ ...s, name: 'Somebody else' })]) { const x = load('save-mid'); assert.equal(D.openTale(x, bad), true); assert.equal(current(x), 'c1.pepper'); }
+  const fresh = load('save-new'); D.openTale(fresh, D.keepTale(s)); assert.deepEqual(fresh.tale!.done, []); assert.notEqual(D.taleKey('k'), 'k');
+});
 test('the feast waits for everyone', () => {
   const s = load('save'); D.openTale(s); assert.equal(D.talk(s, 'pepper'), false); s.tale!.notes.push('talk:f.feast'); assert.deepEqual(step(s), []);
   s.bosses = ['home:croc', 'home:mushking']; assert.deepEqual(step(s), ['s.croc', 's.mushking', 'f.feast']);

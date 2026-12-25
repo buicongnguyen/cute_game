@@ -7,7 +7,7 @@
  * items) is handed in as TaleHost. The 29 old counters (content.ts STORY_STEPS) are not touched and keep paying.
  */
 import type { SaveState } from '../model.ts';
-import { newTale, type TaleSave } from '../tale-save.ts';
+import { newTale, parseTale, type TaleSave } from '../tale-save.ts';
 import { GUARDIANS, guardianSettled, isWarm, veteran, type GuardianId, type Region } from '../warmth.ts';
 import { SCENES } from './scenes.ts';
 
@@ -150,14 +150,40 @@ function shown(s: SaveState): Set<string> {
  * Makes sure the save has its story record: call once when the save comes into play. A save from before the story (or with
  * an unreadable record) is filled from its own facts, without paying again for what it did long ago. True when that was a
  * save somebody already played: it gets the one "what changed" scene (scenes.ts) and none of the old ones.
+ * `kept` is this browser's own copy of the record (keepTale): it gives back what a save written over by an older build lost.
  */
-export function openTale(s: SaveState): boolean {
+export function openTale(s: SaveState, kept: string | null = null): boolean {
   if (s.tale) return false;
   const tale = taleOf(s), done = shown(s);
   tale.done = DEEDS.filter(d => done.has(d.id)).map(d => d.id);
   tale.seen = SCENES.filter(x => done.has(x.deed)).map(x => x.id);
   settle(s);
+  if (giveBack(s, kept)) return false;
   return s.counters.harvests > 0 || s.level > 1 || !!s.friends?.length;
+}
+/**
+ * A copy of the record under a key of its own, which builds from before the story never touch. The save guard already keeps
+ * them from writing over a newer save, except when the device's clock was set back while an old tab stayed open. Store
+ * `keepTale(state)` under `taleKey(activeKey())` whenever the record changed, and hand it to openTale.
+ */
+export const taleKey = (saveKey: string) => `${saveKey}-tale`;
+export const keepTale = (s: SaveState) => JSON.stringify({ name: s.name, tale: s.tale });
+/**
+ * Puts the copy's own facts into a record just filled from the save. A guardian beaten or a friend brought home is not taken
+ * from it: when the save lost that, the fight has to be won again, or the cage would stay locked for ever.
+ */
+function giveBack(s: SaveState, kept: string | null): boolean {
+  if (!kept || !s.counters.harvests) return false; // nothing played: a new story, not a lost one
+  let copy: { name?: unknown; tale?: unknown } | null; try { copy = JSON.parse(kept); } catch { return false; }
+  const old = parseTale(copy?.tale), tale = taleOf(s); if (!old || copy!.name !== s.name) return false;
+  for (const x of old.notes) add(tale.notes, x);
+  for (const x of old.seen) add(tale.seen, x);
+  tale.choices = { ...old.choices, ...tale.choices };
+  for (const [boss, share] of Object.entries(old.hurt)) if (!tale.settled.includes(boss)) tale.hurt[boss] = share;
+  const had = new Set([...tale.done, ...old.done.filter(id => { const f = DEEDS.find(d => d.id === id)?.finish; return f && !('calm' in f || 'home' in f); })]);
+  const rest = DEEDS.filter(d => d.chapter !== 'feast').every(d => had.has(d.id));
+  tale.done = DEEDS.filter(d => had.has(d.id) && (d.chapter !== 'feast' || rest)).map(d => d.id);
+  return true;
 }
 /** Keeps a beaten guardian on the list of calm ones, and forgets its wounds. */
 function settle(s: SaveState) {
