@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { patchShader } from './shader-patch.ts';
 import { DISGUISE_LOOKS, type CombatEffect } from './combat.ts';
 import { LOOKS, LOOK_LIFE, MAX_PER_CAST, SHAPES, screenPulse, type LookContext, type Painter, type Shape } from './skill-visuals.ts';
 
@@ -12,9 +13,9 @@ const SLANT=new Set(['hook','drain']);
 function domeMaterial(){
   const m=new T.MeshBasicMaterial({color:'#ffffff',transparent:true,opacity:.3,side:T.DoubleSide,depthWrite:false,blending:T.AdditiveBlending});
   m.onBeforeCompile=shader=>{
-    shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vN;varying vec3 vV;varying vec3 vP;').replace('#include <project_vertex>','#include <project_vertex>\nvec3 nn=normal;\n#ifdef USE_INSTANCING\nnn=mat3(instanceMatrix)*nn;\n#endif\nvN=normalize(normalMatrix*nn);vV=normalize(-mvPosition.xyz);vP=position;');
-    shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vN;varying vec3 vV;varying vec3 vP;\nfloat hexd(vec2 p){p=abs(p);return max(dot(p,vec2(.866,.5)),p.y);}')
-      .replace('#include <dithering_fragment>','#include <dithering_fragment>\nfloat rim=pow(1.-abs(dot(normalize(vN),normalize(vV))),2.2);vec2 g=vP.xz*3.2+vec2(vP.y*1.6,0.);vec2 r=vec2(1.,1.732);vec2 a=mod(g,r)-r*.5;vec2 b=mod(g-r*.5,r)-r*.5;vec2 gv=dot(a,a)<dot(b,b)?a:b;float edge=smoothstep(.40,.48,hexd(gv));gl_FragColor.rgb*=.25+rim*1.6+edge*.9;gl_FragColor.a*=.25+rim*.9+edge*.5;');
+    shader.vertexShader=patchShader(shader.vertexShader,{'#include <common>':'#include <common>\nvarying vec3 vN;varying vec3 vV;varying vec3 vP;','#include <project_vertex>':'#include <project_vertex>\nvec3 nn=normal;\n#ifdef USE_INSTANCING\nnn=mat3(instanceMatrix)*nn;\n#endif\nvN=normalize(normalMatrix*nn);vV=normalize(-mvPosition.xyz);vP=position;'});
+    shader.fragmentShader=patchShader(shader.fragmentShader,{'#include <common>':'#include <common>\nvarying vec3 vN;varying vec3 vV;varying vec3 vP;\nfloat hexd(vec2 p){p=abs(p);return max(dot(p,vec2(.866,.5)),p.y);}',
+      '#include <dithering_fragment>':'#include <dithering_fragment>\nfloat rim=pow(1.-abs(dot(normalize(vN),normalize(vV))),2.2);vec2 g=vP.xz*3.2+vec2(vP.y*1.6,0.);vec2 r=vec2(1.,1.732);vec2 a=mod(g,r)-r*.5;vec2 b=mod(g-r*.5,r)-r*.5;vec2 gv=dot(a,a)<dot(b,b)?a:b;float edge=smoothstep(.40,.48,hexd(gv));gl_FragColor.rgb*=.25+rim*1.6+edge*.9;gl_FragColor.a*=.25+rim*.9+edge*.5;'});
   };
   return m;
 }

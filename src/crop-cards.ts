@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { patchShader } from './shader-patch.ts';
 import { CAMERA, CAMERA_PITCH, cameraPitch } from './camera-rig.ts';
 import { cropKit } from './assets.ts';
 import { toonMaterial } from './toon.ts';
@@ -183,10 +184,10 @@ export class CropCards {
     const material = new T.MeshBasicMaterial({ alphaTest: .5, alphaToCoverage: !!renderer.getContextAttributes?.()?.antialias, side: T.DoubleSide, toneMapped: perfFlags.richLook });
     material.onBeforeCompile = shader => {
       shader.uniforms.uTime = this.uniforms.uTime;
-      shader.vertexShader = shader.vertexShader
-        .replace('#include <common>', '#include <common>\nattribute vec4 aCell;attribute vec4 aCard;attribute vec2 aSway;uniform float uTime;')
-        .replace('#include <uv_vertex>', '#include <uv_vertex>\nvMapUv=uv*aCell.zw+aCell.xy;')
-        .replace('#include <project_vertex>', `
+      shader.vertexShader = patchShader(shader.vertexShader, {
+        '#include <common>': '#include <common>\nattribute vec4 aCell;attribute vec4 aCard;attribute vec2 aSway;uniform float uTime;',
+        '#include <uv_vertex>': '#include <uv_vertex>\nvMapUv=uv*aCell.zw+aCell.xy;',
+        '#include <project_vertex>': `
           vec3 pivot=(modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).xyz;
           vec3 toCamera=normalize(cameraPosition-pivot);
           vec3 right=normalize(cross(vec3(0.,1.,0.),toCamera));
@@ -195,10 +196,12 @@ export class CropCards {
           float a=sin(uTime*aSway.y+aCard.w)*aSway.x;
           q=vec2(q.x*cos(a)-q.y*sin(a),q.x*sin(a)+q.y*cos(a));
           vec4 mvPosition=viewMatrix*vec4(pivot+right*q.x+up*q.y,1.);
-          gl_Position=projectionMatrix*mvPosition;`);
+          gl_Position=projectionMatrix*mvPosition;`,
+      });
       // The atlas holds premultiplied colour (it was cleared to transparent black); undo that for clean edges.
-      shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>',
-        'vec4 texel=texture2D(map,vMapUv);diffuseColor.rgb*=texel.rgb/max(texel.a,1e-4);diffuseColor.a*=texel.a;');
+      shader.fragmentShader = patchShader(shader.fragmentShader, {
+        '#include <map_fragment>': 'vec4 texel=texture2D(map,vMapUv);diffuseColor.rgb*=texel.rgb/max(texel.a,1e-4);diffuseColor.a*=texel.a;',
+      });
     };
     material.customProgramCacheKey = () => 'crop-cards-1';
     this.cards = new T.InstancedMesh(geometry, material, max);

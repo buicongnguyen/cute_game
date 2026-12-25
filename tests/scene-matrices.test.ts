@@ -65,10 +65,11 @@ test('thawStaticTree and the flag both bring back the full pass', () => {
   assert.equal(tiles.children[2].matrixWorld.elements[13], 8);
 });
 
-test('three.js raising matrixWorldNeedsUpdate on ancestors (getWorldPosition) does not make the scene look changed', () => {
+test('three.js raising matrixWorldNeedsUpdate (updateMatrix, getWorldPosition) does not make the scene look changed', () => {
   const { scene, root, tiles, mover } = village();
   updateSceneMatrices(scene); updateSceneMatrices(scene);
-  const probe = new T.Vector3(); mover.children[0].getWorldPosition(probe); // updateWorldMatrix(true): flags root and scene
+  const probe = new T.Vector3(); mover.children[0].getWorldPosition(probe); // flags root and scene, and since r185 clears the flags itself
+  root.updateMatrix(); // still raises it, moved or not
   assert.equal(root.matrixWorldNeedsUpdate, true, 'the flag is raised by three.js');
   updateSceneMatrices(scene);
   assert.equal(matrixStats.frozenSkips, 1, 'the static tiles are still skipped');

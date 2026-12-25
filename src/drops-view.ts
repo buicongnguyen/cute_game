@@ -6,6 +6,7 @@ import { t } from './i18n.ts';
  * The spin is faked by flipping the card's x-scale; the countdown pill is a pooled DOM element within 14 m.
  */
 import * as T from 'three';
+import { patchShader } from './shader-patch.ts';
 import { terrainHeight, type EnvironmentLayout } from './environments.ts';
 import { DROP, DropManager, RING_COLORS, blinkVisible, dropLabel, rarityOf, type Drop, type Rarity } from './drops.ts';
 
@@ -55,7 +56,7 @@ class IconAtlas {
 function cardMaterial(map: T.Texture) {
   const m = new T.MeshBasicMaterial({ map, alphaTest: .5, side: T.DoubleSide });
   m.onBeforeCompile = shader => {
-    shader.vertexShader = 'attribute vec2 cell;\n' + shader.vertexShader.replace('#include <uv_vertex>', `#include <uv_vertex>\n  vMapUv = (vMapUv + cell) * ${(1 / GRID).toFixed(6)};`);
+    shader.vertexShader = 'attribute vec2 cell;\n' + patchShader(shader.vertexShader, { '#include <uv_vertex>': `#include <uv_vertex>\n  vMapUv = (vMapUv + cell) * ${(1 / GRID).toFixed(6)};` });
   };
   m.customProgramCacheKey = () => 'drop-card-atlas';
   return m;

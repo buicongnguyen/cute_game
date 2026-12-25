@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { patchShader } from './shader-patch.ts';
 import { tallPiecesNear, type TallPiece } from './scatter.ts';
 
 /**
@@ -23,8 +24,8 @@ export function fadeMaterial(source: T.Material) {
   if (!material) {
     material = source.clone(); material.alphaHash = true; material.transparent = false; material.userData.sharedKit = true;
     material.onBeforeCompile = shader => {
-      shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nattribute float instanceFade;\nvarying float vFade;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvFade = instanceFade;');
-      shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vFade;').replace('#include <alphahash_fragment>', 'diffuseColor.a *= vFade;\n#include <alphahash_fragment>');
+      shader.vertexShader = patchShader(shader.vertexShader, { '#include <common>': '#include <common>\nattribute float instanceFade;\nvarying float vFade;', '#include <begin_vertex>': '#include <begin_vertex>\nvFade = instanceFade;' });
+      shader.fragmentShader = patchShader(shader.fragmentShader, { '#include <common>': '#include <common>\nvarying float vFade;', '#include <alphahash_fragment>': 'diffuseColor.a *= vFade;\n#include <alphahash_fragment>' });
     };
     material.customProgramCacheKey = () => 'occluder-fade';
     fadeMaterials.set(source, material);

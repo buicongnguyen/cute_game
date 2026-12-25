@@ -39,8 +39,8 @@ function visit(o: Tracked, parentChanged: boolean) {
   if (!o.visible) { o._stale = true; hiddenSkips++; return; }
   matrixStats.visited++;
   // A move to another parent changes the world matrix without touching the local one.
-  // three.js raises matrixWorldNeedsUpdate on every ancestor whenever code asks an object for its world position or
-  // quaternion (updateWorldMatrix(true) -> updateMatrix), which made the whole scene look changed every frame. For an
+  // three.js raises matrixWorldNeedsUpdate in every updateMatrix, moved or not (up to r184 it also stayed raised on every
+  // ancestor whenever code asked an object for its world position), which made the whole scene look changed every frame. For an
   // object whose matrix is composed here the flag says nothing the position/rotation/scale cache does not already say.
   const auto = o.matrixAutoUpdate && perfFlags.trustTransforms;
   let changed = parentChanged || (o.matrixWorldNeedsUpdate && !auto) || !!o._stale || o._parent !== o.parent;
