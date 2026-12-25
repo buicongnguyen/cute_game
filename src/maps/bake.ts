@@ -7,13 +7,14 @@ export const MAP_SIZE = 296, MAP_HALF = MAP_SIZE / 2;
 export const REGION_IDS = ['home', 'forest', 'meadow', 'swamp', 'canyon'] as const;
 export const WATER = 8, WALL = 16, ROAD = 32;
 /**
- * One round piece of the river or a hedge. (nx, nz) points across the line it belongs to: whatever ends up inside is pushed
- * out that way, to the side it is on (world.ts resolveOverlap). Water stops walking, `soft` hedges too; neither stops a shot.
+ * One round piece of the river, a hedge or a cliff. (nx, nz) points across the line it belongs to: whatever ends up inside is
+ * pushed out that way, to the side it is on (world.ts resolveOverlap). Water and `soft` hedges stop walking but no shot; a
+ * cliff stops both.
  */
 export interface Solid { x: number; z: number; r: number; nx: number; nz: number; water?: true; soft?: true }
 export interface BakedMap {
   data: MapData; grid: Uint8Array; solids: Solid[];
-  river: Dot[]; roads: { id: string; line: Dot[] }[]; hedges: { low: boolean; line: Dot[] }[];
+  river: Dot[]; creek: Dot[]; roads: { id: string; line: Dot[] }[]; walls: { low: boolean; cliff: boolean; half: number; line: Dot[] }[];
 }
 
 /** A smooth curve through the points (Catmull-Rom), about `step` metres between samples. */
@@ -44,13 +45,16 @@ function beads(line: readonly Dot[], step: number, each: (x: number, z: number, 
     left -= l;
   }
 }
-/** How thick a hedge is, and how far past the water line the bank stops a walker (as at a pond, swim-rules.ts SWIM.lip). */
-export const HEDGE = 1.5; const LIP = .15;
+/** How far past the water line the bank stops a walker (as at a pond, swim-rules.ts SWIM.lip). */
+const LIP = .15;
 
 export function bakeMap(data: MapData): BakedMap {
-  const river = curve(data.river.line), roads = data.roads.map(r => ({ id: r.id, line: curve(r.line) })), hedges = data.walls.map(w => ({ low: !!w.low, line: curve(w.line) })), solids: Solid[] = [], half = data.river.width / 2;
-  beads(river, 1.2, (x, z, nx, nz) => { if (!data.crossings.some(c => Math.hypot(c.x - x, c.z - z) < c.half + half + LIP)) solids.push({ x, z, r: half + LIP, nx, nz, water: true }); });
-  for (const h of hedges) beads(h.line, .9, (x, z, nx, nz) => solids.push({ x, z, r: HEDGE / 2, nx, nz, soft: true }));
+  const river = curve(data.river.line), creek = data.creek ? curve(data.creek.line) : [], roads = data.roads.map(r => ({ id: r.id, line: curve(r.line) })), solids: Solid[] = [];
+  const walls = data.walls.map(w => ({ low: !!w.low, cliff: !!w.cliff, half: w.cliff ? w.low ? 1 : 1.25 : .75, line: curve(w.line) }));
+  for (const [line, width] of [[river, data.river.width], [creek, data.creek?.width ?? 0]] as const) beads(line, 1.2, (x, z, nx, nz) => {
+    const r = width / 2 + LIP; if (!data.crossings.some(c => Math.hypot(c.x - x, c.z - z) < c.half + r)) solids.push({ x, z, r, nx, nz, water: true });
+  });
+  for (const w of walls) beads(w.line, .9, (x, z, nx, nz) => solids.push(w.cliff ? { x, z, r: w.half, nx, nz } : { x, z, r: w.half, nx, nz, soft: true }));
   const grid = new Uint8Array(MAP_SIZE * MAP_SIZE), p = { x: 0, z: 0 };
   for (let j = 0, o = 0; j < MAP_SIZE; j++) for (let i = 0; i < MAP_SIZE; i++) { p.x = i - MAP_HALF + .5; p.z = j - MAP_HALF + .5; grid[o++] = REGION_IDS.indexOf(zoneAt(p)); }
   const stamp = (x: number, z: number, r: number, bit: number) => {
@@ -59,7 +63,8 @@ export function bakeMap(data: MapData): BakedMap {
   };
   for (const s of solids) stamp(s.x, s.z, s.r, s.water ? WATER : WALL);
   for (const r of roads) beads(r.line, .8, (x, z) => stamp(x, z, data.roadWidth / 2, ROAD));
-  return { data, grid, solids, river, roads, hedges };
+  for (const [x, z, r] of data.ponds) stamp(x, z, r, WATER);
+  return { data, grid, solids, river, creek, roads, walls };
 }
 let baked: BakedMap | undefined;
 /** The home world's map, painted on first use (a few milliseconds). */
@@ -69,17 +74,20 @@ export function cellAt(x: number, z: number, map = homeMap()) {
   const i = Math.floor(x + MAP_HALF), j = Math.floor(z + MAP_HALF);
   return i < 0 || j < 0 || i >= MAP_SIZE || j >= MAP_SIZE ? 0 : map.grid[j * MAP_SIZE + i];
 }
+/** Metres to the middle of the river or the creek, less half its width: 0 at the water line. */
+export const bankDistance = (x: number, z: number, map = homeMap()) => Math.min(lineDistance(map.river, x, z) - map.data.river.width / 2, map.data.creek ? lineDistance(map.creek, x, z) - map.data.creek.width / 2 : Infinity);
 export const roadDistance = (x: number, z: number, map = homeMap()) => { let d = Infinity; for (const r of map.roads) d = Math.min(d, lineDistance(r.line, x, z)); return d; };
 /** The named place a point is in: places win over regions in the banner and on the map. */
 export function namedPlace(x: number, z: number, data: MapData = HOME): MapPlace | undefined {
   for (const p of data.places) if (Math.hypot(x - p.x, z - p.z) < p.r) return p; // asked every frame: nothing is made
   return undefined;
 }
-/** Something saved long ago may lie where the river or a hedge is now: the nearest spot beside it (the save keeps its own numbers). */
+/** Something saved long ago may lie where water, a hedge or a cliff is now: the nearest spot beside it (the save keeps its own numbers). */
 export function besideWalls(x: number, z: number, clear = .9, map = homeMap()): { x: number; z: number } {
   for (let pass = 0; pass < 8; pass++) {
     let hit = false;
     for (const s of map.solids) if (Math.hypot(x - s.x, z - s.z) < s.r + clear) { const d = (x - s.x) * s.nx + (z - s.z) * s.nz, go = (d < 0 ? -1 : 1) * (s.r + clear + .02) - d; x += s.nx * go; z += s.nz * go; hit = true; }
+    for (const [px, pz, pr] of map.data.ponds) { const d = Math.hypot(x - px, z - pz) || .01, r = pr + LIP + clear; if (d < r) { x = px + (x - px) / d * (r + .02); z = pz + (z - pz) / d * (r + .02); hit = true; } }
     if (!hit) break;
   }
   return { x, z };

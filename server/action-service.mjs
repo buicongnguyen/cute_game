@@ -215,7 +215,7 @@ export function createActionService({store,getPeer,getWorld=()=>null,afterCommit
         // The upgrade bench stands in the cottage's craft room (upgrade-bench.ts).
         if(data.type==='upgradeGear'||data.type==='upgradeSkill'||data.type==='upgradeJump'){const bench=activity('bench');if(!peer||peer.visit||state.planet!=='home'||!(peer.pose.y>=INDOOR_Y-1))fail(409,'Go inside your cottage first.');if(!bench||distance(peer.pose,bench.at)>3)fail(409,'Walk up to it first.');}
         // A dropped bag (death-bags.ts): only the owner's own save holds it; the server's pose must be beside it, within its 24 hours.
-        if(data.type==='recoverBag'){const bag=Game.liveBags(state,now,state.planet).find(b=>p.id===undefined||b.id===p.id);if(!bag)fail(409,'That bag is not here.');requireNear(peer,state.planet==='home'?besideWalls(bag.x,bag.z):bag,4);/* where the client shows it: beside the river or a hedge that lies there now */}
+        if(data.type==='recoverBag'){const bag=Game.liveBags(state,now,state.planet).find(b=>p.id===undefined||b.id===p.id);if(!bag)fail(409,'That bag is not here.');if(state.planet==='home')requireNear(peer,besideWalls(bag.x,bag.z),7);else requireNear(peer,bag,4);/* where the client shows it: beside the water, the wall or the den that stands there now */}
         if(data.type==='claimMine')requireNear(peer,p.index===0?{x:-6,z:3}:{x:9,z:-8});
         if(data.type==='claimGift'){const a=p.index*2.399+.4,d=24+Math.sqrt(p.index/25)*95;requireNear(peer,{x:Math.cos(a)*d,z:Math.sin(a)*d});}
         if(['openCave','lightBrazier','claimCaveChest'].includes(data.type)){
