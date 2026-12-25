@@ -540,6 +540,46 @@ transform, origin at the ground centre, front +Z in glTF. Every plain material i
 - The build fails on a broken budget, height, ground or footprint. It is deterministic. Limit after `npm run art:compress`: 60 KB.
 - Previews: `art/previews/kit/places-west.webp` (every piece, hedges as two tiles) and `places-west-scene.webp` (a clearing with the cottage for scale).
 
+## Ember kit (`build_ember.py` → `ember.glb`)
+
+The village landmark, the keepsake lamps and the feast. Rules as for the western places, whose helpers it uses.
+
+| Node | Size (built, glTF x × z, height) | Placing it | Triangles (budget) |
+| --- | --- | --- | ---: |
+| `stone_hand` | 3.7 × 3.5, h 2.31 | right hand, palm up; the low heel faces south, fingers rise north, thumb east; collision r about 1.6 | 1,656 (1,700) |
+| `hand_coal_cold` | r 0.6, y 0.47 to 0.93 | same origin as the hand | 129 (260) |
+| `hand_coal_lit` | r 0.6, y 0.47 to 2.12 | same origin; every part glows | 309 (460) |
+| `lamp_friend` | r 0.36, h 1.66 | acorn lamp with a red heart | 268 (420) |
+| `lamp_friend_glow` | r 0.3, y 0.98 to 1.38 | same origin as `lamp_friend`; leave it out for an unlit lamp | 50 (100) |
+| `soup_pot` | 0.9 × 0.64, h 0.73 with ladle | | 260 (420) |
+| `honey_cake` | r 0.28, h 0.37 | on its plate | 244 (420) |
+| `feast_table` | 5.1 × 1.4, h 1.32 | top at 0.62, long side along x | 1,090 (1,500) |
+| `feast_bench` | 2.4 × 0.53, h 0.4 | two fit one side of the table | 68 (200) |
+
+- **New materials:** `Hand stone` `#B697C2`, `Hand stone dark` `#6D4B80`, `Hand gold` `#FFC02E`, `Coal` `#3A2A48`, `Soup pot` `#3E4C8C`, `Soup` `#FF8A1E`, `Honey` `#FFB21A`, `Cake` `#C97B38`.
+- **Glow:** `Lamp glow` and `Campfire flame`, defined as in `places-west.glb`. Limit after compression: 45 KB. Preview: `ember.webp`.
+
+## Canyon, swamp and meadow places (`build_places_land.py` → `places-land.glb`)
+
+| Node | Size (built, glTF x × z, height) | Placing it | Triangles (budget) |
+| --- | --- | --- | ---: |
+| `cliff` | 4 m tile, 2.6 deep, h 3.07 | repeat every 4.0 along x; both ends are closed | 220 (260) |
+| `cliff_low` | 4 m tile, 2.1 deep, h 1.03 | as `cliff`; for walls south of a walking line | 103 (180) |
+| `cliff_corner` | r 1.25, h 3.2 | round stack that closes a turn or an end at any angle | 171 (220) |
+| `red_arch` | 6.6 × 8.1, h 5.18 | road along x, clear width 3.6; the arch crosses at a slant, south foot at (-2.0, +2.95) | 315 (500) |
+| `cart_broken` | 4.6 × 2.5, h 2.31 | bed opens south, shafts point east | 1,032 (1,100) |
+| `bear_den` | 6.1 × 6.0, h 4.05 | doorway faces south at z +1.7, rug out to +2.95 | 1,174 (1,300) |
+| `shell_big` | 5.0 × 5.0, h 2.04 | doorway faces south | 479 (700) |
+| `boardwalk` | 4 m tile, 3.1 wide with posts, h 0.62 | repeat every 4.0 along x; deck 2.4 wide, top at 0.12 or less | 340 (360) |
+| `lily_big` | r 1.06, h 0.42 | pad at 0.05, rim 0.15 | 276 (280) |
+| `reed_totem` | 1.3 × 1.9, h 2.34 | crocodile looks south | 392 (600) |
+| `mushroom_giant_a` | 4.1 × 4.1, h 4.56 | red; stem r 0.58 at the origin, cap sits 0.5 north | 675 (700) |
+| `mushroom_giant_b` | 4.0 × 3.1, h 3.39 | orange pair; stems at x -0.35 and +0.95 | 737 (760) |
+| `stepping_stone_big` | 1.8 × 1.5, h 0.14 | | 57 (90) |
+
+- **New materials:** `Sand top` `#FFC868`, `Pumpkin` `#FF7B16`, `Turtle shell` `#14936F`, `Mushroom orange` `#FF8A14`, `Croc wood` `#3E9E4A`, `Lily pink` `#FF5C9E`.
+- **Glow:** only the den's door lantern (`Lamp glow`). Limit after compression: 75 KB. Preview: `places-land.webp`.
+
 ## Bright worlds (`build_worlds_bright.py` → `worlds-bright.glb`)
 
 Scenery for the Candy, Toy, Cloud, Jungle and Ocean planets, installed as
