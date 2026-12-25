@@ -305,7 +305,7 @@ body.air-combat #app #hud .skill[hidden] { display: none; }
 /* ------------------------------------------------------------------ Phones */
 @media (orientation: portrait) and (max-width: 600px), (max-height: 520px) and (orientation: landscape) {
   /* Phone maps are 84 to 92 px wide: a long place name ("Hành Tinh Mầm Xanh", "Redrock Canyon") takes two lines instead of ending in dots. */
-  #app #hud .minimap > small { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; font-size: 11px; line-height: 12px; text-transform: none; }
+  #app #hud .minimap > small { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; padding: 1px 3px 2px; font-size: 11px; line-height: 12px; text-transform: none; }
   #app #hud .player-card { gap: 1px 7px; padding: 3px 8px 4px 4px; border-radius: 14px; }
   #app #hud .player-name { height: 13px; line-height: 13px; font-size: 11px; }
   #app #hud .level-badge { right: -4px; bottom: -3px; }
