@@ -4,7 +4,7 @@ export const VI_HOUSE: Record<string, string> = {
   'Wardrobe': 'Tủ quần áo',
   'Mirror': 'Gương',
   'Sprout': 'Mầm Non',
-  'Clover': 'Cỏ Ba Lá',
+  'Barley': 'Lúa Mạch',
   'Pepper': 'Hạt Tiêu',
   'Dress {name}': 'Thay đồ cho {name}',
   'A FRIEND AT HOME': 'MỘT NGƯỜI BẠN Ở NHÀ',

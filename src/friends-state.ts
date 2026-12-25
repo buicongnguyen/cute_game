@@ -44,7 +44,7 @@ export const FRIEND_IDS: readonly FriendId[] = ['sprout', 'clover', 'pepper'];
  * is grass green, so a half-size friend still reads against the meadow: a lemon-and-ginger gardener, a rust-and-blond farmer, a chef in white. */
 export const FRIENDS: Record<FriendId, { name: string; role: FriendRole; tint: string; hair: string }> = {
   sprout: { name: 'Sprout', role: 'garden', tint: '#ffe14d', hair: '#ff8c42' },
-  clover: { name: 'Clover', role: 'farm', tint: '#d98a4e', hair: '#f2c14e' },
+  clover: { name: 'Barley', role: 'farm', tint: '#d98a4e', hair: '#f2c14e' },
   pepper: { name: 'Pepper', role: 'cook', tint: '#f6f1e7', hair: '#2d2a44' },
 };
 /** Where each prisoner is kept: next to which boss on which planet (friends.ts explains the choices). */

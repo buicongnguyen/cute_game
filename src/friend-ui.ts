@@ -58,6 +58,6 @@ export function lockedHint(id: FriendId) {
 /** The thank-you and a short story line, per friend. */
 export const RESCUE_LINES: Record<FriendId, [string, string]> = {
   sprout: ['Thank you! I am Sprout.', 'The treant caught me watering its roots. Now I will tend your garden!'],
-  clover: ['You beat the bear! I am Clover.', 'It caught me sharing its honey with hens. I will care for your animals!'],
+  clover: ['You beat the bear! I am Barley.', 'It caught me sharing its honey with hens. I will care for your animals!'],
   pepper: ['Free at last! I am Pepper.', 'The robot wanted a cook who never sleeps. I would love to cook for you!'],
 };

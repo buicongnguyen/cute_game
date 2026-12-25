@@ -38,7 +38,7 @@ import { createHash } from 'node:crypto';
 import path from 'node:path';
 
 /** The people of the story: a dialog or talk line that names one of them is a "named line". Later packages add names here. */
-export const CAST = ['Pepper', 'Sprout', 'Clover'];
+export const CAST = ['Pepper', 'Sprout', 'Barley'];
 /** Page elements recorded when they first show: [event type, selector]. Packages that add a ribbon, card or stinger add its selector. */
 export const WATCH = [
   ['ribbon', '[data-beat="ribbon"], .moment-ribbon'],
