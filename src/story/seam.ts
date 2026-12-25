@@ -10,8 +10,8 @@ export interface StoryGoal { place: 'story'; target: Entity; label: string; spot
 export interface StorySeam {
   /** The deed on the main tracker, or null while the story is not in play. */
   tracker(): { icon: string; title: string; task: string; chapter: string; part: number } | null;
-  /** Where the deed leads; null: nowhere right now; undefined: the story is not in play. */
-  target(): StoryGoal | null | undefined;
+  /** Where the deed leads; null: nowhere right now (`walk`: a tap on the tracker, else also when the explorer is all but there); undefined: the story is not in play. */
+  target(walk?: true): StoryGoal | null | undefined;
   /** The deed's place on the maps. */
   mark(): { x: number; z: number; name: string } | null;
   /** The explorer uses a thing: true when the story took it. */

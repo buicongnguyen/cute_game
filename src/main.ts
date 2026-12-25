@@ -653,7 +653,7 @@ function updateHud() {
   const q=progressEntries(state,'story')[0],progress=q?.progress??0,deed=world.story?.tracker(),claim=$('#quick-claim');$('.quest-tracker').classList.toggle('waiting',!deed&&!services&&!actionHandler&&!persistence&&performance.now()-startedAt<9000);
   setText($('#quest-chapter'),deed?.chapter??t(state.quest<M.QUESTS.length?`${state.quest+1} / ${M.QUESTS.length}`:'ONGOING'));setText($('#quest-icon'),deed?.icon??t(q?.icon??'🚀'));setText($('#quest-title'),deed?.title??t(q?.title??'A world of possibilities'));setText($('#quest-task'),deed?.task??t(q?`${q.title} · ${progress} / ${q.target}`:'Your next chapter awaits.'));setText($('#quest-count'),deed?'':t(q?`${progress}/${q.target}`:''));
   const walk=questTarget();$('#quest-summary').classList.toggle('can-walk',!!walk);document.body.classList.toggle('guide-low-level',state.level<COLOSSUS_BANNER_LEVEL);
-  setWidth($('#quest-fill'),`${deed?deed.part*100:q?progress/q.target*100:100}%`);claim.hidden=!q?.complete;setText(claim,t(deed&&q?'Side goal done: collect ✨':'Collect your reward ✨'));{const ready=journalBadges(state).total,dot=$('#quest-dot'),journal=$('.top-actions [data-action="quests"]'),label=ready?t('Quest journal, {n} to claim',{n:ready}):t('Quest journal');dot.hidden=!ready&&!q?.complete;dot.classList.toggle('journal-count',ready>0);setText(dot,badgeCount(ready));if(journal.getAttribute('aria-label')!==label)journal.setAttribute('aria-label',label);}
+  setWidth($('#quest-fill'),`${deed?deed.part*100:q?progress/q.target*100:100}%`);claim.hidden=!q?.complete;setText(claim,t(deed&&q?'Side goal: collect ✨':'Collect your reward ✨'));{const ready=journalBadges(state).total,dot=$('#quest-dot'),journal=$('.top-actions [data-action="quests"]'),label=ready?t('Quest journal, {n} to claim',{n:ready}):t('Quest journal');dot.hidden=!ready&&!q?.complete;dot.classList.toggle('journal-count',ready>0);setText(dot,badgeCount(ready));if(journal.getAttribute('aria-label')!==label)journal.setAttribute('aria-label',label);}
   const skills=skillList(),bindings=keyboardBindings(state.settings.keyboardLayout);
   setText($('#movement-hint'),t(bindings.movement));
   {const journalTitle=t('Journal · {key}',{key:bindings.journal.toUpperCase()}),journalNode=$('.top-actions [data-action="quests"]');if(journalNode.getAttribute('title')!==journalTitle)journalNode.setAttribute('title',journalTitle);}
@@ -2170,9 +2170,9 @@ export const gameBridge:GameBridge={
 };
 
 /** The story step's place (garden, market, outfitters...) while it is not done and the explorer is not already there: the tracker row walks there. */
-function questTarget():{place:string;target:Entity;label?:string;spot?:true}|null{
+function questTarget(walk?:true):{place:string;target:Entity;label?:string;spot?:true}|null{
   if(!started||visiting||state.planet!=='home'||world.interior||world.state!==state||fightNear(world.enemies,world.position.x,world.position.z))return null;
-  const story=world.story?.target();if(story!==undefined)return story;
+  const story=world.story?.target(walk);if(story!==undefined)return story;
   const entry=progressEntries(state,'story')[0],step=storyStep(state.progression.story.index,state),place=entry&&!entry.complete?questPlace(step):null;
   // Steps with no place still point somewhere (first-run.ts): a creature for "defeat" and "use skills", the backpack for "equip".
   if(!place&&entry&&!entry.complete){if(step.event==='kill'||step.event==='skill'){const e=nearestCritter(world.enemies,world.position.x,world.position.z);return e&&Math.hypot(e.x-world.position.x,e.z-world.position.z)>4?{place:'enemy',target:e as unknown as Entity}:null;}if(step.condition==='equipped')return {place:'bag',target:null as unknown as Entity};}
@@ -2180,7 +2180,7 @@ function questTarget():{place:string;target:Entity;label?:string;spot?:true}|nul
   const target=world.entities.find(e=>e.kind===place&&(place!=='plot'||!state.plots[e.index!]?.crop))??world.entities.find(e=>e.kind===place);
   return target&&Math.hypot(target.x-world.position.x,target.z-world.position.z)>7?{place,target}:null;
 }
-function walkToQuest(){setGuideOff(false);const goal=questTarget();if(!goal)return false;tone('click');if(goal.place==='bag'){bagMode='bag';inventory();}else if(goal.place==='enemy'){closeDialog();world.select(goal.target);}else if(goal.label){closeDialog();questWalk.start(goal.target,goal.spot);}else{go(goal.place);if(world.selected===goal.target)questWalk.start(goal.target);}return true;}
+function walkToQuest(){setGuideOff(false);const goal=questTarget(true);if(!goal)return false;tone('click');if(goal.place==='bag'){bagMode='bag';inventory();}else if(goal.place==='enemy'){closeDialog();world.select(goal.target);}else if(goal.label){closeDialog();questWalk.start(goal.target,goal.spot);}else{go(goal.place);if(world.selected===goal.target)questWalk.start(goal.target);}return true;}
 /** The guided quest walk (quest-walk.ts, FIX-PLAN 5.3): auto-fight holds back on the way unless attacked; a dotted trail shows the way. */
 const questWalk=new QuestWalk({get position(){return world.position;},get route(){return world.route;},get selected(){return world.selected;},get destination(){return world.destination;},get keys(){return world.keys;},get joystickInput(){return world.joystickInput;},get enemies(){return world.enemies;},select:e=>world.select(e),walkTo:(x,z)=>world.walkTo(x,z),get scene(){return world.scene;},ground:p=>terrainHeight(world.environment.layout,p),path:to=>world.findPath(new Vector3(to.x,0,to.z))});
 function go(kind:string){closeDialog();const entities=world.entities.filter(e=>e.kind===kind);const entity=kind==='plot'?entities.find(e=>!world.state.plots[e.index!]?.crop)||entities[0]:entities[0];if(entity){world.select(entity);toast(`Off to ${kind==='plot'?'the garden':entity.name.toLowerCase()}…`,'👣');}else toast('That place is back in Clover Village.','🏡');}

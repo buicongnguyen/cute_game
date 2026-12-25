@@ -55,23 +55,23 @@ export const DEEDS: readonly Deed[] = [
 
   { id: 'c1.pepper', chapter: 'forest', speaker: 'pepper', place: 'village', title: 'Talk to Pepper', goal: 'Talk to Pepper', reason: 'She keeps looking at the west gate.', finish: { talk: 'pepper' }, reward: [40, .2] },
   { id: 'c1.camp', chapter: 'forest', speaker: 'pepper', place: 'wood-camp', title: 'Follow small footprints', goal: 'Find Sprout', reason: "Sprout went west, to the Woodcutter's Camp.", finish: { visit: 'wood-camp' }, reward: [60, .4, 3] },
-  { id: 'c1.strong', chapter: 'forest', speaker: 'pepper', place: 'village', title: 'Get stronger', goal: 'Buy crystal upgrades', reason: 'The village savings are for exactly this.', finish: { ranks: 10, or: 10 }, reward: [100, .4] },
-  { id: 'c1.soup', chapter: 'forest', speaker: 'pepper', place: 'village', title: 'Make warm soup', goal: 'Bring Pepper crops', reason: 'A tree with warm soup inside fights more gently.', finish: { meal: 'soup' }, reward: [60, .3] },
+  { id: 'c1.strong', chapter: 'forest', speaker: 'pepper', place: 'village', title: 'Get stronger', goal: 'Crystal upgrades', reason: 'The village savings are for exactly this.', finish: { ranks: 10, or: 10 }, reward: [100, .4] },
+  { id: 'c1.soup', chapter: 'forest', speaker: 'pepper', place: 'village', title: 'Make warm soup', goal: 'Crops for Pepper', reason: 'A tree with warm soup inside fights more gently.', finish: { meal: 'soup' }, reward: [60, .3] },
   { id: 'c1.treant', chapter: 'forest', speaker: 'sprout', place: 'sprout-hollow', title: 'Calm the Ancient Treant', goal: 'Calm the Treant', reason: 'It is not angry. It is freezing.', finish: { calm: 'forest' }, sweeps: true, reward: [250, .5] },
   { id: 'c1.home', chapter: 'forest', speaker: 'sprout', place: 'sprout-hollow', title: 'Bring Sprout home', goal: 'Bring Sprout home', reason: 'Open her cage and walk back to the village.', finish: { home: 'sprout' }, sweeps: true, reward: [300, .5] },
 
   { id: 'c2.pepper', chapter: 'canyon', speaker: 'pepper', place: 'village', title: 'The empty chair', goal: 'Talk to Pepper', reason: 'Somebody is still missing at the table.', finish: { talk: 'pepper' }, reward: [50, .2] },
   { id: 'c2.cart', chapter: 'canyon', speaker: 'pepper', place: 'farmer-cart', title: 'Follow the cart tracks', goal: 'Find Barley', reason: 'Barley took the cart east, into the canyon.', finish: { visit: 'farmer-cart' }, reward: [80, .3, 3] },
-  { id: 'c2.cake', chapter: 'canyon', speaker: 'pepper', place: 'village', title: 'Bake a honey cake', goal: 'Bring Pepper crops', reason: 'A full bear is a slow bear.', finish: { meal: 'honeycake' }, reward: [80, .3] },
+  { id: 'c2.cake', chapter: 'canyon', speaker: 'pepper', place: 'village', title: 'Bake a honey cake', goal: 'Crops for Pepper', reason: 'A full bear is a slow bear.', finish: { meal: 'honeycake' }, reward: [80, .3] },
   // Measured with promo/fight-sim.mts at level 7, wood sword and cake: a player who never dodges falls 3 times (8 without these ranks), one who does wins the first try.
-  { id: 'c2.strong', chapter: 'canyon', speaker: 'pepper', place: 'village', title: 'Bigger than a bear', goal: 'Buy crystal upgrades', reason: 'King Bear is stronger than the big tree was.', finish: { ranks: 25, or: 14 }, reward: [150, .4, 3] },
+  { id: 'c2.strong', chapter: 'canyon', speaker: 'pepper', place: 'village', title: 'Bigger than a bear', goal: 'Crystal upgrades', reason: 'King Bear is stronger than the big tree was.', finish: { ranks: 25, or: 14 }, reward: [150, .4, 3] },
   { id: 'c2.bear', chapter: 'canyon', speaker: 'clover', place: 'bear-den', title: 'Calm King Bear', goal: 'Calm King Bear', reason: 'He has been too cold to sleep all winter.', finish: { calm: 'canyon' }, sweeps: true, reward: [350, .5] },
   { id: 'c2.home', chapter: 'canyon', speaker: 'clover', place: 'bear-den', title: 'Bring Barley home', goal: 'Bring Barley home', reason: 'Open her cage and walk back to the village.', finish: { home: 'clover' }, sweeps: true, reward: [400, .5] },
 
-  { id: 's.croc', chapter: 'swamp', speaker: 'sprout', place: 'croc-lagoon', title: 'Warm the swamp', goal: 'Calm the Crocodile King', reason: 'Something big is sulking in the cold lagoon.', finish: { calm: 'swamp' }, reward: [300, .4] },
-  { id: 's.mushking', chapter: 'meadow', speaker: 'clover', place: 'mushroom-court', title: 'Warm the meadow', goal: 'Calm the Mushroom King', reason: 'He pulled his hat down and talks to nobody.', finish: { calm: 'meadow' }, reward: [300, .4] },
+  { id: 's.croc', chapter: 'swamp', speaker: 'sprout', place: 'croc-lagoon', title: 'Warm the swamp', goal: 'Calm Crocodile King', reason: 'Something big is sulking in the cold lagoon.', finish: { calm: 'swamp' }, reward: [300, .4] },
+  { id: 's.mushking', chapter: 'meadow', speaker: 'clover', place: 'mushroom-court', title: 'Warm the meadow', goal: 'Calm Mushroom King', reason: 'He pulled his hat down and talks to nobody.', finish: { calm: 'meadow' }, reward: [300, .4] },
 
-  { id: 'f.feast', chapter: 'feast', speaker: 'pepper', place: 'village', title: 'The feast', goal: 'Sit down with everyone', reason: 'All four lands are warm, and the soup is ready.', finish: { talk: 'pepper' }, reward: [1000, .5] },
+  { id: 'f.feast', chapter: 'feast', speaker: 'pepper', place: 'village', title: 'The feast', goal: 'Join the table', reason: 'All four lands are warm, and the soup is ready.', finish: { talk: 'pepper' }, reward: [1000, .5] },
 ];
 export const CHAPTER_NAMES: Record<Chapter, string> = { prologue: 'The Ember goes out', forest: 'Find Sprout', canyon: 'The hungry bear', swamp: 'Cold corners', meadow: 'Cold corners', feast: 'The feast' };
 /** The tracker after the last deed. */

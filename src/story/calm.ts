@@ -8,13 +8,14 @@ import type { SaveState } from '../model.ts';
 import { guardianMode, isGuardian, keepDamage, restingShare, rematchReady, type FightPlace } from './guardians.ts';
 
 export const GUARDIAN_ICON: Record<string, string> = { treant: '🌳', bear: '🐻', croc: '🐊', mushking: '🍄' };
+const LEAVES = ['#ffd36b', '#8fe06a', '#fff3c0'];
 /** Drawn no farther than ordinary creatures are. */
 const SEEN = 46;
 
 export class Guardians {
   /** Calm ones, and how far each has knelt down (0 to 1). */
   readonly calm = new Map<Enemy, number>();
-  private match: Enemy | null = null; private ended: Record<string, number> = {}; private solids = new Map<Enemy, { x: number; z: number; r: number }>();
+  private leaf = 0; private match: Enemy | null = null; private ended: Record<string, number> = {}; private solids = new Map<Enemy, { x: number; z: number; r: number }>();
   private world: World; private save: () => SaveState; private at: () => FightPlace;
   constructor(world: World, save: () => SaveState, at: () => FightPlace) {
     this.world = world; this.save = save; this.at = at;
@@ -69,9 +70,11 @@ export class Guardians {
     for (const [e, was] of this.calm) {
       if (e.mesh.parent !== w.root) continue;
       const d = Math.hypot(e.x - w.position.x, e.z - w.position.z); if (d > SEEN) { e.mesh.visible = false; continue; }
-      const k = Math.min(1, was + dt * .9), ease = k * k * (3 - 2 * k), breath = Math.sin(w.time * 1.3); if (k !== was) this.calm.set(e, k);
+      const k = Math.min(1, was + dt * .7), ease = k * k * (3 - 2 * k), breath = Math.sin(w.time * 1.3); if (k !== was) this.calm.set(e, k);
       w.updateEnemyVisual(e, dt);
-      e.mesh.position.y -= .55 * ease; e.mesh.scale.y *= 1 - .2 * ease + breath * .015; e.mesh.scale.x *= 1 + .08 * ease; e.mesh.scale.z *= 1 + .08 * ease; e.mesh.rotation.x -= .1 * ease; e.mesh.rotation.z *= 1 - ease;
+      // Down on its knees, bowed, breathing slowly; now and then a leaf or a spark of warmth rises from it.
+      e.mesh.position.y -= .5 * ease; e.mesh.scale.y *= 1 - .3 * ease + breath * .018; e.mesh.scale.x *= 1 + .12 * ease; e.mesh.scale.z *= 1 + .12 * ease; e.mesh.rotation.x += .16 * ease; e.mesh.rotation.z *= 1 - ease;
+      if (d < 18 && (this.leaf -= dt) <= 0) { this.leaf = 1.6; w.fx?.burst({ x: e.x, y: 1.4, z: e.z }, { n: 3, color: LEAVES, glow: true, size: .14, speed: 1.1, up: 1.8, y: .6, life: 1.6, gravity: -.2 }); }
     }
   }
 }

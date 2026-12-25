@@ -37,7 +37,7 @@ export function mount(s: GameServices) {
   const told = () => g.solo() && w.state === save();
   const spoken = () => s.pref('story-talk', 'on') !== 'off';
   const guardians = new Guardians(w, save, at), queue = new SceneQueue(save);
-  let known: SaveState | null = null, clock = 0, cropCount = 0, stored = '', fallen = 0, callClock = 3, callTurn = 0, foe: Enemy | null = null, hail: { e: Enemy; sight: number; until: number } | null = null, gifts = false;
+  let known: SaveState | null = null, clock = 0, cropCount = 0, stored = '', fallen = 0, callClock = 3, callTurn = 0, asked = -9999, foe: Enemy | null = null, hail: { e: Enemy; sight: number; until: number } | null = null, gifts = false;
 
   // ---- the player's crops, for Pepper's pot ----
   const stock = () => Object.keys(rules.CROPS).flatMap(id => [id, 'cooked_' + id]).map(id => ({ id, count: rules.pantry(save(), id) })).filter(x => x.count > 0).sort((a, b) => (rules.ITEMS[a.id]?.sell ?? 0) - (rules.ITEMS[b.id]?.sell ?? 0));
@@ -112,12 +112,12 @@ export function mount(s: GameServices) {
   function ask(who: 'pepper' | 'hand'): boolean {
     if (!told()) return false;
     let heard = false; const deed = currentDeed(save()); if (!deed) return false;
-    if ('talk' in deed.finish) { g.change(() => { heard = talk(save(), who); }); if (heard) { s.tone('success'); finish(); turn(0); } return heard; }
+    if ('talk' in deed.finish) { g.change(() => { heard = talk(save(), who); }); if (heard) { asked = performance.now(); s.tone('success'); finish(); turn(0); } return heard; }
     const meal = mealWanted(save()); if (!meal) return false;
     const used: string[] = []; let made: string | null = null;
     if (countCrops() >= CROPS_FOR_MEAL) g.change(() => { made = makeMeal(save(), stock(), (id, n) => { const ok = rules.usePantry(save(), id, n); if (ok) used.push(`${n} ${t(rules.ITEMS[id].name)}`); return ok; }); });
     if (!made) { queue.say(['pepper', 'Not enough crops yet, boss. Any three will do, and the beds are right there!']); turn(0); return true; }
-    s.tone('success'); s.toast(t('Into the pot: {crops}', { crops: used.join(', ') }), '🍲');
+    asked = performance.now(); s.tone('success'); s.toast(t('Into the pot: {crops}', { crops: used.join(', ') }), '🍲');
     w.fx?.burst({ x: w.position.x, z: w.position.z }, { n: 18, color: ['#ffb347', '#fff3d6'], glow: true, size: .13, speed: 3, up: 5, y: 1.2 });
     finish(); turn(0); return true;
   }
@@ -158,17 +158,17 @@ export function mount(s: GameServices) {
       const p = deedProgress(st, deed, cropCount);
       return { icon: ICONS[deed.speaker], title: t(deed.title), task: `${p.have}/${p.need} ${t(deed.goal)}`, chapter: t(CHAPTER_NAMES[deed.chapter]), part: p.have / p.need };
     },
-    target() {
+    target(walk) {
       if (!told() || !known) return undefined;
       const goal = lead(); if (!goal || !goal.target) return goal;
       const d = Math.hypot(goal.target.x - w.position.x, goal.target.z - w.position.z);
-      return d > (goal.spot ? goal.target.radius + 2 : NEAR[goal.target.kind] ?? 5) ? goal : null;
+      return walk || d > (goal.spot ? goal.target.radius + 2 : NEAR[goal.target.kind] ?? 5) ? goal : null;
     },
     mark() { if (!told() || !known) return null; const goal = lead(), deed = currentDeed(save()); return goal?.target && deed ? { x: goal.target.x, z: goal.target.z, name: t(deed.goal) } : null; },
     tap(e) {
       if (!told()) return false;
       const calm = guardians.of(e); if (calm) { meet(calm); return true; }
-      if (e.id === 'friend:pepper') return ask('pepper');
+      if (e.id === 'friend:pepper') { if (performance.now() - asked < 1200) return true; /* the same press, or its echo */ return ask('pepper'); }
       // The hand's own page tells what is next; it only speaks for Pepper while she is not about.
       return e.kind === 'well' && !w.entities.some(x => x.id === 'friend:pepper') && ask('hand');
     },

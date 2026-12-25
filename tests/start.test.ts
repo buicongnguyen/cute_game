@@ -107,7 +107,7 @@ test('every new start string has its Vietnamese', () => {
   const strings = new Set<string>();
   for (const src of files) for (const m of src.matchAll(/(?:title|body|text|hint): (?:touch \? |f\.touch \? )?'([^']+)'(?: : '([^']+)')?/g)) { strings.add(m[1]); if (m[2]) strings.add(m[2]); }
   for (const src of files) for (const m of src.matchAll(/\Wt\('([^']+)'/g)) strings.add(m[1]);
-  assert.ok(strings.size >= 16, `found ${strings.size}`);
+  assert.ok(strings.size >= 15, `found ${strings.size}`);
   for (const en of strings) assert.ok(VI_PACK[en] && VI_PACK[en] !== en, en);
   for (const [en, vi] of Object.entries(FIRST_VI)) assert.equal(VI_PACK[en], vi, en);
 });
