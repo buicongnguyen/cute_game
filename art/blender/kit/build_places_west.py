@@ -14,13 +14,14 @@ public/assets/models/; --render writes art/previews/kit/places-west.webp (every 
 GLB is Y up, front +Z. Deterministic. The build fails when a piece breaks its contract row below.
 
 Every plain material is single sided, so the game bakes a piece's colours into one mesh (KitLibrary.mergedParts);
-`Lamp glow` (the house lamps' definition) is a second draw, only on the pieces that shine.
+`Lamp glow` (more golden than the indoor lamps of that name, so it stays warm in the toon light) is a second draw, only on the pieces that shine.
 """
 import json
 import math
 import os
 import random
 import shutil
+import struct
 import sys
 
 import bpy
@@ -41,12 +42,12 @@ GRID = 1 / 128
 
 # name: triangle budget, height range, largest half extent in x and y
 CONTRACT = {
-    'bridge_wood': dict(tris=1300, h=(1.0, 1.2), half=(4.25, 2.2)),
+    'bridge_wood': dict(tris=1300, h=(1.0, 1.3), half=(4.25, 2.2)),
     'tree_heart': dict(tris=1800, h=(6.6, 7.3), half=(3.5, 3.5)),
     'thicket': dict(tris=350, h=(2.0, 2.3), half=(1.8, 0.85)),
     'thicket_low': dict(tris=250, h=(0.9, 1.05), half=(1.8, 0.85)),
     'tent_camp': dict(tris=600, h=(1.9, 2.5), half=(2.2, 2.0)),
-    'campfire': dict(tris=400, h=(0.4, 0.8), half=(0.85, 0.85)),
+    'campfire': dict(tris=400, h=(0.4, 0.8), half=(0.9, 0.9)),
     'campfire_flame': dict(tris=140, h=(0.8, 1.3), half=(0.45, 0.45)),
     'lantern_post': dict(tris=300, h=(2.1, 2.3), half=(0.8, 0.45)),
     'signpost': dict(tris=300, h=(2.0, 2.4), half=(1.0, 0.45)),
@@ -56,13 +57,13 @@ CONTRACT = {
 
 
 def materials():
-    """Names shared with scenery.glb, wilds.glb and house.glb keep those files' exact definitions."""
+    """Names shared with scenery.glb and wilds.glb keep those files' exact definitions; `Lamp glow` is this file's own."""
     return dict(
         bark=M('Bark', '#94562E', 0.7), leaf_a=M('Leaf A', '#2FB33D', 0.55), leaf_b=M('Leaf B', '#62CE3C', 0.5),
         pine=M('Pine A', '#127E43', 0.6), rock=M('Rock', '#A7AEC2', 0.65), post=M('Fence post', '#A5602F', 0.65),
         rail=M('Fence rail', '#E39C55', 0.6), log_end=M('Log end', '#F0B46E', 0.6),
         cap=M('Mushroom cap', '#F2303A', 0.4), cream=M('Mushroom spots', '#FFF7EA', 0.5),
-        glow=M('Lamp glow', '#FFF0B0', 0.3, emit='#FFE08A', strength=2.2),
+        glow=M('Lamp glow', '#FFB838', 0.3, emit='#FF8420', strength=0.7),
         # New here.
         dark=M('Bark dark', '#5E3120', 0.7), plank=M('Plank', '#C97B38', 0.6), sun=M('Leaf sun', '#A6E22B', 0.5),
         amber=M('Heart amber', '#FF8A12', 0.4), canvas=M('Canvas', '#FF6A1C', 0.6),
@@ -93,12 +94,13 @@ def pebble(r, squash=0.7, seed=1, segs=6):
     return g
 
 
-def lantern(p, m, at, s=1.0, base='post'):
-    """Base plate, glowing six-sided glass and a pointed roof; `at` is the underside, about 0.46 s high."""
+def lantern(p, m, at, s=1.0, base='post', sides=6):
+    """Base plate (none with base None), glowing glass and a pointed roof; `at` is the underside, about 0.46 s high."""
     f = xf(at, scale=s)
-    p.add(lathe([(0.155, 0.0), (0.13, 0.06)], 6), m[base], f)
-    p.add(lathe([(0.13, 0.04), (0.145, 0.3)], 6), m['glow'], f)
-    p.add(lathe([(0.12, 0.29), (0.185, 0.295), (0.04, 0.42), (0, 0.47)], 6), m['cap'], f)
+    if base:
+        p.add(lathe([(0.0, 0.0), (0.16, 0.0), (0.13, 0.07)], sides), m[base], f)
+    p.add(lathe([(0.13, 0.04 if base else 0.0), (0.15, 0.3)], sides), m['glow'], f)
+    p.add(lathe([(0.205, 0.285), (0.05, 0.43), (0, 0.5)], sides), m['cap'], f)
 
 
 def kite(length, width, lift=0.25):
@@ -163,7 +165,7 @@ def mushroom(p, m, base, h, r):
     p.add(lathe([(r, h * 0.56), (r * 0.76, h * 0.86), (0, h)], 7), m['cap'], f)
     for a in (-1.5, 0.4, 2.4):
         pos = Vector((math.cos(a) * r * 0.62, math.sin(a) * r * 0.62, h * 0.93))
-        p.add(disc(ngon(4, r * 0.17), dome=0.004), m['log_end'], f @ facing(pos, (math.cos(a) * 0.5, math.sin(a) * 0.5, 1)))
+        p.add(disc(ngon(4, r * 0.27), dome=0.004), m['log_end'], f @ facing(pos, (math.cos(a) * 0.5, math.sin(a) * 0.5, 1)))
 
 
 # -------------------------------------------------------------------- pieces
@@ -185,15 +187,14 @@ def build_bridge_wood(m):
         p.add(sweep([(-half - 0.06, y, 0.15), (half + 0.06, y, 0.15)], 0.15, sides=8, ang0=RAD(22.5)), m['post'], floor=0.0)
         for e in (-1, 1):
             rings_end(p, m, (e * (half + 0.06), y, 0.15), (e, 0, 0), 0.15, style='plain')
-            p.add(peg(0.17, 0.74, 8, 0.05, r0=0.2), m['post'], xf((e * ends, y, 0)))
-            lantern(p, m, (e * ends, y, 0.74), 0.92)
-            p.add(pebble(0.27, 1.0, seed=side * 3 + e + 9), m['rock'], xf((e * 3.55, 1.87 * side, 0)))
+            p.add(peg(0.17, 0.7, 8, 0.05, r0=0.2), m['post'], xf((e * ends, y, 0)))
+            lantern(p, m, (e * ends, y, 0.7), 1.15, base=None)
         for x in inner:
-            p.add(peg(0.12, bow(x), 6, 0.03), m['post'], xf((x, y, 0)))
+            p.add(lathe([(0.12, 0.12), (0.12, bow(x))], 6), m['post'], xf((x, y, 0)))
         xs = [-ends, -2.6, -1.3, 0, 1.3, 2.6, ends]
         p.add(sweep([(x, y, bow(x) - 0.02) for x in xs], 0.115, sides=6), m['rail'])
         p.add(sweep([(x, y, bow(x) * 0.58) for x in xs[::3]], 0.07, sides=5), m['rail'])
-    return p.build(sharp=65)
+    return p.build(sharp=75)
 
 
 def heart(n):
@@ -218,7 +219,7 @@ def build_tree_heart(m):
             if z <= z1:
                 return r0 + (r1 - r0) * (z - z0) / (z1 - z0)
         return prof[-1][0]
-    p.add(lathe(prof, 16, mod=lambda th, i: 1 - (0.05 if round((th + TAU / 4) / TAU * 16) % 2 and math.sin(th) > -0.75 else 0)),
+    p.add(lathe(prof, 14, mod=lambda th, i: 1 - (0.05 if round((th + TAU / 4) / TAU * 14) % 2 and math.sin(th) > -0.75 else 0)),
           m['bark'])
     for k, yaw in enumerate((-40, 10, 62, 118, 172, 220)):
         d = Vector((math.cos(RAD(yaw)), math.sin(RAD(yaw)), 0))
@@ -239,7 +240,7 @@ def build_tree_heart(m):
         return Vector((x, -math.sqrt(max(0.02, r * r - x * x)), z))
     ring = [wrap(x, y, 1.0, 0.03) for x, y in shape]
     centre = sum(ring, Vector()) / n
-    sides, verts, faces = 4, [], []
+    sides, verts, faces = 5, [], []
     for i in range(n):
         out = (ring[i] - centre).normalized()
         fwd = Vector((ring[i].x * 0.6, ring[i].y, 0)).normalized()
@@ -263,13 +264,14 @@ def build_tree_heart(m):
         return dict(c=Vector((x, y, z)), r=r, segs=segs, lats=lats, m=m[key], phase=phase)
     blobs = [blob(0.0, 0.5, 6.15, (1.2, 1.12, 0.9), 'sun', phase=0.2),
              blob(-1.05, 0.15, 5.7, (0.98, 0.92, 0.74), 'sun', phase=0.6), blob(1.08, 0.2, 5.78, (1.0, 0.92, 0.76), 'sun', phase=0.1),
-             blob(-2.0, -0.2, 5.0, (1.05, 1.0, 0.76), 'leaf_b', phase=0.5), blob(2.05, -0.15, 5.08, (1.05, 1.0, 0.76), 'leaf_b', phase=0.1),
+             blob(-2.0, -0.2, 5.0, (1.05, 1.0, 0.76), 'leaf_a', phase=0.5), blob(2.05, -0.15, 5.08, (1.05, 1.0, 0.76), 'leaf_a', phase=0.1),
              blob(-0.75, -0.85, 5.0, (1.05, 0.88, 0.74), 'leaf_b', phase=0.3), blob(0.8, -0.9, 5.05, (1.02, 0.86, 0.74), 'leaf_b', phase=0.7),
              blob(-1.35, -0.45, 4.45, (0.95, 0.8, 0.5), 'leaf_a', 10, phase=0.8), blob(1.4, -0.4, 4.5, (0.95, 0.8, 0.5), 'leaf_a', 10, phase=0.4),
-             blob(-2.4, 0.95, 4.65, (1.05, 1.1, 0.85), 'leaf_a', 12, phase=0.3), blob(2.4, 1.0, 4.7, (1.05, 1.1, 0.85), 'leaf_a', 12, phase=0.9),
-             blob(0.0, 1.95, 5.1, (1.9, 1.2, 1.1), 'leaf_a', 12, phase=0.4)]
+             blob(-2.4, 0.95, 4.65, (1.05, 1.1, 0.85), 'pine', 12, phase=0.3), blob(2.4, 1.0, 4.7, (1.05, 1.1, 0.85), 'pine', 12, phase=0.9),
+             blob(0.0, 1.95, 5.1, (1.9, 1.2, 1.1), 'pine', 12, phase=0.4),
+             blob(0.02, -0.2, 5.25, (1.0, 0.8, 0.85), 'leaf_a', 10, phase=0.2)]  # closes the gap between the lobes
     canopy(p, blobs, wobble=0.035, seed=11)
-    leaf_fringe(p, blobs[:9], blobs, 0.62, (-172, -146, -118, -90, -62, -34, -8))
+    leaf_fringe(p, blobs[3:9], blobs, 0.62, (-172, -146, -118, -90, -62, -34, -8))
     # Grooves in the bark, clear of the heart.
     for x, z, k in ((-0.62, 2.75, 0.8), (0.55, 2.95, 0.9), (0.05, 3.35, 0.7), (-0.25, 2.75, 0.42), (0.95, 0.75, 0.6), (-0.93, 0.85, 0.6)):
         r = radius(z) + 0.02
@@ -278,7 +280,7 @@ def build_tree_heart(m):
     # Glowing lantern fruit under the front of the crown.
     for x, y, z in ((-1.75, -0.95, 3.75), (1.8, -0.85, 3.85), (-2.7, 0.15, 3.35), (2.75, 0.25, 3.45)):
         p.add(sweep([(x, y, z + 0.4), (x, y, z + 0.95)], 0.03, sides=3), m['bark'])
-        lantern(p, m, (x, y, z), 1.15, base='bark')
+        lantern(p, m, (x, y, z), 1.15, base=None, sides=5)
     return p.build(sharp=75)
 
 
@@ -300,7 +302,7 @@ def hedge(p, m, tall):
     # Drop what is under the ground line, then keep each lobe's own colour.
     for mi, material in enumerate(sub.materials):
         p.add(Geo(sub.verts, [f for f, k in zip(sub.faces, sub.mats) if k == mi]), material, floor=0.0)
-    leaves_on(p, m['leaf_b'], blobs, 21 if tall else 16, 0.44 if tall else 0.36, seed=2, zmin=0.25, front=0.55)
+    leaves_on(p, m['leaf_b'], blobs, 21 if tall else 16, 0.44 if tall else 0.36, seed=2, zmin=0.25, front=0.3)
     # Thorny canes arching over the leaves, and berries.
     canes = [((-1.25, -0.5, 0.1), (-0.9, -0.9, 1.35), (0.0, -0.72, 1.5), (0.35, -0.6, 0.55)),
              ((1.3, -0.45, 0.3), (0.95, -0.95, 2.0), (0.35, -0.6, 2.3), (-0.2, -0.45, 1.6))] if tall else \
@@ -317,13 +319,13 @@ def hedge(p, m, tall):
 def build_thicket(m):
     p = Piece('thicket')
     hedge(p, m, True)
-    return p.build(sharp=75)
+    return p.build()
 
 
 def build_thicket_low(m):
     p = Piece('thicket_low')
     hedge(p, m, False)
-    return p.build(sharp=75)
+    return p.build()
 
 
 def build_tent_camp(m):
@@ -343,7 +345,6 @@ def build_tent_camp(m):
         p.add(sweep([(side * x, y0 - 0.02, z) for x, z in rows], [0.075, 0.075, 0.09], sides=5), m['canvas'], floor=0)
         p.add(sweep([(side * 0.12, y0 - 0.03, 1.55), (side * 0.62, y0 - 0.08, 0.72), (side * 1.02, y0 - 0.02, 0.1)],
                     [0.05, 0.15, 0.08], sides=5), m['cream'], floor=0)
-        p.add(sweep([(side * x, y1, z) for x, z in rows], 0.05, sides=4), m['canvas'], floor=0)
         for y in (y0 - 0.04, y1):
             p.add(sweep([(side * 0.4, y, 1.35), (-side * 0.24, y - 0.03 * side, 2.2)], [0.055, 0.045], sides=5), m['post'])
         for y in (y0 + 0.05, y1 - 0.05):  # guy ropes and pegs
@@ -371,16 +372,16 @@ def build_campfire(m):
     """A ring of stones round five leaning logs; the flame is campfire_flame."""
     p = Piece('campfire')
     p.add(disc(ngon(10, 0.56), 0.02), m['dark'], xf((0, 0, 0.012)))
-    for k in range(8):
-        a = TAU * k / 8 + 0.2
-        p.add(pebble(0.2 + 0.03 * (k % 2), 1.0, seed=k), m['rock'], xf((0.61 * math.cos(a), 0.61 * math.sin(a), 0)))
+    for k in range(7):
+        a = TAU * k / 7 + 0.2
+        p.add(pebble(0.225 + 0.03 * (k % 2), 1.0, seed=k), m['rock'], xf((0.61 * math.cos(a), 0.61 * math.sin(a), 0)))
     for k in range(5):
         a = TAU * k / 5 - math.pi / 2 + 0.3
         d = Vector((math.cos(a), math.sin(a), 0))
         foot, tip = d * 0.42 + UP * 0.06, d * -0.1 + UP * (0.5 + 0.04 * (k % 2))
         p.add(sweep([foot, tip], 0.085, sides=6), m['post'], floor=0)
         rings_end(p, m, tip, tip - foot, 0.085, segs=6, style='plain', up=(0.1, 1, 0))
-    return p.build(sharp=65)
+    return p.build(sharp=75)
 
 
 def build_campfire_flame(m):
@@ -401,13 +402,12 @@ def build_lantern_post(m):
     for k, (x, y) in enumerate(((0.2, -0.12), (-0.19, -0.1), (0.02, 0.21))):
         p.add(pebble(0.2 - 0.02 * k, 0.8, seed=k + 3, segs=6), m['rock'], xf((x, y, 0)))
     p.add(peg(0.1, 2.14, 8, 0.05, r0=0.14), m['post'])
-    p.add(lathe([(0.1, 0), (0.15, 0.03), (0.15, 0.13), (0.1, 0.16)], 6), m['log_end'], xf((0, 0, 1.88)))
+    p.add(lathe([(0.1, 0), (0.15, 0.03), (0.15, 0.13), (0.1, 0.16)], 6), m['post'], xf((0, 0, 1.88)))
     p.add(sweep(bez([(-0.18, 0, 1.92), (0.25, 0, 2.02), (0.62, 0, 1.98)], 4), [0.065, 0.07, 0.065, 0.06], sides=6), m['post'])
-    rings_end(p, m, (0.62, 0, 1.98), (1, 0, -0.1), 0.06, segs=6, style='plain')
-    p.add(sweep(bez([(0.06, 0, 1.45), (0.2, 0, 1.75), (0.42, 0, 1.96)], 3), 0.045, sides=5), m['log_end'])
+    p.add(sweep(bez([(0.06, 0, 1.45), (0.2, 0, 1.75), (0.42, 0, 1.96)], 3), 0.045, sides=5), m['post'])
     p.add(sweep([(0.5, 0, 1.78), (0.5, 0, 1.98)], 0.022, sides=4), m['post'])
     lantern(p, m, (0.5, 0, 1.19), 1.32)
-    return p.build(sharp=65)
+    return p.build(sharp=75)
 
 
 def arrow(p, m, z, yaw, length, h, flip, key):
@@ -424,7 +424,6 @@ def arrow(p, m, z, yaw, length, h, flip, key):
         return [((x - c.x) * k + c.x, y * k, zz) for x, y in pts]
     rings = ring(1.0, -0.05) + ring(1.0, 0.035)
     p.add(Geo(rings, [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)]), m['post'], f)
-    p.add(Geo(ring(1.0, -0.05), [tuple(reversed(range(n)))]), m['post'], f)
     face = Geo(ring(1.0, 0.035) + ring(0.86, 0.06), [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)])
     p.add(face, m['post'], f)
     p.add(Geo(ring(0.86, 0.06), [tuple(range(n))]), m[key], f, smooth=False)
@@ -437,12 +436,12 @@ def build_signpost(m):
     p = Piece('signpost')
     p.add(peg(0.105, 2.1, 8, 0.05, r0=0.135), m['post'])
     arrow(p, m, 1.72, RAD(6), 1.15, 0.4, False, 'log_end')
-    arrow(p, m, 1.2, RAD(-7), 1.05, 0.38, True, 'rail')
+    arrow(p, m, 1.2, RAD(-7), 1.05, 0.38, True, 'log_end')
     for k, (x, y) in enumerate(((0.2, -0.1), (-0.2, -0.06))):
         p.add(pebble(0.2 - 0.03 * k, 0.8, seed=k + 13, segs=6), m['rock'], xf((x, y, 0)))
     for yaw in (-150, -30, 80):
         p.add(kite(0.34, 0.2, 0.2), m['leaf_b'], leaf_frame((0, 0, 2.1), RAD(yaw), RAD(28)), smooth=False)
-    return p.build(sharp=65)
+    return p.build(sharp=75)
 
 
 GATE_END = 3.05
@@ -464,7 +463,7 @@ def build_log_gate(m):
         p.add(disc(ngon(7, 0.13), 0.02), m['log_end'], facing((x - 0.05 * side, -0.375, 1.35), (0, -1, 0.05)))
         mushroom(p, m, (x + 0.42 * side, -0.42, 0), 0.34, 0.17)
     zc = lambda x: 2.36 + 0.24 * (1 - (x / 3.1) ** 2)
-    xs, n, cut = [-GATE_END, -1.5, 0.0, 1.5, GATE_END], 12, RAD(33)
+    xs, n, cut = [-GATE_END, -1.5, 0.0, 1.5, GATE_END], 10, RAD(33)
     beam = sweep([(x, 0, zc(x)) for x in xs], [0.45, 0.39, 0.42, 0.38, 0.45], sides=n)
     for ring, e in ((0, -1), (4, 1)):
         mouth = beam.verts[ring * n:(ring + 1) * n]
@@ -483,10 +482,10 @@ def build_log_gate(m):
         a, b = Vector((e * 0.72, -0.2, 2.75)), Vector((e * 0.9, -0.5, 2.95))
         p.add(sweep([a, b], [0.12, 0.1], sides=6), m['bark'])
         rings_end(p, m, b, b - a, 0.1, segs=6, style='plain')
-        p.add(sweep([(e * 3.0, 0, 1.72), (e * 3.0, 0, 2.1)], 0.025, sides=4), m['bark'])
+        p.add(sweep([(e * 3.0, 0, 1.72), (e * 3.0, 0, 2.1)], 0.03, sides=3), m['bark'])
         lantern(p, m, (e * 3.0, 0, 1.22), 1.2, base='bark')
     # Ivy cushions along the top, with leaves trailing over the front.
-    blobs = [dict(c=Vector((x, y, z)), r=r, segs=9, lats=(-20, 20, 55), m=m[k]) for x, y, z, r, k in (
+    blobs = [dict(c=Vector((x, y, z)), r=r, segs=8, lats=(-20, 35), m=m[k]) for x, y, z, r, k in (
         (-1.6, -0.08, 2.66, (0.62, 0.42, 0.25), 'leaf_a'), (-0.95, 0.06, 2.82, (0.42, 0.34, 0.2), 'leaf_a'),
         (1.7, -0.04, 2.64, (0.55, 0.42, 0.25), 'leaf_a'))]
     canopy(p, blobs, wobble=0.05, seed=2)
@@ -505,7 +504,7 @@ def build_stump_seat(m):
     blobs = [dict(c=Vector((0.3, -0.16, 0.42)), r=(0.2, 0.2, 0.12), segs=8, lats=(-20, 30), m=m['leaf_b'])]
     canopy(p, blobs)
     mushroom(p, m, (-0.42, -0.36, 0), 0.28, 0.15)
-    return p.build(sharp=50)
+    return p.build(sharp=75)
 
 
 BUILDERS = {name: globals()['build_' + name] for name in CONTRACT}
@@ -526,6 +525,26 @@ def stats_of(obj):
     lo, hi = [min(c[i] for c in co) for i in range(3)], [max(c[i] for c in co) for i in range(3)]
     return dict(triangles=len(me.loop_triangles), vertices=len(co), materials=[x.name for x in me.materials],
                 min=[round(v, 3) for v in lo], max=[round(v, 3) for v in hi])
+
+
+def shorten(path):
+    """Material factors as four-digit numbers (Blender writes 17 digits each); returns the new file size."""
+    with open(path, 'rb') as fh:
+        data = fh.read()
+    n = struct.unpack_from('<I', data, 12)[0]
+    doc, rest = json.loads(data[20:20 + n]), data[20 + n:]
+
+    def tidy(v):
+        if isinstance(v, dict):
+            return {k: tidy(x) for k, x in v.items()}
+        return [tidy(x) for x in v] if isinstance(v, list) else round(v, 4) if isinstance(v, float) else v
+    doc['materials'] = tidy(doc['materials'])
+    text = json.dumps(doc, separators=(',', ':')).encode()
+    text += b' ' * (-len(text) % 4)
+    out = struct.pack('<III', 0x46546C67, 2, 20 + len(text) + len(rest)) + struct.pack('<II', len(text), 0x4E4F534A) + text + rest
+    with open(path, 'wb') as fh:
+        fh.write(out)
+    return len(out)
 
 
 def check(name, s):
@@ -633,7 +652,8 @@ def main():
     if total > TRIS_TOTAL:
         failures.append(f'{total} triangles in all')
     path = os.path.join(W.MODELS, GLB_NAME)
-    size = export_glb(list(objs.values()), path)
+    export_glb(list(objs.values()), path)
+    size = shorten(path)
     print(f'  {GLB_NAME}: {total} triangles, {size} bytes before compression')
     with open(MANIFEST, 'w', encoding='utf-8', newline='\n') as fh:
         json.dump(dict(generator='art/blender/kit/build_places_west.py', file=GLB_NAME, plain_bytes=size, triangles=total, nodes=stats), fh, indent=2)
