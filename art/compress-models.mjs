@@ -324,9 +324,10 @@ export async function decodeGlb(input) {
   return writeGlb(json, merged);
 }
 
-/** A plain copy with a buffer view for each accessor (what compressGlb takes), holding only the top-level nodes `keep` lets through. */
+/** A plain copy with a buffer view for each accessor (what compressGlb takes), holding only the top-level nodes `keep` lets through; texture coordinates go when nothing has a texture. */
 export async function plainGlb(input, keep = () => true) {
   const { json, bin } = readGlb(await decodeGlb(input)), scene = json.scenes[json.scene ?? 0]; scene.nodes = scene.nodes.filter(i => keep(json.nodes[i].name));
+  if (!json.textures?.length) for (const m of json.meshes) for (const p of m.primitives) for (const k of Object.keys(p.attributes)) if (/^(TEXCOORD|TANGENT)/.test(k)) delete p.attributes[k];
   // Renumber what the kept nodes reach, in the old order.
   const used = { nodes: new Set(), meshes: new Set(), accessors: new Set(), materials: new Set() };
   const visit = i => { used.nodes.add(i); const n = json.nodes[i]; if (n.mesh !== undefined) used.meshes.add(n.mesh); (n.children ?? []).forEach(visit); }; scene.nodes.forEach(visit);
@@ -341,8 +342,8 @@ export async function plainGlb(input, keep = () => true) {
   json.bufferViews = views; json.buffers = [{ byteLength: body }]; const merged = Buffer.alloc(body); for (const { at, data } of chunks) merged.set(data, at);
   return writeGlb(json, merged);
 }
-/** Files cut in parts: the models named here go to a file of their own. Creatures no one meets at home wait for a flight (src/creature-art.ts). */
-export const SPLITS = { 'creatures.glb': { 'creatures-away.glb': ['gummy', 'jelly', 'snowball', 'penguin', 'icebloom', 'magmaslime', 'minislime', 'firelizard', 'magmacrab', 'chameleon', 'flytrap', 'cloudsheep', 'yeti', 'mammoth'] } };
+/** Files cut in parts: the models named here go to a file of their own ('': nothing in the game shows them, they go nowhere). Creatures no one meets at home wait for a flight (src/creature-art.ts). */
+export const SPLITS = { 'creatures.glb': { 'creatures-away.glb': ['gummy', 'jelly', 'snowball', 'penguin', 'icebloom', 'magmaslime', 'minislime', 'firelizard', 'magmacrab', 'chameleon', 'flytrap', 'cloudsheep', 'yeti', 'mammoth'] }, 'farm.glb': { '': ['egg_basket'] }, 'fish.glb': { '': ['lily_pad'] } };
 
 const kb = n => `${(n / 1024).toFixed(1)} KB`;
 async function main(args) {
@@ -361,7 +362,7 @@ async function main(args) {
     const packed = isCompressed(readGlb(input).json); if (packed && !again) continue;
     for (const [part, names] of Object.entries(SPLITS[path.basename(file)] ?? {})) {
       const here = readGlb(input).json, inside = here.scenes[here.scene ?? 0].nodes.some(i => names.includes(here.nodes[i].name)); if (!inside) continue;
-      const whole = input; writeFileSync(path.join(path.dirname(file), part), await compressGlb(await plainGlb(whole, name => names.includes(name)), { reorder: !packed })); input = await plainGlb(whole, name => !names.includes(name)); console.log(`${path.basename(file)}: ${names.length} models moved to ${part}`);
+      const whole = input; if (part) writeFileSync(path.join(path.dirname(file), part), await compressGlb(await plainGlb(whole, name => names.includes(name)), { reorder: !packed })); input = await plainGlb(whole, name => !names.includes(name)); console.log(`${path.basename(file)}: ${names.length} models ${part ? `moved to ${part}` : 'left out'}`);
     }
     // Packed before: its triangles are in their best order already.
     const output = await compressGlb(isCompressed(readGlb(input).json) ? await plainGlb(input) : input, { reorder: !packed }), gz = [gzipSync(input).length, gzipSync(output).length];

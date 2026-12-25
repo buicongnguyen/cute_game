@@ -64,7 +64,7 @@ Ready but not loaded by the game yet:
 | --- | --- | ---: | ---: |
 | `farm.glb` | Farm pen: hen, chick, cow and calf, each split into body, head, legs, tail (and wings for the birds) around their joints; a 2 m fence segment, a gate with a swinging door, feed and water troughs, a coop and a hay bale; egg, milk bottle and egg basket | 128–1,490 each | 272 KB |
 
-The egg, milk and egg-basket icons (`icons/items/egg.webp`, `milk.webp`, `egg_basket.webp`) come from the same build. The offline worker keeps `farm.glb` the first time it is fetched instead of downloading it at install.
+The egg and milk icons (`icons/items/egg.webp`, `milk.webp`) come from the same build (it also draws an egg basket, which the game does not show and does not ship). The offline worker keeps `farm.glb` the first time it is fetched instead of downloading it at install.
 
 ## Rebuild
 
@@ -95,6 +95,9 @@ Only the binary changes: names, pivots, materials and triangle counts stay; posi
 normals become 8-bit octahedral vectors and the game turns them back into floats on load (`createGltfLoader` in
 `src/assets.ts`). Blender cannot import meshopt, so generators that read an installed model use `style.import_glb`,
 which decodes a plain temporary copy first (`node art/compress-models.mjs --decode in.glb out.glb` does the same by hand).
+The same step cuts a file in parts where `SPLITS` says so: `creatures.glb` keeps the creatures of home, those of the
+other planets go to `creatures-away.glb` (fetched on the way there), and models nothing shows are left out. Pictures
+in `public/assets/icons/` that nothing shows fail `tests/item-icons.test.ts`: some generators still write a few.
 
 - `--install` copies the results into `public/`. Without it, output stays in `art/generated/kit/`, which is not tracked.
 - `--render` refreshes the previews. `--fbx` refreshes the Unity exports.

@@ -3,11 +3,14 @@
 // by the game (icons.ts decorIcon). A missing file would fall back to an emoji, so this fails instead.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import * as M from '../src/model.ts';
 import { iconPath } from '../src/item-icons.ts';
 import { buildDecoration } from '../src/decorations-art.ts';
 import { COOKABLE } from '../src/tester.ts';
+import { DEFENCE_KINDS } from '../src/rescue-content.ts';
+import { POWER_KINDS } from '../src/ctf-content.ts';
+import { OPTIONS } from '../src/looks.ts';
 
 const root = new URL('../public/assets/icons/', import.meta.url);
 /** Width and height of a WebP (lossy 'VP8 ', lossless 'VP8L' or extended 'VP8X'), or null when it is not one. */
@@ -42,4 +45,11 @@ test('cooked food and farm dishes have their own 160 px Blender icons, not the r
   }
   const main = readFileSync(new URL('../src/main.ts', import.meta.url), 'utf8');
   assert.ok(!main.includes('cooked-art'), 'no flame-over-raw fallback left in the UI');
+});
+
+test('no picture is shipped that nothing in the game shows', () => {
+  const items = Object.keys(M.ITEMS).map(iconPath);
+  const shown = new Set([...items, ...DEFENCE_KINDS.map(k => `rescue/${k}.webp`), ...POWER_KINDS.map(k => `ctf/${k}.webp`), 'ctf/keeper.webp', ...Object.keys(OPTIONS).map(o => `looks/${o}.webp`), 'helper.webp']);
+  const files = readdirSync(root, { recursive: true, withFileTypes: true }).filter(f => f.isFile()).map(f => `${f.parentPath.replaceAll('\\', '/').split('/icons')[1]}/${f.name}`.replace(/^\/+/, ''));
+  assert.deepEqual(files.filter(f => !shown.has(f)), []);
 });

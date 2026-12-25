@@ -170,6 +170,14 @@ test('a gear file downloads nothing until something from it is worn, then only o
   assert.equal(loads, 1);
 });
 
+test('a second file of a kit joins it once, when it is first wanted', async () => {
+  const asked: string[] = [];
+  const kit = new KitLibrary(['home.glb'], async url => { asked.push(url); const scene = new T.Group(), model = new T.Group(); model.name = url === 'home.glb' ? 'boar' : 'yeti'; model.add(new T.Mesh(new T.BoxGeometry(), new T.MeshStandardMaterial())); scene.add(model); return scene; });
+  await kit.load(); assert.ok(kit.has('boar') && !kit.has('yeti'));
+  await Promise.all([kit.also('away.glb'), kit.also('away.glb')]);
+  assert.ok(kit.has('boar') && kit.has('yeti')); assert.deepEqual(asked, ['home.glb', 'away.glb']);
+});
+
 test('baking a model keeps the children of a merged mesh visible', async () => {
   const { bakeModel } = await import('../src/assets.ts');
   const root = new T.Group(), material = (color: string) => new T.MeshStandardMaterial({ color });
