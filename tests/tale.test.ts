@@ -123,6 +123,10 @@ test('whoever beats a guardian first is not sent back for the soup, and is paid 
   assert.deepEqual(S.scenesAfter(r, current(s)), ['treant-calm'], 'only the last one speaks');
   s.bosses.push('home:bear'); assert.equal(step(s).at(-1), 'c2.bear'); assert.equal(current(s), 'c1.home', 'the first open deed stays on the tracker');
 });
+test('a save without Pepper is never stuck: the stone hand takes her place', () => {
+  const s = load('save-mid'); s.friends = undefined; D.openTale(s); assert.equal(current(s), 'c1.pepper'); assert.equal(D.deedTarget(s, D.currentDeed(s)!).kind, 'hand');
+  assert.equal(D.talk(s, 'hand'), true); assert.deepEqual(step(s), ['c1.pepper']);
+});
 test('the feast waits for everyone', () => {
   const s = load('save'); D.openTale(s); assert.equal(D.talk(s, 'pepper'), false); s.tale!.notes.push('talk:f.feast'); assert.deepEqual(step(s), []);
   s.bosses = ['home:croc', 'home:mushking']; assert.deepEqual(step(s), ['s.croc', 's.mushking', 'f.feast']);

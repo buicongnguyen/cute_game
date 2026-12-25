@@ -107,7 +107,7 @@ export default {
   'And far below the hills, very slowly, something big breathes out.': 'Và sâu dưới những ngọn đồi, thật chậm, có ai đó to lớn thở ra một hơi.',
   // Players from before the story
   'Boss, you are back! The old stone hand holds an Ember now, and you are its keeper.': 'Sếp về rồi! Bàn tay đá già giờ đang giữ Than Hồng, và sếp là người giữ lửa.',
-  'Nothing of yours is lost. Cold lands look blue now: calm their guardians to warm them.': 'Đồ của sếp còn nguyên. Vùng nào lạnh thì có màu xanh: dỗ dành kẻ canh giữ là ấm lại.',
+  'Nothing of yours is lost. Cold lands look blue now: calm their guardians to warm them.': 'Đồ của sếp còn nguyên. Vùng nào lạnh thì phủ màu xanh lam: dỗ dành kẻ canh giữ là ấm.',
   // Calls from the cage
   'It is sipping the soup! Good tree! Now it is only half as grumpy!': 'Nó húp súp kìa! Cây ngoan! Giờ nó chỉ còn cáu một nửa thôi!',
   'Red ring! Step out of the red ring!': 'Vòng đỏ! Bước ra khỏi vòng đỏ!',

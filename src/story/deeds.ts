@@ -108,14 +108,15 @@ export function trackerView(s: SaveState, crops = 0): TrackerView {
 }
 
 /** Where the pointer leads: a thing of the world (world.ts entity kinds, a friend, a boss, a cage), or the backpack. */
-export type DeedTarget = { kind: 'plot' | 'shop' | 'critter' | 'upgrade' | 'bag' } | { kind: 'friend' | 'cage'; id: 'pepper' | 'sprout' | 'clover' } | { kind: 'boss'; id: GuardianId } | { kind: 'place'; id: StoryPlace };
+export type DeedTarget = { kind: 'plot' | 'shop' | 'critter' | 'upgrade' | 'bag' | 'hand' } | { kind: 'friend' | 'cage'; id: 'pepper' | 'sprout' | 'clover' } | { kind: 'boss'; id: GuardianId } | { kind: 'place'; id: StoryPlace };
 export function deedTarget(s: SaveState, deed: Deed, ownsWeapon = false): DeedTarget & { x: number; z: number } {
   const f = deed.finish, at = STORY_PLACES[deed.place], to = (t: DeedTarget, p: { x: number; z: number } = at) => ({ ...t, x: p.x, z: p.z });
   if ('harvests' in f) return to({ kind: 'plot' });
   if ('kills' in f) return to({ kind: 'critter' });
   if ('weapon' in f) return to({ kind: ownsWeapon ? 'bag' : 'shop' });
   if ('ranks' in f) return to({ kind: 'upgrade' });
-  if ('talk' in f || 'meal' in f) return to({ kind: 'friend', id: 'pepper' });
+  // A save from before the welcome may have no Pepper yet: the stone hand takes her place.
+  if ('talk' in f || 'meal' in f) return to(s.friends?.some(x => x.id === 'pepper') ? { kind: 'friend', id: 'pepper' } : { kind: 'hand' });
   if ('visit' in f) return to({ kind: 'place', id: f.visit });
   if ('calm' in f) return to({ kind: 'boss', id: GUARDIANS[f.calm].boss });
   // The cage first; once she follows, the way home.
@@ -174,9 +175,9 @@ export function visit(s: SaveState, x: number, z: number): StoryPlace | null {
   }
   return null;
 }
-/** Talked to a friend: true when the current deed was waiting for it. */
-export function talk(s: SaveState, friend: string): boolean {
-  const d = currentDeed(s); if (!d || !('talk' in d.finish) || d.finish.talk !== friend) return false;
+/** Talked to a friend, or used the stone hand (`'hand'` always works: Pepper may be on her break, or not found yet). True when the current deed was waiting for it. */
+export function talk(s: SaveState, to: string): boolean {
+  const d = currentDeed(s); if (!d || !('talk' in d.finish) || d.finish.talk !== to && to !== 'hand') return false;
   add(taleOf(s).notes, `talk:${d.id}`); return true;
 }
 /** The meal Pepper can make now; she needs no kitchen level (Hard opens the kitchen late). */
