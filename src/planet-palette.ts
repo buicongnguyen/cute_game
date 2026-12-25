@@ -105,8 +105,8 @@ const OWN: Palette = {
     // A warm leafy floor with sunlit moss.
     forest: ['#6cc648', '#9ccc3c', '#86a86e'],
     meadow: ['#9fe062', '#c4e860', '#6f9f96'],
-    // Mossy olive, so the teal Crocodile King stands out.
-    swamp: ['#84c450', '#62aa3c', '#8aa66a'],
+    // Deep teal-green with sunlit moss. The teal Crocodile King stands on warm mud (home-dress.ts), so he stays easy to see.
+    swamp: ['#3cb278', '#84be38', '#6a9c94'],
     canyon: ['#f4b26c', '#ee9a58', '#c9908c'],
   },
   water: {
@@ -132,7 +132,7 @@ const OWN: Palette = {
   },
   // Very dark blue, with blue and teal clouds only and round stars.
   space: { sky: '#050a24', hemi: ['#c8d8ff', '#1c2a6a'], stars: ['#ffffff', '#cfe4ff', '#ffe9b0'], nebulae: ['rgba(60,130,255,.5)', 'rgba(40,200,220,.42)', 'rgba(80,110,255,.48)', 'rgba(70,235,200,.36)'], round: true, paint: { Basalt: '#3a4064' } },
-  // The Crocodile King: dark teal with a warm belly, against the swamp's mossy olive.
+  // The Crocodile King: dark teal with a warm belly, against the warm mud of his lagoon.
   paint: {
     croc: { 'Creature croc': '#1f7266', 'Creature croc dark': '#104a48', 'Creature croc belly': '#ffcf7a' },
     // King Bear a shade darker, so he stands off the canyon's clay; the Snow Yeti cream with indigo shadows, warm against the cold glacier.

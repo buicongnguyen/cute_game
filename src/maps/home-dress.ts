@@ -50,7 +50,8 @@ export const HOME_DRESS: Readonly<Record<string, PlaceDress>> = {
     props: [['reed_totem', -3.4, 10, 10, 1.15, .6], ['reed_totem', 3.4, 10, -10, 1.15, .6], ['lily_big', 7, -24, 0, 1.3], ['lily_big', -3.4, -17.8, 80, 1.1], ['lily_big', 2.2, -15.4, 200, 1], ['lily_big', -4.4, -25.4, 140, 1.4], ['lily_big', 4.6, -18.6, 300, .9],
       ['lily_big', -19, -5, 20, 1.1], ['lily_big', -26, -11, 160, 1.3], ['lily_big', -20.6, -12.4, 250, .9], ['tree_swamp', 12.6, -10.4, 0, 1.2, .6], ['tree_swamp', -9.6, -9.6, 90, 1.25, .6], ['log', 12.4, -2, 100, 1.4, .5], ['log', -11.2, -2, 60, 1.3, .5], ['tree_swamp', -10.4, 19.4, 0, 1.15, .6], ['tree_swamp', 11, 19.6, 0, 1.2, .6]],
     cover: [['reeds', 40, 11.4, 14.5], ['tuft', 24, 6, 14], ['glow_shrooms', 14, 10, 14], ['fern', 12, 10.5, 14]],
-    floor: [[0, 0, 12.5, '#6f8f3a', .8], [0, -1, 7.4, '#75663a', .9]],
+    // Light, warm mud: the dark teal king stands out on it.
+    floor: [[0, 0, 12.5, '#7fa03c', .8], [0, -1, 7.8, '#b08a48', .9]],
   },
   'mushroom-court': {
     // A fairy ring with doors on all sides. Ten metres round the king stay free, and a giant either stands well clear or grows out

@@ -86,7 +86,8 @@ export function enrichGround(planet: PlanetId, x: number, z: number, detail: Gro
   if (plain) out.multiplyScalar(1 + broad * .08 + mid * .04);
   else out.offsetHSL(broad * .028, look.s + broad * .04, look.l + broad * .055 + mid * .03 + (1 - shade) * Math.max(0, broad) * .04);
   const zone = planet === 'home' ? paintZone(x, z) : null;
-  if (zone) out.lerp(tint.set(ZONES[zone][1]), smoothstep(noise2(x * .045 + 41.7, z * .045 + 3.3), .48, .8) * .4);
+  // The second colour is a broad, faint drift; in the swamp it is moss, in clear patches of some 8 m (turned off the grid, with ragged edges).
+  if (zone) out.lerp(tint.set(ZONES[zone][1]), zone === 'swamp' ? smoothstep(noise2(x * .1 + z * .06 + 41.7, z * .1 - x * .06) * .62 + noise2(x * .27, z * .27 + 3.3) * .38, .5, .64) * .85 : smoothstep(noise2(x * .045 + 41.7, z * .045 + 3.3), .48, .8) * .4);
   // Under trees and beside rocks the ground is darker: cool in the village, warm on the forest floor, rose-brown on the canyon's clay.
   if (shade > 0) out.lerp(tint.set(zone ? ZONES[zone][2] : look.shade).multiply(out), shade * (planet === 'lava' || planet === 'shadow' ? .4 : .7));
   for (const p of detail.water) {
