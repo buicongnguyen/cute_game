@@ -16,7 +16,7 @@
 #app #hud .talk-skip { min-width: 48px; min-height: 44px; align-self: stretch; padding: 0 9px; border: 0; border-left: 2px solid #ffe1b0; border-radius: 0 15px 15px 0; background: #fff1d6; color: #7a4a1c; font: 800 13px/1 inherit; font-family: inherit; cursor: pointer; }
 #app #hud .talk-next:focus-visible, #app #hud .talk-skip:focus-visible { outline: 3px solid #2f6bff; outline-offset: 1px; }
 body.talking #app:has(#hud) #toasts { top: auto; bottom: calc(100vh - var(--talk-top, 60vh) + 6px); bottom: calc(100dvh - var(--talk-top, 60dvh) + 6px); }
-body.talking #app #guide-pointer .gp-label { visibility: hidden; }
+body.talking #app #guide-pointer .gp-label, body.talking #discovery-progress { visibility: hidden; } /* the telescope pill hangs over the village square, where the bar lies */
 #app #hud .quest-tracker.waiting { visibility: hidden; }
 #app #hud .talk-bar.tight { grid-template-columns: 1fr; }
 #app #hud .talk-bar.tight .talk-next { min-height: 102px; padding: 5px 4px 5px 5px; gap: 7px; align-items: start; }
