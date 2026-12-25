@@ -35,8 +35,9 @@ export function ribbons(texture: T.Texture, { homeMap, toonMaterial, groundKeep 
   const map = homeMap(), position: number[] = [], normal: number[] = [], color: number[] = [], uv: number[] = [], index: number[] = [], tone = new T.Color(), other = new T.Color(), keep = groundKeep('home');
   const point = (x: number, y: number, z: number, c: T.Color, alpha: number) => { position.push(x, y, z); normal.push(0, 1, 0); color.push(c.r * keep[0] / BASE, c.g * keep[1] / BASE, c.b * keep[2] / BASE, alpha); uv.push(.01, 0); return position.length / 3 - 1; };
   /** `there`: the lanes of another region, and how much (0..1) each point of the line lies in it. */
-  const lay = (way: readonly Dot[], lanes: Lane[], y: number, wobble: number, there: Lane[], inside: (x: number, z: number) => number) => {
-    // Finer steps in the last metres, where the ends are round.
+  const lay = (every: readonly Dot[], lanes: Lane[], y: number, wobble: number, there: Lane[], inside: (x: number, z: number) => number) => {
+    // Two metres a step will do between the ends; finer steps in the last metres, which are round.
+    const way = every.filter((_, i) => i < 5 || i > every.length - 7 || i % 2 === 0);
     const line = way.flatMap(([x, z], i): Dot[] => { const next = way[i + 1]; if (!next || i > 3 && i < way.length - 5) return [[x, z]]; return [0, .2, .4, .6, .8].map(t => [x + (next[0] - x) * t, z + (next[1] - z) * t]); });
     const long: number[] = [0]; for (let i = 1; i < line.length; i++) long.push(long[i - 1] + Math.hypot(line[i][0] - line[i - 1][0], line[i][1] - line[i - 1][1]));
     const total = long[long.length - 1], start = position.length / 3, n = lanes.length;
@@ -72,9 +73,9 @@ export function ribbons(texture: T.Texture, { homeMap, toonMaterial, groundKeep 
       });
     }
     for (let k = 0; k < (look.leaves ?? 0); k++) {
-      const a = k * 2.399, d = 3 + 10 * Math.sqrt((k * .618) % 1), x = p.x + Math.cos(a) * d, z = p.z + Math.sin(a) * d, turn = k * 1.7, size = .16 + (k * .37 % 1) * .14, c = Math.cos(turn) * size, s = Math.sin(turn) * size;
+      const a = k * 2.399, d = 3 + 10 * Math.sqrt((k * .618) % 1), x = p.x + Math.cos(a) * d, z = p.z + Math.sin(a) * d, turn = k * 1.7, size = .09 + (k * .37 % 1) * .07, c = Math.cos(turn) * size, s = Math.sin(turn) * size;
       tone.set(['#f2a02c', '#e2622c', '#ffd23f', '#a4cc3c'][k % 4]);
-      const o = point(x + c * 1.7, .022, z + s * 1.7, tone, 1); point(x - s * .8, .022, z + c * .8, tone, 1); point(x - c * 1.7, .022, z - s * 1.7, tone, 1); point(x + s * .8, .022, z - c * .8, tone, 1); index.push(o, o + 1, o + 2, o, o + 2, o + 3);
+      const o = point(x + c * 1.6, .022, z + s * 1.6, tone, 1); point(x - s, .022, z + c, tone, 1); point(x - c * 1.6, .022, z - s * 1.6, tone, 1); point(x + s, .022, z - c, tone, 1); index.push(o, o + 1, o + 2, o, o + 2, o + 3);
     }
   }
   // The side roads first, so the main ones lie over their forks; the water last.

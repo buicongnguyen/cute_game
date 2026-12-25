@@ -4,7 +4,7 @@ import type { PlaceDress } from './types.ts';
 export const HOME_DRESS: Readonly<Record<string, PlaceDress>> = {
   'old-bridge': {
     props: [['lantern_post', 5.4, -2.9, 200, 1, .3], ['lantern_post', -5.4, 3.1, 20, 1, .3], ['signpost', -11.2, -1.4, 20, 1, .3], ['tree_round', 5.6, -7.6, 50, 1.25, .65], ['tree_pine', -5.6, -7.4, 0, 1.2, .5],
-      ['tree_round', -6.2, -12.6, 120, 1.15, .6], ['tree_pine', 5.7, -12.4, 0, 1.3, .55], ['tree_pine', -8.4, -16.4, 60, 1.4, .6], ['bush', 4.7, -5, 0, 1.3], ['bush', -4.8, -10, 80, 1.2], ['tree_pine', -7.4, 8.6, 0, 1.05, .5], ['bush', 5, 6.6, 30, 1.35]],
+      ['tree_round', -6.2, -12.6, 120, 1.15, .6], ['tree_pine', 5.7, -12.4, 0, 1.3, .55], ['tree_pine', -8.4, -16.4, 60, 1.4, .6], ['bush', 4.7, -5, 0, 1.3], ['bush', -4.8, -10, 80, 1.2], ['tree_pine', -7.4, 8.6, 0, 1.05, .5], ['bush', 4.6, 9.4, 30, 1.35]],
     cover: [['reeds', 14, 4.6, 9], ['flowers', 8, 4.6, 7.5], ['fern', 8, 5, 9]],
   },
   'twin-pond': {
@@ -22,7 +22,7 @@ export const HOME_DRESS: Readonly<Record<string, PlaceDress>> = {
       // Tall trees just outside the hedge close the clearing in.
       ['tree_pine', 19.2, 5.4, 0, 1.35, .6], ['tree_round', 19.6, -2.6, 70, 1.3, .7], ['tree_pine', 17.6, -11.6, 0, 1.5, .65], ['tree_round', 12.8, -16.6, 10, 1.25, .7], ['tree_pine', -12.4, -17.2, 0, 1.5, .65], ['tree_round', -18.4, -9.6, 140, 1.35, .7], ['tree_pine', -19.2, -3.4, 0, 1.35, .6], ['tree_round', -18.2, 3.4, 220, 1.2, .65]],
     cover: [['toadstools', 14, 10, 14], ['glow_shrooms', 18, 10.5, 14.5], ['flowers', 22, 9, 14.5], ['fern', 26, 10.5, 14.5], ['tuft', 40, 7, 14]],
-    floor: [[0, 0, 13.5, '#3f8a2c', .75], [0, -2, 8.6, '#8a6a38', .95]], leaves: 70,
+    floor: [[0, 0, 13.5, '#3f8a2c', .75], [0, -2, 8.6, '#8a6a38', .95]], leaves: 90,
     lines: [['#7a4a26', .75, [-1, -11.2], [-3, -8.4], [-2.6, -5.6], [-5.2, -3.4]], ['#7a4a26', .75, [1, -11.2], [2.6, -8], [5.4, -6.2], [6, -3]], ['#7a4a26', .6, [-1.6, -11.6], [-5.4, -10], [-8, -7.4]], ['#7a4a26', .6, [1.6, -11.6], [5.4, -10.6], [9, -8]], ['#7a4a26', .6, [0, -10.8], [.6, -7.4], [-.4, -4.6]]],
   },
   'red-arch': {
@@ -56,7 +56,7 @@ export const HOME_DRESS: Readonly<Record<string, PlaceDress>> = {
     props: [['mushroom_giant_a', -10, -8.6, 20, 1.15, .75], ['mushroom_giant_b', 9.4, -10, 0, 1.1, .7], ['mushroom_giant_a', .6, -12.2, 200, .95, .6], ['mushroom_giant_b', -12.8, 1, 160, 1, .65], ['mushroom_giant_a', 12.2, .6, 90, .9, .6], ['mushroom_giant_b', 11.4, 14.8, 40, .95, .6], ['mushroom_giant_a', -12.2, 14.6, 0, .85, .55], ['mushroom_giant_b', -5, -12.8, 60, .8, .5],
       ['lantern_post', -4.4, 14.6, 160, 1, .3], ['lantern_post', 4.4, 14.6, 20, 1, .3], ['stump_seat', -8.6, -3.4, 0, 1, .55], ['stump_seat', 8.4, -4.4, 50, 1, .55]],
     cover: [['toadstools', 30, 8, 13], ['glow_shrooms', 16, 9.5, 13], ['flowers', 24, 7, 13], ['fern', 14, 10.5, 13], ['tuft', 26, 5, 13]],
-    floor: [[0, 0, 12.5, '#4f9a34', .7], [0, -.5, 7.4, '#a7793c', .85], [0, -.5, 3.4, '#d9463c', .5]],
+    floor: [[0, 0, 12.5, '#4f9a34', .7], [0, -.5, 7.4, '#a7793c', .85]],
   },
   'blue-lake': {
     props: [['stump_seat', -12.8, 5.4, 60, 1, .5], ['lantern_post', -13.4, -.8, 150, 1, .3], ['lily_big', 5.6, 3.6, 0, 1.2], ['lily_big', -4.6, 6, 130, 1]],

@@ -71,6 +71,6 @@ function forest({ free, cleared }: FillContext, map: BakedMap): DecorPlacement[]
 
 /** `kept`: the frozen pieces of the village, the other wilds and the rim. */
 export function homeScenery(kept: readonly DecorPlacement[], context: FillContext): DecorPlacement[] {
-  const map = context.map ?? homeMap(), stays = kept.filter(p => { const d = Math.hypot(p.x, p.z); return d < 18 || d > 148 || openGround(map, p.x, p.z, p.radius > 0) && !(p.radius && context.cleared(p.type, p.x, p.z)); });
+  const map = context.map ?? homeMap(), stays = kept.filter(p => { const d = Math.hypot(p.x, p.z); return d < 18 || d > 148 || openGround(map, p.x, p.z, p.radius > 0) && !context.cleared(p.type, p.x, p.z); });
   return [...stays, ...forest(context, map)];
 }
