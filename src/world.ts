@@ -1681,7 +1681,7 @@ export class World {
   private feel(){const w=this;this.bossFeel??=new BossFeel();return this.feelHost??={get time(){return w.time;},get position(){return w.position;},get enemies(){return w.enemies;},get fx(){return w.fx??null;},get scene(){return w.scene;},get viewX(){return w.cameraTarget.x;},get viewZ(){return w.cameraTarget.z;},
     shove:(x,z,solid)=>{const was=this.passBodies;this.passBodies=!solid;try{this.move(x,z);}finally{this.passBodies=was;}},moveBoss:(e,x,z)=>{if(this.networkRole==='peer')return false;this.moveCreature(e as Enemy,x,z);return true;}};}
   dash() {for(let i=0;i<18;i++)this.move(Math.sin(this.facing)*.25,Math.cos(this.facing)*.25);this.burst(this.position.x,this.position.z,'#e8f5e1');}
-  private resolveOverlap(point:Point,obstacles:Obstacle[],clearance:number){
+  resolveOverlap(point:Point,obstacles:Obstacle[],clearance:number){
     // Only obstacles in nearby grid cells can touch the point (a push moves it, so each pass looks again).
     for(let pass=0;pass<8;pass++){let changed=false;for(const o of nearbyObstacles(obstacles,point.x,point.z,clearance+.015)){const distance=Math.hypot(point.x-o.x,point.z-o.z),minimum=o.r+clearance+.015;if(distance<minimum){const s=o as Partial<Solid>;/* a hedge or the river: straight out of its line, on the side it came from */if(s.nx!==undefined){const d=(point.x-o.x)*s.nx+(point.z-o.z)*s.nz!,by=(d<0?-minimum:minimum)-d;point.x+=s.nx*by;point.z+=s.nz!*by;changed=true;continue;}const angle=distance>.0001?Math.atan2(point.z-o.z,point.x-o.x):.73;point.x=o.x+Math.cos(angle)*minimum;point.z=o.z+Math.sin(angle)*minimum;changed=true;}}if(!changed)break;}
   }

@@ -36,6 +36,8 @@ export function mount(s: GameServices) {
   /** The story is told: solo, on the player's own save. */
   const told = () => g.solo() && w.state === save();
   const spoken = () => s.pref('story-talk', 'on') !== 'off';
+  // The banner of the hollow says who is there now.
+  const hollow = s.home.homeMap().data.places.find(p => p.id === 'sprout-hollow') as { hint: string } | undefined, guarded = hollow?.hint ?? '';
   const guardians = new Guardians(w, save, at), queue = new SceneQueue(save);
   let known: SaveState | null = null, clock = 0, cropCount = 0, stored = '', fallen = 0, callClock = 3, callTurn = 0, asked = -9999, foe: Enemy | null = null, hail: { e: Enemy; sight: number; until: number } | null = null, gifts = false;
 
@@ -227,7 +229,7 @@ export function mount(s: GameServices) {
     if ((callClock -= dt) > 0) return; callClock = CALL_EVERY_S;
     const calls = CALLS[foe.type as keyof typeof CALLS], cage = w.entities.find(e => e.kind === 'cage' && e.index === (held === 'sprout' ? 0 : 1)); if (!cage) return;
     const first = !gifts && gifted(st, foe.type!); if (first) gifts = true;
-    const spotAt = { x: cage.x, z: cage.z }; g.bubble('cage:' + held, pickCall(calls, first ? 0 : ++callTurn, foe.hp / foe.maxHp * (foe.part ?? 1), first), () => spotAt); s.tone('pop');
+    const spotAt = { x: cage.x, z: cage.z }; g.bubble('cage:' + held, `${name(held)}: ${t(pickCall(calls, first ? 0 : ++callTurn, foe.hp / foe.maxHp * (foe.part ?? 1), first))}`, () => spotAt); s.tone('pop');
   }
   /** Walking up to a guardian whose approach has a scene: it dozes until the words are said, so they are not lost to the fight. */
   function approach() {
@@ -255,6 +257,7 @@ export function mount(s: GameServices) {
       const step = clock; clock = 0;
       if (told() && !document.hidden) {
         const st = save(); cropCount = countCrops();
+        if (hollow) hollow.hint = isWarm(st, 'forest') && st.tale?.settled.includes('treant') ? 'The Ancient Treant rests here, warm at last' : guarded;
         const before = st.tale?.notes.length ?? 0; if (!w.interior && w.planet === 'home') { visit(st, w.position.x, w.position.z); approach(); fight(step); }
         if (due(st).length) finish(); else if ((st.tale?.notes.length ?? 0) !== before) g.change(() => {});
         keep();

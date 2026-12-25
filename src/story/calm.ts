@@ -46,6 +46,7 @@ export class Guardians {
     Object.assign(e, { kind: 'guardian', icon: GUARDIAN_ICON[e.type!], hp: e.baseMaxHp ?? e.maxHp, maxHp: e.baseMaxHp ?? e.maxHp, phase: 'idle', dying: 0, stun: 0, respawn: 0, lift: 0, statuses: {}, stagger: undefined, telegraphs: [], skillEffects: [], enraged: false, scaled: false });
     e.mesh.visible = true; if (w.lastHit?.e === e) w.lastHit = null; if (w.selected === e) { w.selected = null; w.destination = null; w.route = []; w.ring.visible = false; }
     const solid = { x: e.x, z: e.z, r: e.radius * .85 }; w.obstacles.push(solid); this.solids.set(e, solid); this.calm.set(e, knelt);
+    w.resolveOverlap(w.position, w.obstacles, .36); // it may have come down on the explorer's toes
   }
   private wake(e: Enemy) {
     const w = this.world, solid = this.solids.get(e); this.solids.delete(e); w.obstacles = w.obstacles.filter(o => o !== solid);
@@ -72,8 +73,8 @@ export class Guardians {
       const d = Math.hypot(e.x - w.position.x, e.z - w.position.z); if (d > SEEN) { e.mesh.visible = false; continue; }
       const k = Math.min(1, was + dt * .7), ease = k * k * (3 - 2 * k), breath = Math.sin(w.time * 1.3); if (k !== was) this.calm.set(e, k);
       w.updateEnemyVisual(e, dt);
-      // Down on its knees, bowed, breathing slowly; now and then a leaf or a spark of warmth rises from it.
-      e.mesh.position.y -= .5 * ease; e.mesh.scale.y *= 1 - .3 * ease + breath * .018; e.mesh.scale.x *= 1 + .12 * ease; e.mesh.scale.z *= 1 + .12 * ease; e.mesh.rotation.x += .16 * ease; e.mesh.rotation.z *= 1 - ease;
+      // Down on its knees, face up, breathing slowly; now and then a leaf or a spark of warmth rises from it.
+      e.mesh.position.y -= .3 * ease; e.mesh.scale.y *= 1 - .24 * ease + breath * .02; e.mesh.scale.x *= 1 + .1 * ease; e.mesh.scale.z *= 1 + .1 * ease; e.mesh.rotation.x -= .16 * ease; e.mesh.rotation.z *= 1 - ease;
       if (d < 18 && (this.leaf -= dt) <= 0) { this.leaf = 1.6; w.fx?.burst({ x: e.x, y: 1.4, z: e.z }, { n: 3, color: LEAVES, glow: true, size: .14, speed: 1.1, up: 1.8, y: .6, life: 1.6, gravity: -.2 }); }
     }
   }

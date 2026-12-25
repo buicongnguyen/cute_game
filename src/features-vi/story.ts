@@ -73,6 +73,7 @@ export default {
   'The palm is cold. Harvest something, and it may wake up.': 'Lòng bàn tay lạnh ngắt. Thu hoạch gì đó đi, biết đâu nó thức dậy.',
   'Tell Pepper you are here': 'Báo cho Hạt Tiêu biết sếp đã tới',
   'Hand over three crops': 'Đưa ba món nông sản',
+  'The Ancient Treant rests here, warm at last': 'Cây Cổ Thụ nghỉ ngơi ở đây, cuối cùng cũng ấm',
   'Warm': 'Ấm áp',
   'Cold': 'Lạnh giá',
   'A CALM GUARDIAN': 'NGƯỜI CANH GIỮ HIỀN LÀNH',
