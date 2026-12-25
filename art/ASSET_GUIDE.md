@@ -40,7 +40,6 @@ Built with Blender by headless generators (5.2.5 LTS since 2026-11-27; earlier m
 | `storage-chest.glb` | Treasure chest with gold bands | 1,136 | 36 KB |
 | `workshop.glb` | Workbench, pegboard tools, anvil on a stump, striped awning | 3,364 | 100 KB |
 | `kitchen.glb` | Cauldron of soup over glowing embers | 2,440 | 60 KB |
-| `well.glb` | Stone well with a red gable roof and bucket | 2,824 | 88 KB |
 | `scenery.glb` | 11 pieces: blossom, round and pine trees, bush, flowers, grass tuft, rock, stepping stone, fence, gate, mushroom | 36–598 each | 82 KB |
 | `crops.glb` | A sprout plus one mature model for each of the 19 crops | 97–370 each | 197 KB |
 | `fish.glb` | 18 fish and a boot, each with a separately wagging tail, plus the bobber, lily pad, lily flower and reeds | 148–450 each | 308 KB |
@@ -53,7 +52,7 @@ Built with Blender by headless generators (5.2.5 LTS since 2026-11-27; earlier m
 | `wilds.glb` | Nine home-wilds pieces for the forest, swamp and canyon, also used for reeds around every pond | 114–496 each | 67 KB |
 | `places-west.glb` | Eleven pieces for the road to Sprout's Hollow and the places along it | 125–1,616 each | 60 KB |
 | `ember.glb` | Nine pieces: the stone hand, its coal, the friend lamp and the feast | 50–1,656 each | 44 KB |
-| `places-land.glb` | Thirteen pieces for the canyon, swamp and meadow places | 57–1,174 each | 72 KB |
+| `places-land.glb` | Thirteen pieces for the canyon, swamp and meadow places | 57–1,174 each | 73 KB |
 | `worlds-bright.glb` | Lollipop tree, candy cane, gumdrops, donut, cupcake, toy blocks, toy ball, cloud tree, sky rock, jungle tree, palm, coral | 150–523 each | 126 KB |
 | `worlds-harsh.glb` | Snowy pine, ice spire, snow rock, snowman, lava rock, obsidian, ash tree, small volcano, night tree | 120–416 each | 95 KB |
 
