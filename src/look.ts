@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { patchShader } from './shader-patch.ts';
 import type { PlanetId } from './content.ts';
 import { perfFlags } from './perf-flags.ts';
 import { LIGHT, PLANET_LIGHT, SUN_OFFSET, TOON_OWN, warmRamp } from './toon.ts';
@@ -81,7 +82,7 @@ const STOCK = 'vec3 CustomToneMapping( vec3 color ) { return color; }';
 /** Puts the curve into three's custom tone-mapping slot. Call before the first frame; safe to call again. */
 export function installGrade() {
   const chunk = T.ShaderChunk.tonemapping_pars_fragment;
-  if (chunk.includes(STOCK)) T.ShaderChunk.tonemapping_pars_fragment = chunk.replace(STOCK, GRADE_GLSL);
+  if (!chunk.includes(GRADE_GLSL)) T.ShaderChunk.tonemapping_pars_fragment = patchShader(chunk, { [STOCK]: GRADE_GLSL });
 }
 /** Turns the curve on or off for a renderer (materials marked `toneMapped: false`, the UI's own renderers and render targets never take it). */
 export function setGrade(renderer: T.WebGLRenderer, look: PlanetLook) {

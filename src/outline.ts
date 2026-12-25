@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { patchShader } from './shader-patch.ts';
 import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { perfFlags } from './perf-flags.ts';
 
@@ -24,7 +25,7 @@ export function outlineMaterial() {
   // Shared like kit materials: world disposal must leave it alive.
   material.userData.sharedKit = true;
   material.onBeforeCompile = shader => {
-    shader.vertexShader = shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\n\ttransformed += normalize( normal ) * ${OUTLINE_PUSH.toFixed(3)};`);
+    shader.vertexShader = patchShader(shader.vertexShader, { '#include <begin_vertex>': `#include <begin_vertex>\n\ttransformed += normalize( normal ) * ${OUTLINE_PUSH.toFixed(3)};` });
   };
   material.customProgramCacheKey = () => 'ink-outline';
   return (shared = material);

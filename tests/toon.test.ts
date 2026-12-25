@@ -35,10 +35,10 @@ test('our own ramp has 5 colour steps: the shade is blue-violet, the light a war
 
 test('the shader reads the colour of the ramp: patched once, and a grey ramp gives what it gave before', () => {
   const chunk = T.ShaderChunk.gradientmap_pars_fragment;
-  assert.ok(chunk.includes('texture2D( gradientMap, coord ).rgb')); assert.ok(!chunk.includes('texture2D( gradientMap, coord ).r )'));
+  assert.ok(chunk.includes('textureLod( gradientMap, coord, 0.0 ).rgb')); assert.ok(!chunk.includes('gradientMap, coord, 0.0 ).r )'));
   installRampColour(); installRampColour();
   assert.equal(T.ShaderChunk.gradientmap_pars_fragment, chunk, 'installing again changes nothing');
-  assert.equal(chunk.split('texture2D( gradientMap, coord )').length, 2, 'one lookup, as before');
+  assert.equal(chunk.split('( gradientMap, coord').length, 2, 'one lookup, as before');
   // The lookup on the CPU: with the grey ramp the three channels are the red channel three's own shader used.
   for (let k = -100; k <= 100; k++) {
     const d = k / 100, want = TOON_STEPS[Math.min(3, Math.floor((d * .5 + .5) * 4))] / 255;

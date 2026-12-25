@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { patchShader } from './shader-patch.ts';
 import type { KitPart } from './assets.ts';
 import type { DecorPlacement } from './biomes.ts';
 import { CAMERA } from './camera-rig.ts';
@@ -99,9 +100,9 @@ function cardMaterial(map: T.Texture, cellUv: number, glow = 0) {
   material.userData.sharedKit = true;
   material.onBeforeCompile = shader => {
     shader.uniforms.cardTime = time; shader.uniforms.cardUp = { value: cardUp }; shader.uniforms.cellUv = { value: cellUv };
-    shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute vec4 aCard;\nattribute vec3 aCell;\nuniform float cardTime;\nuniform vec3 cardUp;\nuniform float cellUv;')
-      .replace('#include <begin_vertex>', [
+    shader.vertexShader = patchShader(shader.vertexShader, {
+      '#include <common>': '#include <common>\nattribute vec4 aCard;\nattribute vec3 aCell;\nuniform float cardTime;\nuniform vec3 cardUp;\nuniform float cellUv;',
+      '#include <begin_vertex>': [
         // aCard: x0, y0, size, flip; aCell: atlas u, atlas v, wind seed. position.xy is the quad's 0..1 corner.
         // A mirrored card reads the image right to left but keeps its corners in order, so it stays front-facing and
         // its upward normal is not flipped (a back face would be lit from below, i.e. dark).
@@ -114,8 +115,9 @@ function cardMaterial(map: T.Texture, cellUv: number, glow = 0) {
         '#endif',
         // Only the upper part bends, more at the tip; neighbours sway a little out of step.
         `transformed.x += sin(cardTime * 1.9 + cardRoot.x * .35 + cardRoot.z * .27 + aCell.z) * ${CARD.sway.toFixed(3)} * cardV * cardV * aCard.z;`,
-      ].join('\n'))
-      .replace('#include <uv_vertex>', '#include <uv_vertex>\n#ifdef USE_MAP\nvMapUv = aCell.xy + vec2(aCard.w > 0.0 ? uv.x : 1.0 - uv.x, uv.y) * cellUv;\n#ifdef USE_EMISSIVEMAP\nvEmissiveMapUv = vMapUv;\n#endif\n#endif');
+      ].join('\n'),
+      '#include <uv_vertex>': '#include <uv_vertex>\n#ifdef USE_MAP\nvMapUv = aCell.xy + vec2(aCard.w > 0.0 ? uv.x : 1.0 - uv.x, uv.y) * cellUv;\n#ifdef USE_EMISSIVEMAP\nvEmissiveMapUv = vMapUv;\n#endif\n#endif',
+    });
   };
   material.customProgramCacheKey = () => 'cover-card';
   return material;
