@@ -195,7 +195,7 @@ test('the story is complete data: ids, scenes and every word in both languages, 
   for (const text of new Set(texts)) {
     assert.ok(table[text], `no Vietnamese for "${text}"`); assert.ok(text.length <= 90, `${text.length}: ${text}`); assert.ok(table[text].length <= 90, `${table[text].length}: ${table[text]}`);
   }
-  for (const d of D.DEEDS) assert.ok(d.goal.length <= 19 && table[d.goal].length <= 15, `the tracker of a phone cuts "${d.goal}" / "${table[d.goal]}"`);
+  for (const d of D.DEEDS) assert.ok(d.goal.length <= 17 && table[d.goal].length <= 15, `the tracker of a phone cuts "${d.goal}" / "${table[d.goal]}"`);
   // What the page itself says, and nothing dead in the table.
   const page = ['features/story.ts', 'story/talk-bar.ts', 'main.ts', 'action-prompt.ts', 'model.ts'].map(f => readFileSync(new URL('../src/' + f, import.meta.url), 'utf8')).join('\n');
   for (const [, text] of page.slice(0, page.indexOf('import * as M')).matchAll(/'((?:[A-Z]|\p{Extended_Pictographic})[^'\\]*[a-z][^'\\]*)'/gu)) if (!/^(Enter|NumpadEnter|Space|KeyF|Escape|DEV)$/.test(text)) assert.ok(table[text], `no Vietnamese for "${text}"`);

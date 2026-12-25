@@ -51,7 +51,7 @@ export type StoryPlace = keyof typeof STORY_PLACES;
 export const DEEDS: readonly Deed[] = [
   { id: 'p.ember', chapter: 'prologue', speaker: 'story', place: 'village', title: 'Warm the stone hand', goal: 'Harvest a crop', reason: 'The Ember wakes up for things that grow.', finish: { harvests: 1 }, reward: [40, .3] },
   { id: 'p.weapon', chapter: 'prologue', speaker: 'pepper', place: 'village', title: 'Something to hold', goal: 'Equip a weapon', reason: 'The wilds are cold, and cold things bite.', finish: { weapon: true }, reward: [60, .3, 2] },
-  { id: 'p.gate', chapter: 'prologue', speaker: 'pepper', place: 'village', title: 'Save the fence', goal: 'Chase off creatures', reason: 'They are nibbling the fence, and it is our only fence.', finish: { kills: 3 }, sweeps: true, reward: [80, .4] },
+  { id: 'p.gate', chapter: 'prologue', speaker: 'pepper', place: 'village', title: 'Save the fence', goal: 'Chase creatures', reason: 'They are nibbling the fence, and it is our only fence.', finish: { kills: 3 }, sweeps: true, reward: [80, .4] },
 
   { id: 'c1.pepper', chapter: 'forest', speaker: 'pepper', place: 'village', title: 'Talk to Pepper', goal: 'Talk to Pepper', reason: 'She keeps looking at the west gate.', finish: { talk: 'pepper' }, reward: [40, .2] },
   { id: 'c1.camp', chapter: 'forest', speaker: 'pepper', place: 'wood-camp', title: 'Follow small footprints', goal: 'Find Sprout', reason: "Sprout went west, to the Woodcutter's Camp.", finish: { visit: 'wood-camp' }, reward: [60, .4, 3] },
@@ -68,8 +68,8 @@ export const DEEDS: readonly Deed[] = [
   { id: 'c2.bear', chapter: 'canyon', speaker: 'clover', place: 'bear-den', title: 'Calm King Bear', goal: 'Calm King Bear', reason: 'He has been too cold to sleep all winter.', finish: { calm: 'canyon' }, sweeps: true, reward: [350, .5] },
   { id: 'c2.home', chapter: 'canyon', speaker: 'clover', place: 'bear-den', title: 'Bring Barley home', goal: 'Bring Barley home', reason: 'Open her cage and walk back to the village.', finish: { home: 'clover' }, sweeps: true, reward: [400, .5] },
 
-  { id: 's.croc', chapter: 'swamp', speaker: 'sprout', place: 'croc-lagoon', title: 'Warm the swamp', goal: 'Calm Crocodile King', reason: 'Something big is sulking in the cold lagoon.', finish: { calm: 'swamp' }, reward: [300, .4] },
-  { id: 's.mushking', chapter: 'meadow', speaker: 'clover', place: 'mushroom-court', title: 'Warm the meadow', goal: 'Calm Mushroom King', reason: 'He pulled his hat down and talks to nobody.', finish: { calm: 'meadow' }, reward: [300, .4] },
+  { id: 's.croc', chapter: 'swamp', speaker: 'sprout', place: 'croc-lagoon', title: 'Warm the swamp', goal: 'Calm the big croc', reason: 'Something big is sulking in the cold lagoon.', finish: { calm: 'swamp' }, reward: [300, .4] },
+  { id: 's.mushking', chapter: 'meadow', speaker: 'clover', place: 'mushroom-court', title: 'Warm the meadow', goal: 'Calm the big hat', reason: 'He pulled his hat down and talks to nobody.', finish: { calm: 'meadow' }, reward: [300, .4] },
 
   { id: 'f.feast', chapter: 'feast', speaker: 'pepper', place: 'village', title: 'The feast', goal: 'Join the table', reason: 'All four lands are warm, and the soup is ready.', finish: { talk: 'pepper' }, reward: [1000, .5] },
 ];

@@ -25,7 +25,7 @@ export class ChatBubbles {
       if (b.left <= 0 || off) { b.el.remove(); this.bubbles.delete(who); continue; }
       const p = b.at(); this.v.set(p.x, 2.3, p.z).project(w.camera);
       let x = (this.v.x + 1) / 2 * innerWidth, y = (1 - this.v.y) / 2 * innerHeight;
-      if (b.edge) { if (this.v.z > 1) x = innerWidth - x; x = Math.max(104, Math.min(innerWidth - 104, x)); y = Math.max(Math.min(320, innerHeight * .5), Math.min(innerHeight * .56, y)); this.v.z = 0; }
+      if (b.edge) { if (this.v.z > 1) x = innerWidth - x; x = Math.max(124, Math.min(innerWidth - 124, x)); y = Math.max(Math.min(320, innerHeight * .5), Math.min(innerHeight * .56, y)); this.v.z = 0; }
       const hide = this.v.z > 1 || x < 70 || x > innerWidth - 70 || y < 50;
       b.el.style.visibility = hide ? 'hidden' : ''; b.el.style.transform = `translate(${x.toFixed(0)}px, ${y.toFixed(0)}px) translate(-50%, -100%)`;
     }
