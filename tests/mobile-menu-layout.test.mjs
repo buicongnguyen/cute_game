@@ -53,6 +53,8 @@ for (const [width, height] of [[320, 568], [390, 844], [844, 390]]) {
         await page.addStyleTag({ content: ':root { --safe-top: 24px; --safe-bottom: 34px; }' });
         await page.evaluate(() => window.__zoo.panel('settings'));
         await page.waitForTimeout(300);
+        // The sheet starts its slide 40 px lower: on a slow machine 300 ms is still its first frame.
+        await page.waitForFunction(() => !document.querySelector('#dialog').getAnimations().length, null, { timeout: 8000 });
         const safe = await page.evaluate(() => {
           const body = document.querySelector('#dialog-body'); body.scrollTop = body.scrollHeight;
           return { closeTop: document.querySelector('#dialog .close-button').getBoundingClientRect().top, lastBottom: body.lastElementChild.getBoundingClientRect().bottom };

@@ -11,38 +11,58 @@ import { warmPlaces, type WarmSave } from './warmth.ts';
  * - the land grid, painted by features/warmth-view.ts into the unused rows of the toon ramp's texture: for each metre how
  *   cold it is and how much lamplight falls there. Until it has loaded, everything outside the ring is cold, and only the cottage's door gives light.
  * Lamplight and the ember the explorer carries take the blue away around them and add amber, so colours come back there.
+ * Every pixel of the world runs this, so what is the same or straight across a triangle comes from its corners (vDusk: the
+ * place on the land grid, and the way from the ground under the middle of the view), and the ring is worked out only while one moves.
  */
 const DUSK = `float duskCold=.0; vec3 duskGlow=vec3(.0);
 #ifdef TOON
 if(ambientLightColor.b<.0){
-vec2 at=clamp(cameraPosition.xz -(vec4(vViewPosition,.0)*viewMatrix).xz,-147.,147.);
-vec4 land=vec4(.0,1.,.95-.95*smoothstep(.0,6.,distance(at,vec2(.0,-4.8))),.0);
+float pack=floor(-ambientLightColor.b/1000.),ring=-ambientLightColor.b-pack*1000.,past=.0,edge=.0;
+vec4 land=vec4(.0,1.,.0,.0);
 #ifdef USE_GRADIENTMAP
-if(textureSize(gradientMap,0).y>8)land=textureLod(gradientMap,(at+vec2(150.,152.))/300.,.0);
+if(textureSize(gradientMap,0).y>8)land=textureLod(gradientMap,clamp(vDusk.xy,vec2(.01,.0167),vec2(.99,.9967)),.0);else
 #endif
-vec3 dir=vec3(viewMatrix[0].z,viewMatrix[1].z,viewMatrix[2].z),ink=material.diffuseColor;
-float pack=floor(-ambientLightColor.b/1000.),ring=-ambientLightColor.b-pack*1000.,edge=floor(ambientLightColor.g/1000.+.5),
-past=distance(at,vec2(ambientLightColor.r,ambientLightColor.g-edge*1000.))-ring,
-ember=1.-smoothstep(.0,4.6,distance(at,cameraPosition.xz-dir.xz*cameraPosition.y/dir.y)),grey=dot(ink,vec3(.3,.5,.2));
-duskCold=mix(land.r,land.g,ring>998.?ambientLightColor.r:smoothstep(.0,6.,past))*pack/100.;
+land.b=.95-.95*smoothstep(.0,6.,distance(vDusk.xy*300.,vec2(150.,147.2)));
+if(ring<998.){
+edge=floor(ambientLightColor.g/1000.+.5);
+past=distance(vDusk.xy*300.-vec2(150.,152.),vec2(ambientLightColor.r,ambientLightColor.g-edge*1000.))-ring;
 edge*=.1*abs(land.g-land.r)*(1.-smoothstep(.0,3.6,abs(past-3.2)));
+duskCold=mix(land.r,land.g,smoothstep(.0,6.,past));
+}else duskCold=mix(land.r,land.g,ambientLightColor.r);
+duskCold*=pack*.01;
+if(duskCold+edge>.0){
+vec3 ink=material.diffuseColor;
+float ember=1.-smoothstep(.0,4.6,length(vDusk.zw)),grey=dot(ink,vec3(.3,.5,.2));
 duskGlow=duskCold*(land.b*vec3(4.6,2.,.4)+ember*vec3(2.1,1.25,.55))+edge*vec3(4.4,2.8,1.);
 ink=mix(ink,vec3(2.1,1.1,.3)*grey,min(.32,ink.g)*step(ink.b,ink.g)*duskCold*land.b+.45*edge);
 duskCold*=1.-.8*min(1.,1.3*land.b+.8*ember);
 ink=mix(ink,vec3(.22,.44,1.5)*grey,.5*duskCold);
-ink.b -=.6*duskCold*max(.0,ink.b-ink.g);
+ink.b-=.6*duskCold*max(.0,ink.b-ink.g);
 material.diffuseColor=ink;
 }
+}
 #endif`;
+if (!T.ShaderChunk.fog_vertex.includes('vDusk')) {
+  T.ShaderChunk.fog_vertex += `
+#ifdef TOON
+vec3 duskDown=vec3(viewMatrix[0].z,viewMatrix[1].z,viewMatrix[2].z);
+vec2 duskAt=(vec4(mvPosition.xyz,.0)*viewMatrix).xz;
+vDusk=vec4((cameraPosition.xz+duskAt+vec2(150.,152.))/300.,duskAt+duskDown.xz*cameraPosition.y/duskDown.y);
+#endif`;
+  T.ShaderChunk.fog_pars_vertex += '\n#ifdef TOON\nvarying vec4 vDusk;\n#endif';
+  T.ShaderChunk.fog_pars_fragment += '\n#ifdef TOON\nvarying vec4 vDusk;\n#endif';
+}
 /** Sun, sky and ground light of the dusk (linear): a lilac last light, a deep blue sky, a plum bounce. */
 const SUN = 'vec3(.58,.46,1.7)', SKY = 'vec3(.2,.25,1.62)', GROUND = 'vec3(.36,.14,1.05)';
 const chunk = T.ShaderChunk.lights_fragment_begin;
 if (!chunk.includes('duskCold')) T.ShaderChunk.lights_fragment_begin = patchShader(chunk, {
   'IncidentLight directLight;': `IncidentLight directLight;\n${DUSK}`,
   'getDirectionalLightInfo( directionalLight, directLight );': `getDirectionalLightInfo( directionalLight, directLight );
-directLight.color=mix(directLight.color,${SUN},duskCold);`,
+if(duskCold>.0)directLight.color=mix(directLight.color,${SUN},duskCold);`,
   'vec3 irradiance = getAmbientLightIrradiance( ambientLightColor );': 'vec3 irradiance=ambientLightColor.b<.0?duskGlow:ambientLightColor;',
-  'irradiance += getHemisphereLightIrradiance( hemisphereLights[ i ], geometryNormal );': `irradiance+=mix(getHemisphereLightIrradiance(hemisphereLights[ i ],geometryNormal),mix(${GROUND},${SKY},.5*dot(geometryNormal,hemisphereLights[ i ].direction)+.5),duskCold);`,
+  'irradiance += getHemisphereLightIrradiance( hemisphereLights[ i ], geometryNormal );': `vec3 duskSky=getHemisphereLightIrradiance(hemisphereLights[ i ],geometryNormal);
+if(duskCold>.0)duskSky=mix(duskSky,mix(${GROUND},${SKY},.5*dot(geometryNormal,hemisphereLights[ i ].direction)+.5),duskCold);
+irradiance+=duskSky;`,
 });
 
 const EVEN = 999;

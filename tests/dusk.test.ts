@@ -22,7 +22,7 @@ const cell = (field: Float32Array, x: number, z: number) => field[Math.floor(z +
 
 test('the dusk is part of the shader every toon material shares, and reads its numbers from one light', () => {
   const chunk = T.ShaderChunk.lights_fragment_begin;
-  for (const piece of ['if(ambientLightColor.b<.0)', 'directLight.color=mix(', 'irradiance+=mix(', '?duskGlow:ambientLightColor']) assert.ok(chunk.includes(piece), piece);
+  for (const piece of ['if(ambientLightColor.b<.0)', 'directLight.color=mix(', 'duskSky=mix(', '?duskGlow:ambientLightColor']) assert.ok(chunk.includes(piece), piece);
   // The shader's own arithmetic (dusk.ts) on what the light carries.
   const read = (l: DuskLight) => { const pack = Math.floor(-l.color.b / 1000), edge = Math.floor(l.color.g / 1000 + .5); return { strength: pack / 100, ring: -l.color.b - pack * 1000, edge: edge / 10, x: l.color.r, z: l.color.g - edge * 1000 }; };
   assert.deepEqual(read(new DuskLight().ring(-98, -40, 30, 1, 1)), { strength: 1, ring: 30, edge: 1, x: -98, z: -40 });
