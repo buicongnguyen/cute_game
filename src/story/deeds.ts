@@ -218,6 +218,24 @@ export function talk(s: SaveState, to: string): boolean {
 }
 /** The meal Pepper can make now; she needs no kitchen level (Hard opens the kitchen late). */
 export function mealWanted(s: SaveState): Meal | null { const f = currentDeed(s)?.finish; return f && 'meal' in f ? f.meal : null; }
+/** A crop this near to ripe (ms) is worth waiting for; the stone hand makes slow ones this quick, so often per meal. */
+export const SOON_MS = 45_000;
+const WARM_MS = 20_000, WARM_TIMES = 3;
+const ripeIn = (p: SaveState['plots'][number], now: number) => p.crop ? p.plantedAt + (p.growDuration ?? Infinity) - now : Infinity;
+/** Beds that are ripe or will be in a moment. */
+export const soonRipe = (s: SaveState, now: number) => s.plots.reduce((n, p) => n + Number(ripeIn(p, now) < SOON_MS), 0);
+/**
+ * Pepper waits for crops and every bed that could give one holds a slow one (Sprout plants star fruit: 13 minutes): the
+ * stone hand warms as many as the pot lacks. Returns those beds.
+ */
+export function warmBeds(s: SaveState, crops: number, now: number): number[] {
+  const meal = mealWanted(s), lacks = CROPS_FOR_MEAL - crops - soonRipe(s, now); if (!meal || lacks <= 0) return [];
+  const slow = s.plots.flatMap((p, i) => p.crop && ripeIn(p, now) >= SOON_MS ? [i] : []); if (slow.length < lacks) return []; // there is a bed to plant first
+  const notes = taleOf(s).notes, times = notes.filter(n => n.startsWith(`warm:${meal}`)).length; if (times >= WARM_TIMES) return [];
+  notes.push(`warm:${meal}:${times}`);
+  const beds = slow.sort((a, b) => ripeIn(s.plots[a], now) - ripeIn(s.plots[b], now)).slice(0, lacks); for (const i of beds) s.plots[i].growDuration = Math.max(1, now - s.plots[i].plantedAt + WARM_MS);
+  return beds;
+}
 /** Pepper cooks the meal of the current deed from any CROPS_FOR_MEAL crops: `stock` lists what may be used, cheapest first. */
 export function makeMeal(s: SaveState, stock: readonly { id: string; count: number }[], take: (id: string, count: number) => boolean): Meal | null {
   const meal = mealWanted(s); if (!meal || stock.reduce((n, x) => n + x.count, 0) < CROPS_FOR_MEAL) return null;

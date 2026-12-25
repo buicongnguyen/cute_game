@@ -100,6 +100,15 @@ test('the feast finds free ground before the hand, and leaves the things of the 
   assert.deepEqual(feastSpot([{ x: 0, z: 0, r: 1.6 }]), { x: 0, z: 4.5 });
   const beds = [-3, 0, 3].map(x => ({ x, z: 5, r: 1 })), at = feastSpot(beds); for (const b of beds) assert.ok(Math.abs(b.x - at.x) > 3.7 + .7 || Math.abs(b.z - at.z) > 1.7 + .7);
 });
+test('slow crops are warmed when the pot waits for them: only what it lacks, and not for ever', () => {
+  const s = M.newGame(), now = 5_000_000; s.tale = { v: 1, done: D.DEEDS.slice(0, 11).map(d => d.id), seen: [], notes: [], choices: {}, settled: [], hurt: {} }; assert.equal(D.currentDeed(s)?.id, 'c2.cake');
+  const beds = (n: number, grow: number) => { s.plots.length = 0; for (let i = 0; i < 9; i++) s.plots.push(i < n ? { crop: 'star', plantedAt: now - 1000 * i, growDuration: grow } as M.Plot : { crop: null, plantedAt: 0 } as M.Plot); };
+  beds(2, 800_000); assert.deepEqual(D.warmBeds(s, 0, now), [], 'there are beds to plant first');
+  beds(9, 800_000); assert.equal(D.soonRipe(s, now), 0); assert.deepEqual(D.warmBeds(s, 1, now), [8, 7], 'the two that were nearest'); assert.equal(D.soonRipe(s, now), 2); assert.deepEqual(D.warmBeds(s, 1, now), []);
+  assert.ok(M.cropProgress(s.plots[8], now + 20_000) >= 1); assert.ok(M.cropProgress(s.plots[6], now + 20_000) < .1);
+  for (let i = 0; i < 9; i++) { beds(9, 800_000); D.warmBeds(s, 0, now); } beds(9, 800_000); assert.deepEqual(D.warmBeds(s, 0, now), [], 'three times a meal');
+  s.tale.done.push('c2.cake'); beds(9, 800_000); assert.deepEqual(D.warmBeds(s, 0, now), []);
+});
 test('every day has its own line, in turn', () => {
   const day = today(new Date(2026, 11, 26, 0, 5)); assert.equal(today(new Date(2026, 11, 26, 23, 55)), day); assert.equal(today(new Date(2026, 11, 27, 0, 5)), day + 1);
   for (const who of ['pepper', 'sprout', 'clover'] as const) { const week = [0, 1, 2, 3, 4, 5, 6].map(i => dayLine(who, day + i)); assert.equal(new Set(week).size, 7, who); }

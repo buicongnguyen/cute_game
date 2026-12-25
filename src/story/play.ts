@@ -15,7 +15,7 @@ import { addSettingsRow } from '../settings-extras.ts';
 import { inFight } from '../fight-state.ts';
 import { AFTER_DEFEAT, CALLS, OLD_NEWS, REMATCH, SPEAKERS, VISITS, type SceneId } from './lines.ts';
 import { dayLine, today } from './days.ts';
-import { CHAPTER_NAMES, CROPS_FOR_MEAL, DEEDS, ENDING, advance, chapterOpen, currentDeed, deedProgress, deedTarget, due, keepTale, makeMeal, mealWanted, openTale, placesOnMap, talk, taleKey, visit, type DeedDone, type Speaker } from './deeds.ts';
+import { CHAPTER_NAMES, CROPS_FOR_MEAL, DEEDS, ENDING, advance, chapterOpen, currentDeed, deedProgress, deedTarget, due, keepTale, makeMeal, mealWanted, openTale, placesOnMap, soonRipe, talk, taleKey, visit, warmBeds, type DeedDone, type Speaker } from './deeds.ts';
 import { SceneQueue, CALL_EVERY_S, owedScenes, pickCall, sceneFor, scenesAfter, type Page } from './scenes.ts';
 import { gifted, isGuardian } from './guardians.ts';
 import { Guardians, GUARDIAN_ICON } from './calm.ts';
@@ -161,7 +161,7 @@ export function mount(s: GameServices) {
       case 'plot': {
         const now = Date.now(); let ripe = -1, empty = -1, best = Infinity, near = Infinity;
         st.plots.forEach((p, i) => { const b = rules.bedPosition(st, i), d = Math.hypot(b.x - w.position.x, b.z - w.position.z); if (p.crop) { if (rules.cropProgress(p, now) >= 1 && d < best) { best = d; ripe = i; } } else if (d < near) { near = d; empty = i; } });
-        const growing = st.plots.filter(p => p.crop && ('harvests' in deed.finish || (1 - rules.cropProgress(p, now)) * (p.growDuration ?? Infinity) < 45_000)).length, i = ripe >= 0 ? ripe : growing + cropCount >= ('harvests' in deed.finish ? 1 : CROPS_FOR_MEAL) ? -1 : empty; // enough will be ripe in a moment: nothing to walk to
+        const growing = 'harvests' in deed.finish ? st.plots.filter(p => p.crop).length : soonRipe(st, now), i = ripe >= 0 ? ripe : growing + cropCount >= ('harvests' in deed.finish ? 1 : CROPS_FOR_MEAL) ? -1 : empty; // enough will be ripe in a moment: nothing to walk to
         return i < 0 ? 'meal' in deed.finish ? meanwhile(st) : null : go(find(e => e.kind === 'plot' && e.index === i), i === ripe ? '🧺 Ripe! Harvest here' : s.touch() ? '🌱 Tap a bed to plant' : '🌱 Click a bed to plant');
       }
       case 'shop': return go(find(e => e.kind === 'shop'), '🗡️ Buy or craft here');
@@ -175,10 +175,17 @@ export function mount(s: GameServices) {
       default: return goal.id === 'village' ? go(spot(0, goal.z - 6, 6), '🏡 Home', true) : go(spot(goal.x, goal.z, 3), `📍 ${s.home.homeMap().data.places.find(p => p.id === goal.id)?.name ?? ''}`, true);
     }
   }
+  /** Slow crops for the pot get the warmth of the stone hand. */
+  function warm(st: SaveState) {
+    const beds = warmBeds(st, cropCount, Date.now()); if (!beds.length) return;
+    g.change(() => {});
+    if (Math.hypot(w.position.x, w.position.z) < 30) s.toast(t('The stone hand warms the beds. Crops for the pot are nearly ripe!'), '🔥');
+    for (const i of beds) { const b = rules.bedPosition(st, i); w.fx?.burst(b, { n: 8, color: ['#ffb347', '#fff3d6'], glow: true, size: .12, speed: 1.4, up: 2.6, y: .4, life: 1.4, gravity: -.2 }); }
+  }
   /** Pepper's crops are growing (some twenty seconds): the crystal if a rank can be paid, else a creature to chase. */
   function meanwhile(st: SaveState): StoryGoal | null {
     const crystal = w.entities.find(e => e.kind === 'upgrade');
-    if (crystal && (['health', 'attack', 'defense'] as const).some(kind => rules.upgradeCost(st, kind) <= st.energy)) return { place: 'story', target: crystal, label: '💎 They are growing. A crystal upgrade meanwhile?' };
+    if (crystal && (['health', 'attack', 'defense'] as const).some(kind => rules.upgradeCost(st, kind) <= st.energy)) return { place: 'story', target: crystal, label: '💎 Upgrade while they grow' };
     const e = prey(); return e && { place: 'enemy' as 'story', target: e, label: '' };
   }
   /** The nearest creature worth chasing. */
@@ -306,6 +313,7 @@ export function mount(s: GameServices) {
         // Pepper in the middle of her beds: while a deed wants her, she comes before the bed under her feet.
         const cook = w.entities.find(e => e.id === 'friend:pepper') as (Entity & { awaited?: boolean }) | undefined; if (cook) { const f = currentDeed(st)?.finish; cook.awaited = !!f && ('talk' in f || 'meal' in f && cropCount >= CROPS_FOR_MEAL); }
         const before = st.tale?.notes.length ?? 0; if (!w.interior && w.planet === 'home') { visit(st, w.position.x, w.position.z); approach(); fight(step); hello(st); }
+        if (mealWanted(st) && w.planet === 'home') warm(st);
         const dine = currentDeed(st)?.id === 'f.feast';
         if (dine && !feast && !laying) { laying = true; void import('./feast.ts').then(m => { feast = new m.Feast(s); }).catch(() => { setTimeout(() => { laying = false; }, 8000); }); }
         feast?.tick(step, dine || queue.has('feast'));
