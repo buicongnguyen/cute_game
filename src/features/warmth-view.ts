@@ -16,25 +16,31 @@ export type Glow = readonly [x: number, z: number, reach: number, strength: numb
 
 /** Averages each square with its neighbours `r` metres either way, along both axes. */
 function soften(field: Float32Array, r: number) {
-  const line = new Float32Array(SIZE), n = r * 2 + 1;
-  for (const [step, next] of [[1, SIZE], [SIZE, 1]]) for (let k = 0; k < SIZE; k++) {
-    const at = (i: number) => field[k * next + Math.max(0, Math.min(SIZE - 1, i)) * step];
-    let sum = 0; for (let i = -r; i <= r; i++) sum += at(i);
-    for (let i = 0; i < SIZE; i++) { line[i] = sum / n; sum += at(i + r + 1) - at(i - r); }
-    for (let i = 0; i < SIZE; i++) field[k * next + i * step] = line[i];
+  const n = r * 2 + 1, line = new Float32Array(SIZE + n); // one row or column with its ends repeated
+  for (let axis = 0; axis < 2; axis++) for (let k = 0; k < SIZE; k++) {
+    const step = axis ? SIZE : 1, start = axis ? k : k * SIZE;
+    line.fill(field[start], 0, r); for (let i = 0, o = start; i < SIZE; i++, o += step) line[r + i] = field[o]; line.fill(field[start + (SIZE - 1) * step], SIZE + r);
+    let sum = 0; for (let i = 0; i < n; i++) sum += line[i];
+    for (let i = 0, o = start; i < SIZE; i++, o += step) { field[o] = sum / n; sum += line[i + n] - line[i]; }
   }
 }
-/** How cold each square metre is: 1 in a cold place, 0 in a warm one, about 10 m of blend between them. */
-export function coldField(map: BakedMap, warm: Warm) {
-  const field = new Float32Array(SIZE * SIZE);
-  for (let j = 0, o = 0; j < SIZE; j++) for (let i = 0; i < SIZE; i++, o++) {
-    // The village's own light reaches just past its fence.
-    const x = i - SIZE / 2 + .5, z = j - SIZE / 2 + .5, place = x * x + z * z < 21 * 21 ? 'village' : PLACES[map.grid[o] & 7];
-    field[o] = warm[place] ? 0 : 1;
-  }
-  soften(field, 3); soften(field, 2);
-  return field;
+/**
+ * How cold each square metre is: 1 in a cold place, 0 in a warm one, about 10 m of blend between them. The work comes in
+ * small pieces, so that during play a phone does one a frame.
+ */
+export function coldWork(map: BakedMap, warm: Warm) {
+  const field = new Float32Array(SIZE * SIZE), work: (() => void)[] = [], rows = 37;
+  for (let from = 0; from < SIZE; from += rows) work.push(() => {
+    for (let j = from, o = from * SIZE; j < from + rows; j++) for (let i = 0; i < SIZE; i++, o++) {
+      // The village's own light reaches just past its fence.
+      const x = i - SIZE / 2 + .5, z = j - SIZE / 2 + .5, place = x * x + z * z < 21 * 21 ? 'village' : PLACES[map.grid[o] & 7];
+      field[o] = warm[place] ? 0 : 1;
+    }
+  });
+  work.push(() => soften(field, 3), () => soften(field, 2));
+  return { field, work };
 }
+export function coldField(map: BakedMap, warm: Warm) { const { field, work } = coldWork(map, warm); for (const piece of work) piece(); return field; }
 export function glowField(glows: readonly Glow[]) {
   const field = new Float32Array(SIZE * SIZE);
   for (const [x, z, reach, strength] of glows) for (let j = Math.max(0, Math.floor(z - reach + SIZE / 2)); j < Math.min(SIZE, z + reach + SIZE / 2); j++) for (let i = Math.max(0, Math.floor(x - reach + SIZE / 2)); i < Math.min(SIZE, x + reach + SIZE / 2); i++) {
@@ -112,13 +118,17 @@ export function mount(s: GameServices) {
   };
 
   // ---- The sweep. `before` and `after` are the land grid's two channels; between sweeps only `after` is read.
-  let sweep: { t: number; x: number; z: number; spark: number; fade: boolean } | null = null, over = PLACES.every(p => warm[p]);
+  let sweep: { t: number; x: number; z: number; spark: number; fade: boolean; edge: number } | null = null, over = PLACES.every(p => warm[p]);
   const show = (next: Warm) => { field = coldField(map, next); paint(data, 0, field); ramp.needsUpdate = true; warm = next; over = PLACES.every(p => next[p]); drawShade(); };
+  const steps: (() => void)[] = [];
   const begin = (next: Warm, place: HomePlace) => {
-    const boss = place === 'village' ? null : w.enemies.find(e => e.type === GUARDIANS[place].boss);
-    paint(data, 1, field); show(next); sweep = { t: 0, x: boss?.x ?? 0, z: boss?.z ?? 0, spark: 0, fade: !!calm?.matches };
-    s.tone('discover');
-    if (place === 'village' && w.hand) { lightHand(w.hand, true); w.fx?.burst({ x: 0, y: .8, z: 0 }, { n: 26, color: PETALS, glow: true, speed: 3, up: 6, size: .16, life: 1.3, gravity: 5 }); }
+    const boss = place === 'village' ? null : w.enemies.find(e => e.type === GUARDIANS[place].boss); const { field: after, work } = coldWork(map, next);
+    // One piece of the work a frame, so a phone does not stumble as the sweep begins.
+    steps.push(...work, () => { paint(data, 1, field); field = after; }, () => { paint(data, 0, field); ramp.needsUpdate = true; }, () => {
+      warm = next; over = PLACES.every(p => next[p]);
+      sweep = { t: 0, x: boss?.x ?? 0, z: boss?.z ?? 0, spark: 0, fade: !!calm?.matches, edge: s.pref('flashes') === 'low' ? .3 : 1 }; s.tone('discover');
+      if (place === 'village' && w.hand) { lightHand(w.hand, true); w.fx?.burst({ x: 0, y: .8, z: 0 }, { n: 26, color: PETALS, glow: true, speed: 3, up: 6, size: .16, life: 1.3, gravity: 5 }); }
+    }, drawShade);
   };
   const at = (x: number, z: number) => field[Math.max(0, Math.min(SIZE - 1, Math.floor(z + SIZE / 2))) * SIZE + Math.max(0, Math.min(SIZE - 1, Math.floor(x + SIZE / 2)))];
   // What the Colossus does to the sky light tells how far its own dusk has come (colossus.ts): this one steps back as much.
@@ -126,6 +136,7 @@ export function mount(s: GameServices) {
   let save = s.state(), look = 0, fly = 0, clock = 0, here = at(w.position.x, w.position.z), ember: T.Object3D | undefined;
   const check = () => {
     const now = s.state(), next = warmPlaces(now), place = PLACES.find(p => next[p] !== warm[p]);
+    if (steps.length) return;
     if (place && now !== save) { sweep = null; show(next); if (w.hand) lightHand(w.hand, next.village); } // another save: its own state, no show
     else if (place && !w.holdWarmth && !sweep) { if (next[place]) begin(next, place); else show(next); }
     save = now; if (emberKit.ready && lamps?.root !== w.root) dressLamps(); lightLamps();
@@ -133,7 +144,7 @@ export function mount(s: GameServices) {
   };
   s.onFrame(dt => {
     const light = w.dusk, rig = w.look; if (!light || !rig || w.planet !== 'home' || light.parent !== w.root || w.interior) { ink.color.copy(day); return; }
-    clock += dt; if ((look -= dt) <= 0) { look = .25; check(); }
+    clock += dt; steps.shift()?.(); if ((look -= dt) <= 0) { look = .25; check(); }
     const strength = w.flatSky && sky ? Math.max(0, 1 - (1 - sky.intensity / rig.hemi[2]) / .55) : 1;
     let cold = at(w.position.x, w.position.z);
     if (sweep) {
@@ -141,7 +152,7 @@ export function mount(s: GameServices) {
       if (sweep.fade ? t >= FADE : t >= DONE) sweep = null;
       else if (sweep.fade) light.even(1 - t / FADE, strength);
       else {
-        light.ring(sweep.x, sweep.z, reach, strength, s.pref('flashes') === 'low' ? .3 : 1);
+        light.ring(sweep.x, sweep.z, reach, strength, sweep.edge);
         if (Math.hypot(w.position.x - sweep.x, w.position.z - sweep.z) > reach) cold = here;
         if (t < SWEEP && (sweep.spark -= dt) <= 0) {
           sweep.spark = .07; const a = Math.random() * Math.PI * 2, x = sweep.x + Math.sin(a) * reach, z = sweep.z + Math.cos(a) * reach;
@@ -149,7 +160,7 @@ export function mount(s: GameServices) {
         }
       }
     }
-    if (!sweep) light.even(0, over ? 0 : strength);
+    if (!sweep) light.even(steps.length === 2 ? 1 : 0, over ? 0 : strength); // the new land has just been sent: still the old one until the edge starts
     here += (cold - here) * Math.min(1, dt * 4);
     if (!w.flatSky) { tone.set(rig.sky[1]).lerp(dusk, here); w.skyColor.copy(tone); if (w.scene.fog instanceof T.Fog) w.scene.fog.color.copy(tone); }
     ink.color.copy(day).lerp(rim, here * strength); // everyone who moves wears a rim of moonlight instead of ink
