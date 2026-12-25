@@ -24,7 +24,7 @@ Status: approved by the owner on 2026-12-25. This file is the contract for the w
 
 One seamless home world, described by plain data in `src/maps/` (no three.js, so the server and tests read it too). x is east, z is south, metres. Walking speed is 5.5 m/s.
 
-- `src/maps/types.ts`: the format. `src/maps/home.ts`: the home world. `src/maps/home-spawns.ts`: every creature's fixed row (index, type, x, z); an index never changes and new rows go at the end.
+- `src/maps/types.ts`: the format. `src/maps/home.ts`: the home world. `src/maps/home-dress.ts` and `dress.ts`: what stands in its places, loaded after Start. `src/maps/home-spawns.ts`: every creature's fixed row (index, type, x, z); an index never changes and new rows go at the end.
 - `src/maps/bake.ts` paints the data once into a 1 m grid (region, water, wall, road); all questions about the map read that grid.
 - `zoneAt` keeps its four region ids and its formula: a 1 m grid cannot give the old borders exactly, and the server checks them. The grid carries the same regions for the map and the checks. Named places come on top and win over regions in the banner and on the minimap.
 - Scenery is decided per small grid square from its own seed; places, roads and water only remove pieces. A place's own dressing uses a stream seeded by its id.
@@ -50,7 +50,9 @@ One seamless home world, described by plain data in `src/maps/` (no three.js, so
 
 The river is 5 m wide, from a swamp pond at about (-14,-118) down the west side (about 42 m from the village) to Blue Lake (40,105). Crossings: Old Bridge, a boardwalk near (-45,-70), stepping stones near (-34,55) and a meadow bridge near (-1,84). Swimmers may cross anywhere. Roads are smooth curves, 3.2 m wide, and every road ends at a place.
 
-To add a place later: one entry in `src/maps/home.ts`, a road to it, run the map check. Nothing else.
+The land as built also has a stream round Crocodile Lagoon (one more crossing, the boardwalk at (9,-98)), the river's source pond at (-14,-118), and Guardian Lake at (40,105) as a named place.
+
+To add a place later: one entry in `src/maps/home.ts`, a road to it, its pieces in `src/maps/home-dress.ts`, run the map check. Nothing else.
 
 ## The story
 

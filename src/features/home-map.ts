@@ -113,8 +113,8 @@ function bigMap(s: GameServices, spot: HTMLElement) {
     el.append(i); if (name) { const b = document.createElement('b'); b.textContent = s.t(name); el.append(b); } box.append(el);
   };
   mark(0, 0, '🏡', 'Clover Village', 'up');
-  for (const p of homeMap().data.places) mark(p.x, p.z, p.icon, p.name, /camp|hollow/.test(p.id) ? 'up' : ''); // names above or below, so none covers its neighbour
-  for (const [x, z, name] of [[92, 26, 'Redrock Canyon'], [30, -78, 'Chomper Swamp'], [-30, 122, 'Blue Lake Meadow'], [-78, -62, 'Mushroom Forest']] as const) mark(x, z, '', name, 'region');
+  for (const p of homeMap().data.places) mark(p.x, p.z, p.icon, p.name, /camp|hollow|court/.test(p.id) ? 'up' : ''); // names above or below, so none covers its neighbour
+  for (const [x, z, name] of [[101, 16, 'Redrock Canyon'], [30, -78, 'Chomper Swamp'], [40, 68, 'Blue Lake Meadow'], [-78, -62, 'Mushroom Forest']] as const) mark(x, z, '', name, 'region');
   mark(w.position.x, w.position.z, '📍', '', 'you');
   spot.replaceWith(box);
 }

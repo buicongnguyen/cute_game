@@ -27,14 +27,15 @@ export const groundBase = (planet: PlanetId) => PALETTE.ground[planet].base ?? P
 const DANGER_BAND = 4;
 const SAMPLES = [[0, 0], [4.5, 0], [-4.5, 0], [0, 4.5], [0, -4.5], [3.2, 3.2], [-3.2, -3.2], [3.2, -3.2], [-3.2, 3.2]];
 /**
- * The region a point of home is painted as: zoneAt, with its straight borders bent by several metres out in the wilds, so no border
- * is a ruler line. Only the paint: levels, the banner and the server go by zoneAt.
+ * Where a point of home is looked up for its paint: moved a few metres out in the wilds, so that no border between regions is a
+ * ruler line. Only the paint: levels, the banner and the server go by zoneAt at the point itself. The result is one shared object.
  */
 const bent = { x: 0, z: 0 };
-function paintZone(x: number, z: number) {
+function bend(x: number, z: number) {
   const k = smoothstep(Math.hypot(x, z), 20, 44) * 12, wide = noise2(x * .024 + 3.1, z * .024 + 5.3) - .5;
-  bent.x = x + (noise2(x * .07 + 9.2, z * .07) - .5 + wide * 1.5) * k; bent.z = z + (noise2(x * .07, z * .07 + 31.7) - .5 - wide * 1.5) * k; return zoneAt(bent);
+  bent.x = x + (noise2(x * .07 + 9.2, z * .07) - .5 + wide * 1.5) * k; bent.z = z + (noise2(x * .07, z * .07 + 31.7) - .5 - wide * 1.5) * k; return bent;
 }
+const paintZone = (x: number, z: number) => zoneAt(bend(x, z));
 const scratch = new T.Color();
 
 export interface Pond { x: number; z: number; r: number }
@@ -114,13 +115,14 @@ export function groundColor(planet: PlanetId, x: number, z: number, ponds: reado
   const r = Math.hypot(x, z);
   if (planet === 'home') {
     out.setRGB(0, 0, 0);
-    for (const [dx, dz] of SAMPLES) out.add((detail ? HOME_RICH : HOME)[paintZone(x + dx, z + dz)]);
+    const { x: bx, z: bz } = bend(x, z);
+    for (const [dx, dz] of SAMPLES) out.add((detail ? HOME_RICH : HOME)[zoneAt({ x: bx + dx, z: bz + dz })]);
     out.multiplyScalar(1 / SAMPLES.length);
     out.offsetHSL(0, 0, (noise2(x * .15, z * .15) * .7 + noise2(x * .6, z * .6) * .3 - .5) * .09);
     if (detail) enrichGround(planet, x, z, detail, out);
     // The roads are ribbons of their own (features/home-map.ts): here only the ground beside them is a little worn.
-    const trail = roadDistance(x, z) + 2.3;
-    if (detail && trail < 5 && r < RIM_START - 3) out.lerp(scratch.set(paintZone(x, z) === 'canyon' ? '#dd9858' : '#c9c078'), (1 - smoothstep(trail, 1.6, 5)) * .4);
+    const trail = roadDistance(x, z, undefined, 4) + 2.3;
+    if (detail && trail < 5 && r < RIM_START - 3) out.lerp(scratch.set(zoneAt({ x: bx, z: bz }) === 'canyon' ? '#dd9858' : '#c9c078'), (1 - smoothstep(trail, 1.6, 5)) * .4);
     if (Math.abs(r - 18) < .9) out.offsetHSL(0, 0, -.04);
     // The canyon's edge with the village warns before anything attacks (AAA-PLAN WP17): red at the fence line, back to warm clay DANGER_BAND m out.
     if (r >= 18 && x > Math.abs(z)) out.lerp(scratch.set('#d81c14'), (1 - smoothstep(r, 18, 18 + DANGER_BAND)) * .92);

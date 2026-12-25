@@ -32,8 +32,8 @@ export interface FillContext {
 /** Does random scenery of this size fit here: off the road, out of the water and the walls, outside the places? */
 function openGround(map: BakedMap, x: number, z: number, block: boolean) {
   if (map.data.places.some(p => near(p, x, z) < (p.clear ?? p.r))) return false;
-  if (roadDistance(x, z, map) < (block ? 4 : 2)) return false;
-  if (bankDistance(x, z, map) < (block ? 2 : 1) || map.data.ponds.some(p => Math.hypot(x - p[0], z - p[1]) < p[2] + .5)) return false;
+  if (roadDistance(x, z, map, 5) < (block ? 4 : 2)) return false;
+  if (bankDistance(x, z, map, 4) < (block ? 2 : 1) || map.data.ponds.some(p => Math.hypot(x - p[0], z - p[1]) < p[2] + .5)) return false;
   return !map.walls.some(w => lineDistance(w.line, x, z) < w.half + .75);
 }
 
@@ -48,11 +48,11 @@ function forest({ free, cleared }: FillContext, map: BakedMap): DecorPlacement[]
   for (let i = -46; i < 0; i++) for (let j = -34; j < 34; j++) {
     const [x, z] = spot(i, j);
     if (!inside(x, z) || !inside(x, Math.abs(z) + 1)) continue;
-    const road = roadDistance(x, z, map), grove = drift(x, z, 17, 7), hunting = Math.hypot(x + 30, z) < 11; // the neighbours' hunting ground stays open
+    const road = roadDistance(x, z, map, 12), grove = drift(x, z, 17, 7), hunting = Math.hypot(x + 30, z) < 11; // the neighbours' hunting ground stays open
     const chance = hunting ? .2 : road < 12 && grove > .12 ? 1 : grove > .5 ? .92 : grove > .34 ? .6 : .08;
     if (dice(i, j, 3) > chance || crowded(i, j, x, z)) continue;
     // South of a road the crowns would stand before the explorer: they keep further off.
-    if (!openGround(map, x, z, true) || roadDistance(x, z - 2, map) < 4.2) continue;
+    if (!openGround(map, x, z, true) || roadDistance(x, z - 2, map, 5) < 4.2) continue;
     const pine = drift(x + 200, z, 23, 11) > .5 ? .8 : .22, kind = dice(i, j, 4), big = dice(i, j, 5), turn = dice(i, j, 6);
     if (kind > .93) { if (free(x, z, .6) && !cleared('rock', x, z, TIGHT)) add('rock', x, z, turn, 1 + big * .9, .35); continue; }
     const type = kind < pine * .93 ? 'tree_pine' : 'tree_round', scale = .95 + big * big * (road > 9 && grove > .5 ? .85 : .4);

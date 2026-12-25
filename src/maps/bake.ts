@@ -12,8 +12,11 @@ export const WATER = 8, WALL = 16, ROAD = 32;
  * cliff stops both.
  */
 export interface Solid { x: number; z: number; r: number; nx: number; nz: number; water?: true; soft?: true }
+interface Bit { x0: number; z0: number; x1: number; z1: number; line: Dot[] }
 export interface BakedMap {
   data: MapData; grid: Uint8Array; solids: Solid[];
+  /** The roads and the waters cut into short pieces with their boxes, for quick distances. */
+  roadBits: Bit[]; riverBits: Bit[]; creekBits: Bit[];
   river: Dot[]; creek: Dot[]; roads: { id: string; line: Dot[] }[]; walls: { low: boolean; cliff: boolean; half: number; line: Dot[] }[];
 }
 
@@ -35,6 +38,17 @@ export function lineDistance(line: readonly Dot[], x: number, z: number) {
     best = Math.min(best, ex * ex + ez * ez);
   }
   return Math.sqrt(best);
+}
+function bits(line: Dot[]): Bit[] {
+  const out: Bit[] = [];
+  for (let i = 0; i < line.length - 1; i += 10) { const l = line.slice(i, i + 11), xs = l.map(p => p[0]), zs = l.map(p => p[1]); out.push({ x0: Math.min(...xs), z0: Math.min(...zs), x1: Math.max(...xs), z1: Math.max(...zs), line: l }); }
+  return out;
+}
+/** Metres to the nearest of the pieces, or `cap` when all are further. */
+function nearest(list: readonly Bit[], x: number, z: number, cap: number) {
+  let d = cap;
+  for (const b of list) if (Math.max(b.x0 - x, x - b.x1, b.z0 - z, z - b.z1) < d) d = Math.min(d, lineDistance(b.line, x, z));
+  return d;
 }
 /** The line cut into pieces `step` apart, each with the direction across it. */
 function beads(line: readonly Dot[], step: number, each: (x: number, z: number, nx: number, nz: number) => void) {
@@ -64,7 +78,7 @@ export function bakeMap(data: MapData): BakedMap {
   for (const s of solids) stamp(s.x, s.z, s.r, s.water ? WATER : WALL);
   for (const r of roads) beads(r.line, .8, (x, z) => stamp(x, z, data.roadWidth / 2, ROAD));
   for (const [x, z, r] of data.ponds) stamp(x, z, r, WATER);
-  return { data, grid, solids, river, creek, roads, walls };
+  return { data, grid, solids, river, creek, roads, walls, roadBits: roads.flatMap(r => bits(r.line)), riverBits: bits(river), creekBits: bits(creek) };
 }
 let baked: BakedMap | undefined;
 /** The home world's map, painted on first use (a few milliseconds). */
@@ -74,9 +88,10 @@ export function cellAt(x: number, z: number, map = homeMap()) {
   const i = Math.floor(x + MAP_HALF), j = Math.floor(z + MAP_HALF);
   return i < 0 || j < 0 || i >= MAP_SIZE || j >= MAP_SIZE ? 0 : map.grid[j * MAP_SIZE + i];
 }
-/** Metres to the middle of the river or the creek, less half its width: 0 at the water line. */
-export const bankDistance = (x: number, z: number, map = homeMap()) => Math.min(lineDistance(map.river, x, z) - map.data.river.width / 2, map.data.creek ? lineDistance(map.creek, x, z) - map.data.creek.width / 2 : Infinity);
-export const roadDistance = (x: number, z: number, map = homeMap()) => { let d = Infinity; for (const r of map.roads) d = Math.min(d, lineDistance(r.line, x, z)); return d; };
+/** Metres to the river or the creek: 0 at the water line, at most `cap`. */
+export const bankDistance = (x: number, z: number, map = homeMap(), cap = 12) => Math.min(nearest(map.riverBits, x, z, cap + 3) - map.data.river.width / 2, nearest(map.creekBits, x, z, cap + 3) - (map.data.creek?.width ?? 0) / 2, cap);
+/** Metres to the middle of the nearest road, at most `cap` (a small one is much quicker). */
+export const roadDistance = (x: number, z: number, map = homeMap(), cap = Infinity) => nearest(map.roadBits, x, z, cap);
 /** The named place a point is in: places win over regions in the banner and on the map. */
 export function namedPlace(x: number, z: number, data: MapData = HOME): MapPlace | undefined {
   for (const p of data.places) if (Math.hypot(x - p.x, z - p.z) < p.r) return p; // asked every frame: nothing is made
