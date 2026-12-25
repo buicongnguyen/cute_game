@@ -63,7 +63,7 @@ test('the sweep crosses the view in its two and a half seconds and then the whol
   assert.equal(sweepReach(0), 0); assert.ok(sweepReach(.5) > 3 && sweepReach(1.2) > 11 && sweepReach(1.2) < 16); assert.ok(Math.abs(sweepReach(SWEEP) - 32) < 1e-9); assert.ok(sweepReach(SWEEP + 1.4) > 300);
 });
 
-test('the hand stands at the heart of the village under the well's old kind, and everyone who arrives stands beside it', () => {
+test('the hand stands at the heart of the village under its old kind (well), and everyone who arrives stands beside it', () => {
   const w = built(load('save-new')), well = w.entities.filter(e => e.kind === 'well');
   assert.equal(well.length, 1); assert.deepEqual([well[0].x, well[0].z], [HAND.x, HAND.z]); assert.ok(w.obstacles.some(o => o.x === HAND.x && o.z === HAND.z && o.r === HAND.r));
   assert.ok(Math.hypot(w.position.x, w.position.z) > HAND.r + .5);
