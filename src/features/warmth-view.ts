@@ -54,7 +54,8 @@ export function paint(data: Uint8Array, channel: 0 | 1 | 2, field: Float32Array)
   for (let y = TOP; y < LAND; y++) for (let x = 0; x < LAND; x++) data[(y * LAND + x) * 4 + channel] = Math.round(255 * field[(y - TOP) * SIZE + Math.max(0, Math.min(SIZE - 1, x - LEFT))]);
 }
 /** The lamps of the map: every lantern, fire and glowing tree of the places and bridges (home.ts), as glows. */
-const LAMPS: Record<string, readonly [reach: number, strength: number, dz?: number]> = { lantern_post: [6, .85], campfire: [8.5, 1], tree_heart: [10, 1, 2.2], log_gate: [5.5, .7] };
+// The camp's fire is out: only its embers show.
+const LAMPS: Record<string, readonly [reach: number, strength: number, dz?: number]> = { lantern_post: [6, .85], campfire: [5, .4], tree_heart: [10, 1, 2.2], log_gate: [5.5, .7] };
 export function mapGlows({ data }: BakedMap): Glow[] {
   const out: Glow[] = [];
   for (const p of data.places) for (const [model, dx, dz] of p.props ?? []) { const l = LAMPS[model]; if (l) out.push([p.x + dx, p.z + dz + (l[2] ?? 0), l[0], l[1]]); }
@@ -167,7 +168,7 @@ export function mount(s: GameServices) {
     if (!w.flatSky) { tone.set(rig.sky[1]).lerp(dusk, here); w.skyColor.copy(tone); if (w.scene.fog instanceof T.Fog) w.scene.fog.color.copy(tone); }
     ink.color.copy(day).lerp(rim, here * strength); // everyone who moves wears a rim of moonlight instead of ink
     // Fireflies: a slow spark now and then from the glow pool that is drawn anyway; none with reduced motion or on Battery saver.
-    if (here > .6 && (fly -= dt) <= 0) {
+    if (here * strength > .6 && (fly -= dt) <= 0) {
       fly = .3; const a = Math.random() * Math.PI * 2, r = 3 + Math.random() * 9;
       if (!calm?.matches && s.quality() !== 'low') w.fx?.burst({ x: w.position.x + Math.sin(a) * r, z: w.position.z + Math.cos(a) * r }, FIREFLY);
     }

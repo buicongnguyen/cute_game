@@ -55,7 +55,7 @@ test('the land grid: warm inside the fence, blue in the wilds, about ten metres 
 
 test('lamplight falls at the bridge, the camp and the heart tree', () => {
   const field = glowField(mapGlows(homeMap()));
-  for (const [x, z] of [[-45.4, 2], [-38.6, 2], [-66.8, -23.6], [-98, -1.4]]) assert.ok(cell(field, x, z) > .4, `${x},${z}: ${cell(field, x, z)}`);
+  for (const [x, z] of [[-45.4, 2], [-38.6, 2], [-73.2, -21.6], [-98, -1.4]]) assert.ok(cell(field, x, z) > .4, `${x},${z}: ${cell(field, x, z)}`);
   assert.equal(cell(field, 60, 60), 0);
 });
 
