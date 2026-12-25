@@ -34,7 +34,6 @@ export interface ColossusAttack {
 export interface ColossusStep { hits: ColossusHit[]; bursts: ColossusMark[]; summon: boolean; landed: boolean; done: boolean }
 
 const dist = (a: ColossusPoint, b: ColossusPoint) => Math.hypot(a.x - b.x, a.z - b.z);
-const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 const round = (v: number) => Math.round(v * 100) / 100;
 /** Forward is (sin f, cos f), as for every model in the game; right is (cos f, −sin f). */
 export const forwardOf = (f: number) => ({ x: Math.sin(f), z: Math.cos(f) });

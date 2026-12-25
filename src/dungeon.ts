@@ -22,9 +22,11 @@ import { t } from './i18n.ts';
 import { ENEMY_TYPES, enemyScale } from './enemy-types.ts';
 import { adoptCreatureModel } from './creature-art.ts';
 import { DUNGEON_ENEMIES, DUNGEON_STAGES, DUNGEON_BOSSES, DUNGEON_SKILL_INFO, DUNGEON_PETS, DUNGEON_ITEMS, PET_SKILLS, type DungeonSkill } from './dungeon-content.ts';
-import { DUNGEON, STAGE_COUNT, runsLeft, inLobby, scaled, skillDelay, fillParty, DungeonFlow, LobbyCountdown, type StageLoot, type FlowEvent } from './dungeon-rules.ts';
+import { DUNGEON, STAGE_COUNT, runsLeft, inLobby, scaled, type StageLoot } from './dungeon-rules.ts';
+import { skillDelay, fillParty, DungeonFlow, LobbyCountdown, type FlowEvent } from './dungeon-flow.ts';
 import { beginSkill, stepSkill, inMark, sanitizeAttack, petSkillMarks, petHits, SKILL_WINDUPS, type DgAttack, type DgTarget } from './dungeon-patterns.ts';
-import { dungeonKit, buildArena, buildPortal, buildLobby, buildKeeper, creatureModel, VaultTelegraphs } from './dungeon-view.ts';
+import { dungeonKit } from './mode-kits.ts';
+import { buildArena, buildPortal, buildLobby, buildKeeper, creatureModel, VaultTelegraphs } from './dungeon-view.ts';
 
 Object.assign(ENEMY_TYPES, DUNGEON_ENEMIES); // the vault's creatures, known to the world only while the game runs
 

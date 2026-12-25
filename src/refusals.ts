@@ -5,7 +5,7 @@ import { robotResting } from './helper.ts';
 import { autoPlanting } from './auto-plant.ts';
 import * as FarmHelper from './farm-helper.ts';
 import { RESTOCK_MAX_LEVEL } from './farm-helper-state.ts';
-import { friendOf, resting, type FriendId } from './friends.ts';
+import { friendOf, type FriendId } from './friends.ts';
 import { cooldownLeft, activity } from './house-activities.ts';
 import { toLook, missingOptions } from './looks.ts';
 import { dyeReason } from './dye-rules.ts';
@@ -22,7 +22,6 @@ const fmt = (text: string, values: Record<string, string | number>) => text.repl
 const id = (p: Payload) => typeof p.id === 'string' ? M.canonicalItem(p.id) : '';
 const item = (p: Payload) => Object.hasOwn(M.ITEMS, id(p)) ? M.ITEMS[id(p)] : undefined;
 const home = 'Return to your garden at home first.';
-const energy = (cost: number | null | undefined, what: string) => cost == null ? what : fmt('You need {cost} energy for that.', { cost });
 const friendName = (p: Payload, key = 'id') => typeof p[key] === 'string' ? (M.FRIENDS as Record<string, { name: string }>)[p[key] as string]?.name : undefined;
 
 function buyReason(s: M.SaveState, p: Payload) {

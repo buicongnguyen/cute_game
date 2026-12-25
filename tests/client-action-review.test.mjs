@@ -7,7 +7,7 @@ import * as M from '../src/model.ts';
 
 const source=await readFile(new URL('../src/main.ts',import.meta.url),'utf8');
 const ast=ts.createSourceFile('main.ts',source,ts.ScriptTarget.Latest,true);
-const functions=['launch','arrive','executeEnemy','farmHelperContext'].map(name=>ast.statements.find(node=>ts.isFunctionDeclaration(node)&&node.name?.text===name).getText(ast));
+const functions=['launch','openBench','arrive','executeEnemy','farmHelperContext'].map(name=>ast.statements.find(node=>ts.isFunctionDeclaration(node)&&node.name?.text===name).getText(ast));
 const click=ast.statements.find(node=>ts.isExpressionStatement(node)&&node.expression.getText(ast).startsWith("app.addEventListener('click',async"));
 const actionSwitch=click.expression.arguments[1].body.statements.find(ts.isSwitchStatement);
 const cases=actionSwitch.caseBlock.clauses.filter(node=>['plant','fertilize','fertilize-manure','feed-all'].includes(node.expression?.text)).map(node=>node.getText(ast));
@@ -16,7 +16,7 @@ const tick=()=>new Promise(resolve=>setImmediate(resolve));
 function fixture(){
   const state=M.newGame(),calls=[],animations=[],panels=[],notices=[];let resolveAction;
   const flash={classList:{add(){},remove(){}}},ctx=vm.createContext({
-    M,state,chosenFeed:()=>null,flight:null,arriving:false,launchPending:false,visiting:null,activePlot:0,modal:'plant',
+    M,state,chosenFeed:()=>null,flight:null,arriving:false,launchPending:false,spaceView:{},bench:null,visiting:null,activePlot:0,modal:'plant',
     actionHandler:null,world:{root:{},position:{x:0,z:0},syncCrops(){},build:id=>calls.push(['build',id]),refreshPlayer(){},applyRefinedAssets(){},renderer:{compileAsync:()=>Promise.resolve()}},
     ship:{busy:false,launch:fn=>calls.push(['launch',fn]),reset:()=>calls.push(['reset'])},
     perform:(...args)=>{calls.push(args);return new Promise(resolve=>{resolveAction=resolve;});},
@@ -43,6 +43,25 @@ test('animal helper scene identity survives routine dropped-bag/entity refreshes
 test('repeated launch taps while the server is pending charge only one flight',async()=>{
   const f=fixture(),first=f.ctx.launch();await f.ctx.launch();assert.equal(f.calls.length,1);
   f.reply(true);await first;assert.equal(f.calls.filter(([kind])=>kind==='launch').length,2,'one server payment and one ship animation');assert.equal(f.ctx.launchPending,false);
+});
+
+test('a launch before the flight view has arrived waits for it, then pays once; without a connection it pays nothing and may be tried again',async()=>{
+  const f=fixture();let arrived;Object.assign(f.ctx,{spaceView:undefined,lateScreens:()=>new Promise(resolve=>{arrived=resolve;})});
+  const first=f.ctx.launch();await f.ctx.launch();await tick();assert.equal(f.calls.length,0,'nothing is paid while the view is on its way');
+  f.ctx.spaceView={};arrived();await tick();assert.deepEqual(f.calls.map(([kind])=>kind),['launch'],'the waiting tap pays, once');
+  f.reply(true);await first;assert.equal(f.calls.length,2,'and the ship takes off');assert.equal(f.ctx.launchPending,false);
+  const g=fixture();Object.assign(g.ctx,{spaceView:undefined,lateScreens:async()=>{}});await g.ctx.launch();
+  assert.equal(g.calls.length,0);assert.equal(g.notices.length,1);assert.equal(g.ctx.launchPending,false,'the next tap asks again');
+  const h=fixture();Object.assign(h.ctx,{spaceView:undefined,lateScreens:()=>new Promise(resolve=>{arrived=resolve;})});const late=h.ctx.launch();h.ctx.state=M.newGame('Other');arrived();await late;
+  assert.equal(h.calls.length,0,'another save does not pay for a tap of the first');
+});
+
+test('a tap on the upgrade bench before its screen has arrived waits for it and gives way to a panel opened meanwhile',async()=>{
+  for(const [meanwhile,opens] of [[null,1],['bag',0]]){
+    const f=fixture();let arrived,opened=0;Object.assign(f.ctx,{modal:null,lateScreens:()=>new Promise(resolve=>{arrived=resolve;})});
+    const tap=f.ctx.openBench();f.ctx.modal=meanwhile;f.ctx.bench={open:()=>opened++};arrived();await tap;assert.equal(opened,opens,String(meanwhile));
+  }
+  const f=fixture();Object.assign(f.ctx,{lateScreens:async()=>{}});await f.ctx.openBench();assert.equal(f.notices.length,1);
 });
 
 test('a paid launch reply and delayed warp cannot start travel on a replacement account',async()=>{

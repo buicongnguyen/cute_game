@@ -14,8 +14,7 @@
 .platform-tools button[hidden] { display: none; }
 #platform-slot .platform-tools { position: static; display: flex; gap: inherit; }
 #platform-slot .platform-tools button:not(:first-child) { font-size: 0; }
-#platform-slot .platform-tools button:not(:first-child)::before { content: '📲'; font-size: 19px; }
+#platform-slot .platform-tools button:not(:first-child)::before { content: '📲'; }
 @media (max-width: 620px) {
   .platform-tools { right: 10px; bottom: calc(135px + env(safe-area-inset-bottom)); gap: 5px; }
-  #platform-slot .platform-tools button:not(:first-child)::before { font-size: 16px; }
 }

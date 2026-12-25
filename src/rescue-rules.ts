@@ -177,7 +177,6 @@ export const fieldOf = (m: RsRun) => buildField(m.mission, m.wide);
 export const unit = (m: RsRun, id: string) => m.units.find(u => u.id === id);
 export const hero = (m: RsRun) => m.units[0];
 export const totalWaves = (m: RsRun) => MISSIONS[m.mission].waves.length;
-export const liveEnemies = (m: RsRun) => m.enemies.filter(e => e.hp > 0);
 
 // ---------------------------------------------------------------- the build phase: defences, the ladder, boosts
 export type Refusal = 'phase' | 'pad' | 'spark' | 'stars' | 'max' | 'empty' | 'taken' | 'unit';

@@ -133,7 +133,6 @@ export const DUNGEON_PETS: Record<string, DungeonPet> = {
 };
 /** A Vault pet's skill damage per second, x the owner's attack (its share of the fight on top of its shots). */
 export const petSkillDps = (id: string) => { const p = DUNGEON_PETS[id]; return p ? PET_SKILLS[p.attack].mult * p.skillDmg / p.skillCd : 0; };
-export const DUNGEON_PET_IDS = Object.keys(DUNGEON_PETS);
 
 /** The level the vault recommends; its companions need it to be worn (level-gates.ts). */
 export const DUNGEON_LEVEL = 20;

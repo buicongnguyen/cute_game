@@ -21,7 +21,6 @@ export const BOSS_PETS: Record<string, { boss: string; icon: string; stats: Reco
   phoenix: { boss: 'Thunder Phoenix', icon: '🦅', stats: { atk: 12, speed: 0.08 }, shot: 'rainbow', flying: true, sell: 860 },
   shadowlord: { boss: 'Shadow Lord', icon: '🦇', stats: { atk: 13, crit: 0.05 }, flying: true, sell: 900 },
 };
-export const BOSS_PET_IDS = Object.keys(BOSS_PETS).map(k => `pet_b_${k}`);
 export const BOSS_PET_CHANCE = 0.1;
 export const BOSS_PET_ITEMS: Record<string, ItemDef> = Object.fromEntries(Object.entries(BOSS_PETS).map(([key, b]) => [`pet_b_${key}`, {
   type: 'pet', slot: 'pet', sell: b.sell, rare: true, stats: b.stats,

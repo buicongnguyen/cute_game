@@ -149,7 +149,6 @@ export class FishingSimulation<P extends FishPick=FishPick> {
   setLineSeed(seed:number){if(Number.isFinite(seed))this.lineSeed=seed>>>0;}
   /** Whether a worm is still on the hook after one was used. */
   setBait(available:boolean){this.bait=available;}
-  get usingBait(){return this.bait;}
   /** Wait for the next fish (nextWait @863574): 2–5.5 s, ÷ 1.7 with a worm, ÷ (1 + quality / 2). */
   nextWait(){return this.between(2,5.5)/(this.bait?1.7:1)/(1+this.quality*.5);}
   get biteWindow(){return 1.4+this.quality*.6+(this.steady?STEADY.bite:0);}

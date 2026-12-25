@@ -66,7 +66,6 @@ export class WeaponPair {
   ready(now: number) { return now >= this.drawUntil - 1e-9; }
   /** Multiplier for the next hit: SWAP_BONUS once after a swap, then 1. */
   takeBonus(): number { if (!this.bonus) return 1; this.bonus = false; return SWAP_BONUS; }
-  get bonusReady() { return this.bonus; }
   /** No side gun any more (unequipped, moved): back to the main hand quietly, no bonus. */
   settle(hasSide: boolean) { if (!hasSide && this.hand === 'side') { this.hand = 'main'; this.bonus = false; } }
   reset() { this.hand = 'main'; this.lastSwap = -Infinity; this.drawUntil = -Infinity; this.bonus = false; }

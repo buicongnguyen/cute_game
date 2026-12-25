@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { KitLibrary, createGltfLoader, modelUrl } from './assets.ts';
+import { loadColossusScene } from './mode-kits.ts';
 import { toonify, toonMaterial } from './toon.ts';
 import { COLOSSUS_ACTIVE, colossusFeet, forwardOf, type ColossusAttack } from './colossus-patterns.ts';
 import { COLOSSUS_STATS } from './colossus-content.ts';
@@ -7,18 +7,14 @@ import { COLOSSUS_STATS } from './colossus-content.ts';
 /**
  * The giant (art/blender/kit/build_colossus.py → colossus.glb) keeps its joint hierarchy, so it is loaded whole rather
  * than through KitLibrary (which flattens a model into parts). The horn crown and the little companion in the same
- * file go through a KitLibrary like every other gear piece. One download serves both.
+ * file go through a KitLibrary like every other gear piece (mode-kits.ts). One download serves both.
  */
-export const colossusFile = modelUrl('colossus.glb');
-let scene: Promise<T.Group> | null = null;
-const loadScene = () => scene ??= createGltfLoader().loadAsync(colossusFile).then(g => g.scene);
-export const colossusGearKit = new KitLibrary([colossusFile], () => loadScene()); colossusGearKit.warmOnLoad = true;
 let template: T.Object3D | null = null, failed = false;
 /** Starts the download once; `then` runs when the model is ready (not on failure: the stand-in stays). */
 export function loadColossusArt(then: () => void) {
   if (template) { then(); return; }
   if (failed) return;
-  loadScene().then(s => { const root = s.getObjectByName('colossus'); if (!root) throw new Error('colossus.glb has no colossus root'); template = toonify(root.clone(true)); then(); }).catch(() => { failed = true; scene = null; });
+  loadColossusScene().then(s => { const root = s.getObjectByName('colossus'); if (!root) throw new Error('colossus.glb has no colossus root'); template = toonify(root.clone(true)); then(); }).catch(() => { failed = true; });
 }
 export const colossusArtReady = () => !!template;
 

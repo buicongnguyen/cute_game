@@ -5,8 +5,7 @@ import {TITANS,TITAN_BY_PLANET,type TitanId} from './titan-content.ts';
 import {titanKit,titanArt,titanFallback} from './titan-art.ts';
 import {beginTitanAttack,stepTitanAttack,titanTelegraphs,isTitanSkill,sanitizeTitanAttacks,type TitanAttack,type TitanTarget,type TitanMark} from './titan-patterns.ts';
 import {TitanAttackView} from './titan-view.ts';
-import {dungeonKit} from './dungeon-view.ts';
-import {colossusGearKit} from './colossus-art.ts';
+import {dungeonKit,colossusGearKit} from './mode-kits.ts';
 import { DECOR, planDecor, kitsFor, seeded, type DecorPlacement } from './biomes.ts';
 import type { StorySeam } from './story/seam.ts';
 import { HOME_CREATURES } from './maps/home-spawns.ts';
@@ -53,7 +52,7 @@ import { isGun } from './weapon-pair.ts';
 import {EnvironmentSimulation,createEnvironmentLayout,environmentWalkable,inWater,terrainHeight,zoneAt,type EnvironmentStatus,type EnvironmentEvent,type LightningState} from './environments.ts';
 import {EnvironmentView} from './environment-art.ts';
 import {buildDecoration} from './decorations-art.ts';
-import {bossCalloutText,bossPhase,bossSkill,bossTelegraphs,BOSS_WINDUPS,BOSS_CALLOUTS,BOSS_TELEGRAPH_COLORS,CALLOUT_RANGE,CREATURE_TELEGRAPHS,telegraphProgress,hitControl,liftHeight,keepsChasing,BOSS_RESISTED,RESIST_SLOW,KNOCK_IMPULSE,BOSS_KNOCK,BOSS_REACH,BOSS_SKILLS,LEASH,type BossSkill} from './boss-patterns.ts';
+import {bossCalloutText,bossPhase,bossSkill,bossTelegraphs,BOSS_WINDUPS,BOSS_TELEGRAPH_COLORS,CALLOUT_RANGE,CREATURE_TELEGRAPHS,telegraphProgress,hitControl,liftHeight,keepsChasing,BOSS_RESISTED,RESIST_SLOW,KNOCK_IMPULSE,BOSS_KNOCK,BOSS_REACH,BOSS_SKILLS,LEASH,type BossSkill} from './boss-patterns.ts';
 import {addOutlines,setOutlinesEnabled,showOutlines} from './outline.ts';
 import {viewWidth,viewHeight} from './viewport.ts';
 import {deferFlash,flashMaterialsOf,flashMaterialsSoFar} from './flash-materials.ts';
@@ -241,7 +240,7 @@ export class World {
   private enemyShots:Array<{id:string;ownerId:string;mesh:T.Mesh;vx:number;vz:number;life:number;damage:number;targetId?:string;targetEnemyId?:string;electric?:boolean;/** A pet has answered it (pet-guard-view.ts). */guarded?:boolean;/** Bounced off the knight's shield: the explorer's skill deals its damage (combat.reflect), not the shot. */reflected?:boolean}>=[];
   /** The Giant Toy Robot fires electric orbs (skill-fx.ts): a crackle each frame in flight and a small shock where each one ends. */
   onElectricShot?:(x:number,y:number,z:number,dx:number,dz:number)=>void;onElectricPop?:(x:number,z:number)=>void;
-  private sun: T.DirectionalLight; private cropMaterials: T.Material[] = [];
+  private sun: T.DirectionalLight;
   /** Garden crops as baked 2D cards (crop-cards.ts) once the crop kit has loaded; null until then. */
   cropCards: CropCards|null = null;
   /** Kill switch and A/B arm: draw the 3D crop models instead of the cards. */
@@ -329,7 +328,6 @@ export class World {
     this.viewEdges=[Math.max(...footprint.map(p=>p.x)),Math.min(...footprint.map(p=>p.z)),Math.max(...footprint.map(p=>p.z))];
     if(shadow){Object.assign(shadow,shadowBox(footprint,this.sunAxes??=lightAxes(this.sunOffset)));shadow.updateProjectionMatrix();}
   }
-  setQuality(low: boolean) { this.renderer.setPixelRatio(low ? 1 : Math.min(devicePixelRatio, 1.75)); this.renderer.shadowMap.enabled = !low; this.resize(); }
   /** Creatures cast shadows within this many metres of the view (graphics profile shadowReach). */
   shadowNear=16;private shadowReach=16;
   /** The shadow map is redrawn every this many frames (graphics profile shadowEvery; a phone's lighter step: 2). */
@@ -436,8 +434,6 @@ export class World {
     if(target&&this.validTarget(target)){const h=target.kind==='enemy'?this.modelHeight(target):1.2;points[2].set(target.x,target.mesh.position.y+h*.5,target.z);n=3;}
     this.occluders?.update(dt,this.camera.position,n===3?points:explorerPoints,p,force);
   }
-  /** Re-tests and snaps the occluder fade for the current camera at once (probes and tests). */
-  fadeOccludersNow(){this.camera.updateMatrixWorld();this.updateScenery(1,true);}
   /** Where creature eyes glow on a dark planet outside the light (C8): the darkness gets a small hole at each. */
   eyeGlints(){
     const out:Array<{x:number;y:number;z:number;radius:number;creature:Enemy}>=[];if(!this.darknessActive())return out;
@@ -663,7 +659,7 @@ export class World {
     this.destination=null;this.route=[];this.selected=null;this.ring.visible=false;this.marker.visible=false;this.gateHits=0;
     for(const shot of this.enemyShots??[]){this.scene.remove(shot.mesh);shot.mesh.geometry.dispose();}this.enemyShots=[];
     this.environment=new EnvironmentSimulation(createEnvironmentLayout(planet));this.environmentView=new EnvironmentView(this.environment.layout);
-    const theme=PLANETS[planet],rng=seeded(9281+Object.keys(PLANETS).indexOf(planet)*399);
+    const rng=seeded(9281+Object.keys(PLANETS).indexOf(planet)*399);
     this.dressLook(planet);
     if(planet==='home'){
       this.addEntity('home','Your cottage','🏡',this.house(),0,-8,3.2);this.obstacle(0,-8,2.7);
@@ -1170,7 +1166,6 @@ export class World {
       const pets=(u.pets??=m.children.filter(o=>o.name==='remote-pet')) as T.Object3D[],follows=pets.length>0&&petFollows(remote.pose.planet??this.planet,remote.pose);for(const pet of pets)pet.visible=follows;
     }
   }
-  receiveRemoteHit(id:string,amount:number,stun=0){const e=this.enemies.find(e=>e.id===id);if(!e||e.hp<=0||!Number.isFinite(amount)||amount<0)return false;this.damageEnemy(e,amount,stun);return true;}
   /** Someone beyond the view wears stand-ins, and no costume file is fetched for them, until they or the explorer come near (`plain`: something was left out). */
   private farOff=false;private plain=false;
   /** The ground in view from the camera target: east and west, north, south. */ private viewEdges=[40,-40,40];
@@ -1253,7 +1248,6 @@ export class World {
     for(const bag of M.liveBags(this.state,Date.now(),this.planet)){const e=this.addEntity('dropped','Your dropped backpack','🎒',deathBagModel(),...this.shownAt(bag),.8);e.id=deathBagEntityId(bag.id);}
   }
   /** CSS pixels of a world point. `front` is false behind the (perspective) camera, where x and y come out mirrored. */
-  private screenPoint=new T.Vector3();
   /** Projection x view, rebuilt once per render (the camera's view matrix only changes inside renderer.render), so a label costs one 4x4 multiply-free projection instead of two matrix passes. */
   private screenVP=new T.Matrix4();private screenVPSerial=-1;private screenVPKey=NaN;private renderSerial=0;
   screen(x:number,y:number,z:number) {

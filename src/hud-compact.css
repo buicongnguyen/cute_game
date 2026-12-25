@@ -25,7 +25,7 @@
 .avatar > span { font-size: calc(var(--b) * .6); }
 .avatar b { min-width: 20px; height: 20px; padding: 0 5px; border-width: 2px; font-size: 11px; right: -5px; bottom: -4px; }
 .player-details { width: 176px; }
-.player-name { margin-bottom: 3px; font-size: var(--t-sm); }
+.player-name { font-size: var(--t-sm); }
 .meter { height: 16px; border-width: 2px; }
 .experience { height: 16px; margin-top: 3px; background: #fff2c8; border-width: 1px; }
 .experience > span { color: #49330b; font-size: 11px; line-height: 1; text-shadow: 0 1px 0 #ffffff99; }
@@ -105,7 +105,7 @@
   .skills { gap: max(12px, calc(44px - var(--sk) + 6px)); bottom: 8px; }
   .skill { width: var(--sk); height: var(--sk); }
   .skill > span { font-size: calc(var(--sk) * .44); }
-  .skill > small { font-size: 11px; max-width: calc(var(--sk) + 16px); padding: 0 5px; white-space: nowrap; line-height: 1.35; }
+  .skill > small { font-size: 11px; }
   .home-button { width: var(--b); height: var(--b); padding: 0; justify-content: center; bottom: 8px; }
   #context-prompt { bottom: calc(86px + var(--safe-bottom)); }
   #boss-bar { top: calc(var(--edge) + var(--safe-top) + var(--b) * 2 + var(--gap) + var(--mm) + 16px); }
@@ -200,8 +200,7 @@
   #hud .skill, #hud.joystick-on .skill { width: var(--sk); min-width: var(--sk); height: var(--sk); }
   #hud.joystick-on.joystick-right .skills { right: auto; left: calc(18px + env(safe-area-inset-left)); }
   #hud .home-button, #hud.joystick-on .home-button, #hud.joystick-on.joystick-right .home-button {
-    position: fixed; left: auto; right: calc(var(--edge) + var(--mm) + 8px + env(safe-area-inset-right));
-    top: calc(var(--edge) + var(--safe-top) + var(--b) + 8px); bottom: auto;
+    position: fixed; left: auto; right: calc(var(--edge) + var(--mm) + 8px + env(safe-area-inset-right)); bottom: auto;
     width: 44px; height: 44px; padding: 0; justify-content: center;
   }
   #hud .home-button span { display: none; }
@@ -223,11 +222,6 @@
     right: auto; left: calc(18px + env(safe-area-inset-left));
   }
 }
-@media (orientation: portrait) and (max-width: 600px) {
-  #hud .home-button, #hud.joystick-on .home-button, #hud.joystick-on.joystick-right .home-button {
-    top: calc(var(--edge) + var(--safe-top) + var(--b) * 2 + var(--gap) + 6px);
-  }
-}
 
 /* Device QA (wave 11): the last small controls on touch screens get a 44 px hit area without growing their look.
    The start button and settings/craft segments only need a few px, so they simply get a 44 px minimum. */
@@ -236,7 +230,7 @@
   #title-screen [data-action="color"]::before { /* ::after is the selected tick */
     content: ''; position: absolute; left: 50%; top: 50%; width: 44px; height: 44px; transform: translate(-50%, -50%);
   }
-  .quick-eat-pick::before { inset: auto; left: 50%; top: 50%; width: 44px; height: 44px; transform: translate(-50%, -50%); }
+  .quick-eat-pick::before { inset: auto; top: 50%; width: 44px; height: 44px; }
   #title-screen .start-button { min-height: 44px; }
   [data-action="joystick-side"], [data-action="difficulty"], [data-action="zoom-in"], [data-action="zoom-out"], [data-action="craft-tab"] { min-width: 44px; min-height: 44px; }
 }

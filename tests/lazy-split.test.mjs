@@ -20,7 +20,7 @@ test('main.ts reaches the optional modes only through modes.ts, loaded with impo
   }
   assert.match(main, /import\('\.\/modes\.ts'\)/);
   const modes = await read('modes.ts');
-  for (const name of ['initDungeon', 'initCtf', 'initRescue', 'ColossusEvent', 'initRanking', 'initNewsBoard']) assert.match(modes, new RegExp(`export \\{ ${name} \\}`));
+  for (const name of ['initDungeon', 'initCtf', 'initRescue', 'ColossusEvent', 'initRanking', 'initNewsBoard', 'SpaceView', 'initUpgradeBench']) assert.match(modes, new RegExp(`export \\{ ${name} \\}`));
 });
 
 test('the lazy modes keep their sheets in the cascade: ranking and colossus CSS load from main.ts, not from the lazy modules', async () => {
@@ -41,6 +41,28 @@ test('nothing outside modes.ts and the modes themselves imports a lazy mode modu
     }
   }
   assert.deepEqual(bad, [], 'a static import of a lazy mode module pulls its code back into the first download');
+});
+
+test('the modes\' own rules, fields and drawing code are reached only from the modes; the start has the small pay tables and kits', async () => {
+  // One small export used by the start once pulled 17 KB of these into the first download.
+  const modeOnly = /^(ctf-rules|ctf-ai|ctf-view|dungeon-flow|dungeon-patterns|dungeon-view|rescue-(?:content|rules|ai|view|ladder|camera)|colossus-(?:art|patterns|view))\.ts$/;
+  const mode = /^(modes|dungeon|ctf|rescue|colossus)(-[a-z]+)*\.ts$/, bad = [];
+  for (const file of (await readdir(new URL('../src/', import.meta.url))).filter(f => f.endsWith('.ts') && !modeOnly.test(f))) {
+    // The claims and the tables beside them run in the start (and on the server): they count as start code here.
+    if (mode.test(file) && !/^(ctf|dungeon|rescue|colossus)-(claim|pay|content|rules|save|rewards|sleep)\.ts$/.test(file)) continue;
+    for (const target of staticImports(await read(file))) if (modeOnly.test(target.replace(/^\.\//, ''))) bad.push(`${file} -> ${target}`);
+  }
+  assert.deepEqual(bad, []);
+});
+
+test('the star flight\'s view and the upgrade bench come with the modes, and the start keeps the bench\'s sheet', async () => {
+  const main = await read('main.ts'), bad = [];
+  assert.match(main, /import '\.\/upgrade-bench\.css'/);
+  assert.doesNotMatch(await read('upgrade-bench.ts'), /^import '\.\/upgrade-bench\.css'/m);
+  for (const file of (await readdir(new URL('../src/', import.meta.url))).filter(f => f.endsWith('.ts') && f !== 'modes.ts')) {
+    for (const target of staticImports(await read(file))) if (/^\.\/(space-view|upgrade-bench)\.ts$/.test(target)) bad.push(`${file} -> ${target}`);
+  }
+  assert.deepEqual(bad, []);
 });
 
 test('i18n.ts imports no Vietnamese catalog statically; vi-pack.ts is the one lazy entry', async () => {

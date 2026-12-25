@@ -145,7 +145,7 @@
 .social-chat-log:empty::before { content: 'Meet beyond the garden gate and say hello.'; color: #7f8a73; }
 @media (max-width: 620px) {
   .social-toggle { right: 10px; top: 88px; padding: 7px 10px; font-size: 12px; }
-  .social-dialog { width: 100vw; max-width: 100vw; max-height: 92dvh; margin: auto auto 0; border-radius: 26px 26px 0 0; border-bottom: 0; }
+  .social-dialog { width: 100vw; max-width: 100vw; max-height: 92dvh; margin: auto auto 0; border-bottom: 0; }
   .social-dialog { border-radius: 18px 18px 0 0; }
   .social-header { padding: 6px 8px 6px 12px; }
   .social-header h2 { font-size: 16px; }
@@ -156,7 +156,6 @@
 /* Touch: small buttons keep a 44 px tall hit area through an invisible ::before (menus.css does the same for panels). */
 @media (pointer: coarse) {
   .social-dialog button::before { content: ''; position: absolute; left: 0; right: 0; top: min(0px, calc(50% - 22px)); bottom: min(0px, calc(50% - 22px)); }
-  .social-dialog .social-close::before { left: -5px; right: -5px; }
   .social-auth { gap: 10px; }
   .social-dialog .social-link { margin-top: 8px; }
 }

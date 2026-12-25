@@ -158,8 +158,6 @@ export function splitChildren<S extends SplitSlot>(parent: SplitSlot, slots: rea
 }
 /** Where child `i` of `n` appears round the parent's spot. */
 export const childSpot = (x: number, z: number, i: number, n: number = SPLIT.children) => { const a = i * Math.PI * 2 / n + .6; return { x: x + Math.cos(a) * SPLIT.spread, z: z + Math.sin(a) * SPLIT.spread }; };
-/** A child's health, damage and drawn size for its depth (1 a mini, 2 a tiny one), from the slot's own base numbers. */
-export function childScale(depth: number) { return depth >= 2 ? SPLIT.tiny : SPLIT; }
 
 /** Rewards: an elite is one kill of its species (quests, bounties, kill totals) with its EXP factor and an extra loot roll at
  * `loot` chance; a child pays its small EXP only. */

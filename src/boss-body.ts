@@ -70,7 +70,6 @@ export function bodyCircles(type: string | undefined, radius: number, x: number,
   for (const [side, ahead, r] of shape.circles) { out[at] = x + sin * ahead + cos * side; out[at + 1] = z + cos * ahead - sin * side; out[at + 2] = r; at += 3; }
   return at;
 }
-export const bodyCount = (type: string | undefined) => (type && BOSS_SHAPES[type]?.circles.length) || 1;
 const scratch = new Float64Array(3 * 8);
 /** The gap from a point to a body's surface (negative inside): the nearest of its circles. */
 export function bodyGap(type: string | undefined, radius: number, x: number, z: number, facing: number, px: number, pz: number) {

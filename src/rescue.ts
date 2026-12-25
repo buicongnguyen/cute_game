@@ -29,13 +29,14 @@ import { ITEMS, DISGUISES, PLANETS } from './content.ts';
 import { ENEMY_TYPES } from './enemy-types.ts';
 import { FRIENDS, type Friend } from './friends-state.ts';
 import { friendLook } from './friend-looks.ts';
-import { RESCUE, MISSIONS, MISSION_IDS, FIELDS, DEFENCES, DEFENCE_KINDS, BOOSTS, BOOST_KINDS, LADDER_STEPS, STEP_TEXT, SOS, RESCUE_REWARD, type MissionId, type DefenceKind, type BoostKind, type EnemyRole, type SquadRole, type Point } from './rescue-content.ts';
+import { RESCUE, MISSIONS, MISSION_IDS, FIELDS, DEFENCES, DEFENCE_KINDS, BOOSTS, BOOST_KINDS, LADDER_STEPS, STEP_TEXT, SOS, type MissionId, type DefenceKind, type BoostKind, type EnemyRole, type SquadRole, type Point } from './rescue-content.ts';
+import { RESCUE_REWARD } from './rescue-pay.ts';
 import { createRun, stepRun, startWave, placeDefence, upgradeDefence, sellDefence, buyStep, buyBoost, setOrder, heroHit, statusEnemy, pushBack, setHero, forfeit, claimOf, sellValue, stepCost, hero as runHero, unit as runUnit,
   chooseOrientation, wideScreen, toWorld, toLocal, facingToWorld, pointAt, fieldYaw, buildField, totalWaves, heroHaste, heroCooldownScale, ME,
   type RsRun, type RsEvent, type RsUnit, type Orientation, type Field, type SquadSpec, type Refusal } from './rescue-rules.ts';
 import { heroBot, autoPlan } from './rescue-ai.ts';
 import { HELPER_ROLES, spreadRoles } from './rescue-ladder.ts';
-import { fullWinsLeft, wavesLeft, isMission, type RescueClaimResult } from './rescue-claim.ts';
+import { fullWinsLeft, isMission, type RescueClaimResult } from './rescue-claim.ts';
 import { rescueKit, rescueIcon, buildPortal, buildFieldView, DefenceViews, EnemyViews, ShotViews, GROUND_PAD, type FieldParts } from './rescue-view.ts';
 import { fitView, footprintOf, RESCUE_VIEW, type Rect, type ViewFit, type Ground } from './rescue-camera.ts';
 

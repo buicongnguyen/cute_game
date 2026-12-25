@@ -72,7 +72,6 @@ const ROOMS_PLAN: Room[] = [
   { id: 'study', name: 'Study', rect: { x0: 3, x1: 10, z0: -7, z1: -2 }, floor: ['#b9794a', '#ad6e40'], wall: '#fff0b2', pattern: 'planks' },
 ];
 export const ROOMS: Room[] = ROOMS_PLAN.map(r => ({ ...r, rect: { x0: r.rect.x0 * SPACE, x1: r.rect.x1 * SPACE, z0: r.rect.z0 * SPACE, z1: r.rect.z1 * SPACE } }));
-export const BIG_ROOM: RoomId = 'living';
 
 /** Doorway gaps (1.6 m) between rooms, as [wall, gap]. */
 const WALLS_PLAN: Wall[] = [
@@ -202,4 +201,3 @@ export function footprintCircles(p: Placement): Array<Point & { r: number }> {
   return out;
 }
 export function furnitureObstacles() { return FURNITURE.flatMap(footprintCircles); }
-export function useSpots() { return FURNITURE.filter(p => p.use); }

@@ -20,12 +20,11 @@ import type { SaveState } from './model.ts';
 import { t } from './i18n.ts';
 import { DISGUISES } from './content.ts';
 import { makeCast } from './bot-logic.ts';
-import { CTF, FIELD, HEROES, HERO_IDS, POWERS, heroStats, type PowerKind, type TeamId } from './ctf-content.ts';
-import { createMatch, stepMatch, canAct, movePlayer, playerHit, setImmune, fieldObstacles, forfeit, rewardFor, jumpLift, player as rulesPlayer, otherTeam, type CtfMatch, type CtfEvent, type CtfPlayer, type RosterEntry } from './ctf-rules.ts';
+import { CTF, CTF_REWARD, FIELD, HEROES, HERO_IDS, POWERS, heroStats, type PowerKind, type TeamId } from './ctf-content.ts';
+import { createMatch, canAct, movePlayer, playerHit, setImmune, fieldObstacles, forfeit, rewardFor, jumpLift, player as rulesPlayer, otherTeam, type CtfMatch, type CtfEvent, type CtfPlayer, type RosterEntry } from './ctf-rules.ts';
 import { stepPractice, newMinds, pickHeroes, type BotMinds } from './ctf-ai.ts';
-import { CTF_REWARD } from './ctf-rules.ts';
 import { rewardedLeft } from './ctf-claim.ts';
-import { ctfKit, buildGate, buildKeeper, buildArena, buildPower, StrikeMarks, Shots, TEAM_COLORS, powerIcon, type ArenaParts } from './ctf-view.ts';
+import { ctfKit, buildGate, buildKeeper, buildArena, buildPower, StrikeMarks, Shots, TEAM_COLORS, type ArenaParts } from './ctf-view.ts';
 
 interface Neighbour { id: string; name: string; level: number; color: string; gear: Record<string, string | undefined>; pets: string[] }
 export interface CtfHooks {
