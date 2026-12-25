@@ -75,7 +75,7 @@ const DONE = SWEEP + 1.4, FADE = 1.2;
 const FIREFLY = { n: 1, color: ['#ffe08a', '#c8ff8a'], glow: true, speed: .5, up: .5, size: .09, life: 2.6, gravity: -.12, y: .7 };
 
 export function mount(s: GameServices) {
-  const w = s.world, { homeMap, ramp, warmPlaces, GUARDIANS, DUSK_SKY, outlineMaterial, emberKit, lightHand, mapShade, mapPoint } = s.home, map = homeMap();
+  const w = s.world, { homeMap, ramp, warmPlaces, GUARDIANS, DUSK_SKY, skyTexture, outlineMaterial, emberKit, lightHand, mapShade, mapPoint } = s.home, map = homeMap();
   const calm = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
   const tone = new T.Color(), dusk = new T.Color(DUSK_SKY[1]), ink = outlineMaterial(), day = ink.color.clone(), rim = new T.Color('#a9b8ff'), PETALS = ['#ffd36a', '#ff9fc4', '#fff3c4', '#ffb14a'];
 
@@ -133,14 +133,16 @@ export function mount(s: GameServices) {
   const at = (x: number, z: number) => field[Math.max(0, Math.min(SIZE - 1, Math.floor(z + SIZE / 2))) * SIZE + Math.max(0, Math.min(SIZE - 1, Math.floor(x + SIZE / 2)))];
   // What the Colossus does to the sky light tells how far its own dusk has come (colossus.ts): this one steps back as much.
   const sky = w.scene.children.find((o): o is T.HemisphereLight => o instanceof T.HemisphereLight);
-  let save = s.state(), look = 0, fly = 0, clock = 0, here = at(w.position.x, w.position.z), ember: T.Object3D | undefined;
+  let save = s.state(), look = 0, fly = 0, clock = 0, here = at(w.position.x, w.position.z), ember: T.Object3D | undefined, built: T.Object3D | null = null, daySky: T.Texture | null = null;
+  const duskSky = skyTexture(...DUSK_SKY);
   const check = () => {
     const now = s.state(), next = warmPlaces(now), place = PLACES.find(p => next[p] !== warm[p]);
     if (steps.length) return;
     if (place && now !== save) { sweep = null; show(next); if (w.hand) lightHand(w.hand, next.village); } // another save: its own state, no show
     else if (place && !w.holdWarmth && !sweep) { if (next[place]) begin(next, place); else show(next); }
+    if (built !== w.root) { built = w.root; daySky = w.skyStrip; } if (daySky) w.skyStrip = here > .5 ? duskSky : daySky; // seen only at the edge of the world
     save = now; if (emberKit.ready && lamps?.root !== w.root) dressLamps(); lightLamps();
-    ember = w.hand?.children.find(o => o.name === 'coal-lit');
+    const coal = w.hand?.children.find(o => o.name === 'hand_coal_lit'); if (coal && coal !== ember) coal.traverse(o => { o.castShadow = false; }); ember = coal;
   };
   s.onFrame(dt => {
     const light = w.dusk, rig = w.look; if (!light || !rig || w.planet !== 'home' || light.parent !== w.root || w.interior) { ink.color.copy(day); return; }

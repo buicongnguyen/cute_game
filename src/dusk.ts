@@ -12,38 +12,35 @@ import { warmPlaces, type WarmSave } from './warmth.ts';
  *   cold it is and how much lamplight falls there. Until it has loaded, everything outside the ring is cold, and only the cottage's door gives light.
  * Lamplight and the ember the explorer carries take the blue away around them and add amber, so colours come back there.
  */
-const DUSK = `
-float duskCold = 0.0; vec3 duskGlow = vec3( 0.0 );
+const DUSK = `float duskCold=.0; vec3 duskGlow=vec3(.0);
 #ifdef TOON
-if ( ambientLightColor.b < 0.0 ) {
-	vec2 duskAt = clamp( cameraPosition.xz - ( vec4( vViewPosition, 0.0 ) * viewMatrix ).xz, - 147.0, 147.0 );
-	vec4 land = vec4( 0.0, 1.0, 0.95 - 0.95 * smoothstep( 0.0, 6.0, distance( duskAt, vec2( 0.0, - 4.8 ) ) ), 0.0 );
-	#ifdef USE_GRADIENTMAP
-	if ( textureSize( gradientMap, 0 ).y > 8 ) land = textureLod( gradientMap, ( duskAt + vec2( 150.0, 152.0 ) ) / 300.0, 0.0 );
-	#endif
-	float duskPack = floor( - ambientLightColor.b / 1000.0 ), duskRing = - ambientLightColor.b - duskPack * 1000.0, duskEdge = floor( ambientLightColor.g / 1000.0 + 0.5 );
-	float duskFar = distance( duskAt, vec2( ambientLightColor.r, ambientLightColor.g - duskEdge * 1000.0 ) ) - duskRing;
-	duskCold = mix( land.r, land.g, duskRing > 998.0 ? ambientLightColor.r : smoothstep( 0.0, 6.0, duskFar ) ) * duskPack / 100.0;
-	duskEdge *= 0.1 * abs( land.g - land.r ) * ( 1.0 - smoothstep( 0.0, 3.6, abs( duskFar - 3.2 ) ) );
-	vec3 duskLook = vec3( viewMatrix[ 0 ][ 2 ], viewMatrix[ 1 ][ 2 ], viewMatrix[ 2 ][ 2 ] );
-	float duskEmber = 1.0 - smoothstep( 0.0, 4.6, distance( duskAt, cameraPosition.xz - duskLook.xz * cameraPosition.y / duskLook.y ) );
-	float duskLamp = min( 1.0, land.b + 0.8 * duskEmber );
-	duskGlow = duskCold * ( land.b * vec3( 3.9, 2.0, 0.5 ) + duskEmber * vec3( 2.1, 1.25, 0.55 ) ) + duskEdge * vec3( 4.4, 2.8, 1.0 );
-	float duskGrey = dot( material.diffuseColor, vec3( 0.3, 0.5, 0.2 ) );
-	material.diffuseColor = mix( material.diffuseColor, vec3( 1.5, 0.95, 0.42 ) * duskGrey, 0.16 * duskCold * land.b + 0.45 * duskEdge );
-	duskCold *= 1.0 - 0.8 * duskLamp;
-	material.diffuseColor = mix( material.diffuseColor, vec3( 0.22, 0.44, 1.5 ) * duskGrey, 0.5 * duskCold );
-	material.diffuseColor.b -= 0.6 * duskCold * max( 0.0, material.diffuseColor.b - material.diffuseColor.g );
-}
+if(ambientLightColor.b<.0){
+vec2 at=clamp(cameraPosition.xz -(vec4(vViewPosition,.0)*viewMatrix).xz,-147.,147.);
+vec4 land=vec4(.0,1.,.95-.95*smoothstep(.0,6.,distance(at,vec2(.0,-4.8))),.0);
+#ifdef USE_GRADIENTMAP
+if(textureSize(gradientMap,0).y>8)land=textureLod(gradientMap,(at+vec2(150.,152.))/300.,.0);
 #endif
-`;
+vec3 dir=vec3(viewMatrix[ 0 ][ 2 ],viewMatrix[ 1 ][ 2 ],viewMatrix[ 2 ][ 2 ]),ink=material.diffuseColor;
+float pack=floor(-ambientLightColor.b/1000.),ring=-ambientLightColor.b-pack*1000.,edge=floor(ambientLightColor.g/1000.+.5),
+past=distance(at,vec2(ambientLightColor.r,ambientLightColor.g-edge*1000.))-ring,
+ember=1.-smoothstep(.0,4.6,distance(at,cameraPosition.xz-dir.xz*cameraPosition.y/dir.y)),grey=dot(ink,vec3(.3,.5,.2));
+duskCold=mix(land.r,land.g,ring>998.?ambientLightColor.r:smoothstep(.0,6.,past))*pack/100.;
+edge*=.1*abs(land.g-land.r)*(1.-smoothstep(.0,3.6,abs(past-3.2)));
+duskGlow=duskCold*(land.b*vec3(3.9,2.,.5)+ember*vec3(2.1,1.25,.55))+edge*vec3(4.4,2.8,1.);
+ink=mix(ink,vec3(1.5,.95,.42)*grey,.16*duskCold*land.b+.45*edge);
+duskCold*=1.-.8*min(1.,land.b+.8*ember);
+ink=mix(ink,vec3(.22,.44,1.5)*grey,.5*duskCold);
+ink.b -=.6*duskCold*max(.0,ink.b-ink.g);
+material.diffuseColor=ink;
+}
+#endif`;
 /** Sun, sky and ground light of the dusk (linear): a lilac last light, a deep blue sky, a plum bounce. */
-const SUN = 'vec3( 0.58, 0.46, 1.70 )', SKY = 'vec3( 0.20, 0.25, 1.62 )', GROUND = 'vec3( 0.36, 0.14, 1.05 )';
+const SUN = 'vec3(.58,.46,1.7)', SKY = 'vec3(.2,.25,1.62)', GROUND = 'vec3(.36,.14,1.05)';
 const chunk = T.ShaderChunk.lights_fragment_begin;
 if (!chunk.includes('duskCold')) T.ShaderChunk.lights_fragment_begin = patchShader(chunk, {
-  'IncidentLight directLight;': `IncidentLight directLight;${DUSK}`,
+  'IncidentLight directLight;': `IncidentLight directLight;\n${DUSK}`,
   'getDirectionalLightInfo( directionalLight, directLight );': `getDirectionalLightInfo( directionalLight, directLight );
-		directLight.color = mix( directLight.color, ${SUN}, duskCold );`,
+directLight.color = mix( directLight.color, ${SUN}, duskCold );`,
   'vec3 irradiance = getAmbientLightIrradiance( ambientLightColor );': 'vec3 irradiance = ambientLightColor.b < 0.0 ? duskGlow : ambientLightColor;',
   'irradiance += getHemisphereLightIrradiance( hemisphereLights[ i ], geometryNormal );': `irradiance += mix( getHemisphereLightIrradiance( hemisphereLights[ i ], geometryNormal ), mix( ${GROUND}, ${SKY}, 0.5 * dot( geometryNormal, hemisphereLights[ i ].direction ) + 0.5 ), duskCold );`,
 });
