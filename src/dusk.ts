@@ -1,15 +1,14 @@
 import * as T from 'three';
 import { patchShader } from './shader-patch.ts';
-import { warmPlaces, type WarmSave } from './warmth.ts';
 
 /**
- * The blue dusk of the home world's cold places (docs/REDESIGN.md, phase 2), worked out per pixel inside the toon shader
+ * The blue dusk round the homes of the home world's cold guardians (docs/REDESIGN.md, phase 2), worked out per pixel inside the toon shader
  * that draws everything anyway: no extra pass, draw or program. Two things feed it:
  * - `DuskLight`, an ambient light whose colour is not a colour but three numbers for the shader (three sends one ambient
  *   colour to every lit material, and the game has no other ambient light). It hangs in the home world's root, so on other
  *   planets, indoors and in the modes the shader does exactly what it did;
  * - the land grid, painted by features/warmth-view.ts into the unused rows of the toon ramp's texture: for each metre how
- *   cold it is and how much lamplight falls there. Until it has loaded, everything outside the ring is cold, and only the cottage's door gives light.
+ *   cold it is and how much lamplight falls there. Until it has loaded the light is off, and the land is bright.
  * Lamplight and the ember the explorer carries take the blue away around them and add amber, so colours come back there.
  * Every pixel of the world runs this, so what is the same or straight across a triangle comes from its corners (vDusk: the
  * place on the land grid, and the way from the ground under the middle of the view), and the ring is worked out only while one moves.
@@ -18,11 +17,10 @@ const DUSK = `float duskCold=.0; vec3 duskGlow=vec3(.0);
 #ifdef TOON
 if(ambientLightColor.b<.0){
 float pack=floor(-ambientLightColor.b/1000.),ring=-ambientLightColor.b-pack*1000.,past=.0,edge=.0;
-vec4 land=vec4(.0,1.,.0,.0);
+vec4 land=vec4(.0);
 #ifdef USE_GRADIENTMAP
-if(textureSize(gradientMap,0).y>8)land=textureLod(gradientMap,clamp(vDusk.xy,vec2(.01,.0167),vec2(.99,.9967)),.0);else
+if(textureSize(gradientMap,0).y>8)land=textureLod(gradientMap,clamp(vDusk.xy,vec2(.01,.0167),vec2(.99,.9967)),.0);
 #endif
-land.b=.95-.95*smoothstep(.0,6.,distance(vDusk.xy*300.,vec2(150.,147.2)));
 if(ring<998.){
 edge=floor(ambientLightColor.g/1000.+.5);
 past=distance(vDusk.xy*300.-vec2(150.,152.),vec2(ambientLightColor.r,ambientLightColor.g-edge*1000.))-ring;
@@ -68,7 +66,7 @@ irradiance+=duskSky;`,
 const EVEN = 999;
 /** The carrier (above). The grid holds two states of the land, before and after a change; the carrier says where each shows. */
 export class DuskLight extends T.AmbientLight {
-  constructor() { super(0, 1); this.name = 'dusk'; this.userData.environment = true; }
+  constructor() { super(0, 1); this.name = 'dusk'; this.userData.environment = true; this.even(0, 0); }
   /** The state after inside a circle, the state before outside it (6 m soft), with a bright edge of `edge` (0-1) where they differ. */
   ring(x: number, z: number, radius: number, strength = 1, edge = 0) { this.color.r = x; this.color.g = z + 1000 * Math.round(edge * 10); this.pack(Math.min(radius, EVEN - 2), strength); return this; }
   /** One mix everywhere: 0 is the state after, 1 the state before. */
@@ -78,13 +76,3 @@ export class DuskLight extends T.AmbientLight {
 
 /** The dusk's sky: high up and at the horizon (also the fog). */
 export const DUSK_SKY = ['#141a5c', '#2c3a9c'] as const;
-/**
- * The first frame of the home world (world.ts dressLook): all blue before the first harvest; with a warm village the light
- * ends at its fence, and features/warmth-view.ts then draws the true borders. A warm world has no dusk at all.
- */
-export function startDusk(save: WarmSave, sky: T.Color, fog: T.Fog) {
-  const light = new DuskLight(), warm = warmPlaces(save);
-  if (!warm.village) { light.even(1); sky.set(DUSK_SKY[1]); fog.color.copy(sky); }
-  else light.ring(0, 0, 18, Object.values(warm).every(Boolean) ? 0 : 1);
-  return light;
-}

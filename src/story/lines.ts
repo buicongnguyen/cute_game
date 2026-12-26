@@ -11,7 +11,7 @@ export const SPEAKERS: Record<Speaker, string> = { story: '', pepper: 'Pepper', 
 
 /** Scene id → its lines (scenes.ts says when). */
 export const SCRIPT = {
-  // Before it, on the first screen: "You are the new keeper of the Ember. It went out tonight. Not your fault. Probably." (welcome-cards.ts)
+  // Before it, on the first screen: "You are the new keeper of the Ember. It went out last night. Not your fault. Probably." (welcome-cards.ts)
   'ember-out': [['story', 'Grow something. The old stone hand only warms up for things that grow.']],
   'first-coal': [
     ['pepper', 'It lit! I knew you had warm hands, boss. I am Pepper, the cook.'],
@@ -83,7 +83,7 @@ export const SCRIPT = {
     ['clover', 'I will look after your animals, boss. They have so much to tell me.'],
   ],
 
-  'swamp-cold': [['sprout', 'The swamp is still blue, boss. Something big is sulking in the lagoon.']],
+  'swamp-cold': [['sprout', 'The lagoon is still blue, boss. Something big is sulking down there.']],
   'lagoon': [['story', 'Two eyes in the cold mud. A sign says HOT BATH. Somebody has crossed out HOT.']],
   'croc-calm': [['croc', '(He sinks into the warm mud up to his chin. Nobody knew crocodiles could smile.)']],
   'meadow-cold': [['clover', 'The meadow is cold too. The Mushroom King pulled his hat down and will not talk.']],
@@ -102,7 +102,7 @@ export const SCRIPT = {
 
   'changed': [
     ['pepper', 'Boss, you are back! The old stone hand holds an Ember now, and you are its keeper.'],
-    ['pepper', 'Nothing of yours is lost. Cold lands look blue now: calm their guardians to warm them.'],
+    ['pepper', 'Nothing of yours is lost. Where the land is blue, a guardian is cold: calm it.'],
   ],
 } satisfies Record<string, readonly Line[]>;
 export type SceneId = keyof typeof SCRIPT;

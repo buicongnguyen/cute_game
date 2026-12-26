@@ -5,11 +5,12 @@ import { readFileSync } from 'node:fs';
 import * as T from 'three';
 import * as M from '../src/model.ts';
 import { World } from '../src/world.ts';
-import { DuskLight, startDusk } from '../src/dusk.ts';
+import { DuskLight } from '../src/dusk.ts';
 import { HAND, HAND_CLEAR, offHand, roundHand } from '../src/hand.ts';
 import { homeMap } from '../src/maps/bake.ts';
-import { warmPlaces } from '../src/warmth.ts';
-import { coldField, FRIEND_LAMPS, glowField, lampStands, LAND, mapGlows, paint, SWEEP, sweepReach } from '../src/features/warmth-view.ts';
+import { HOME_CREATURES } from '../src/maps/home-spawns.ts';
+import { GUARDIANS, REGIONS, warmPlaces } from '../src/warmth.ts';
+import { COLD_HOMES, coldField, FRIEND_LAMPS, glowField, lampStands, LAND, mapGlows, paint, SWEEP, sweepReach } from '../src/features/warmth-view.ts';
 import { postFor } from '../src/friend-crew.ts';
 
 const load = (name: string) => M.parseSave(readFileSync(new URL(`../promo/${name}.json`, import.meta.url), 'utf8'))!;
@@ -30,12 +31,8 @@ test('the dusk is part of the shader every toon material shares, and reads its n
   assert.equal(read(new DuskLight().even(1)).ring, 999); assert.equal(new DuskLight().even(0, 0).visible, false, 'no strength: the light is off, and the shader does what it did');
 });
 
-test('the first frame: blue everywhere in a new game, blue beyond the fence with a warm village, none in a warm world', () => {
-  const start = (s: M.SaveState) => { const sky = new T.Color('#bfe6ff'), fog = new T.Fog('#bfe6ff'); return { light: startDusk(s, sky, fog), sky: sky.getHexString(), fog: fog.color.getHexString() }; };
-  const fresh = start(load('save-new')), mid = start(load('save-mid')), late = start(load('save-late'));
-  assert.equal(fresh.light.visible, true); assert.equal(fresh.light.color.r, 1); assert.notEqual(fresh.sky, 'bfe6ff'); assert.equal(fresh.fog, fresh.sky);
-  assert.equal(mid.light.visible, true); assert.equal(mid.light.color.r, 0); assert.equal(mid.sky, 'bfe6ff');
-  assert.equal(late.light.visible, false); assert.equal(late.sky, 'bfe6ff');
+test('the first frame is bright: the light is off until the land grid has loaded', () => {
+  for (const name of ['save-new', 'save-mid', 'save-late']) { const w = built(load(name)); assert.equal(w.dusk!.visible, false, name); assert.equal(w.skyColor.getHexString(), built(load('save-late')).skyColor.getHexString(), name); }
 });
 
 test('only the home world has the light, in its own root: a mode that puts up another root has no dusk', () => {
@@ -43,14 +40,20 @@ test('only the home world has the light, in its own root: a mode that puts up an
   let lights = 0; built(load('save-new'), 'candy').scene.traverse(o => { if (o instanceof T.AmbientLight) lights++; }); assert.equal(lights, 0);
 });
 
-test('the land grid: warm inside the fence, blue in the wilds, about ten metres between them; a warm forest leaves the others blue', () => {
-  const none = warmPlaces(load('save-new')), village = { ...none, village: true }, forest = { ...village, forest: true };
-  const cold = coldField(homeMap(), none), v = coldField(homeMap(), village), f = coldField(homeMap(), forest);
-  assert.ok(cold.every(k => k > .999));
-  assert.ok(cell(v, 0, 0) < .001); assert.ok(cell(v, -15, 0) < .02); assert.ok(cell(v, -30, 0) > .98); assert.ok(cell(v, -98, 11) > .999);
-  assert.ok(cell(f, -98, 11) < .001); assert.ok(cell(f, -42, 2) < .001); assert.ok(cell(f, 60, 5) > .999); assert.ok(cell(f, 0, -60) > .999);
-  let steepest = 0; for (let x = 12; x < 34; x++) steepest = Math.max(steepest, Math.abs(cell(v, x + 1, .5) - cell(v, x, .5))); assert.ok(steepest < .25, `no hard line: ${steepest}`);
-  const data = new Uint8Array(LAND * LAND * 4); paint(data, 1, v); assert.equal(data[((4 + 148) * LAND + 2 + 148) * 4 + 1], 0); assert.equal(data[((4 + 148) * LAND + 2 + 100) * 4 + 1], 255);
+test('the land grid: blue only round the homes of the guardians that are still cold, with ten metres of blend; the village, the roads and the other places are bright', () => {
+  const map = homeMap(), none = warmPlaces(load('save-new')), cold = coldField(map, none), forest = coldField(map, { ...none, forest: true });
+  const home = (r: (typeof REGIONS)[number]) => map.data.places.find(p => p.id === COLD_HOMES[r])!;
+  for (const r of REGIONS) {
+    const p = home(r), [, , x, z] = HOME_CREATURES.find(row => row[1] === GUARDIANS[r].boss)!;
+    assert.equal(p.region, r); assert.ok(cell(cold, x, z) > .999, `the ${GUARDIANS[r].boss} stands in the blue`); assert.ok(cell(cold, p.x, p.z) > .999);
+    assert.equal(cell(forest, p.x, p.z) > .999, r !== 'forest', 'a warm forest leaves the others blue');
+  }
+  assert.equal(cell(cold, 0, 0), 0, 'the village, before the first harvest too');
+  for (const p of map.data.places) if (!Object.values(COLD_HOMES).includes(p.id)) assert.ok(cell(cold, p.x, p.z) < .001, p.id);
+  const share = cold.reduce((n, k) => n + +(k > .5), 0) / (Math.PI * 148 * 148); assert.ok(share > .05 && share < .15, `blue on ${(100 * share).toFixed(1)}% of the land`);
+  let steepest = 0; for (let x = -98; x < -50; x++) steepest = Math.max(steepest, Math.abs(cell(cold, x + 1, 11.5) - cell(cold, x, 11.5))); assert.ok(steepest < .25, `no hard line: ${steepest}`);
+  assert.ok(coldField(map, warmPlaces(load('save-late'))).every(k => k === 0), 'a warm world has none');
+  const data = new Uint8Array(LAND * LAND * 4); paint(data, 1, cold); assert.equal(data[((4 + 148) * LAND + 2 + 148) * 4 + 1], 0); assert.equal(data[((4 + 148 + 11) * LAND + 2 + 148 - 98) * 4 + 1], 255);
 });
 
 test('lamplight falls at the bridge, the camp and the heart tree', () => {

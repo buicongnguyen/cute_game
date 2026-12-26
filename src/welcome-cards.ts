@@ -5,7 +5,7 @@ export interface WelcomeCard { icon: string; art: string; title: string; body: s
 /** The welcome message. `touch`: a phone or tablet ("Tap"), else a mouse ("Click"); `planets`: how many planets the starship reaches. */
 export function welcomeCards(touch: boolean, planets: number): WelcomeCard[] {
   return [
-    { icon: '🔥', art: '🌙🖐️🌱', title: 'The Ember went out', body: 'You are the new keeper of the Ember. It went out tonight. Not your fault. Probably.', hint: touch ? 'Tap a garden bed to plant your first carrot.' : 'Click a garden bed to plant your first carrot.' },
+    { icon: '🔥', art: '🌙🖐️🌱', title: 'The Ember went out', body: 'You are the new keeper of the Ember. It went out last night. Not your fault. Probably.', hint: touch ? 'Tap a garden bed to plant your first carrot.' : 'Click a garden bed to plant your first carrot.' },
   ];
 }
 

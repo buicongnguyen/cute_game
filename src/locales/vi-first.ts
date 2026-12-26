@@ -8,7 +8,7 @@ export const FIRST_VI: Record<string, string> = {
   'Defeat bosses and rescue friends to fill this wall.': 'Đánh bại trùm và cứu bạn bè để lấp đầy bức tường này.',
   'Play': 'Chơi',
   'The Ember went out': 'Than Hồng tắt rồi',
-  'You are the new keeper of the Ember. It went out tonight. Not your fault. Probably.': 'Bạn là người giữ Than Hồng mới. Tối nay nó tắt mất. Không phải lỗi của bạn. Chắc vậy.',
+  'You are the new keeper of the Ember. It went out last night. Not your fault. Probably.': 'Bạn là người giữ Than Hồng mới. Đêm qua nó tắt mất. Không phải lỗi của bạn. Chắc vậy.',
   'Tap a garden bed to plant your first carrot.': 'Chạm vào luống đất để trồng củ cà rốt đầu tiên.',
   'Click a garden bed to plant your first carrot.': 'Nhấp vào luống đất để trồng củ cà rốt đầu tiên.',
   '{n} more unlock from level {level}': 'Còn {n} mục nữa, mở từ cấp {level}',

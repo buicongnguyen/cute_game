@@ -56,10 +56,10 @@ To add a place later: one entry in `src/maps/home.ts`, a road to it, its pieces 
 
 ## The story
 
-You are the new keeper of the Ember. The village stands around an old stone hand that holds it; the hand belongs to a giant asleep under the hills, and his breath keeps the land warm. Tonight he is holding his breath, and the Ember goes out. The guardians (the bosses) are not evil. They are cold and frightened, so each has carried off somebody warm.
+You are the new keeper of the Ember. The village stands around an old stone hand that holds it; the hand belongs to a giant asleep under the hills, and his breath keeps the land warm. Last night he held his breath, and the Ember went out. The guardians (the bosses) are not evil. They are cold and frightened, so each has carried off somebody warm.
 
-- **Prologue, the village.** Deep blue dusk, warm light only at the cottage. The first harvest puts a coal in the hand and daylight sweeps to the fence. Pepper gives the village's savings (the 10,000) so the keeper can get strong enough to bring people home.
-- **Chapter 1, the forest.** Find Sprout. Calm the Ancient Treant; the forest turns to full colour for good and Sprout walks home.
+- **Prologue, the village.** Bright from the first minute (owner, 2026-12-26: blue only near the bosses). The first harvest puts a coal in the hand, and petals fly out from it. Pepper gives the village's savings (the 10,000) so the keeper can get strong enough to bring people home.
+- **Chapter 1, the forest.** Find Sprout. Calm the Ancient Treant; the blue leaves Sprout's Hollow for good and Sprout walks home.
 - **Chapter 2, the canyon.** Find the farmer (shown name Barley; saved id stays `clover`). King Bear gets something sweet first and starts the fight weakened.
 - **Side guardians.** The swamp and the meadow warm up the same way, with two lines each.
 - **Feast.** With all four home places warm, everyone eats together around the hand.
@@ -72,7 +72,7 @@ How it behaves:
 - Talk uses a small bar with a portrait: at most two short lines at a time, skippable, never over a control, never during a fight.
 - Story guardians in solo play keep the damage done when the player is defeated, and stay calm after being settled, with a rematch on request.
 - Dusk must keep the hero, creatures and red attack rings easy to see.
-- The dusk is drawn inside the toon shader (`src/dusk.ts`): a grid of the land, painted beside the toon ramp's texture by `src/features/warmth-view.ts`, says how cold each metre is and where lamplight falls. No extra pass or draw. The sweep follows the save by itself: as soon as `warmPlaces` says a place is warm it starts, from the hand or from the guardian. A scene that must finish first sets `world.holdWarmth = true` and clears it when the colour may spread.
+- The dusk is drawn inside the toon shader (`src/dusk.ts`): a grid of the land, painted beside the toon ramp's texture by `src/features/warmth-view.ts`, says how cold each metre is and where lamplight falls. Only the ground round the home of a guardian that is still cold is blue (`COLD_HOMES`, `coldField`: its free ground and about 8 m more); the village and the rest of the land are always bright. No extra pass or draw. The sweep follows the save by itself: as soon as `warmPlaces` says a place is warm it starts, from the hand or from the guardian. A scene that must finish first sets `world.holdWarmth = true` and clears it when the colour may spread.
 - The stone hand (`src/hand.ts`) stands at 0,0 with a solid radius of 1.6 m; beds and decorations keep 3 m away, which includes the friends' lamps.
 
 How it is wired, and how to add a chapter:

@@ -131,7 +131,7 @@ export default {
   'Barley! Wash your hands, then hug me. In that order.': 'Lúa Mạch! Rửa tay đi rồi ôm mình. Đúng thứ tự đó nha.',
   'I will look after your animals, boss. They have so much to tell me.': 'Em sẽ trông đàn thú cho sếp. Chúng nó có bao nhiêu chuyện muốn kể em nghe.',
   // The swamp, the meadow, the feast
-  'The swamp is still blue, boss. Something big is sulking in the lagoon.': 'Đầm lầy vẫn còn xanh ngắt vì lạnh, sếp ơi. Có con gì to lắm đang dỗi dưới đó.',
+  'The lagoon is still blue, boss. Something big is sulking down there.': 'Đầm cá sấu vẫn còn xanh ngắt vì lạnh, sếp ơi. Có con gì to lắm đang dỗi dưới đó.',
   'Two eyes in the cold mud. A sign says HOT BATH. Somebody has crossed out HOT.': 'Hai con mắt trong bùn lạnh. Biển ghi TẮM NÓNG. Ai đó đã gạch chữ NÓNG.',
   '(He sinks into the warm mud up to his chin. Nobody knew crocodiles could smile.)': '(Nó ngâm mình trong bùn ấm tới tận cằm. Chẳng ai ngờ cá sấu cũng biết cười.)',
   'The meadow is cold too. The Mushroom King pulled his hat down and will not talk.': 'Đồng cỏ cũng lạnh nữa. Vua Nấm kéo mũ sụp xuống, không chịu nói chuyện.',
@@ -146,7 +146,7 @@ export default {
   'And far below the hills, very slowly, something big breathes out.': 'Và sâu dưới những ngọn đồi, thật chậm, có ai đó to lớn thở ra một hơi.',
   // Players from before the story
   'Boss, you are back! The old stone hand holds an Ember now, and you are its keeper.': 'Sếp về rồi! Bàn tay đá già giờ đang giữ Than Hồng, và sếp là người giữ lửa.',
-  'Nothing of yours is lost. Cold lands look blue now: calm their guardians to warm them.': 'Đồ của sếp còn nguyên. Vùng nào lạnh thì phủ màu xanh lam: dỗ dành kẻ canh giữ là ấm.',
+  'Nothing of yours is lost. Where the land is blue, a guardian is cold: calm it.': 'Đồ của sếp còn nguyên. Chỗ nào phủ màu xanh lam là có kẻ canh giữ đang lạnh: dỗ nó nhé.',
   // A guardian calmed before the story came to it
   'You did that before I could even ask, boss! Half my list is done, and I am still on soup.': 'Em chưa kịp nhờ mà sếp làm xong rồi! Xong nửa danh sách, em còn đang nấu súp.',
   // The line of the day (days.ts)

@@ -57,7 +57,7 @@ import {viewWidth,viewHeight} from './viewport.ts';
 import {deferFlash,flashMaterialsOf,flashMaterialsSoFar} from './flash-materials.ts';
 import {SUN_OFFSET,isLit,toonMaterial,type LitMaterial} from './toon.ts';
 import {PALETTE} from './planet-palette.ts';
-import {startDusk,type DuskLight} from './dusk.ts';
+import {DuskLight} from './dusk.ts';
 import {dressHand} from './ember-hand.ts';import {HAND} from './hand.ts';import {isWarm} from './warmth.ts';
 import {applyLook,planetLook,setGrade,skyTexture,skyInView,lightPool,NIGHT_GLOW,type PlanetLook} from './look.ts';
 import {TargetMarker,TARGET_HOLD,TAP_RED} from './target-marker.ts';
@@ -2314,7 +2314,7 @@ export class World {
     const look=planetLook(planet,PLANETS[planet].sky);
     this.look=look;this.skyBase=look.sky[perfFlags.richLook?1:0];this.flatSky=false;
     this.skyColor=new T.Color(this.skyBase);this.skyStrip=perfFlags.richLook?skyTexture(look.sky[0],look.sky[1]):null;
-    this.scene.background=this.skyColor;this.scene.fog=new T.Fog(look.sky[1],look.fog[0],look.fog[1]);if(planet==='home')this.root.add(this.dusk=startDusk(this.state,this.skyColor,this.scene.fog as T.Fog));
+    this.scene.background=this.skyColor;this.scene.fog=new T.Fog(look.sky[1],look.fog[0],look.fog[1]);if(planet==='home')this.root.add(this.dusk=new DuskLight());
     if(this.renderer)setGrade(this.renderer,look);
     applyLook(look,this.hemi,this.sun,this.sunOffset??=new T.Vector3());this.sunAxes=null;
     // The shadow box lies in the sun's own axes, so it is fitted again when the sun moves.

@@ -2,7 +2,7 @@
 
 A browser adventure built against the gameplay of Zoo Pet, with independently authored Three.js code, original Blender assets, and local multiplayer services. The expanded build includes the reference crop, equipment, creature, progression and crafting catalogs, along with full-size worlds and their activities.
 
-**The story.** You are the new keeper of the Ember, a warm coal in the palm of an old stone hand. Tonight it went out. Cold places lie in blue evening light, and the big creatures that guard them are not mean, only cold. Grow a crop to light the Ember again, then find Sprout in the forest and Barley in the canyon, calm the four guardians, bring the colours back and sit down to a feast.
+**The story.** You are the new keeper of the Ember, a warm coal in the palm of an old stone hand. Last night it went out. The big creatures of the wilds are not mean, only cold, and their homes lie in blue evening light. Grow a crop to light the Ember again, then find Sprout in the forest and Barley in the canyon, calm the four guardians, bring the colours back and sit down to a feast.
 
 ## Run
 

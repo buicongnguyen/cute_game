@@ -1,6 +1,7 @@
 /**
  * What the player sees of warm and cold places (docs/REDESIGN.md, phase 2), after Start: the land grid the dusk shader reads
- * (dusk.ts), the sky and the fog for the explorer's place, and the sweep of colour when a place turns warm.
+ * (dusk.ts), with the blue round the homes of the cold guardians, the sky and the fog for the explorer's place, and the sweep
+ * of colour when a place turns warm.
  */
 import * as T from 'three';
 import type { GameServices } from '../game-services.ts';
@@ -11,37 +12,26 @@ import type { BakedMap } from '../maps/bake.ts';
 /** Width and height of the texture: 296 m of land with 2 columns either side, under 4 rows that hold the toon ramp. */
 export const LAND = 300; const LEFT = 2, TOP = 4, SIZE = 296;
 export type Warm = Readonly<Record<HomePlace, boolean>>;
-const PLACES: readonly HomePlace[] = ['village', 'forest', 'meadow', 'swamp', 'canyon']; // the order of maps/bake.ts REGION_IDS
+const PLACES: readonly HomePlace[] = ['village', 'forest', 'meadow', 'swamp', 'canyon'];
 /** Lamplight on the ground: x, z, how far it reaches (m) and how strong it is (0-1). */
 export type Glow = readonly [x: number, z: number, reach: number, strength: number];
 
-/** Averages each square with its neighbours `r` metres either way, along both axes. */
-function soften(field: Float32Array, r: number) {
-  const n = r * 2 + 1, line = new Float32Array(SIZE + n); // one row or column with its ends repeated
-  for (let axis = 0; axis < 2; axis++) for (let k = 0; k < SIZE; k++) {
-    const step = axis ? SIZE : 1, start = axis ? k : k * SIZE;
-    line.fill(field[start], 0, r); for (let i = 0, o = start; i < SIZE; i++, o += step) line[r + i] = field[o]; line.fill(field[start + (SIZE - 1) * step], SIZE + r);
-    let sum = 0; for (let i = 0; i < n; i++) sum += line[i];
-    for (let i = 0, o = start; i < SIZE; i++, o += step) { field[o] = sum / n; sum += line[i + n] - line[i]; }
-  }
-}
-/**
- * How cold each square metre is: 1 in a cold place, 0 in a warm one, about 10 m of blend between them. The work comes in
- * small pieces, so that during play a phone does one a frame.
- */
-export function coldWork(map: BakedMap, warm: Warm) {
-  const field = new Float32Array(SIZE * SIZE), work: (() => void)[] = [], rows = 37;
-  for (let from = 0; from < SIZE; from += rows) work.push(() => {
-    for (let j = from, o = from * SIZE; j < from + rows; j++) for (let i = 0; i < SIZE; i++, o++) {
-      // The village's own light reaches just past its fence.
-      const x = i - SIZE / 2 + .5, z = j - SIZE / 2 + .5, place = x * x + z * z < 21 * 21 ? 'village' : PLACES[map.grid[o] & 7];
-      field[o] = warm[place] ? 0 : 1;
+/** Where each guardian lives (maps/home.ts): only the ground round its home lies in the blue, the rest of the land is always bright. */
+export const COLD_HOMES: Readonly<Record<Exclude<HomePlace, 'village'>, string>> = { forest: 'sprout-hollow', canyon: 'bear-den', swamp: 'croc-lagoon', meadow: 'mushroom-court' };
+/** How cold each square metre is: 1 round the home of a guardian that is still cold, 0 everywhere else, ten metres of blend at the edge. */
+export function coldField(map: BakedMap, warm: Warm) {
+  const field = new Float32Array(SIZE * SIZE);
+  for (const region of Object.keys(COLD_HOMES) as (keyof typeof COLD_HOMES)[]) {
+    const home = warm[region] ? undefined : map.data.places.find(p => p.id === COLD_HOMES[region]); if (!home) continue;
+    // Past the ground kept free for the fight (`clear`), so the blue is seen ahead before the guardian is.
+    const reach = (home.clear ?? home.r) + 8;
+    for (let j = Math.max(0, Math.floor(home.z - reach + SIZE / 2)); j < Math.min(SIZE, home.z + reach + SIZE / 2); j++) for (let i = Math.max(0, Math.floor(home.x - reach + SIZE / 2)); i < Math.min(SIZE, home.x + reach + SIZE / 2); i++) {
+      const k = Math.min(1, Math.max(0, (reach - Math.hypot(i - SIZE / 2 + .5 - home.x, j - SIZE / 2 + .5 - home.z)) / 10)), o = j * SIZE + i;
+      field[o] = Math.max(field[o], k * k * (3 - 2 * k));
     }
-  });
-  work.push(() => soften(field, 3), () => soften(field, 2));
-  return { field, work };
+  }
+  return field;
 }
-export function coldField(map: BakedMap, warm: Warm) { const { field, work } = coldWork(map, warm); for (const piece of work) piece(); return field; }
 export function glowField(glows: readonly Glow[]) {
   const field = new Float32Array(SIZE * SIZE);
   for (const [x, z, reach, strength] of glows) for (let j = Math.max(0, Math.floor(z - reach + SIZE / 2)); j < Math.min(SIZE, z + reach + SIZE / 2); j++) for (let i = Math.max(0, Math.floor(x - reach + SIZE / 2)); i < Math.min(SIZE, x + reach + SIZE / 2); i++) {
@@ -65,9 +55,6 @@ export function mapGlows({ data }: BakedMap): Glow[] {
   for (const c of data.crossings) if (c.look === 'bridge') out.push([c.x - 3.4, c.z, 4.6, .7], [c.x + 3.4, c.z, 4.6, .7]);
   return out;
 }
-/** The village by dusk: the cottage's door and windows, the kitchen fire. */
-const VILLAGE: readonly Glow[] = [[0, -3.9, 6.5, 1], [-3.2, -6, 4.5, .7], [3.2, -6, 4.5, .7], [1, 10.5, 5, .85]];
-
 /** The friends' keepsake lamps round the hand, inside the ground HOME_CLEARANCE keeps free; the fourth spot waits for a friend to come. */
 export const FRIEND_LAMPS = [['pepper', 2.05, 1.4, '#ff4f6d'], ['sprout', -2.05, 1.4, '#35c8f2'], ['clover', -2.2, -1.45, '#ffc21f']] as const;
 /** One geometry with every stand in its place, the acorn cap and the heart on the stem in that friend's colour. */
@@ -100,7 +87,7 @@ export function mount(s: GameServices) {
   let warm = warmPlaces(s.state()), field = coldField(map, warm);
   const data = new Uint8Array(LAND * LAND * 4), image = ramp.image as { data: Uint8Array; width: number; height: number };
   for (let y = 0; y < TOP; y++) for (let x = 0; x < LAND; x++) for (let c = 0; c < 4; c++) data[(y * LAND + x) * 4 + c] = image.data[Math.floor(x * image.width / LAND) * 4 + c];
-  paint(data, 0, field); paint(data, 1, field); paint(data, 2, glowField([...mapGlows(map), ...VILLAGE]));
+  paint(data, 0, field); paint(data, 1, field); paint(data, 2, glowField(mapGlows(map)));
   ramp.dispose(); ramp.image = { data, width: LAND, height: LAND } as typeof ramp.image; ramp.magFilter = ramp.minFilter = T.LinearFilter; ramp.needsUpdate = true;
 
   // ---- The map: the same blue over the cold places.
@@ -138,9 +125,9 @@ export function mount(s: GameServices) {
   const show = (next: Warm) => { field = coldField(map, next); paint(data, 0, field); ramp.needsUpdate = true; warm = next; over = PLACES.every(p => next[p]); drawShade(); };
   const steps: (() => void)[] = [];
   const begin = (next: Warm, place: HomePlace) => {
-    const his = (e: { kind: string; type?: string }) => place !== 'village' && e.type === GUARDIANS[place].boss, boss = w.enemies.find(his) ?? w.entities.find(his); /* a calm guardian is no enemy any more (story/calm.ts) */ const { field: after, work } = coldWork(map, next);
+    const his = (e: { kind: string; type?: string }) => place !== 'village' && e.type === GUARDIANS[place].boss, boss = w.enemies.find(his) ?? w.entities.find(his); /* a calm guardian is no enemy any more (story/calm.ts) */ const after = coldField(map, next);
     // One piece of the work a frame, so a phone does not stumble as the sweep begins.
-    steps.push(...work, () => { paint(data, 1, field); field = after; }, () => { paint(data, 0, field); ramp.needsUpdate = true; }, () => {
+    steps.push(() => { paint(data, 1, field); field = after; }, () => { paint(data, 0, field); ramp.needsUpdate = true; }, () => {
       warm = next; over = PLACES.every(p => next[p]);
       sweep = { t: 0, x: boss?.x ?? 0, z: boss?.z ?? 0, spark: 0, fade: !!calm?.matches, edge: s.pref('flashes') === 'low' ? .3 : 1 }; s.tone('discover');
       if (place === 'village' && w.hand) { lightHand(w.hand, true); w.fx?.burst({ x: 0, y: .8, z: 0 }, { n: 26, color: PETALS, glow: true, speed: 3, up: 6, size: .16, life: 1.3, gravity: 5 }); }
