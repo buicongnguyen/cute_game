@@ -5,7 +5,7 @@ import { perfFlags } from './perf-flags.ts';
  * Matrix upkeep for big scenes, after the reference (it turns the scene's automatic matrix update off and runs its own).
  *
  * three.js recomposes every object's local matrix and multiplies its world matrix on every frame, moving or not:
- * about 2,500 objects in the village, the largest single cost of a frame in the CPU profile (PERF-ANALYSIS.md).
+ * about 2,500 objects in the village, the largest single cost of a frame in the CPU profile.
  * Here an object is recomposed only when its position, rotation or scale really changed since the last frame,
  * and its world matrix only when it or a parent changed. Hidden subtrees are skipped and marked stale, so they
  * catch up the frame they show again. Code that sets `matrix` by hand (matrixAutoUpdate off) keeps working

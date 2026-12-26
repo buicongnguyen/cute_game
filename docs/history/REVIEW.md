@@ -1,6 +1,6 @@
 # Zoo Garden: reference parity and correctness review
 
-Reviewed 30 September 2026. Reference: [Zoo Pet](https://zoo-pet.store), which redirects to [the live game](https://d173ysgpwor2n4.cloudfront.net/). Local project: `C:\Users\n\source\repos\cute_game`.
+Reviewed 30 September 2026. Reference: [Zoo Pet](https://zoo-pet.store), which redirects to [the live game](https://d173ysgpwor2n4.cloudfront.net/). Local project: this repository.
 
 ## Verdict
 

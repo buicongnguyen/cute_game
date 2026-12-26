@@ -1,6 +1,6 @@
 # Zoo Garden: map and story redesign
 
-Status: approved by the owner on 2026-12-25. This file is the contract for the work. It replaces the unbuilt story packages (WP11, 14, 15, 19-23, 25, 27) of `AAA-PLAN.md`.
+Status: built and live since 2026-12-26 (all phases). It replaces the story packages (WP14, 20, 21) of `AAA-PLAN.md`. The rules below hold for every later place and chapter.
 
 ## Why
 
@@ -16,7 +16,7 @@ Status: approved by the owner on 2026-12-25. This file is the contract for the w
 4. **Adding a place must not move anything outside its footprint.** A test proves it.
 5. **Look**: vivid, warm, rich colour. Never pastel, never grey. Night and dusk are deep blue with warm light. Original designs only.
 6. **Speed**: fixed ceilings instead of exact counts for new art. Drawn calls including shadows, phone view: 180 at the village start, 230 anywhere else at home. No new per-frame allocations.
-7. **Start download**: the start may grow by at most 14 KB gzip in total over the three.js r188 build. Everything that can load after Start does.
+7. **Start download**: the redesign ended below the three.js r188 build it began from; that lower number is now the limit (`promo/perf-baseline.json`). Everything that can load after Start does.
 8. Every phase shows something new in a still picture of a new, a mid and a late save (except the engine upgrade).
 9. All text in English and Vietnamese. No text under 11 px, touch targets 44 px.
 
@@ -95,3 +95,5 @@ How it is wired, and how to add a chapter:
 | 2 | The ember goes out, and bring Sprout home |
 | 3 | The canyon, bear, farmer, side guardians and the feast |
 | 4 | Clean-up: smaller code and download, documents brought up to date |
+
+Not part of this work, and open: the planets' chapters, the giant's choice, and online play with the story (it runs in solo play only).
