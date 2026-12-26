@@ -45,8 +45,8 @@ test('ten trips in and out of the cottage leave the village scene and its draw c
   await page.evaluate(async () => (await import('/src/bots.ts')).setNeighboursOn(false));
   await start(page);
   await page.evaluate(() => { const w = window.__zoo.world; w.position.set(0, 0, -4); w.cameraTarget.copy(w.position); });
-  // The places of the map join the scene once, after Start (features/home-map.ts): count from there.
-  await page.waitForFunction(() => window.__zoo.world.root.getObjectByName('river-and-road') && window.__zoo.services?.home.placesKit.ready, null, { timeout: 30000 });
+  // The places of the map and the seeds of the player's land join the scene once, after Start (features/home-map.ts, features/land.ts): count from there.
+  await page.waitForFunction(() => window.__zoo.world.root.getObjectByName('river-and-road') && window.__zoo.services?.home.placesKit.ready && window.__zoo.world.entities.some(e => e.kind === 'land'), null, { timeout: 40000 });
   await page.waitForTimeout(1500);
   const probe = () => page.evaluate(() => {
     const w = window.__zoo.world; let n = 0, doors = 0;
