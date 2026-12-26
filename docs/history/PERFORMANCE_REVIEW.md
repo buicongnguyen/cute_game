@@ -1,12 +1,12 @@
-# Performance review â€” 2026-10-25
+# Performance review — 2026-10-25
 
 ## Scope and environment
 
-Used `C:/Users/n/.claude/skills/smooth-dense-scenes/SKILL.md` and its CPU/buffer reference. The supplied path omitted the separator before `.claude`; the installed shared skill was found there. Engine: **Three.js 0.180.0**. Checked the installed `WebGLAttributes` implementation: update ranges are in components, and the renderer clears them after uploading.
+Used the shared `smooth-dense-scenes` skill and its CPU/buffer reference.
 
 Changes remain local: no commit, push or deployment. This review preserves the earlier local-avatar batching work and reviews the local particle-upload/cache changes alongside it. It does not reduce graphics settings, particle capacity, gameplay simulation, animation or controls.
 
-Test hardware: Chromium, ANGLE/D3D11, NVIDIA RTX 4080 SUPER. Desktop CSS/backing viewport 1280Ã—720, CPU 1Ã—. Mobile CSS viewport 390Ã—844, device scale 2, existing Sharp quality produces a 487Ã—1055 backing buffer, CPU throttled 4Ã—. This is mobile emulation on a desktop GPU, not physical-phone evidence.
+Test hardware: Chromium, ANGLE/D3D11, NVIDIA RTX 4080 SUPER. Desktop CSS/backing viewport 1280×720, CPU 1×. Mobile CSS viewport 390×844, device scale 2, existing Sharp quality produces a 487×1055 backing buffer, CPU throttled 4×. This is mobile emulation on a desktop GPU, not physical-phone evidence.
 
 ## Findings and implementation
 
@@ -21,19 +21,19 @@ The measurable waste is unnecessary particle-buffer traffic and avatar submissio
 
 Same page, same settled scene, fixed time, dt=0 effect updates; only the upload flag changes. Actual WebGL calls include shadows. Complete RGBA buffers are compared with an identical-state control. Both desktop and mobile produced these upload results:
 
-| State | Bytes/frame before | Bytes/frame after | Upload calls before â†’ after |
+| State | Bytes/frame before | Bytes/frame after | Upload calls before → after |
 |---|---:|---:|---:|
-| Empty pools | 59,280 | 0 | 4 â†’ 0 |
-| 48 ordinary + 48 glow particles, unchanged colours | 59,280 | 6,144 | 4 â†’ 2 |
+| Empty pools | 59,280 | 0 | 4 → 0 |
+| 48 ordinary + 48 glow particles, unchanged colours | 59,280 | 6,144 | 4 → 2 |
 
-The active case is an **89.6% byte reduction**, not an FPS claim. 6,144 = 96 Ã— 16 matrix components Ã— 4 bytes. New or swapped colours still upload. First allocation remains full capacity.
+The active case is an **89.6% byte reduction**, not an FPS claim. 6,144 = 96 × 16 matrix components × 4 bytes. New or swapped colours still upload. First allocation remains full capacity.
 
-| View / state | Draws before â†’ after | Shadow draws | Changed pixels / control |
+| View / state | Draws before → after | Shadow draws | Changed pixels / control |
 |---|---:|---:|---:|
-| desktop / empty | 164 â†’ 164 | 69 | 0 / 0 |
-| desktop / 96 particles | 166 â†’ 166 | 69 | 0 / 0 |
-| mobile / empty | 139 â†’ 139 | 62 | 0 / 0 |
-| mobile / 96 particles | 141 â†’ 141 | 62 | 0 / 0 |
+| desktop / empty | 164 → 164 | 69 | 0 / 0 |
+| desktop / 96 particles | 166 → 166 | 69 | 0 / 0 |
+| mobile / empty | 139 → 139 | 62 | 0 / 0 |
+| mobile / 96 particles | 141 → 141 | 62 | 0 / 0 |
 
 These zero-upload results apply to the isolated frozen empty pools. Normal gameplay still uploads fish, foliage, animated instances, effects and other changing buffers.
 
@@ -41,14 +41,14 @@ These zero-upload results apply to the isolated frozen empty pools. Normal gamep
 
 Flag comparison uses the same frozen scene, changing only local-avatar batching. Values vary across launches because actors and assets settle at different times. Each paired result saves 11 main-view + 11 shadow submissions, with unchanged triangles.
 
-| View / location | Total before â†’ after | Main before â†’ after | Shadows before â†’ after | Changed pixels / control |
+| View / location | Total before → after | Main before → after | Shadows before → after | Changed pixels / control |
 |---|---:|---:|---:|---:|
-| desktop / village | 256 â†’ 234 | 141 â†’ 130 | 115 â†’ 104 | 2 / 2 |
-| desktop / forest | 96 â†’ 74 | 69 â†’ 58 | 27 â†’ 16 | 0 / 0 |
-| desktop / canyon | 133 â†’ 111 | 88 â†’ 77 | 45 â†’ 34 | 0 / 0 |
-| mobile / village | 186 â†’ 164 | 113 â†’ 102 | 73 â†’ 62 | 0 / 0 |
-| mobile / forest | 91 â†’ 69 | 64 â†’ 53 | 27 â†’ 16 | 0 / 0 |
-| mobile / canyon | 130 â†’ 108 | 85 â†’ 74 | 45 â†’ 34 | 0 / 0 |
+| desktop / village | 256 → 234 | 141 → 130 | 115 → 104 | 2 / 2 |
+| desktop / forest | 96 → 74 | 69 → 58 | 27 → 16 | 0 / 0 |
+| desktop / canyon | 133 → 111 | 88 → 77 | 45 → 34 | 0 / 0 |
+| mobile / village | 186 → 164 | 113 → 102 | 73 → 62 | 0 / 0 |
+| mobile / forest | 91 → 69 | 64 → 53 | 27 → 16 | 0 / 0 |
+| mobile / canyon | 130 → 108 | 85 → 74 | 45 → 34 | 0 / 0 |
 
 Mobile passed exact scene and all seven character comparisons (recolour, outfit, grown body, walking, hurt flash, stealth and fishing). Stealth transitions and hand attachments passed on both layouts. Desktop forest/canyon and six character comparisons were exact; village had 2 changed pixels at a maximum channel delta of 1, also present in its unchanged control. Desktop stealth had 9 pixels at delta 1. The strict desktop avatar command therefore exits nonzero; this review does **not** claim perfect desktop avatar equivalence. An earlier attempt similarly had tiny control drift. The targeted particle comparisons pass exactly. Render callbacks were removed from the outer world entry point in frozen probes, while live-work measurements still use the game loop; scene callbacks still execute in Three.js.
 
@@ -117,4 +117,4 @@ npm test
 npm run build
 ```
 
-Raw current reports: [desktop CPU/buffers](docs/performance-review/desktop.json), [mobile CPU/buffers](docs/performance-review/mobile.json), [desktop draw/pixels](docs/performance-review/draw-desktop.json), [mobile draw/pixels](docs/performance-review/draw-mobile.json). The mobile draw report preceded the frozen-render harness refinement; it passed the original stricter world-entry path. Both policies preserve normal production rendering. All profiling instrumentation is isolated to the browser harness; production exposes only its existing development hooks.
+Raw current reports: [desktop CPU/buffers](performance-review/desktop.json), [mobile CPU/buffers](performance-review/mobile.json), [desktop draw/pixels](performance-review/draw-desktop.json), [mobile draw/pixels](performance-review/draw-mobile.json). The mobile draw report preceded the frozen-render harness refinement; it passed the original stricter world-entry path. Both policies preserve normal production rendering. All profiling instrumentation is isolated to the browser harness; production exposes only its existing development hooks.

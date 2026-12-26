@@ -4,7 +4,6 @@
  * bots' strike marks and shots (pooled: nothing is created or disposed mid-match). Simple shapes stand in until the
  * file arrives.
  */
-import { assetUrl } from './asset-url.ts';
 import * as T from 'three';
 import { KitLibrary, modelUrl, bakeModel } from './assets.ts';
 import { toonMaterial } from './toon.ts';

@@ -2507,7 +2507,7 @@ function frame(now:number){
   if(document.hidden){previous=now;graphics.sample(0,false);requestAnimationFrame(frame);return;}
   const frameMs=Math.max(0,now-previous);frameTime=frameTime*.9+frameMs*.1;const realDt=Math.min(1,frameMs/1000);previous=now;elapsed+=realDt;uiElapsed+=realDt;
   // HUD panel boxes are read at the top of the frame, while layout is still clean from the last one; read after
-  // this frame's HUD writes they forced a synchronous layout eight times a second (PERF-ANALYSIS.md).
+  // this frame's HUD writes they forced a synchronous layout eight times a second.
   if(flight&&!arriving){updateSpace(realDt);if(uiElapsed>.12){uiElapsed=0;updateHud();}if(elapsed>8){elapsed=0;save();}requestAnimationFrame(frame);return;}
   if(uiElapsed>.12&&started){measureHud();hudFresh=true;}
   ship.update(realDt,world.time);

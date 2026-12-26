@@ -193,7 +193,7 @@ What the dry run does not cover (work for the build, counted in the cost):
 
 ### 1.5 Draw budget
 
-The limit for the village is **294 draw calls and 245,000 triangles** (late save, 42° camera; [evaluation section 7](AAA-EVALUATION.md)). The frozen speed gate measures today's village at 147 main + 76 shadow draws and 206,005 triangles (`promo/perf-baseline.json`, row `village/late/42/desktop-high`).
+The limit for the village is **294 draw calls and 245,000 triangles** (late save, 42° camera; [evaluation section 7](https://github.com/buicongnguyen/cute_game/blob/467a53a/docs/AAA-EVALUATION.md)). The frozen speed gate measures today's village at 147 main + 76 shadow draws and 206,005 triangles (`promo/perf-baseline.json`, row `village/late/42/desktop-high`).
 
 Triangle numbers below are caps the build must stay under, worked out from the lengths in the layout table (walls 10 triangles a metre, banks 12, water 4, a stair 60, a bridge 250, the market deck 400).
 
@@ -330,7 +330,7 @@ Each bed level doubles growth speed, up to level 5: 32 times faster (`src/model.
 
 ### 5.6 The small tuning table (D14)
 
-From [evaluation section 8](AAA-EVALUATION.md). Answer `D14 all default`, or name rows, for example `T2 try 10, T16 never`. Cost S each. For every row the player effect is "this number or rule changes, nothing else", and the undo is one constant.
+From [evaluation section 8](https://github.com/buicongnguyen/cute_game/blob/467a53a/docs/AAA-EVALUATION.md). Answer `D14 all default`, or name rows, for example `T2 try 10, T16 never`. Cost S each. For every row the player effect is "this number or rule changes, nothing else", and the undo is one constant.
 
 | # | Question | Default |
 |---|---|---|

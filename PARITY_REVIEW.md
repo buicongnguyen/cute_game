@@ -1,6 +1,6 @@
 # Zoo Garden parity review
 
-Review date: 30 September 2026. Project: `C:\Users\n\source\repos\cute_game`.
+Review date: 30 September 2026. Project: this repository.
 
 The local browser game now covers substantially more of [Zoo Pet](https://zoo-pet.store/) than the first evaluation build. The crop, equipment, economy and progression catalogs were checked against observable gameplay facts in the public reference client. Local rendering, interface text, game logic, models and multiplayer services are independently authored.
 
@@ -66,7 +66,7 @@ All 150 integrated tests passed, with no failures or skips. TypeScript checking 
 Use a recent Node.js release that supports the project's TypeScript runtime tests. The project has been exercised with Node.js 26.7.
 
 ```powershell
-cd C:\Users\n\source\repos\cute_game
+cd cute_game
 npm install
 npm run dev
 ```
