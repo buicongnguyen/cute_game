@@ -10,6 +10,15 @@
    "why": "Measured growth of the start (English +774 over the baseline, Vietnamese +1009): the save's record of the four trees and the rule for decorations on that ground (land-save.ts, model.ts), the safe border creatures keep off (safe-zone.ts, world.ts), eight new foods in the item table with their Vietnamese names, and the hooks for the lazy part. The land itself (src/land/, 8 KB) and its model kit load after Start."
   },
   {
+   "row": "start",
+   "name": "Tree houses",
+   "allow": {
+    "english": 140,
+    "vietnamese": 140
+   },
+   "why": "Measured growth 138 bytes in both languages: the save keeps a house and its hearts (land-save.ts), the address of the homes kit (assets.ts), and a bubble that follows its speaker. The houses and neighbours themselves load after Start, the kit only for a fully grown tree."
+  },
+  {
    "row": "wild/late/42/desktop-high",
    "name": "Tasty creatures",
    "allow": {

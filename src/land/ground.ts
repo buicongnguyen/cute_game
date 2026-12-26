@@ -68,6 +68,21 @@ export class Pile {
   }
 }
 
+/** Parts that share a material as one mesh each, so that a tree with a house in it costs no more draws than the tree and its lamps. */
+export function joined(parts: readonly KitPart[]): KitPart[] {
+  const sets = new Map<T.Material, KitPart[]>(); for (const p of parts) sets.set(p.material, [...sets.get(p.material) ?? [], p]);
+  return [...sets.values()].map(set => {
+    if (set.length < 2) return set[0];
+    const names = Object.keys(set[0].geometry.attributes).filter(name => set.every(p => p.geometry.hasAttribute(name))), data = names.map(() => [] as number[]), index: number[] = []; let first = 0;
+    for (const p of set) {
+      const g = p.geometry.clone().applyMatrix4(p.matrix), count = g.getAttribute('position').count; names.forEach((name, k) => { const a = g.getAttribute(name); for (let i = 0; i < a.count * a.itemSize; i++) data[k].push(a.array[i]); });
+      for (let i = 0, n = g.index?.count ?? count; i < n; i++) index.push(first + (g.index ? g.index.getX(i) : i)); first += count; g.dispose();
+    }
+    const geometry = new T.BufferGeometry(); names.forEach((name, k) => geometry.setAttribute(name, new T.Float32BufferAttribute(data[k], set[0].geometry.getAttribute(name).itemSize))); geometry.setIndex(index); geometry.computeBoundingSphere(); geometry.userData.sharedKit = true;
+    return { ...set[0], geometry, matrix: new T.Matrix4() };
+  });
+}
+
 /** Where the board stands from its tree, in front of it and beside the trunk, and how big it is. */
 export const BOARD = [2.9, 2.9, 1.35] as const;
 const STEP = 2.4;

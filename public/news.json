@@ -1,6 +1,29 @@
 {
   "news": [
     {
+      "id": "2026-12-26-homes",
+      "date": "2026-12-26",
+      "icon": "🏡",
+      "title": {
+        "en": "Tree houses and new neighbours",
+        "vi": "Nhà trên cây và hàng xóm mới"
+      },
+      "items": {
+        "en": [
+          "🏡 A fully grown tree on your land can get a tree house. Bring the materials, and it springs up in front of you.",
+          "🐿️ Then a neighbour moves in: Hazel the squirrel, Flint the fox, Pebble the otter or Button the rabbit. Each land has its own.",
+          "❤️ Your neighbour wishes for one food a day. Grant it for a heart, energy and presents. Best friends hang up lanterns.",
+          "🧺 From three hearts on, fruit piles up in a basket while you are away."
+        ],
+        "vi": [
+          "🏡 Cây đã lớn hết cỡ trên đất của bạn có thể có nhà. Mang đủ nguyên liệu, ngôi nhà sẽ mọc lên ngay trước mắt.",
+          "🐿️ Rồi một người hàng xóm dọn tới: sóc Hạt Dẻ, cáo Đá Lửa, rái cá Sỏi hoặc thỏ Cúc. Mỗi vùng đất một bạn.",
+          "❤️ Mỗi ngày hàng xóm ước một món ăn. Tặng đúng món để nhận trái tim, năng lượng và quà. Bạn thân nhất sẽ treo đèn lồng.",
+          "🧺 Từ ba trái tim, quả dồn vào giỏ khi bạn đi vắng."
+        ]
+      }
+    },
+    {
       "id": "2026-12-26-land",
       "date": "2026-12-26",
       "icon": "🌱",
@@ -161,33 +184,6 @@
           "🏰 Hầm Thám Hiểm: đứng vào vòng tròn phát sáng cạnh cổng nam cùng tối đa bốn người bạn (hoặc hàng xóm AI) rồi vượt qua năm phòng đầy sinh vật và vệ thần mới, hai lượt mỗi ngày. Mỗi vệ thần có một thú cưng nhỏ để giành lấy.",
           "🏆 Bảng xếp hạng: xem ai lên cấp, thu hoạch, câu cá và chiến đấu nhiều nhất tuần này, và bạn đứng ở đâu giữa mọi nhà thám hiểm.",
           "📰 Bảng tin này: chấm đỏ trên nút 📰 báo cho bạn khi có điều mới."
-        ]
-      }
-    },
-    {
-      "id": "2026-10-06-garden",
-      "date": "2026-10-06",
-      "icon": "🍲",
-      "title": {
-        "en": "Fairer garden and market rules, and new sound settings",
-        "vi": "Luật vườn và chợ công bằng hơn, cùng cài đặt âm thanh mới"
-      },
-      "items": {
-        "en": [
-          "🔥 Cook & sell all: the market can cook every crop and fish first, then sell. It shows both totals, so you can see how much more cooked food brings.",
-          "🌳 Fruit trees grow at their own pace now: fertilizer helps every other crop, but not the trees.",
-          "🔒 Titan trophies, boss pets and special-offer gear need the level of the world they come from, to buy and to wear.",
-          "❓ Mystery shadows only show up while you are fishing, close to your bobber, and give you up to three tries.",
-          "💧 Watering a friend's crop takes 10% off its remaining time and gives more XP. Up to five waterings a day in each garden.",
-          "🎵 Settings: separate music and effects volume sliders and a vibration switch."
-        ],
-        "vi": [
-          "🔥 Nấu & bán hết: ở chợ có thể nấu mọi nông sản và cá trước rồi mới bán. Chợ hiện cả hai tổng, để bạn thấy đồ nấu chín đáng giá hơn bao nhiêu.",
-          "🌳 Cây ăn quả giờ lớn theo nhịp riêng: phân bón giúp mọi loại cây khác, nhưng không giúp cây ăn quả.",
-          "🔒 Chiến lợi phẩm người khổng lồ, thú cưng của trùm và trang bị ưu đãi đặc biệt cần đạt cấp của thế giới chúng đến từ, cả khi mua lẫn khi mặc.",
-          "❓ Bóng cá bí ẩn chỉ xuất hiện khi bạn đang câu, ngay gần phao, và cho bạn tối đa ba lần thử.",
-          "💧 Tưới cây cho bạn bè giảm 10% thời gian còn lại của cây và cho nhiều XP hơn. Tối đa năm lần tưới mỗi ngày ở mỗi khu vườn.",
-          "🎵 Cài đặt: thanh chỉnh âm lượng nhạc và hiệu ứng riêng, cùng công tắc rung."
         ]
       }
     },

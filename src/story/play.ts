@@ -172,9 +172,9 @@ export function mount(s: GameServices) {
       case 'critter': { const e = prey(); return e && { place: 'enemy' as 'story', target: e, label: '' }; }
       case 'friend': return go(find(e => e.id === 'friend:' + goal.id), '💬 Pepper is here') ?? hand();
       case 'hand': return hand();
-      case 'tree': { // the nearest seed; to feed, the nearest tree that is planted
-        const plant = 'land' in deed.finish && deed.finish.land < 2, trees = w.entities.filter(e => e.kind === 'land' && plant === !st.land?.[Object.keys(LAND_SPOTS)[e.index!] as LandId]), far = (e: Entity) => Math.hypot(e.x - w.position.x, e.z - w.position.z);
-        return go(trees.sort((a, b) => far(a) - far(b))[0], plant ? '🌱 Plant the seed' : '🥕 Feed the tree');
+      case 'tree': { // the nearest seed; to feed, the nearest tree that is planted; for a house, a giant one
+        const house = 'house' in deed.finish, plant = 'land' in deed.finish && deed.finish.land < 2, trees = w.entities.filter(e => { const tree = st.land?.[Object.keys(LAND_SPOTS)[e.index!] as LandId]; return e.kind === 'land' && (house ? tree?.n === 4 : plant === !tree); }), far = (e: Entity) => Math.hypot(e.x - w.position.x, e.z - w.position.z);
+        return go(trees.sort((a, b) => far(a) - far(b))[0], house ? '🔨 Build a treehouse' : plant ? '🌱 Plant the seed' : '🥕 Feed the tree');
       }
       case 'cage': return go(find(e => e.kind === 'cage' && (e as Entity & { index?: number }).index === (goal.id === 'sprout' ? 0 : 1)), '🗝️ Open the cage') ?? go(spot(goal.x, goal.z, 2), '🗝️ Open the cage', true);
       case 'boss': { const e = w.enemies.find(x => x.type === goal.id); return go(spot(e?.homeX ?? goal.x, e?.homeZ ?? goal.z, 6), '❄️ Somebody cold is here', true); }

@@ -4,8 +4,11 @@
  * (src/land/) loads after Start.
  */
 export type LandId = 'forest' | 'canyon' | 'swamp' | 'meadow';
-/** `n` 1 sprout, 2 young, 3 tall, 4 giant; `f` food eaten towards the next size; `t` when its fruit was last picked (ms). */
-export interface LandTree { n: number; f: number; t: number }
+/**
+ * `n` 1 sprout, 2 young, 3 tall, 4 giant; `f` food eaten towards the next size; `t` when its fruit was last picked (ms).
+ * `h`: a house in the giant tree and its neighbour (land/homes.ts): `v` hearts, `d` the day of the last granted wish.
+ */
+export interface LandTree { n: number; f: number; t: number; h?: { v: number; d: number } }
 export type LandSave = Partial<Record<LandId, LandTree>>;
 /** Permanent: where each tree stands, [x, z, how far its land reaches (m) for each size]. The canyon's is smaller: cliffs stand close by. */
 export const LAND_SPOTS: Readonly<Record<LandId, readonly [x: number, z: number, reach: readonly number[]]>> = {
@@ -21,7 +24,7 @@ export function parseLand(raw: unknown): LandSave | undefined {
   const out: LandSave = {}, whole = (v: unknown, max: number) => typeof v === 'number' && v > 0 ? Math.min(max, Math.floor(v)) : 0;
   for (const id of Object.keys(LAND_SPOTS) as LandId[]) {
     const tree = (raw as LandSave | null | undefined)?.[id], n = whole(tree?.n, 4);
-    if (n) out[id] = { n, f: whole(tree!.f, 999), t: whole(tree!.t, Date.now()) }; // a clock that ran ahead must not hold the fruit back
+    if (n) out[id] = { n, f: whole(tree!.f, 999), t: whole(tree!.t, Date.now()), ...(n > 3 && tree!.h && { h: { v: whole(tree!.h.v, 5), d: whole(tree!.h.d, 1e5) } }) }; // a clock that ran ahead must not hold the fruit back
   }
   return Object.keys(out).length ? out : undefined;
 }

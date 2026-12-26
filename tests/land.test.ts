@@ -3,7 +3,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as M from '../src/model.ts';
 import { LAND_SPOTS, onLand, parseLand, type LandId } from '../src/land-save.ts';
+import { existsSync } from 'node:fs';
 import * as L from '../src/land/grow.ts';
+import * as H from '../src/land/homes.ts';
 import { inSafeZone, keepsOff, onOwnGround, ownGround } from '../src/safe-zone.ts';
 import { HOME } from '../src/maps/home.ts';
 import { LOOT_TABLES } from '../src/content.ts';
@@ -60,6 +62,38 @@ test('decorations stand on the land too, clear of its border and its tree, and a
   assert.ok(!M.placeDecoration(s, id, x + 4, z), 'wild ground'); s.land = { forest: { n: 1, f: 0, t: 0 } };
   assert.ok(M.placeDecoration(s, id, x + 4, z)); assert.ok(!M.placeDecoration(s, id, x + 5.5, z), 'on the flags'); assert.ok(!M.placeDecoration(s, id, x, z + 1), 'in the trunk'); assert.equal(s.decorations.length, 1);
   assert.deepEqual(again(s).decorations, s.decorations); assert.equal(onLand(s.land, x, z), true); assert.equal(onLand(undefined, x, z), false);
+});
+const food = { crops: M.CROPS, items: M.ITEMS };
+test('a house stands only in a giant tree, once, and takes what it needs; the save keeps it with its hearts', () => {
+  const s = M.newGame(), count = (id: string) => M.pantry(s, id), take = (id: string, n: number) => M.usePantry(s, id, n); s.land = { forest: { n: 3, f: 0, t: 0 } };
+  s.bag.leather = 7; s.bag.blossom_plum = 4; assert.equal(H.build(s, 'forest', count, take), false, 'too small'); s.land.forest!.n = 4; assert.equal(H.build(s, 'forest', count, take), false, 'one plum short'); assert.equal(count('leather'), 7, 'nothing taken');
+  s.bag.blossom_plum = 6; assert.equal(H.build(s, 'forest', count, take), true); assert.deepEqual([count('leather'), count('blossom_plum')], [1, 1]); assert.equal(H.build(s, 'forest', count, take), false, 'one house');
+  s.land.forest!.h = { v: 3, d: 20_800 }; assert.deepEqual(again(s).land, s.land);
+  assert.deepEqual(parseLand({ forest: { n: 4, f: 0, t: 0, h: { v: 99, d: -5 } } })!.forest!.h, { v: 5, d: 0 }); assert.equal(parseLand({ forest: { n: 3, f: 0, t: 0, h: { v: 2, d: 1 } } })!.forest!.h, undefined, 'no house in a small tree'); assert.ok(!('h' in parseLand({ forest: { n: 4, f: 0, t: 0 } })!.forest!));
+});
+test('a neighbour wishes for one food a day, never one the garden cannot grow yet, never the same twice running', () => {
+  for (const id of IDS) for (const level of [1, 8, 40]) for (let day = 20_800; day < 20_830; day++) {
+    const wish = H.wishOf(id, day, level, food), item = M.ITEMS[wish.item]; assert.ok(L.isFood(wish.item, item), wish.item); assert.ok(wish.count >= 1 && wish.count <= 3); assert.ok(wish.energy > item.sell! * wish.count, 'better than the market');
+    const crop = (M.CROPS as Record<string, { level: number } | undefined>)[wish.item]; assert.ok(!crop || crop.level <= level, `${wish.item} at level ${level}`); assert.notEqual(wish.item, H.wishOf(id, day + 1, level, food).item);
+  }
+});
+test('granting the wish of the day gives one heart, up to five; presents come with the first and the last, a basket with the third', () => {
+  const s = M.newGame(); s.land = { meadow: { n: 4, f: 0, t: 0, h: { v: 0, d: 0 } } }; const take = (id: string, n: number) => M.usePantry(s, id, n), got: unknown[] = [];
+  const first = H.wishOf('meadow', 1, 1, food); assert.equal(H.grant(s, 'meadow', 1, first, take), null, 'nothing to give'); assert.ok(H.wishing(s.land.meadow, 1), 'the wish is still open');
+  for (let day = 1; day <= 7; day++) { const wish = H.wishOf('meadow', day, 1, food), energy = s.energy; s.bag[wish.item] = wish.count * 2; const done = H.grant(s, 'meadow', day, wish, take)!; got.push([done.hearts, done.gift ?? '']); assert.equal(s.energy, energy + wish.energy); assert.equal(H.grant(s, 'meadow', day, wish, take), null, 'once a day'); }
+  assert.deepEqual(got, [[1, 'deco_teddy'], [2, ''], [3, ''], [4, ''], [5, 'deco_rainbow'], [5, ''], [5, '']]);
+  const ripe = (v?: number, times = 1) => H.pickings({ n: 4, f: 0, t: 0, ...(v !== undefined && { h: { v, d: 0 } }) }, L.FRUIT_MS * times + 5);
+  assert.deepEqual([ripe(undefined, 9), ripe(2, 9), ripe(3, 4), ripe(5, 99), ripe(5, 0)], [1, 1, 4, H.PILED, 0]);
+});
+test('every neighbour has what it needs: materials, foods and presents that exist, a portrait, and short words in both languages', () => {
+  const table: Record<string, string> = { ...VI_PACK, ...VI };
+  for (const id of IDS) {
+    const f = H.FOLK[id], words = [f.name, f.trait, f.moves, f.thanks, f.best, ...f.chat, ...H.needs(id).map(n => n[2])];
+    for (const item of [...H.needs(id).map(n => n[0]), ...f.likes, ...f.gifts]) assert.ok(M.ITEMS[item], item); for (const gift of f.gifts) assert.equal(M.ITEMS[gift].type, 'decor');
+    assert.ok(Object.values(LOOT_TABLES).some(loot => loot.some(([item]) => item === f.mat[0])), `${f.mat[0]} drops somewhere`); assert.ok(existsSync(new URL(`../public/assets/icons/folk/${f.who}.webp`, import.meta.url)), f.who);
+    for (const text of words) { assert.ok(table[text], `no Vietnamese for "${text}"`); assert.ok(text.length <= 90 && table[text].length <= 90, text); }
+  }
+  const noon = new Date(2026, 11, 26, 12), night = new Date(2026, 11, 26, 23, 59), next = new Date(2026, 11, 27, 0, 1); assert.equal(H.today(noon), H.today(night)); assert.equal(H.today(next), H.today(noon) + 1, 'a new wish at midnight');
 });
 test('what the land is called is there in Vietnamese, and its lines keep their numbers', () => {
   const table: Record<string, string> = { ...VI_PACK, ...VI_STORY, ...VI };

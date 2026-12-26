@@ -12,7 +12,7 @@ export default {
   'Something to hold': 'Có gì đó cầm tay',
   // 'Equip a weapon' is in the pack already.
   'The wilds are cold, and cold things bite.': 'Ngoài kia lạnh lắm, mà con gì lạnh cũng hay cắn.',
-  'Save the fence': 'Giải cứu hàng rào', 'Ground of your own': 'Mảnh đất của riêng bạn', 'A hungry tree': 'Cái cây đói bụng', 'Plant the seed': 'Trồng hạt giống', 'Feed the tree': 'Cho cây ăn', '🌱 Plant the seed': '🌱 Trồng hạt giống', '🥕 Feed the tree': '🥕 Cho cây ăn',
+  'Save the fence': 'Giải cứu hàng rào', 'Ground of your own': 'Mảnh đất của riêng bạn', 'A hungry tree': 'Cái cây đói bụng', 'A door in the tree': 'Cánh cửa trên cây', 'Build a treehouse': 'Dựng nhà cây', '🔨 Build a treehouse': '🔨 Dựng nhà cây', 'Somebody small is looking for a home.': 'Có bạn nhỏ nào đó đang tìm nhà.', 'Plant the seed': 'Trồng hạt giống', 'Feed the tree': 'Cho cây ăn', '🌱 Plant the seed': '🌱 Trồng hạt giống', '🥕 Feed the tree': '🥕 Cho cây ăn',
   'A glowing seed waits outside the gate.': 'Một hạt giống phát sáng đang chờ ngoài cổng.', 'The bigger the tree, the more land is yours.': 'Cây càng lớn, đất của bạn càng rộng.',
   'Chase creatures': 'Đuổi quái vật',
   'They are nibbling the fence, and it is our only fence.': 'Chúng đang gặm hàng rào, mà làng chỉ có một cái thôi.',
@@ -119,6 +119,8 @@ export default {
   'SPROUT! You are late for supper. Three suppers. Sit down and eat.': 'MẦM NON! Bạn trễ bữa tối rồi. Trễ hẳn ba bữa. Ngồi xuống ăn mau.',
   'Boss, your tree is hungry. Crops, fish, lobster: it is not picky, it is a tree.': 'Sếp ơi, cây của sếp đói rồi. Rau, cá, tôm hùm: nó không kén đâu, nó là cây mà.',
   'When it grows, your land grows too. I may have promised it the whole forest.': 'Cây lớn thì đất của sếp cũng rộng ra. Hình như em lỡ hứa cho nó cả khu rừng.',
+  'Somebody LIVES in your tree, boss! With a ladder! I will cook a bigger soup.': 'Có bạn SỐNG trên cây của sếp kìa! Có cả thang nữa! Em phải nấu nồi súp to hơn.',
+  'Neighbours wish for one thing a day. Give it, and you have a friend for life.': 'Hàng xóm mỗi ngày ước một món. Sếp tặng đúng món là có bạn cả đời.',
   'I will mind the garden again, boss. The carrots missed me. I can tell.': 'Em lại chăm vườn cho sếp nhé. Mấy củ cà rốt nhớ em lắm. Em nhìn là biết.',
   // Chapter 2
   'One chair is still empty. Barley, our farmer, took her cart into the canyon.': 'Vẫn còn một chiếc ghế trống. Lúa Mạch, cô nông dân, đánh xe vào hẻm núi rồi.',

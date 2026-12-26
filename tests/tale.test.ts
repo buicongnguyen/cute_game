@@ -115,6 +115,7 @@ test('a new game from the first harvest to the feast', () => {
   s.chest.radish = 4; assert.equal(cook(s), 'soup'); assert.equal(s.bag.carrot, undefined); assert.equal(s.chest.radish, 3); assert.deepEqual(next(), ['c1.soup']); assert.equal(cook(s), null);
   M.grantDefeat(s, 'treant', 10, true, () => .5); assert.deepEqual(next(), ['c1.treant']); rescue(s, 'sprout'); s.friends!.at(-1)!.home = true; assert.deepEqual(next(), ['c1.home']);
   assert.equal(D.trackerView(s).goal, 'Feed the tree'); s.land!.canyon!.n = 2; assert.deepEqual(next(), ['l.grow']);
+  assert.equal(current(s), 'c2.pepper', 'no house is asked for while no tree is big enough'); s.land!.canyon!.n = 4; assert.equal(D.trackerView(s).goal, 'Build a treehouse'); assert.equal(D.deedTarget(s, D.currentDeed(s)!).kind, 'tree'); s.land!.canyon!.h = { v: 0, d: 0 }; assert.deepEqual(next(), ['l.home']);
   D.talk(s, 'pepper'); next(); D.visit(s, 60, -38); next(); assert.equal(cook(s), 'honeycake'); next(); assert.equal(D.trackerView(s).count, '10/25'); s.defenseUp = 15; assert.deepEqual(next(), ['c2.strong']); M.grantDefeat(s, 'bear', 10, true, () => .5); next(); rescue(s, 'clover'); s.friends!.at(-1)!.home = true; next();
   assert.equal(current(s), 's.croc'); M.grantDefeat(s, 'mushking', 10, true, () => .5); assert.deepEqual(next(), ['s.mushking'], 'the side guardians in any order');
   M.grantDefeat(s, 'croc', 10, true, () => .5); next(); assert.equal(D.trackerView(s).title, 'The feast'); assert.equal(D.landsWarm(s), 4);

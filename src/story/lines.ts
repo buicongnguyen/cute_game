@@ -62,6 +62,11 @@ export const SCRIPT = {
     ['sprout', 'When it grows, your land grows too. I may have promised it the whole forest.'],
   ],
 
+  'neighbour': [
+    ['pepper', 'Somebody LIVES in your tree, boss! With a ladder! I will cook a bigger soup.'],
+    ['pepper', 'Neighbours wish for one thing a day. Give it, and you have a friend for life.'],
+  ],
+
   'barley-missing': [
     ['pepper', 'One chair is still empty. Barley, our farmer, took her cart into the canyon.'],
     ['pepper', 'She said "back before the cows notice". Boss, the cows have noticed.'],

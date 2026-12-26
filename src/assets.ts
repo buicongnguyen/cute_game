@@ -52,7 +52,7 @@ export const KIT_FILES = {
   helper: modelUrl('helper.glb'),
   cage: modelUrl('cage.glb'),
   places: modelUrl('places-west.glb'), placesLand: modelUrl('places-land.glb'),
-  ember: modelUrl('ember.glb'), land: modelUrl('land.glb'),
+  ember: modelUrl('ember.glb'), land: modelUrl('land.glb'), landHomes: modelUrl('land-homes.glb'),
 } as const;
 export const HERO_FILE = modelUrl('hero.glb');
 

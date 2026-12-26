@@ -552,7 +552,7 @@ def check(name, s, contract):
         out.append(f"{s['triangles']} triangles > {c['tris']}")
     if not c['h'][0] <= s['max'][2] <= c['h'][1]:
         out.append(f"height {s['max'][2]} outside {c['h']}")
-    if s['min'][2] < -0.02 or (s['min'][2] > 0.02 and not c.get('floats')):
+    if not c.get('hangs') and (s['min'][2] < -0.02 or (s['min'][2] > 0.02 and not c.get('floats'))):
         out.append(f"base at {s['min'][2]}")
     for i in (0, 1):
         if max(-s['min'][i], s['max'][i]) > c['half'][i]:

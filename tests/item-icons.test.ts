@@ -4,6 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { FOLK } from '../src/land/homes.ts';
 import * as M from '../src/model.ts';
 import { iconPath } from '../src/item-icons.ts';
 import { buildDecoration } from '../src/decorations-art.ts';
@@ -49,7 +50,7 @@ test('cooked food and farm dishes have their own 160 px Blender icons, not the r
 
 test('no picture is shipped that nothing in the game shows', () => {
   const items = Object.keys(M.ITEMS).map(iconPath);
-  const shown = new Set([...items, ...DEFENCE_KINDS.map(k => `rescue/${k}.webp`), ...POWER_KINDS.map(k => `ctf/${k}.webp`), 'ctf/keeper.webp', ...Object.keys(OPTIONS).map(o => `looks/${o}.webp`), 'helper.webp']);
+  const shown = new Set([...items, ...DEFENCE_KINDS.map(k => `rescue/${k}.webp`), ...POWER_KINDS.map(k => `ctf/${k}.webp`), 'ctf/keeper.webp', ...Object.keys(OPTIONS).map(o => `looks/${o}.webp`), 'helper.webp', ...Object.values(FOLK).map(f => `folk/${f.who}.webp`)]);
   const files = readdirSync(root, { recursive: true, withFileTypes: true }).filter(f => f.isFile()).map(f => `${f.parentPath.replaceAll('\\', '/').split('/icons')[1]}/${f.name}`.replace(/^\/+/, ''));
   assert.deepEqual(files.filter(f => !shown.has(f)), []);
 });

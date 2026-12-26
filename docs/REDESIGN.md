@@ -104,7 +104,24 @@ Four glowing seeds lie outside the village, one near each gate. Planting one is 
 - **Loading.** `src/land/` and `land.glb` come after Start: at once for a player with land, else on the way out of the village or after 12 seconds. A land is three draws, its tree one or two more. It is shown in solo play on the player's own home world only.
 - **Tasty creatures.** The crab is a lobster now, the boar a steamed bun, the cactus a pineapple. Ids, strength and places are the same; each also drops the food it looks like.
 
-Next, not built: houses in the giant trees, beds and buildings on the land, and new seeds further out when a guardian is calm.
+### Tree houses and neighbours
+
+A giant tree can get a house, and then somebody lives there. Rules and tables are in `src/land/homes.ts`, the neighbours' walk and looks in `src/land/folk.ts`.
+
+| Land | Neighbour | The house needs (and 5 of the tree's fruit) | Presents at heart 1 and 5 |
+|---|---|---|---|
+| Blossom Garden | Hazel, a squirrel | 6 leather | Forest totem, Fruit tree |
+| Flame Garden | Flint, a fox | 6 cactus spines | Lava lamp, Music box |
+| Moon Garden | Pebble, an otter | 6 sap | Giant seashell, Coral aquarium |
+| Star Garden | Button, a rabbit | 6 steamed buns, for the builders | Giant teddy, Rainbow arch |
+
+- **A wish a day.** Each neighbour wishes for one food a day (never one the garden cannot grow yet, never the same two days running). Granting it gives a heart and one and a half times the market price. Five hearts at most; nothing is lost by staying away.
+- **What friendship brings.** Heart 1 a present, heart 3 a basket (fruit piles up to six pickings), heart 5 lanterns on the house and a big present.
+- **The save** adds `h` to a tree: hearts and the day of the last granted wish. A house is never lost.
+- **The story** asks for a house (`l.home`) only while a giant tree stands there. Nothing waits for it.
+- **Cost.** The house is part of the tree's piece of scenery: two draws. A neighbour is seven small draws, a blob and a balloon, only within 26 m. `land-homes.glb` (67 KB) loads when a tree is fully grown.
+
+Next, not built: beds and buildings on the land, and new seeds further out when a guardian is calm.
 
 ## Phases
 
@@ -116,5 +133,6 @@ Next, not built: houses in the giant trees, beds and buildings on the land, and 
 | 3 | The canyon, bear, farmer, side guardians and the feast |
 | 4 | Clean-up: smaller code and download, documents brought up to date |
 | 5 | Your own land: seeds, four kinds of trees, the ground round them, tasty creatures |
+| 6 | Tree houses and four neighbours with a wish a day |
 
 Not part of this work, and open: the planets' chapters, the giant's choice, and online play with the story (it runs in solo play only).

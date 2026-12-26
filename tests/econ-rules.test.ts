@@ -124,7 +124,7 @@ test('the news board: our own entries in both languages, newest first, unread re
   assert.ok(data.news.every((e, i) => i === 0 || data.news[i - 1].date >= e.date), 'newest first');
   const events = JSON.stringify(data.news.find(e => e.id === '2026-10-06-events')); for (const word of ['Colossus', "Delvers' Vault", 'Leaderboard']) assert.match(events, new RegExp(word), `${word} is announced`);
   const first = JSON.stringify(data.news.find(e => e.id === '2026-10-09-balance')); for (const word of ['4%', '30%', '0.15%', '12%', '6%', '3,000,000', '80%', '3.000.000', 'Render resolution']) assert.ok(first.includes(word), `the 2026-10-09 balance entry says ${word}`);
-  const text = JSON.stringify(raw); for (const word of ['neighbour', 'boss', 'oat', 'deep', 'size', 'kill']) assert.match(text, new RegExp(word, 'i'));
+  const text = JSON.stringify(raw); for (const word of ['neighbour', 'guardian', 'oat', 'deep', 'size', 'kill']) assert.match(text, new RegExp(word, 'i'));
   assert.doesNotMatch(text, /Zoo Pet|KNDARK|Khương/, 'nothing copied from the reference');
   // Malformed input never breaks the board; sorting is by date, stable within a day.
   const parsed = parseNews({ news: [{ id: 'a', date: '2026-01-01', title: { en: 'A' }, items: { en: ['x'] } }, { id: 'b', date: '2026-02-01', title: { en: 'B', vi: 'Bê' }, items: { en: ['y'], vi: ['ý'] } }, null, { id: 3 }, { id: 'c', date: '2026-02-01', title: { en: 'C' } }], upcoming: 'no' });

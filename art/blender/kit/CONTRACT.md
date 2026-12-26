@@ -586,6 +586,13 @@ The village landmark (it stands where the old well's dialog is opened), the keep
 - The material `Land cloth` is white here and gets the explorer's colour in the game; `Mushroom spots` are the posts, `Hand gold` the knobs and every second flag. `src/land/ground.ts` merges flags, board and flowers of one land into one mesh.
 - 112 KB after compression, 54 KB after gzip. Preview: `land.webp`.
 
+## Homes kit (`build_homes.py` → `land-homes.glb`)
+
+- `home_cabin` (784 triangles): origin on the ground under the middle of the balcony, floor at 2.45 m; it stands at `PLACE` from its giant tree (`src/land/homes.ts` `at`). The roof is `Land cloth` and gets the colour of `roof`. `home_lights` (390): lanterns and lamp strings, same origin. Only the windows and lamps glow (`Lamp glow`).
+- `folk_<hazel|flint|pebble|button>_<body|head|arm|leg|tail>`: rigid pieces, each with its origin in its joint, front to the south. `JOINTS` in the script and in `src/land/folk.ts` are the same table; arm and leg are used twice. A neighbour is 0.95 to 1.45 m tall here and shown 1.4 times that. `folk_bundle`: what they bring, origin in the paw.
+- Portraits: 160 x 160 webp under 5 KB in `public/assets/icons/folk/`, drawn by `--render`.
+- 67 KB after compression, 25 KB after gzip. Previews: `homes.webp`, `folk.webp`.
+
 ## Bright worlds (`build_worlds_bright.py` → `worlds-bright.glb`)
 
 Scenery for the Candy, Toy, Cloud, Jungle and Ocean planets, installed as

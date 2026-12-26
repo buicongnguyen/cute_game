@@ -21,3 +21,14 @@
 .land-foods button { cursor: pointer; } .land-foods button:hover { border-color: #ffb347; } .land-foods button:focus-visible { outline: 3px solid #2f6bff; outline-offset: 1px; }
 .land-foods.given > * { min-height: 40px; border-style: dashed; background: none; }
 .land-fruit { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 700; } .land-fruit .mini-art { width: 30px; height: 30px; flex: none; } .land-fruit img { width: 30px; height: 30px; }
+/* The house of a giant tree: its neighbour, what is needed, the wish of the day. */
+.land-folk { display: flex; align-items: center; gap: 14px; padding: 10px 14px; border-radius: 18px; background: linear-gradient(180deg, #ffe9a8, #ffd27a); color: #4a2408; }
+.land-folk img { width: 92px; height: 92px; flex: none; margin: -6px 0; } .land-folk div { display: grid; gap: 3px; min-width: 0; }
+.land-folk b { font-size: 20px; line-height: 1.1; } .land-folk span { font-size: 13.5px; font-weight: 700; line-height: 1.25; } .land-folk .land-hearts { font-size: 20px; letter-spacing: 2px; white-space: nowrap; }
+.land-needs { display: grid; gap: 6px; }
+.land-needs > span { display: grid; grid-template-columns: 40px 1fr auto; align-items: center; gap: 0 10px; min-height: 52px; padding: 6px 12px 6px 8px; border: 2px solid #e7d5ad; border-radius: 14px; background: #fffaf0; color: #3a2433; }
+.land-needs .mini-art { grid-row: span 2; width: 38px; height: 38px; display: grid; place-items: center; } .land-needs .mini-art img { width: 38px; height: 38px; object-fit: contain; }
+.land-needs b { font-size: 15px; } .land-needs i { font-style: normal; font-size: 16px; font-weight: 900; color: #b4430f; } .land-needs small { grid-column: 2 / 4; font-size: 12.5px; font-weight: 700; color: #6b5340; }
+.land-needs .ok { border-color: #7cc83e; background: #f0fbe0; } .land-needs .ok i { color: #2f7d14; } .land-needs .ok b { grid-row: span 2; } .land-needs .ok i { grid-row: span 2; }
+.land-next { font-size: 13.5px; font-weight: 700; text-align: center; color: #6b5340; }
+.land-fruit > img { width: 36px; height: 36px; flex: none; }

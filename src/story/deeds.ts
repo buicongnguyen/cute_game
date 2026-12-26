@@ -23,7 +23,9 @@ export type Goal =
   | { talk: 'pepper' } | { visit: StoryPlace } | { meal: Meal }
   | { calm: Region } | { home: 'sprout' | 'clover' }
   /** A tree of the player's own land has reached this size (land-save.ts): 1 is planted. */
-  | { land: number };
+  | { land: number }
+  /** A house stands in a giant tree. */
+  | { house: true };
 export interface Deed {
   id: string; chapter: Chapter; speaker: Speaker; place: StoryPlace;
   title: string;
@@ -65,6 +67,7 @@ export const DEEDS: readonly Deed[] = [
   { id: 'c1.treant', chapter: 'forest', speaker: 'sprout', place: 'sprout-hollow', title: 'Calm the Ancient Treant', goal: 'Calm the Treant', reason: 'It is not angry. It is freezing.', finish: { calm: 'forest' }, sweeps: true, reward: [250, .5] },
   { id: 'c1.home', chapter: 'forest', speaker: 'sprout', place: 'sprout-hollow', title: 'Bring Sprout home', goal: 'Bring Sprout home', reason: 'Open her cage and walk back to the village.', finish: { home: 'sprout' }, sweeps: true, reward: [300, .5] },
   { id: 'l.grow', chapter: 'forest', speaker: 'sprout', place: 'village', title: 'A hungry tree', goal: 'Feed the tree', reason: 'The bigger the tree, the more land is yours.', finish: { land: 2 }, reward: [120, .3] },
+  { id: 'l.home', chapter: 'forest', speaker: 'pepper', place: 'village', title: 'A door in the tree', goal: 'Build a treehouse', reason: 'Somebody small is looking for a home.', finish: { house: true }, reward: [90, .4] },
 
   { id: 'c2.pepper', chapter: 'canyon', speaker: 'pepper', place: 'village', title: 'The empty chair', goal: 'Talk to Pepper', reason: 'Somebody is still missing at the table.', finish: { talk: 'pepper' }, reward: [50, .2] },
   { id: 'c2.cart', chapter: 'canyon', speaker: 'pepper', place: 'farmer-cart', title: 'Follow the cart tracks', goal: 'Find Barley', reason: 'Barley took the cart east, into the canyon.', finish: { visit: 'farmer-cart' }, reward: [80, .3, 3] },
@@ -107,13 +110,16 @@ export function deedProgress(s: SaveState, deed: Deed, crops = 0): { have: numbe
   if ('meal' in f) return notes.includes(`meal:${f.meal}`) ? of(CROPS_FOR_MEAL, CROPS_FOR_MEAL) : { ...of(crops, CROPS_FOR_MEAL), complete: false };
   if ('calm' in f) return of(Number(guardianSettled(s, GUARDIANS[f.calm].boss)));
   if ('land' in f) return of(Number(Object.values(s.land ?? {}).some(tree => tree.n >= f.land)));
+  if ('house' in f) return of(Number(Object.values(s.land ?? {}).some(tree => tree.h)));
   return of(Number(!!s.friends?.some(x => x.id === f.home && x.home)));
 }
 const isDone = (s: SaveState, id: string) => !!s.tale?.done.includes(id);
 /** The deeds of the player's own land lead, but nothing waits for them: whoever leaves the seed alone still plays the story. */
-const ofLand = (d: Deed) => 'land' in d.finish;
+const ofLand = (d: Deed) => 'land' in d.finish || 'house' in d.finish;
+/** A house needs a giant tree: until one stands there, this deed is not asked for. */
+const possible = (s: SaveState, d: Deed) => !('house' in d.finish) || Object.values(s.land ?? {}).some(tree => tree.n > 3);
 /** The deed on the tracker: the first one not finished. null once the story so far is told (ENDING). */
-export const currentDeed = (s: SaveState): Deed | null => DEEDS.find(d => !isDone(s, d.id) && chapterOpen(d.chapter)) ?? null;
+export const currentDeed = (s: SaveState): Deed | null => DEEDS.find(d => !isDone(s, d.id) && chapterOpen(d.chapter) && possible(s, d)) ?? null;
 /** What the friends wait for: the same without the land. */
 const storyDeed = (s: SaveState): Deed | null => DEEDS.find(d => !isDone(s, d.id) && !ofLand(d) && chapterOpen(d.chapter)) ?? null;
 export interface TrackerView { title: string; reason: string; goal?: string; /** Untranslated parts: "0/1" and the goal. */ count?: string; have: number; need: number; deed: string | null; speaker: Speaker }
@@ -138,9 +144,9 @@ export function deedTarget(s: SaveState, deed: Deed, ownsWeapon = false, crops =
   if ('talk' in f || 'meal' in f) return to(s.friends?.some(x => x.id === 'pepper') ? { kind: 'friend', id: 'pepper' } : { kind: 'hand' });
   if ('visit' in f) return to({ kind: 'place', id: f.visit });
   if ('calm' in f) return to({ kind: 'boss', id: GUARDIANS[f.calm].boss });
-  if ('land' in f) return to({ kind: 'tree' });
+  if (ofLand(deed)) return to({ kind: 'tree' });
   // The cage first; once she follows, the way home.
-  return s.friends?.some(x => x.id === f.home) ? to({ kind: 'place', id: 'village' }, STORY_PLACES.village) : to({ kind: 'cage', id: f.home });
+  return 'home' in f && s.friends?.some(x => x.id === f.home) ? to({ kind: 'place', id: 'village' }, STORY_PLACES.village) : to({ kind: 'cage', id: (f as { home: 'sprout' | 'clover' }).home });
 }
 
 /** What the rules need of the game (model.ts gainXp, xpNeeded, stowItem). */
@@ -157,7 +163,7 @@ function shown(s: SaveState): Set<string> {
   const played = s.level >= 5 || old || !!s.friends?.some(f => f.id !== 'pepper') || !!s.bosses?.length;
   for (const d of DEEDS) {
     const f = d.finish;
-    const known = 'land' in f ? deedProgress(s, d).complete : d.chapter === 'prologue' ? played || deedProgress(s, d).complete
+    const known = ofLand(d) ? deedProgress(s, d).complete : d.chapter === 'prologue' ? played || deedProgress(s, d).complete
       : 'calm' in f ? guardianSettled(s, GUARDIANS[f.calm].boss) || old && !GUARDIANS[f.calm].friend
       // A veteran's lands are warm: the way there is long known, but a friend still in a cage still has to come home.
       : 'home' in f ? deedProgress(s, d).complete : old && d.chapter !== 'feast';
