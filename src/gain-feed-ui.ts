@@ -64,7 +64,7 @@ export function initGainFeed(h: GainFeedHooks): GainFeed {
     if (!el) { el = lineNode(change.line); nodes.set(change.line.uid, el); }
     el.querySelector('.pf-count')!.textContent = '×' + change.line.count.toLocaleString();
     if (root.firstElementChild !== el) root.prepend(el);
-    if (change.merged) play(el.querySelector('.pf-count'), BUMP, 260); else play(el, [{ transform: 'translateX(14px)', opacity: 0 }, { transform: 'translateX(0)', opacity: 1 }], 200);
+    if (change.merged) play(el.querySelector('.pf-count'), BUMP, 260); else play(el, [{ transform: 'translateX(6px)', opacity: 0 }, { transform: 'translateX(0)', opacity: 1 }], 200);
     bagBounce(); schedule();
   }
 
