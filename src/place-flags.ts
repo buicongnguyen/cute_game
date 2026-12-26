@@ -2,7 +2,7 @@
  * Arrival flags (docs/FIX-PLAN.md 5.5, the owner's "flags put on a place to show that we have arrived there").
  * Pure rules over the save; place-flags-view.ts draws the flags in the world and on the map, goals-ui.ts lists them.
  *
- * Twenty places, each reached once:
+ * Twenty-six places, each reached once:
  * - the four wilds of the home map (environments.ts zoneAt): the flag goes up beside the explorer where they first walk
  *   in, at least a step outside the village hedge;
  * - four home landmarks, reached within `reach` metres of them: the Multiworld Gate (ctf.ts GATE), the Delvers' Vault

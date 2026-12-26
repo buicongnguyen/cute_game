@@ -3,13 +3,14 @@
  * (the first moments of a page, online play, a failed fetch) the game shows the old side goals as it always did.
  */
 import type { Entity } from '../world.ts';
-import type { Friend } from '../friends-state.ts';
+import type { Friend, FriendId } from '../friends-state.ts';
+import type { Seat } from '../friend-crew.ts';
 
 /** `label`: the pointer's words. An entity of the world is walked to and used; one without a mesh is only a spot to reach. */
 export interface StoryGoal { place: 'story'; target: Entity; label: string; spot?: true }
 export interface StorySeam {
   /** The deed on the main tracker, or null while the story is not in play. */
-  tracker(): { icon: string; title: string; task: string; chapter: string; part: number } | null;
+  tracker(): { icon: string; title: string; task: string; /** "0/3", for the folded chip. */ count: string; chapter: string; part: number } | null;
   /** Where the deed leads; null: nowhere right now (`walk`: a tap on the tracker, else also when the explorer is all but there); undefined: the story is not in play. */
   target(walk?: true): StoryGoal | null | undefined;
   /** The deed's place on the maps. */
@@ -20,12 +21,14 @@ export interface StorySeam {
   fell(): void;
   /** True when the story tells this moment itself: Pepper's gift, a friend's id (freed), a guardian's type (beaten). */
   tells(what: string): boolean;
+  /** The friends' places at the feast (feast.ts), while it is on. */
+  seats?: Partial<Record<FriendId, Seat>>;
   /** Extra page of a dialog (HTML, translated). */
   page(dialog: 'journal' | 'hand'): string;
 }
 /** What the story needs of the start code, handed over so that its import does not reshape the start chunks. */
 export interface StoryHost {
-  rules: Pick<typeof import('../model.ts'), 'gainXp' | 'xpNeeded' | 'stowItem' | 'pantry' | 'usePantry' | 'bedPosition' | 'cropProgress' | 'CROPS' | 'ITEMS'>;
+  rules: Pick<typeof import('../model.ts'), 'gainXp' | 'xpNeeded' | 'upgradeCost' | 'stowItem' | 'pantry' | 'usePantry' | 'bedPosition' | 'cropProgress' | 'CROPS' | 'ITEMS'>;
   /** Runs a change of the save by the story's own rules: level-ups, saving and the HUD follow. */
   change<T>(action: () => T): T;
   /** Solo play: the save on this device, no room and no account. */

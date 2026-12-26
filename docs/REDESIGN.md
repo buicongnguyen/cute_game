@@ -24,7 +24,7 @@ Status: approved by the owner on 2026-12-25. This file is the contract for the w
 
 One seamless home world, described by plain data in `src/maps/` (no three.js, so the server and tests read it too). x is east, z is south, metres. Walking speed is 5.5 m/s.
 
-- `src/maps/types.ts`: the format. `src/maps/home.ts`: the home world. `src/maps/home-spawns.ts`: every creature's fixed row (index, type, x, z); an index never changes and new rows go at the end.
+- `src/maps/types.ts`: the format. `src/maps/home.ts`: the home world. `src/maps/home-dress.ts` and `dress.ts`: what stands in its places, loaded after Start. `src/maps/home-spawns.ts`: every creature's fixed row (index, type, x, z); an index never changes and new rows go at the end.
 - `src/maps/bake.ts` paints the data once into a 1 m grid (region, water, wall, road); all questions about the map read that grid.
 - `zoneAt` keeps its four region ids and its formula: a 1 m grid cannot give the old borders exactly, and the server checks them. The grid carries the same regions for the map and the checks. Named places come on top and win over regions in the banner and on the minimap.
 - Scenery is decided per small grid square from its own seed; places, roads and water only remove pieces. A place's own dressing uses a stream seeded by its id.
@@ -46,11 +46,13 @@ One seamless home world, described by plain data in `src/maps/` (no three.js, so
 | King Bear's Den | 104,-64 | 14 | 3 | horseshoe of cliffs open to the south, bear, farmer's cage |
 | Turtle Basin | 102,62 | 12 | 3 | giant turtle, moved out of the Colossus arena, last steps go north or east |
 | Crocodile Lagoon | 10,-114 | 14 | 3 | first real swamp water, crocodile |
-| Mushroom Court | -32,103 | 13 | 3 | giant mushrooms, Mushroom King, entered from the south |
+| Mushroom Court | -32,103 | 13 | 3 | a ring of giant mushrooms with doors on all sides, Mushroom King |
 
 The river is 5 m wide, from a swamp pond at about (-14,-118) down the west side (about 42 m from the village) to Blue Lake (40,105). Crossings: Old Bridge, a boardwalk near (-45,-70), stepping stones near (-34,55) and a meadow bridge near (-1,84). Swimmers may cross anywhere. Roads are smooth curves, 3.2 m wide, and every road ends at a place.
 
-To add a place later: one entry in `src/maps/home.ts`, a road to it, run the map check. Nothing else.
+The land as built also has a stream round Crocodile Lagoon (one more crossing, the boardwalk at (9,-96)), the river's source pond at (-14,-118), and Guardian Lake at (40,105) as a named place.
+
+To add a place later: one entry in `src/maps/home.ts`, a road to it, its pieces in `src/maps/home-dress.ts`, run the map check. Nothing else.
 
 ## The story
 
@@ -78,7 +80,10 @@ How it is wired, and how to add a chapter:
 - `src/story/play.ts` (after Start, solo play only) runs the rules on the page. The start code asks it through `world.story` (`src/story/seam.ts`): the tracker, the walking target, a tap on a thing, the moment before the hero wakes at home. Without it the game shows the old steps as before.
 - A chapter opens by itself once every place of its deeds is in `src/maps/home.ts`. Until then the tracker ends with "More roads will open". What a player does there early is paid when it opens.
 - To add one: deeds in `src/story/deeds.ts`, lines in `src/story/lines.ts`, their moments in `src/story/scenes.ts`, Vietnamese in `src/features-vi/story.ts`. `tests/tale.test.ts` fails for a missing word, a line over 90 characters or a goal too long for a phone's tracker.
-- A calm guardian (`src/story/calm.ts`) leaves `world.enemies` and stands there as a thing of kind `guardian`; a cold one starts with a smaller `maxHp` and says so in `part`.
+- A calm guardian (`src/story/calm.ts`) leaves `world.enemies` and stands there as a thing of kind `guardian`; a cold one starts with a smaller `maxHp` and says so in `part`. Beaten away from its place it kneels, then walks home; only there is it solid. Its face (`calm-face.ts`) is a copy of the model's shape with the eyes shut: no extra draw.
+- The feast (`src/story/feast.ts`) lays its table on the free ground before the hand and seats the friends through `world.story.seats`; it goes once the player has left after the last deed.
+- While Pepper waits for crops and every bed holds a slow one, the stone hand ripens what the pot lacks (`warmBeds` in `deeds.ts`, three times a meal).
+- After the last deed the tracker, the arrow and the star on the map lead to the rocket until another planet has been visited.
 - A copy of the story record lies under `<save key>-tale`; only this build writes it, and it is read when a save comes back without one.
 
 ## Phases

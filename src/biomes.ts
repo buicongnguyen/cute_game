@@ -2,7 +2,7 @@ import type { PlanetId } from './model.ts';
 import { terrainHeight, zoneAt, type EnvironmentLayout } from './environments.ts';
 import { HOME_CREATURES, STOOD } from './maps/home-spawns.ts';
 import { homeScenery } from './maps/fill.ts';
-import { homeMap, roadDistance, type BakedMap } from './maps/bake.ts';
+import { homeMap, type BakedMap } from './maps/bake.ts';
 
 /**
  * What grows where. Each home region and each planet has its own mix of scenery, with
@@ -22,6 +22,7 @@ export interface DecorKind {
   /** Tiny ground dressing (pebbles, shells, sprinkles): cover that low graphics leaves out entirely. */
   dressing?: boolean;
 }
+/** The pieces of the home map's places are added after Start (maps/dress.ts). */
 export const DECOR: Record<string, DecorKind> = {
   tree_round: { kit: 'scenery', tint: true }, tree_pine: { kit: 'scenery', tint: true }, tree_blossom: { kit: 'scenery', tint: true },
   bush: { kit: 'scenery', tint: true }, rock: { kit: 'scenery', tint: true }, mushroom: { kit: 'scenery' },
@@ -35,9 +36,6 @@ export const DECOR: Record<string, DecorKind> = {
   lava_rock: { kit: 'harsh' }, obsidian: { kit: 'harsh' }, ash_tree: { kit: 'harsh' }, mini_volcano: { kit: 'harsh' }, deadtree: { kit: 'harsh' },
   pebbles: { kit: 'dressing', cover: true, dressing: true }, sprinkles: { kit: 'dressing', cover: true, dressing: true }, toy_bits: { kit: 'dressing', cover: true, dressing: true },
   sky_bloom: { kit: 'dressing', cover: true, dressing: true }, jungle_bloom: { kit: 'dressing', cover: true, dressing: true }, shells: { kit: 'dressing', cover: true, dressing: true },
-  // The places along the road west (places-west.glb), loaded after Start (features/home-map.ts).
-  bridge_wood: { kit: 'places', hides: 0 }, tree_heart: { kit: 'places' }, thicket: { kit: 'places', hides: 1 }, thicket_low: { kit: 'places' }, tent_camp: { kit: 'places' }, campfire: { kit: 'places' }, campfire_flame: { kit: 'places' },
-  lantern_post: { kit: 'places' }, signpost: { kit: 'places' }, log_gate: { kit: 'places', hides: 1.7 }, stump_seat: { kit: 'places' }, stone_step: { kit: 'scenery' },
   ice_shards: { kit: 'dressing', cover: true, dressing: true }, embers: { kit: 'dressing', cover: true, dressing: true }, glow_shrooms: { kit: 'dressing', cover: true, dressing: true },
 };
 /**
@@ -137,15 +135,13 @@ function clearingGrid(points: readonly { x: number; z: number; type?: string }[]
 /** Pieces that block movement (trees, rocks, spires): the rules give them a collision radius. */
 const BLOCKING = new Set([...Object.values(HOME_DECOR).flat(), ...Object.values(PLANET_DECOR).flatMap(p => p?.decor ?? [])].filter(r => (r[2] ?? 0) > 0).map(r => r[0]));
 function blocking(type: string) { return BLOCKING.has(type); }
-/** Metres to the nearest home road: the west ones as the map draws them, the other three out of the gates as trailDistance has them. */
-export function homeRoad(x: number, z: number) { const d = roadDistance(x, z); return x < 0 && Math.abs(x) > Math.abs(z) ? d : Math.min(d, trailDistance(x, z)); }
 /** Where the home trails ran before the map: winding sand paths from the four gates out to the border (the frozen scenery keeps off them). */
-export function trailDistance(x: number, z: number) {
+function trailDistance(x: number, z: number) {
   if (Math.hypot(x, z) < 17) return Infinity;
   return Math.min(Math.abs(z - trailOffset(Math.abs(x))), Math.abs(x - trailOffset(Math.abs(z))));
 }
-/** How far a trail wanders sideways at distance t from the village centre (the minimap draws the same line). */
-export const trailOffset = (t: number) => (Math.sin(t * .09) * 3 + Math.sin(t * .23) * 1.2) * smoothstep(t, 18, 30);
+/** How far a trail wandered sideways at distance t from the village centre. */
+const trailOffset = (t: number) => (Math.sin(t * .09) * 3 + Math.sin(t * .23) * 1.2) * smoothstep(t, 18, 30);
 export const smoothstep = (x: number, a: number, b: number) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
 /** Sectors of the home wilds, as angles of atan2(z, x). */

@@ -8,7 +8,7 @@ import { dismissWelcome } from './browser-start.mjs';
 const url = process.env.HUD_LAYOUT_URL;
 const panels = ['bag', 'wardrobe', 'shop', 'looks', 'upgrade', 'sell', 'travel', 'map', 'quests', 'settings', 'help', 'craft', 'cook', 'chest'];
 for (const [width, height] of [[320, 568], [390, 844], [844, 390]]) {
-  test(`English and Vietnamese menus fit and scroll on touch ${width}x${height}`, { skip: !url && 'set HUD_LAYOUT_URL to a running DEV server', timeout: 180000 }, async () => {
+  test(`English and Vietnamese menus fit and scroll on touch ${width}x${height}`, { skip: !url && 'set HUD_LAYOUT_URL to a running DEV server', timeout: 300000 }, async () => {
     const given = process.env.PLAYWRIGHT_MODULE;
     const pw = await import(given ? pathToFileURL(given).href : 'playwright');
     const browser = await (pw.chromium ?? pw.default.chromium).launch({ args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] });

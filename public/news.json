@@ -1,6 +1,35 @@
 {
   "news": [
     {
+      "id": "2026-12-26-feast",
+      "date": "2026-12-26",
+      "icon": "🍰",
+      "title": {
+        "en": "The story goes on: a bear, a farmer and a feast",
+        "vi": "Chuyện kể tiếp: chú gấu, cô nông dân và bữa tiệc"
+      },
+      "items": {
+        "en": [
+          "🐻 Barley the farmer is missing. Follow her cart tracks into Redrock Canyon and find out why King Bear cannot sleep.",
+          "🍰 Bring Pepper three crops and she bakes a honey cake. A full bear is a slow bear.",
+          "🐊 The Crocodile King and the Mushroom King are cold too. Calm them and the swamp and the meadow get their colours back.",
+          "😌 A guardian you calm stays in the world, fast asleep or in a hot bath. Visit it for a friendly match.",
+          "🎉 When all four lands are warm, your friends set a table by the stone hand. There is a present for you.",
+          "🏜️ The canyon, the swamp and the meadow have new roads, arches, bridges and places with names.",
+          "💾 Your save is safe. Guardians you already beat are calm, and what you did counts."
+        ],
+        "vi": [
+          "🐻 Cô nông dân Lúa Mạch mất tích rồi. Hãy theo vết bánh xe vào Hẻm Núi Đỏ và tìm hiểu vì sao Gấu Vua không ngủ được.",
+          "🍰 Mang cho Hạt Tiêu ba món nông sản để nướng bánh mật ong. Gấu no là gấu chậm.",
+          "🐊 Cá Sấu Chúa và Vua Nấm cũng đang lạnh. Dỗ được họ thì đầm lầy và đồng cỏ sẽ có lại màu sắc.",
+          "😌 Kẻ canh giữ đã được dỗ vẫn ở lại, ngủ say hoặc ngâm bồn nước nóng. Ghé thăm để đấu giao hữu nhé.",
+          "🎉 Khi cả bốn vùng đất đều ấm, bạn bè dọn bàn tiệc bên bàn tay đá. Có quà cho bạn đó.",
+          "🏜️ Hẻm núi, đầm lầy và đồng cỏ có thêm đường, cổng đá, cầu và những nơi có tên.",
+          "💾 Dữ liệu chơi của bạn vẫn an toàn. Kẻ canh giữ bạn đã thắng thì đã nguôi, và việc bạn làm đều được tính."
+        ]
+      }
+    },
+    {
       "id": "2026-12-26-ember",
       "date": "2026-12-26",
       "icon": "🔥",

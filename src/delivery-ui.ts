@@ -22,11 +22,12 @@ interface Host {
  * opens the chest, and "Take all" moves what it lists from the chest to the bag ('takeChest').
  */
 export function initStoredNote(host: Host, parent: HTMLElement) {
-  let homeFor = 0, busy = false, timer = 0, items: Inventory = {};
+  let homeFor = 0, busy = false, held = false, timer = 0, items: Inventory = {};
   const el = document.createElement('div'); el.id = 'stored-note'; el.hidden = true; el.setAttribute('role', 'status');
   el.innerHTML = `<button type="button" class="stored-open"><span>📦</span><div><b></b><small></small></div></button><button type="button" class="stored-take"></button>`;
   parent.append(el);
   const hide = () => { el.classList.add('leaving'); clearTimeout(timer); timer = window.setTimeout(() => { el.hidden = true; el.classList.remove('leaving'); }, 300); };
+  const stay = () => { el.hidden = false; el.classList.remove('leaving'); clearTimeout(timer); timer = window.setTimeout(hide, 9000); };
   el.querySelector('.stored-open')!.addEventListener('click', () => { hide(); host.openChest(); });
   el.querySelector('.stored-take')!.addEventListener('click', async () => {
     hide(); const r = await host.perform<{ count: number }>('takeChest', { items });
@@ -41,13 +42,15 @@ export function initStoredNote(host: Host, parent: HTMLElement) {
     el.querySelector('b')!.textContent = host.t('While you were out, your helpers stored:') + ' ' + line.text + more;
     el.querySelector('small')!.textContent = host.t('Tap to open the chest');
     el.querySelector('.stored-take')!.textContent = host.t('Take all');
-    el.hidden = false; el.classList.remove('leaving'); clearTimeout(timer); timer = window.setTimeout(hide, 9000);
+    stay();
   }
   return {
     /** Per frame: inside the circle with something noted for 1.5 s → show it. */
     frame(dt: number) {
       if (host.covered?.()) { homeFor = 0; if (!el.hidden && !el.classList.contains('leaving')) hide(); return; }
-      homeFor = host.home() ? homeFor + dt : 0; if (homeFor > 1.5 && !busy && host.state().awayStore) void show();
+      // a friend is speaking (story/talk-bar.ts): the card steps back and returns after the talk
+      if (document.getElementById('talk-bar')?.hidden === false) { homeFor = 0; if (!el.hidden && !el.classList.contains('leaving')) { hide(); held = true; } return; }
+      homeFor = host.home() ? homeFor + dt : 0; if (homeFor > 1.5 && !busy) { if (host.state().awayStore) void show(); else if (held) stay(); held = false; }
     },
     show,
   };

@@ -9,9 +9,8 @@ import {dungeonKit,colossusGearKit} from './mode-kits.ts';
 import { DECOR, planDecor, kitsFor, seeded, type DecorPlacement } from './biomes.ts';
 import type { StorySeam } from './story/seam.ts';
 import { HOME_CREATURES } from './maps/home-spawns.ts';
-import { besideWalls, homeMap, namedPlace, type Solid } from './maps/bake.ts';
-import { posts } from './maps/fill.ts';
-import { buildScatter, disposeScatter, fallbackParts, updateScatterReach, updateScatterShadows } from './scatter.ts';
+import { bankDistance, besideWalls, homeMap, namedPlace, roadDistance, type Solid } from './maps/bake.ts';
+import { buildScatter, disposeScatter, fallbackParts, fallbacks, updateScatterReach, updateScatterShadows } from './scatter.ts';
 import { OccluderFade } from './occluders.ts';
 import { INDOOR_Y } from './house.ts';
 import {atHome,homeRecoveryBonus} from './home-care.ts';
@@ -390,11 +389,13 @@ export class World {
     // so software WebGL and modest mobile GPUs do not need hundreds of draw calls.
     this.root.updateMatrixWorld(true);
     // Batches are split into 48 m chunks so the camera can skip scenery that is off screen.
-    const batches=new Map<string,{ material:T.Material; geometries:T.BufferGeometry[]; shadow:boolean }>();
+    const batches=new Map<string,{ material:T.Material; geometries:T.BufferGeometry[]; shadow:boolean; block:string }>(),blocks=new Map<string,T.Group>();
     const scenery=this.root.children.filter(o=>!o.userData.entity&&!o.userData.hazard&&!o.userData.environment&&!o.userData.prop&&!o.userData.scatter);
-    for(const child of scenery){const chunk=Math.floor(child.position.x/48+.5)+':'+Math.floor(child.position.z/48+.5);child.traverse(o=>{if(!(o instanceof T.Mesh)||Array.isArray(o.material))return;const key=o.material.uuid+o.castShadow+chunk;let batch=batches.get(key);if(!batch){batch={material:o.material,geometries:[],shadow:o.castShadow};batches.set(key,batch);}const geo=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone();geo.applyMatrix4(o.matrixWorld);batch.geometries.push(geo);});}
+    for(const child of scenery){const chunk=Math.floor(child.position.x/48+.5)+':'+Math.floor(child.position.z/48+.5);child.traverse(o=>{if(!(o instanceof T.Mesh)||Array.isArray(o.material))return;const key=o.material.uuid+o.castShadow+chunk;let batch=batches.get(key);if(!batch){batch={material:o.material,geometries:[],shadow:o.castShadow,block:o.castShadow+chunk};batches.set(key,batch);}const geo=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone();geo.applyMatrix4(o.matrixWorld);batch.geometries.push(geo);});}
     for(const child of scenery){this.root.remove(child);this.disposeTree(child);}
-    for(const batch of batches.values()){const geometry=mergeGeometries(batch.geometries,false);if(geometry){const combined=new T.Mesh(geometry,batch.material);combined.castShadow=batch.shadow;combined.receiveShadow=true;this.root.add(combined);}batch.geometries.forEach(g=>g.dispose());}
+    for(const batch of batches.values()){const geometry=mergeGeometries(batch.geometries,false);if(geometry){const combined=new T.Mesh(geometry,batch.material);combined.castShadow=batch.shadow;combined.receiveShadow=true;let block=blocks.get(batch.block);if(!block){blocks.set(batch.block,block=new T.Group());this.root.add(block);}block.add(combined);}batch.geometries.forEach(g=>g.dispose());}
+    // One mesh per colour drew the village's furniture 26 times: the plain colours of a block share one mesh.
+    for(const block of blocks.values())bakeModel(block);
   }
   /** Planned scenery for this world; trees and rocks among it are also obstacles. */
   decor:DecorPlacement[]=[];
@@ -683,7 +684,7 @@ export class World {
       for(let i=0;i<4;i++){const a=i*Math.PI/2,g=this.kit('gate')??group(cyl('#b18c59',.14,.14,3.1,-1.7,1.55),cyl('#b18c59',.14,.14,3.1,1.7,1.55),box('#edc57a',3.75,.2,.2,0,3));g.position.set(Math.cos(a)*18,0,Math.sin(a)*18);g.rotation.y=-a-Math.PI/2;this.root.add(g);}
       this.villageTrees=[[-13,-8],[-14,7],[3,-13],[10,-11],[14,5],[-2,15]].map(([x,z])=>this.tree(x,z,.75,true,rng)); // kept: a swing shakes them (village-fun.ts)
       // The home pond first, so the stones and fence-side bushes below keep off its water.
-      this.makePond(-7.5,11.2,3.3);
+      const [inside,...outside]=homeMap().data.ponds;this.makePond(...inside);
       // Stepping-stone trails lead from the cottage to the four gates.
       if(sceneryKit.ready)for(const [axis,from,to] of [['z',-3.6,17.4],['z',-12.6,-17.4],['x',2.2,17.4],['x',-2.2,-17.4]] as const){
         const step=from<to?1.2:-1.2;for(let t=from,i=0;step>0?t<=to:t>=to;t+=step,i++){const side=(i%2?.22:-.22),x=axis==='z'?side:t,z=axis==='z'?t:side;
@@ -693,7 +694,7 @@ export class World {
       if(sceneryKit.ready)for(let i=0;i<16;i++){const a=(i+.5)/16*Math.PI*2,x=Math.cos(a)*16.4,z=Math.sin(a)*16.4;
         if(this.entities.some(e=>Math.hypot(x-e.x,z-e.z)<e.radius+1.4)||this.obstacles.some(o=>Math.hypot(x-o.x,z-o.z)<o.r+.9))continue;
         const bush=this.kit(i%5===2?'mushroom':'bush');if(bush){bush.position.set(x,0,z);bush.rotation.y=a;bush.scale.setScalar(i%5===2?1.3:.85+(i%3)*.12);this.root.add(bush);}}
-      for(const [x,z,r] of [[10,52,9],[40,105,11],[-70,35,8],[-105,-30,7]])this.makePond(x,z,r);
+      for(const pond of outside.slice(0,4))this.makePond(...pond);
       this.position.set(0,0,-4.8);
     }else{
       this.position.set(0,0,3.6);this.addEntity('travel','Starship','🚀',this.rocket(),0,0,2);this.obstacle(0,0,1.4);
@@ -739,7 +740,12 @@ export class World {
     this.decor=planDecor({planet,layout,random:rng,free,ponds,clearings:this.enemies.filter(e=>e.respawn<999999).map(e=>({x:e.homeX,z:e.homeZ,type:e.type}))});
     for(const piece of this.decor)if(piece.radius>0)this.obstacle(piece.x,piece.z,piece.radius);
     // The river and the hedges (maps/bake.ts) are obstacles like any other, so a mode that sets its own list has none of them.
-    if(planet==='home')this.obstacles.push(...posts(this.decor),...homeMap().solids);
+    if(planet==='home'){
+      // Ponds newer than the frozen scenery come after it, so that it never saw them (maps/fill.ts takes away what stood there).
+      for(const pond of homeMap().data.ponds.slice(5)){this.makePond(...pond);ponds.push({x:pond[0],z:pond[1],r:pond[2]});}
+      this.obstacles.push(...homeMap().solids);
+      if(this.placePieces)this.addPieces(this.placePieces());
+    }
     // The ground is coloured last, once it is known what stands on it (ground.ts: shade under trees, lush banks, glow, wear).
     this.root.add(buildGround({planet,layout,ponds:[],base:planet==='cloud'?-30:planet==='ocean'?-1.15:0,height:sunk,segments:planet==='lava'?20:12,detail:perfFlags.richLook?this.groundDetail(ponds):undefined}));
     for(const name of kitsFor(planet)){const kit=SCENERY_KITS[name];if(!kit.ready)void kit.load().then(()=>{if(kit.ready&&this.planet===planet)this.refreshScenery();});}
@@ -749,6 +755,11 @@ export class World {
     this.onBuilt?.();
   }
 
+  /** The walls, crossings and pieces of the home map's places (maps/dress.ts): set after Start by features/home-map.ts, then part of every build of home. */
+  placePieces?:()=>{pieces:DecorPlacement[];posts:Obstacle[]};
+  /** What that feature needs of the start code (it imports none of it, or the start chunks would change shape). */
+  readonly placeTools={decor:DECOR,fallbacks,roadDistance,bankDistance,zoneAt};
+  addPieces({pieces,posts}:{pieces:DecorPlacement[];posts:Obstacle[]}){this.decor=this.decor.concat(pieces);for(const p of pieces)if(p.radius>0)this.obstacle(p.x,p.z,p.radius);this.obstacles.push(...posts);}
   makePond(x:number,z:number,radius=5.6,waterId?:string) {
     // A round pond like the reference's waters (radius = water line): one smooth bank mesh (deep bed, shallows,
     // sandy lip, sand fading into the grass) and a translucent water disc whose edge the lip hides (pond-view.ts).
@@ -1240,8 +1251,8 @@ export class World {
     }
     return this.cropCards.ready;
   }
-  /** Where a thing saved at a spot is shown: beside the river or the hedge that lies there now. The save keeps its own numbers. */
-  private shownAt(p:{x:number;z:number}):[number,number]{const q=this.planet==='home'?besideWalls(p.x,p.z):p;return[q.x,q.z];}
+  /** Where a thing saved at a spot is shown: beside the water, the wall or the house-sized thing that stands there now. The save keeps its own numbers. */
+  private shownAt(p:{x:number;z:number}):[number,number]{if(this.planet!=='home')return[p.x,p.z];const q=besideWalls(p.x,p.z);this.resolveOverlap(q,this.obstacles,.3);return[q.x,q.z];}
   syncDropped() {
     // Every live bag dropped on this planet (death-bags.ts, drawn by death-bags-view.ts).
     for(const old of this.entities.filter(e=>e.kind==='dropped')){this.root.remove(old.mesh);this.disposeTree(old.mesh);}this.entities=this.entities.filter(e=>e.kind!=='dropped');
@@ -2200,7 +2211,7 @@ export class World {
     }
     if(active&&!this.movementLocked&&!this.environment.airborne){
       if(this.selected&&!this.validTarget(this.selected)){this.selected=null;this.destination=null;this.route=[];this.ring.visible=false;this.marker.visible=false;}
-      if(this.selected){const e=this.selected;this.ring.position.set(e.x,.1,e.z);if(Math.hypot(e.x-this.position.x,e.z-this.position.z)<=this.interactionRange(e)){this.destination=null;this.route=[];this.marker.visible=false;if(e.kind==='enemy')this.onAttackEnemy(e as Enemy);else{this.selected=null;this.ring.visible=false;this.onInteract(e);}}else if((e.kind==='enemy'||e.kind==='turtle'||e.kind==='animal')&&(!this.destination||Math.hypot(this.destination.x-e.x,this.destination.z-e.z)>4))this.select(e);}
+      if(this.selected){const e=this.selected;this.ring.position.set(e.x,.1,e.z);if(Math.hypot(e.x-this.position.x,e.z-this.position.z)<=this.interactionRange(e)){this.destination=null;this.route=[];this.marker.visible=false;if(e.kind==='enemy')this.onAttackEnemy(e as Enemy);else{this.selected=null;this.ring.visible=false;this.onInteract(e);}}else if((e.kind==='enemy'||e.kind==='turtle'||e.kind==='animal'||e.kind==='friend')&&(!this.destination||Math.hypot(this.destination.x-e.x,this.destination.z-e.z)>4))this.select(e);}
     }
     if(simulateWorld&&this.networkRole!=='peer')this.aiStep=(this.aiStep??0)+1;
     if(simulateWorld&&this.networkRole!=='peer')this.refreshDecoys();

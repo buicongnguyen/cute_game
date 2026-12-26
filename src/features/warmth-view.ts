@@ -5,6 +5,7 @@
 import * as T from 'three';
 import type { GameServices } from '../game-services.ts';
 import type { HomePlace } from '../warmth.ts';
+import { HOME_DRESS } from '../maps/home-dress.ts';
 import type { BakedMap } from '../maps/bake.ts';
 
 /** Width and height of the texture: 296 m of land with 2 columns either side, under 4 rows that hold the toon ramp. */
@@ -53,12 +54,14 @@ export function glowField(glows: readonly Glow[]) {
 export function paint(data: Uint8Array, channel: 0 | 1 | 2, field: Float32Array) {
   for (let y = TOP; y < LAND; y++) for (let x = 0; x < LAND; x++) data[(y * LAND + x) * 4 + channel] = Math.round(255 * field[(y - TOP) * SIZE + Math.max(0, Math.min(SIZE - 1, x - LEFT))]);
 }
-/** The lamps of the map: every lantern, fire and glowing tree of the places and bridges (home.ts), as glows. */
+/** The lamps of the map: every lantern, fire and glowing tree of the places and bridges (home-dress.ts, home.ts), as glows. */
 // The camp's fire is out: only its embers show.
 const LAMPS: Record<string, readonly [reach: number, strength: number, dz?: number]> = { lantern_post: [6, .85], campfire: [6.5, .6], tree_heart: [10, 1, 2.2], log_gate: [5.5, .7] };
+/** A last bit of warmth in the mud of the lagoon: its dark king stands out on it. */
+const MUD: Glow = [9, -112, 8.5, .55];
 export function mapGlows({ data }: BakedMap): Glow[] {
-  const out: Glow[] = [];
-  for (const p of data.places) for (const [model, dx, dz] of p.props ?? []) { const l = LAMPS[model]; if (l) out.push([p.x + dx, p.z + dz + (l[2] ?? 0), l[0], l[1]]); }
+  const out: Glow[] = [MUD];
+  for (const p of data.places) for (const [model, dx, dz] of HOME_DRESS[p.id]?.props ?? []) { const l = LAMPS[model]; if (l) out.push([p.x + dx, p.z + dz + (l[2] ?? 0), l[0], l[1]]); }
   for (const c of data.crossings) if (c.look === 'bridge') out.push([c.x - 3.4, c.z, 4.6, .7], [c.x + 3.4, c.z, 4.6, .7]);
   return out;
 }

@@ -1,8 +1,8 @@
 import { t } from './i18n.ts';
 import { PLANETS, YARD, type PlanetId } from './model.ts';
 import { zoneAt, type EnvironmentLayout } from './environments.ts';
-import { trailOffset, homeRoad, RIM_START } from './biomes.ts';
-import { homeMap, namedPlace } from './maps/bake.ts';
+import { RIM_START } from './biomes.ts';
+import { homeMap, namedPlace, roadDistance } from './maps/bake.ts';
 import type { Dot } from './maps/types.ts';
 import { aggro } from './hud-combat.ts';
 import { PALETTE } from './planet-palette.ts';
@@ -94,7 +94,7 @@ function drawLand(ctx: Ctx) {
     const [count, color, size] = MARKS[zone]; ctx.fillStyle = color; ctx.strokeStyle = color; ctx.lineWidth = 1.2; ctx.lineCap = 'round';
     for (let n = 0, tries = 0; n < count && tries < count * 12; tries++) {
       const a = random() * TAU, d = 26 + Math.sqrt(random()) * 116, x = Math.cos(a) * d, z = Math.sin(a) * d, r = size * (.7 + random() * .6);
-      if (zoneAt({ x, z }) !== zone || homeRoad(x, z) < 6) continue; n++;
+      if (zoneAt({ x, z }) !== zone || roadDistance(x, z) < 6) continue; n++;
       const p = mapPoint(x, z);
       if (zone === 'canyon') { ctx.beginPath(); ctx.moveTo(p.x - r * 1.6, p.y); ctx.lineTo(p.x + r * 1.6, p.y - r * .5); ctx.stroke(); }
       else if (zone === 'swamp') { ctx.beginPath(); ctx.ellipse(p.x, p.y, r * 1.5, r * .8, 0, 0, TAU); ctx.fill(); }
@@ -109,18 +109,12 @@ function stroke(ctx: Ctx, line: readonly Dot[], color: string, width: number) {
 /** What people made and the river: lines, so they stay crisp on the big map too (features/home-map.ts). */
 export function drawWays(ctx: Ctx) {
   const s = MAP_SCALE, map = homeMap();
-  stroke(ctx, map.river, '#f3dfa6', 4.4); stroke(ctx, map.river, '#4cb8f0', 3);
-  // Sand roads: a soft ink edge under the sand. The west one is drawn on the map, the other three run from their gates to the border.
+  for (const [line, w] of [[map.river, 3], [map.creek, 2.2]] as const) { stroke(ctx, line, '#f3dfa6', w + 1.4); stroke(ctx, line, '#4cb8f0', w); }
+  // Sand roads: a soft ink edge under the sand.
   for (const [color, width] of [['rgba(58, 36, 51, .3)', 3.6], ['#f3dfa6', 2.2]] as const) {
-    ctx.strokeStyle = color; ctx.lineWidth = width; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     for (const r of map.roads) stroke(ctx, r.line, color, width);
-    for (const [ax, az] of [[1, 0], [0, 1], [0, -1]]) {
-      ctx.beginPath();
-      for (let t = 18; t <= 148; t += 4) { const w = trailOffset(t), p = mapPoint(ax ? ax * t : w, az ? az * t : w); if (t === 18) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y); }
-      ctx.stroke();
-    }
   }
-  for (const h of map.hedges) stroke(ctx, h.line, '#1f7a35', 1.8);
+  for (const w of map.walls) stroke(ctx, w.line, w.cliff ? w.low ? '#c4622c' : '#9c3f22' : '#1f7a35', w.low ? 1.3 : 2);
   for (const c of map.data.crossings) { const p = mapPoint(c.x, c.z); ctx.fillStyle = '#8a4a26'; ctx.fillRect(p.x - 2.6, p.y - 1.4, 5.2, 2.8); }
   // The village green with its hedge line, open at the four gates (world.ts: fences where |sin 2a| >= .32).
   ctx.fillStyle = ZONE_COLORS.home; disc(ctx, 0, 0, 18 * s);

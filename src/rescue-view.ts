@@ -36,7 +36,8 @@ export function buildPortal(): T.Group {
   const body = kit('rs_portal'), swirl = kit('rs_portal_swirl');
   const tilt = new T.Group(); tilt.position.set(0, PORTAL_CENTRE.y, PORTAL_CENTRE.z); tilt.rotation.x = -LEAN; tilt.updateMatrix();
   const pivot = new T.Group(); pivot.name = 'swirl'; tilt.add(pivot); g.add(tilt);
-  if (body && swirl) { g.add(bakeModel(body)); swirl.applyMatrix4(tilt.matrix.clone().invert()); pivot.add(swirl); }
+  // The gems and the swirl glow: they cast no shadow.
+  if (body && swirl) { g.add(bakeModel(body)); swirl.applyMatrix4(tilt.matrix.clone().invert()); pivot.add(swirl); g.traverse(o => { if (o instanceof T.Mesh && o.name !== 'baked') o.castShadow = false; }); }
   else {
     g.add(mesh(new T.CylinderGeometry(2, 2.1, .3, 10), '#c7a77a', 0, .15, 0));
     tilt.add(mesh(new T.TorusGeometry(1.7, .3, 6, 20), '#d9b98a'));

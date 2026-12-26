@@ -6,7 +6,7 @@
  */
 import { assetUrl } from './asset-url.ts';
 import * as T from 'three';
-import { KitLibrary, modelUrl } from './assets.ts';
+import { KitLibrary, modelUrl, bakeModel } from './assets.ts';
 import { toonMaterial } from './toon.ts';
 import { CTF, FIELD, POWERS, type PowerKind, type TeamId } from './ctf-content.ts';
 import { fieldObstacles } from './ctf-rules.ts';
@@ -18,6 +18,8 @@ export const NEUTRAL = '#ffc94a';
 const mats = new Map<string, T.MeshToonMaterial>();
 const mat = (color: string, glow = 0) => { const key = color + glow; let m = mats.get(key); if (!m) { m = toonMaterial({ color, emissive: glow ? color : '#000000', emissiveIntensity: glow }); m.userData.sharedKit = true; mats.set(key, m); } return m; };
 function mesh(geometry: T.BufferGeometry, color: string, x = 0, y = 0, z = 0, glow = 0) { const m = new T.Mesh(geometry, mat(color, glow)); m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; return m; }
+/** What glows casts no shadow: a second draw for each of a gate's gems and rays, for nothing one sees. */
+const glowing = (o: T.Object3D) => { o.traverse(c => { if (c instanceof T.Mesh && c.name !== 'baked') c.castShadow = false; }); return o as T.Group; };
 const noPick = (o: T.Object3D) => { o.traverse(c => { c.raycast = () => {}; }); return o; };
 export const teamTint = (team: number): Record<string, string> => team < 0 ? { 'CTF team': NEUTRAL, 'CTF team glow': '#fff3b0' } : { 'CTF team': TEAM_COLORS[team as TeamId], 'CTF team glow': TEAM_GLOW[team as TeamId] };
 const kit = (name: string, tint?: Record<string, string>) => (ctfKit.ready ? ctfKit.instance(name, tint) : null);
@@ -30,7 +32,8 @@ export function buildGate(): T.Group {
   const body = kit('ctf_gate'), swirl = kit('ctf_gate_swirl');
   const tilt = new T.Group(); tilt.position.set(0, GATE_CENTRE.y, GATE_CENTRE.z); tilt.rotation.x = -GATE_LEAN; tilt.updateMatrix();
   const pivot = new T.Group(); pivot.name = 'swirl'; tilt.add(pivot); g.add(tilt);
-  if (body && swirl) { g.add(body); swirl.applyMatrix4(tilt.matrix.clone().invert()); pivot.add(swirl); }
+  // Baked like the rescue portal: the gate and its keeper stood in some 25 draws at the busiest spot of home.
+  if (body && swirl) { g.add(bakeModel(body)); bakeModel(swirl); swirl.applyMatrix4(tilt.matrix.clone().invert()); pivot.add(swirl); glowing(g); }
   else {
     g.add(mesh(new T.CylinderGeometry(2.2, 2.3, .35, 20), '#b8a98f', 0, .17, 0));
     const ring = mesh(new T.TorusGeometry(1.85, .32, 8, 28), '#c9b796'); tilt.add(ring);
@@ -39,7 +42,7 @@ export function buildGate(): T.Group {
   return noPick(g) as T.Group;
 }
 export function buildKeeper(): T.Group {
-  const k = kit('ctf_keeper'); if (k) return k;
+  const k = kit('ctf_keeper'); if (k) return glowing(bakeModel(k));
   const g = new T.Group();
   g.add(mesh(new T.CylinderGeometry(.32, .55, 1.05, 14), '#3b5fa8', 0, .52, 0), mesh(new T.IcosahedronGeometry(.34, 1), '#ffe0c2', 0, 1.25, 0), mesh(new T.ConeGeometry(.42, .7, 14), '#2c4688', 0, 1.75, 0), mesh(new T.ConeGeometry(.2, .3, 5), '#ffd23f', .6, 1.95, 0, 1.2));
   return g;

@@ -6,7 +6,7 @@ import * as T from 'three';
 import { PORTRAIT, Portraits, PortraitTile, aimPortrait, portraitKey, usablePicture, type PortraitSpec } from '../src/hero-portrait.ts';
 
 const read = (name: string) => readFileSync(new URL(`../src/${name}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
-const PNG = (name: string) => `data:image/png;base64,${name}${'A'.repeat(1200)}`;
+const PNG = (name: string) => `data:image/png;base64,${name}${'A'.repeat(5000)}`;
 const boy: PortraitSpec = { color: '#4aa8ff', look: 'boy-chibi-none-bare', gear: {} };
 const wear = (gear: PortraitSpec['gear'], more: Partial<PortraitSpec> = {}): PortraitSpec => ({ ...boy, ...more, gear });
 /** A tile on a hand-run idle queue: `run()` plays the idle moments that were asked for. */
@@ -43,7 +43,7 @@ test('a picture is drawn once per key, kept, and the oldest go first', () => {
 });
 
 test('a failed drawing is the fallback, and is not tried again for the same look', () => {
-  for (const bad of [() => '', () => 'data:image/png;base64,AAAA', () => { throw new Error('context lost'); }]) {
+  for (const bad of [() => '', () => 'data:image/png;base64,AAAA', () => 'data:image/png;base64,' + 'A'.repeat(1148), () => { throw new Error('context lost'); }]) {
     let draws = 0; const p = new Portraits(() => { draws++; return bad(); });
     assert.equal(p.get(boy, '1'), ''); assert.equal(p.get(boy, '1'), ''); assert.equal(draws, 1);
     assert.equal(p.get(boy, '11'), ''); assert.equal(draws, 2, 'new art is a new try');

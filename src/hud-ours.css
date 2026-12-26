@@ -305,7 +305,7 @@ body.air-combat #app #hud .skill[hidden] { display: none; }
 /* ------------------------------------------------------------------ Phones */
 @media (orientation: portrait) and (max-width: 600px), (max-height: 520px) and (orientation: landscape) {
   /* Phone maps are 84 to 92 px wide: a long place name ("Hành Tinh Mầm Xanh", "Redrock Canyon") takes two lines instead of ending in dots. */
-  #app #hud .minimap > small { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; padding: 1px 3px 2px; font-size: 11px; line-height: 12px; text-transform: none; }
+  #app #hud .minimap > small { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; padding: 1px 7px 2px; font-size: 11px; line-height: 12px; text-transform: none; }
   #app #hud .player-card { gap: 1px 7px; padding: 3px 8px 4px 4px; border-radius: 14px; }
   #app #hud .player-name { height: 13px; line-height: 13px; font-size: 11px; }
   #app #hud .level-badge { right: -4px; bottom: -3px; }
@@ -406,7 +406,7 @@ body.in-rescue #app #hud .home-button { right: calc(var(--edge) + var(--safe-rig
 /* Phones: the quest chip is a pill only while it is one line; with the reward button under it, it is a small card. */
 @media (orientation: portrait) and (max-width: 600px), (max-height: 520px) and (orientation: landscape) {
   #app #hud .quest-tracker:has(#quick-claim:not([hidden])) { border-radius: 16px; padding: 4px 26px 2px 5px; }
-  #app #hud .minimap > small { padding: 1px 0 2px; }
+  #app #hud .minimap > small { padding: 1px 5px 2px; }
 }
 
 /* Phones: the Colossus notice is a small chip at the top that opens on a tap, so it never covers the view. */
@@ -520,9 +520,17 @@ body #app #colossus-banner.near { display: none; }
 #app #hud .quest-icon { width: 20px; height: 20px; border-radius: 6px; font-size: 14px; background: none; }
 #app #hud #quest-summary small, #app #hud .bounty-tracker small { display: block; margin: 0; font-size: 12px; line-height: 1.25; color: var(--cream); }
 #app #hud .bounty-tracker > span { font-size: 15px; }
+@media (orientation: portrait) and (max-width: 600px) { #app #hud #quest-task { white-space: normal; text-wrap: balance; max-height: 2.5em; } } /* the task is read whole, on two lines if it must */
 #app #hud .tracker-fold { width: 20px; height: 22px; top: 3px; right: 2px; padding: 0; font-size: 0; }
 #app #hud .tracker-fold::before { content: '▾'; font-size: 12px; }
 #app #hud #quick-claim { margin-top: 3px; padding: 3px 6px; font-size: 11px; }
+/* The task and the reward button under it share a small card: the finger's area of the task reaches up from the button, the button's reaches down. */
+@media (pointer: coarse) {
+  #app #hud .quest-tracker:has(#quick-claim:not([hidden])) #quest-summary { min-height: 30px; }
+  #app #hud .quest-tracker:has(#quick-claim:not([hidden])) #quest-summary::before { top: auto; bottom: -3px; height: 46px; transform: none; }
+  #app #hud #quick-claim::after { top: 0; transform: translateX(-50%); }
+  #app #hud .tracker-panels:has(#challenge-tracker:not([hidden])) #quick-claim { margin-bottom: 15px; }
+}
 @media (min-width: 601px) and (min-height: 521px) {
   #app #hud .tracker-stack { width: 236px; }
 }

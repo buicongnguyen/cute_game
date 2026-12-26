@@ -4,7 +4,12 @@
 .home-map span { position: absolute; display: grid; justify-items: center; transform: translate(-50%, -11px); pointer-events: none; }
 .home-map i { font-style: normal; font-size: 17px; line-height: 20px; filter: drop-shadow(0 1px 0 #3a2433); }
 .home-map b { padding: 0 5px; border-radius: 7px; background: rgba(58, 36, 51, .82); color: #fff6e0; font-size: 11px; font-weight: 800; line-height: 15px; white-space: nowrap; }
-.home-map .up { transform: translate(-50%, calc(11px - 100%)); }
-.home-map .up b { order: -1; }
+.home-map .up:not(.left, .right) { transform: translate(-50%, calc(11px - 100%)); }
+.home-map .up:not(.left, .right) b { order: -1; }
 .home-map .region b { background: none; color: #fff; font-size: 12px; text-shadow: 0 0 3px #3a2433, 0 1px 3px #3a2433, 0 0 6px #3a2433; }
 .home-map .you i { font-size: 22px; }
+.home-map .goal b { background: #ffd23f; color: #3a2433; }
+.home-map :is(.left, .right) { display: flex; align-items: center; }
+.home-map .right { transform: translate(-10px, -50%); }
+.home-map .left { flex-direction: row-reverse; transform: translate(calc(10px - 100%), -50%); }
+.home-map :is(.left, .right) b { order: 0; }
