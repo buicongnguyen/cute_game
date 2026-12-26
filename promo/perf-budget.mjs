@@ -175,7 +175,7 @@ function installMeter() {
   const graphics = level => {
     const stored = (() => { try { return JSON.parse(localStorage.getItem('zoo-garden-graphics')).setting; } catch { return null; } })();
     const wantMap = window.__gfx.QUALITY[level].shadow, mapSize = r.shadowMap.enabled ? w.sun.shadow.mapSize.x : 0;
-    return { shadowMap: mapSize, bad: stored !== level || mapSize !== wantMap ? `graphics are not on ${level} (stored ${stored}, shadow map ${mapSize}, wanted ${wantMap})` : null };
+    return { shadowMap: mapSize, bad: r.getContext().isContextLost() ? 'the graphics context was lost: nothing was drawn' : stored !== level || mapSize !== wantMap ? `graphics are not on ${level} (stored ${stored}, shadow map ${mapSize}, wanted ${wantMap})` : null };
   };
   const dialog = () => { const d = document.querySelector('#dialog-layer'); return d && !d.hidden ? 'a dialog is open: ' + d.textContent.trim().replace(/\s+/g, ' ').slice(0, 60) : null; };
   const pitchNow = () => { const v = w.viewOffset; return Math.atan2(v.y, Math.hypot(v.x, v.z)) * 180 / Math.PI; };

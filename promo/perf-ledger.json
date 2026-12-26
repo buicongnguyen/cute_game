@@ -1,21 +1,3 @@
 {
- "entries": [
-  {
-   "row": "start",
-   "name": "Map and story redesign (phases 1-3)",
-   "allow": {
-    "english": 14336,
-    "vietnamese": 14336
-   },
-   "why": "docs/REDESIGN.md rule 7: a fixed ceiling of 14 KB gzip for the whole redesign (map data, new places, dusk, story hooks) over the three.js r188 build. The start baseline was re-taken on that build on 2026-12-26: r188 itself added 16,740 bytes (the engine's core 13,874), and the 9 older allowances are inside it."
-  },
-  {
-   "row": "space/late/frame/desktop-high",
-   "name": "WP18 round stars",
-   "allow": {
-    "textures": 1
-   },
-   "why": "The plan's ledger line for this package was 'space +1 program' for a runtime star sprite. As built there is no new program: all three star layers wear the round map, so their one points program changed instead of a second one being added (programs 7, as baselined; 31 draws and 65,990 triangles exact). What is added is the sprite itself: one 128 x 128 canvas texture, drawn once when the space view is built (the same soft round glow the halos use, with a solid middle)."
-  }
- ]
+ "entries": []
 }
