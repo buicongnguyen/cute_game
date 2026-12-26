@@ -41,7 +41,7 @@ test('chapters open with their places on the map, and nobody is sent to a place 
     for (const [id, p] of Object.entries(D.STORY_PLACES)) { const on = HOME.places.find(x => x.id === id); if (on) assert.ok(Math.hypot(on.x - p.x, on.z - p.z) < 1 && on.r === p.r, `${id} is where the map has it`); }
     D.placesOnMap(ids.filter(id => id !== 'farmer-cart'));
     for (const d of D.DEEDS) if (D.chapterOpen(d.chapter)) assert.ok(d.place === 'village' || ids.includes(d.place), d.id);
-    const s = M.newGame(); s.counters.harvests = 3; s.counters.kills = 9; s.gear.weapon = 'sword_wood'; s.bosses = ['home:treant']; rescue(s, 'pepper'); D.advance(s, host); s.friends = [{ id: 'sprout', role: 'garden', rescuedAt: 1, gear: {}, home: true }]; D.advance(s, host);
+    const s = M.newGame(); s.counters.harvests = 3; s.counters.kills = 9; s.gear.weapon = 'sword_wood'; s.bosses = ['home:treant']; s.land = { forest: { n: 2, f: 0, t: 0 } }; rescue(s, 'pepper'); D.advance(s, host); s.friends = [{ id: 'sprout', role: 'garden', rescuedAt: 1, gear: {}, home: true }]; D.advance(s, host);
     assert.equal(s.tale!.done.at(-1), 'c1.home');
     s.tale!.done.push('s.croc', 's.mushking'); assert.equal(D.currentDeed(s), null); assert.equal(D.trackerView(s).title, 'More roads will open');
     s.bosses.push('home:bear'); assert.deepEqual(D.advance(s, host), [], 'what is done early waits'); assert.equal(D.landsWarm(s), 2, 'its land is warm at once');
@@ -101,7 +101,7 @@ test('the feast finds free ground before the hand, and leaves the things of the 
   const beds = [-3, 0, 3].map(x => ({ x, z: 5, r: 1 })), at = feastSpot(beds); for (const b of beds) assert.ok(Math.abs(b.x - at.x) > 3.7 + .7 || Math.abs(b.z - at.z) > 1.7 + .7);
 });
 test('slow crops are warmed when the pot waits for them: only what it lacks, and not for ever', () => {
-  const s = M.newGame(), now = 5_000_000; s.tale = { v: 1, done: D.DEEDS.slice(0, 11).map(d => d.id), seen: [], notes: [], choices: {}, settled: [], hurt: {} }; assert.equal(D.currentDeed(s)?.id, 'c2.cake');
+  const s = M.newGame(), now = 5_000_000; s.tale = { v: 1, done: D.DEEDS.slice(0, D.DEEDS.findIndex(d => d.id === 'c2.cake')).map(d => d.id), seen: [], notes: [], choices: {}, settled: [], hurt: {} }; assert.equal(D.currentDeed(s)?.id, 'c2.cake');
   const beds = (n: number, grow: number) => { s.plots.length = 0; for (let i = 0; i < 9; i++) s.plots.push(i < n ? { crop: 'star', plantedAt: now - 1000 * i, growDuration: grow } as M.Plot : { crop: null, plantedAt: 0 } as M.Plot); };
   beds(2, 800_000); assert.deepEqual(D.warmBeds(s, 0, now), [], 'there are beds to plant first');
   beds(9, 800_000); assert.equal(D.soonRipe(s, now), 0); assert.deepEqual(D.warmBeds(s, 1, now), [8, 7], 'the two that were nearest'); assert.equal(D.soonRipe(s, now), 2); assert.deepEqual(D.warmBeds(s, 1, now), []);

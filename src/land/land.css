@@ -1,0 +1,23 @@
+/* The tree's dialog: its four sizes, the bar it fills, and the food to give. */
+.land-page { display: grid; gap: 12px; }
+.land-page p, .land-page h4 { margin: 0; }
+.land-page .button-row { margin: 0; } .land-page .primary { width: 100%; }
+.land-sizes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.land-sizes span { display: grid; justify-items: center; gap: 2px; padding: 8px 2px; border-radius: 14px; background: #f1ead9; color: #5b4636; text-align: center; }
+.land-sizes i { font-style: normal; font-size: 24px; line-height: 1.1; filter: grayscale(.8); opacity: .7; }
+.land-sizes b { font-size: 12.5px; line-height: 1.15; }
+.land-sizes small { font-size: 12px; font-weight: 800; }
+.land-sizes .done { background: #d8f3b4; color: #2c5a12; }
+.land-sizes .now { background: linear-gradient(180deg, #ffe27a, #ffb347); color: #4a2408; box-shadow: 0 0 0 3px #fff, 0 0 0 6px #ff9d2e; }
+.land-sizes .done i, .land-sizes .now i { filter: none; opacity: 1; }
+.land-bar { position: relative; height: 30px; border-radius: 15px; overflow: hidden; background: #ead9b8; box-shadow: inset 0 2px 0 rgba(58, 36, 51, .18); }
+.land-bar i { display: block; height: 100%; min-width: 14px; border-radius: 15px; background: linear-gradient(180deg, #9be84a, #55b81f); transition: width .3s; }
+.land-bar b { position: absolute; inset: 0; display: grid; place-items: center; font-size: 15px; color: #33240f; }
+.land-foods { display: grid; grid-template-columns: repeat(auto-fill, minmax(66px, 1fr)); gap: 6px; }
+.land-foods > * { display: grid; grid-template-columns: auto auto; justify-content: center; align-items: center; gap: 0 4px; min-height: 58px; padding: 4px; border: 2px solid #e7d5ad; border-radius: 14px; background: #fffaf0; color: #3a2433; font: inherit; }
+.land-foods .mini-art { grid-row: span 2; width: 32px; height: 32px; }
+.land-foods .mini-art img { width: 32px; height: 32px; object-fit: contain; }
+.land-foods b { font-size: 13px; } .land-foods small { font-size: 12.5px; font-weight: 900; color: #2f7d14; }
+.land-foods button { cursor: pointer; } .land-foods button:hover { border-color: #ffb347; } .land-foods button:focus-visible { outline: 3px solid #2f6bff; outline-offset: 1px; }
+.land-foods.given > * { min-height: 40px; border-style: dashed; background: none; }
+.land-fruit { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 700; } .land-fruit .mini-art { width: 30px; height: 30px; flex: none; } .land-fruit img { width: 30px; height: 30px; }

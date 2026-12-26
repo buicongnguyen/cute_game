@@ -256,6 +256,7 @@ const sourceLine = (src: Source): Msg | null => {
     case 'roast': return msg('Roasted at the kitchen from {item}.', { item: ITEMS[src.from].name.toLowerCase() }, ['item']);
     case 'dish': return msg('Cooked at the kitchen from farm products.');
     case 'animal': return src.animal === 'dog' ? msg('The guard dog from the pen (level {level}) comes along as a pet.', { level: M.ANIMALS.dog.level }) : msg('From your {animal} in the pen (level {level}).', { animal: M.ANIMALS[src.animal].name.toLowerCase(), level: M.ANIMALS[src.animal].level }, ['animal']);
+    case 'tree': return msg('Grows on the {tree} on your own land.', { tree: src.tree }, ['tree']);
     case 'age': return msg('Left by a farm animal after its two hours with you.');
     case 'recipe': return src.station === 'shop' ? msg('Sold at the outfitters ({category}) for {energy} energy.', { category: src.category, energy: src.energy }, ['category']) : src.station === 'craft' ? msg('Made at the workshop ({category}) for {energy} energy.', { category: src.category, energy: src.energy }, ['category']) : msg('Smelted at the ancient furnace on the Volcano Planet.');
     case 'drop': return src.planets.length ? msg('Dropped by {enemy} on {planet} ({chance}% a time).', { enemy: enemyName(src.enemy), planet: PLANETS[src.planets[0]].name, chance: Math.max(1, Math.round(src.chance * 100)) }, ['enemy', 'planet']) : msg('Dropped by {enemy} ({chance}% a time).', { enemy: enemyName(src.enemy), chance: Math.max(1, Math.round(src.chance * 100)) }, ['enemy']);

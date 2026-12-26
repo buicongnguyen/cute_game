@@ -1,6 +1,33 @@
 {
   "news": [
     {
+      "id": "2026-12-26-land",
+      "date": "2026-12-26",
+      "icon": "🌱",
+      "title": {
+        "en": "Your own land outside the village",
+        "vi": "Đất của riêng bạn ngoài làng"
+      },
+      "items": {
+        "en": [
+          "🌱 A glowing seed waits outside each gate. Plant it: the ground around it becomes yours, with flags and your name on a board.",
+          "🥕 Feed the tree crops, fish and tasty finds. Each time it grows, your land grows with it.",
+          "🌸 Every region has its own tree: pink blossom, a flame tree, a moon willow and a star tree. Big ones bear fruit.",
+          "🚩 Creatures stay out of your land, and you may put decorations there.",
+          "🦞 Some creatures look good enough to eat now: the Rock Lobster, the Bun Boar and the Prickly Pineapple. They drop what they look like.",
+          "💾 Your save is safe. Nothing you built has moved."
+        ],
+        "vi": [
+          "🌱 Ngoài mỗi cổng làng có một hạt giống phát sáng. Trồng nó xuống: mảnh đất quanh đó là của bạn, có cờ và bảng tên.",
+          "🥕 Cho cây ăn nông sản, cá và những món ngon nhặt được. Mỗi lần cây lớn, đất của bạn cũng rộng ra.",
+          "🌸 Mỗi vùng có một loại cây riêng: hoa đào hồng, cây lửa, liễu trăng và cây sao. Cây lớn sẽ ra quả.",
+          "🚩 Quái vật không vào được đất của bạn, và bạn được đặt đồ trang trí ở đó.",
+          "🦞 Vài quái vật giờ trông ngon miệng: Tôm Hùm Đá, Heo Bánh Bao và Dứa Xù Gai. Chúng giống món gì thì rơi ra món đó.",
+          "💾 Dữ liệu chơi của bạn vẫn an toàn. Những gì bạn đã xây vẫn ở chỗ cũ."
+        ]
+      }
+    },
+    {
       "id": "2026-12-26-feast",
       "date": "2026-12-26",
       "icon": "🍰",
@@ -118,7 +145,10 @@
       "id": "2026-10-06-events",
       "date": "2026-10-06",
       "icon": "🗿",
-      "title": { "en": "Big adventures together: the World Colossus, the Delvers' Vault and a Leaderboard", "vi": "Phiêu lưu lớn cùng nhau: Cự Thần Thế Giới, Hầm Thám Hiểm và Bảng xếp hạng" },
+      "title": {
+        "en": "Big adventures together: the World Colossus, the Delvers' Vault and a Leaderboard",
+        "vi": "Phiêu lưu lớn cùng nhau: Cự Thần Thế Giới, Hầm Thám Hiểm và Bảng xếp hạng"
+      },
       "items": {
         "en": [
           "🗿 World Colossus: once a day a towering colossus wakes in the wild. Everyone fights it together, and everyone who helps shares the rewards.",
@@ -138,7 +168,10 @@
       "id": "2026-10-06-garden",
       "date": "2026-10-06",
       "icon": "🍲",
-      "title": { "en": "Fairer garden and market rules, and new sound settings", "vi": "Luật vườn và chợ công bằng hơn, cùng cài đặt âm thanh mới" },
+      "title": {
+        "en": "Fairer garden and market rules, and new sound settings",
+        "vi": "Luật vườn và chợ công bằng hơn, cùng cài đặt âm thanh mới"
+      },
       "items": {
         "en": [
           "🔥 Cook & sell all: the market can cook every crop and fish first, then sell. It shows both totals, so you can see how much more cooked food brings.",
@@ -159,48 +192,13 @@
       }
     },
     {
-      "id": "2026-10-06-pets",
-      "date": "2026-10-06",
-      "icon": "🐾",
-      "title": { "en": "Boss pets and brighter skills", "vi": "Thú cưng của trùm và kỹ năng rực rỡ hơn" },
-      "items": {
-        "en": [
-          "🐾 Every boss can leave a tiny copy of itself behind as a pet that fights at your side.",
-          "✨ Skills got new looks: projectiles, summoned allies, area blasts and self effects now match their names.",
-          "🏷️ Some skills were renamed so their names say what they do."
-        ],
-        "vi": [
-          "🐾 Mỗi trùm có thể để lại một bản sao tí hon của chính nó làm thú cưng chiến đấu bên bạn.",
-          "✨ Kỹ năng có diện mạo mới: đạn, đồng minh được triệu hồi, vụ nổ diện rộng và hiệu ứng lên bản thân giờ khớp với tên gọi.",
-          "🏷️ Một số kỹ năng được đổi tên để tên gọi nói đúng việc chúng làm."
-        ]
-      }
-    },
-    {
-      "id": "2026-10-05-neighbours",
-      "date": "2026-10-05",
-      "icon": "🧑‍🌾",
-      "title": { "en": "AI neighbours for solo play", "vi": "Hàng xóm AI khi chơi một mình" },
-      "items": {
-        "en": [
-          "🧑‍🌾 Friendly neighbours explore and fight beyond the gates, send friend requests, chat and sometimes bring presents.",
-          "🐶 The richest neighbours stroll around with two pets.",
-          "😴 Your helpers now rest at home or wander around the farm when there is nothing to do.",
-          "⚙️ Neighbours can be switched off in Settings, and they always stay away while you play online."
-        ],
-        "vi": [
-          "🧑‍🌾 Những người hàng xóm thân thiện khám phá và chiến đấu ngoài cổng, gửi lời mời kết bạn, trò chuyện và đôi khi mang quà đến.",
-          "🐶 Những hàng xóm giàu nhất dắt theo hai thú cưng đi dạo.",
-          "😴 Người giúp việc giờ về nhà nghỉ hoặc đi dạo quanh trang trại khi không có việc gì.",
-          "⚙️ Có thể tắt hàng xóm trong Cài đặt, và họ luôn vắng mặt khi bạn chơi trực tuyến."
-        ]
-      }
-    },
-    {
       "id": "2026-10-04-farm",
       "date": "2026-10-04",
       "icon": "🐐",
-      "title": { "en": "Goats, geese and the big fish of the deep", "vi": "Dê, ngỗng và cá lớn dưới nước sâu" },
+      "title": {
+        "en": "Goats, geese and the big fish of the deep",
+        "vi": "Dê, ngỗng và cá lớn dưới nước sâu"
+      },
       "items": {
         "en": [
           "🐐 Goats and geese moved into the animal pen.",
@@ -215,49 +213,56 @@
           "🌱 Nâng cấp luống giúp cây lớn nhanh hơn, và cây ăn quả vươn cao trên luống."
         ]
       }
-    },
-    {
-      "id": "2026-10-04-friends",
-      "date": "2026-10-04",
-      "icon": "💌",
-      "title": { "en": "Friends who help each other", "vi": "Bạn bè giúp đỡ lẫn nhau" },
-      "items": {
-        "en": [
-          "🎁 Send gifts to friends: they land in their chest at home.",
-          "💧 Water a friend's crops while you visit their garden.",
-          "📒 A guest diary shows who came by, watered or gave you something.",
-          "💬 Private messages between friends."
-        ],
-        "vi": [
-          "🎁 Gửi quà cho bạn bè: quà sẽ nằm trong rương ở nhà họ.",
-          "💧 Tưới cây cho bạn khi ghé thăm khu vườn của họ.",
-          "📒 Sổ khách ghi lại ai đã ghé, đã tưới cây hay đã tặng quà cho bạn.",
-          "💬 Nhắn tin riêng giữa bạn bè."
-        ]
-      }
     }
   ],
   "upcoming": [
     {
       "id": "soon-pet-show",
       "icon": "🎀",
-      "title": { "en": "Pet show", "vi": "Hội thi thú cưng" },
-      "text": { "en": "Dress up your companion and show it off to the whole village for small prizes.", "vi": "Diện đồ cho thú cưng và khoe với cả làng để nhận những phần quà nhỏ." },
-      "status": { "en": "Planned", "vi": "Dự kiến" }
+      "title": {
+        "en": "Pet show",
+        "vi": "Hội thi thú cưng"
+      },
+      "text": {
+        "en": "Dress up your companion and show it off to the whole village for small prizes.",
+        "vi": "Diện đồ cho thú cưng và khoe với cả làng để nhận những phần quà nhỏ."
+      },
+      "status": {
+        "en": "Planned",
+        "vi": "Dự kiến"
+      }
     },
     {
       "id": "soon-greenhouse",
       "icon": "🪴",
-      "title": { "en": "Greenhouse", "vi": "Nhà kính" },
-      "text": { "en": "A glass house next to the garden where rare flowers grow in every weather.", "vi": "Một ngôi nhà kính cạnh khu vườn, nơi hoa hiếm mọc trong mọi thời tiết." },
-      "status": { "en": "Planned", "vi": "Dự kiến" }
+      "title": {
+        "en": "Greenhouse",
+        "vi": "Nhà kính"
+      },
+      "text": {
+        "en": "A glass house next to the garden where rare flowers grow in every weather.",
+        "vi": "Một ngôi nhà kính cạnh khu vườn, nơi hoa hiếm mọc trong mọi thời tiết."
+      },
+      "status": {
+        "en": "Planned",
+        "vi": "Dự kiến"
+      }
     },
     {
       "id": "soon-night-market",
       "icon": "🏮",
-      "title": { "en": "Night market", "vi": "Chợ đêm" },
-      "text": { "en": "Lantern stalls open in the evening with special trades that change every week.", "vi": "Các sạp đèn lồng mở vào buổi tối với những món trao đổi đặc biệt thay đổi mỗi tuần." },
-      "status": { "en": "Planned", "vi": "Dự kiến" }
+      "title": {
+        "en": "Night market",
+        "vi": "Chợ đêm"
+      },
+      "text": {
+        "en": "Lantern stalls open in the evening with special trades that change every week.",
+        "vi": "Các sạp đèn lồng mở vào buổi tối với những món trao đổi đặc biệt thay đổi mỗi tuần."
+      },
+      "status": {
+        "en": "Planned",
+        "vi": "Dự kiến"
+      }
     }
   ]
 }

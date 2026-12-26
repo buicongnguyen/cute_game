@@ -3,7 +3,12 @@
  * outside it pays the explorer inside it.
  */
 export const safeRadius = (planet: string) => planet === 'home' ? 18 : 11;
-export const inSafeZone = (p: { x: number; z: number }, planet: string) => Math.hypot(p.x, p.z) < safeRadius(planet);
+export const inSafeZone = (p: { x: number; z: number }, planet: string) => Math.hypot(p.x, p.z) < safeRadius(planet) || onOwnGround(p.x, p.z);
+/** The player's own land (src/land/ fills it, and empties it away from home and online): circles as safe as the village. */
+export const ownGround: { x: number; z: number; r: number }[] = [];
+export function onOwnGround(x: number, z: number, wider = 0) { for (const g of ownGround) if (Math.hypot(x - g.x, z - g.z) < g.r + wider) return true; return false; }
+/** A creature keeps a metre off the player's land; one that is on it already may only walk outwards. */
+export function keepsOff(from: { x: number; z: number }, to: { x: number; z: number }) { for (const g of ownGround) if (Math.hypot(to.x - g.x, to.z - g.z) < Math.min(g.r + 1, Math.hypot(from.x - g.x, from.z - g.z)) - .001) return false; return true; }
 /** How far from the explorer a creature may fall and still pay out when the explorer stands in the safe zone: the longest
  * reach in the kit (the snowball, 21 m) plus a big creature's radius, so anything you can hit from the fence still pays. */
 export const SAFE_ZONE_REWARD_REACH = 24;

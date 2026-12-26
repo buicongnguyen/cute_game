@@ -19,7 +19,13 @@ export const SCRIPT = {
   ],
   'weapon': [['pepper', 'First, something to hold. A wooden sword works better than waving your arms.']],
   'fence': [['pepper', 'Something is nibbling the fence! Chase off three of them. I will hold the ladle.']],
-  'fence-saved': [['pepper', 'The fence says thank you. Come and see me, boss. It is about Sprout.']],
+  'fence-saved': [['pepper', 'The fence says thank you, boss. It has asked me to say that twice.']],
+  'seeds': [
+    ['pepper', 'Look, the stone hand threw glowing seeds over the fence! One outside each gate.'],
+    ['pepper', 'Plant one! The ground round such a tree is yours, and nothing with teeth may enter.'],
+  ],
+  'own-ground': [['pepper', 'Your own land! With flags! I am telling everybody, boss. The fence knows already.']],
+  'come-see': [['pepper', 'Now come and see me, boss. It is about Sprout.']],
 
   'sprout-missing': [
     ['pepper', 'Sprout, our gardener, went west to ask the forest why it is so cold.'],
@@ -50,6 +56,10 @@ export const SCRIPT = {
   'sprout-home': [
     ['pepper', 'SPROUT! You are late for supper. Three suppers. Sit down and eat.'],
     ['sprout', 'I will mind the garden again, boss. The carrots missed me. I can tell.'],
+  ],
+  'hungry-tree': [
+    ['sprout', 'Boss, your tree is hungry. Crops, fish, lobster: it is not picky, it is a tree.'],
+    ['sprout', 'When it grows, your land grows too. I may have promised it the whole forest.'],
   ],
 
   'barley-missing': [

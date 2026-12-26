@@ -131,9 +131,9 @@ export function compareRows(baseline, current, ledger = { entries: [] }) {
 export const DOWNLOAD_NOISE = 0.01;
 export const DOWNLOAD_TYPES = ['js', 'css', 'glb', 'audio', 'image', 'font', 'other'];
 /** The lazy chunks that may arrive after Start, with the most each may weigh (gzip bytes; section 7's install-list table). */
-export const LAZY_ALLOWANCE = { features: 30 * 1024, 'features-audio': 30 * 1024, 'features-story': 30 * 1024, 'features-vi': 15 * 1024 };
+export const LAZY_ALLOWANCE = { features: 30 * 1024, 'features-audio': 30 * 1024, 'features-story': 30 * 1024, 'features-land': 30 * 1024, 'features-vi': 15 * 1024 };
 /** Which named lazy chunk a built file belongs to, or null. */
-export const lazyChunkOf = file => { const m = /(?:^|\/)assets\/(features-vi|features-audio|features-story|features)-[^/]+\.(?:js|css)$/.exec(file); return m ? m[1] : null; };
+export const lazyChunkOf = file => { const m = /(?:^|\/)assets\/(features-vi|features-audio|features-story|features-land|features)-[^/]+\.(?:js|css)$/.exec(file); return m ? m[1] : null; };
 
 /** Fold the measured cases of several runs into the baseline's download section. */
 export function foldDownload(runs) {

@@ -160,7 +160,7 @@ export const VI_UI: Record<string, string> = {
   '{owner}’s garden is for admiring. Your own garden is waiting at home.': 'Bạn chỉ có thể ngắm vườn của {owner}. Khu vườn riêng đang chờ bạn ở nhà.',
   'Use': 'Dùng',
   'Growing bed': 'Luống cây đang lớn',
-  'Defeat Grumpy Mushrooms, Wild Boars, Snapping Flowers… to collect fertilizer, or buy it at the equipment shop.': 'Đánh bại Nấm Cáu Kỉnh, Heo Rừng Hăng, Hoa Ăn Thịt… để lấy phân bón, hoặc mua ở cửa hàng trang bị.',
+  'Defeat Grumpy Mushrooms, Bun Boars, Snapping Flowers… to collect fertilizer, or buy it at the equipment shop.': 'Đánh bại Nấm Cáu Kỉnh, Heo Bánh Bao, Hoa Ăn Thịt… để lấy phân bón, hoặc mua ở cửa hàng trang bị.',
   'GARDEN BED {number}': 'LUỐNG {number}',
   'Choose a seed': 'Chọn hạt giống',
   'Store this bed': 'Cất luống này',

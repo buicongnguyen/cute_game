@@ -17328,11 +17328,11 @@
   },
   "creatures": {
     "generator": "art/blender/kit/build_creatures.py",
-    "blender": "4.5.9 LTS",
+    "blender": "5.2.5 LTS",
     "units": "metres",
     "coordinates": "Blender: Z up, front -Y; glTF: Y up, front +Z; origin at the ground centre. One root node per creature id with one child per part, whose translation is the pivot (glTF).",
     "file": "creatures.glb",
-    "bytes": 874584,
+    "bytes": 891896,
     "limit_bytes": 921600,
     "budgets": {
       "common": 2500,
@@ -17370,66 +17370,66 @@
         }
       },
       "boar": {
-        "triangles": 1654,
+        "triangles": 1736,
         "budget": 2500,
         "boss": false,
         "target_height": 1.45,
-        "height": 1.4315,
+        "height": 1.44,
         "bounds": {
           "min": [
-            -0.4463,
-            -1.2254,
-            -0.0036
+            -0.6736,
+            -1.0554,
+            0.0
           ],
           "max": [
-            0.4463,
-            1.0766,
-            1.4315
+            0.6736,
+            1.0619,
+            1.44
           ]
         },
         "parts": {
           "body": {
-            "triangles": 1334,
+            "triangles": 1376,
             "pivot": [
               0.0,
-              0.62,
+              0.5,
               -0.1
             ],
-            "materials": 8
+            "materials": 9
           },
           "leg_fl": {
-            "triangles": 80,
+            "triangles": 90,
             "pivot": [
-              -0.28,
-              0.62,
-              0.4
+              -0.27,
+              0.5,
+              0.26
             ],
             "materials": 2
           },
           "leg_fr": {
-            "triangles": 80,
+            "triangles": 90,
             "pivot": [
-              0.28,
-              0.62,
-              0.4
+              0.27,
+              0.5,
+              0.26
             ],
             "materials": 2
           },
           "leg_bl": {
-            "triangles": 80,
+            "triangles": 90,
             "pivot": [
-              -0.28,
-              0.62,
-              -0.55
+              -0.27,
+              0.5,
+              -0.42
             ],
             "materials": 2
           },
           "leg_br": {
-            "triangles": 80,
+            "triangles": 90,
             "pivot": [
-              0.28,
-              0.62,
-              -0.55
+              0.27,
+              0.5,
+              -0.42
             ],
             "materials": 2
           }
@@ -17610,26 +17610,26 @@
         }
       },
       "cactus": {
-        "triangles": 1460,
+        "triangles": 1600,
         "budget": 2500,
         "boss": false,
         "target_height": 2.05,
-        "height": 2.0,
+        "height": 2.2733,
         "bounds": {
           "min": [
-            -1.1673,
+            -0.9936,
             -0.7604,
             0.0
           ],
           "max": [
-            1.0586,
+            0.9936,
             0.7604,
-            2.0
+            2.2733
           ]
         },
         "parts": {
           "body": {
-            "triangles": 1460,
+            "triangles": 1600,
             "pivot": [
               0.0,
               0.0,
@@ -17640,66 +17640,66 @@
         }
       },
       "crab": {
-        "triangles": 1884,
+        "triangles": 2308,
         "budget": 2500,
         "boss": false,
         "target_height": 1.35,
-        "height": 1.2838,
+        "height": 1.3706,
         "bounds": {
           "min": [
-            -1.1918,
-            -1.4861,
-            0.0376
+            -0.9317,
+            -1.8378,
+            0.0375
           ],
           "max": [
-            1.1918,
-            0.5625,
-            1.2838
+            0.9381,
+            1.6901,
+            1.3706
           ]
         },
         "parts": {
           "body": {
-            "triangles": 1404,
+            "triangles": 1828,
             "pivot": [
               0.0,
               0.6,
               -0.0
             ],
-            "materials": 6
+            "materials": 10
           },
           "leg_fl": {
             "triangles": 120,
             "pivot": [
-              -0.6,
+              -0.4,
               0.6,
-              0.08
+              0.16
             ],
             "materials": 1
           },
           "leg_fr": {
             "triangles": 120,
             "pivot": [
+              0.4,
               0.6,
-              0.6,
-              0.08
+              0.16
             ],
             "materials": 1
           },
           "leg_bl": {
             "triangles": 120,
             "pivot": [
-              -0.6,
+              -0.4,
               0.6,
-              -0.26
+              -0.2
             ],
             "materials": 1
           },
           "leg_br": {
             "triangles": 120,
             "pivot": [
+              0.4,
               0.6,
-              0.6,
-              -0.26
+              -0.2
             ],
             "materials": 1
           }

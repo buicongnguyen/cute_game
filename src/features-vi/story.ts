@@ -12,7 +12,8 @@ export default {
   'Something to hold': 'Có gì đó cầm tay',
   // 'Equip a weapon' is in the pack already.
   'The wilds are cold, and cold things bite.': 'Ngoài kia lạnh lắm, mà con gì lạnh cũng hay cắn.',
-  'Save the fence': 'Giải cứu hàng rào',
+  'Save the fence': 'Giải cứu hàng rào', 'Ground of your own': 'Mảnh đất của riêng bạn', 'A hungry tree': 'Cái cây đói bụng', 'Plant the seed': 'Trồng hạt giống', 'Feed the tree': 'Cho cây ăn', '🌱 Plant the seed': '🌱 Trồng hạt giống', '🥕 Feed the tree': '🥕 Cho cây ăn',
+  'A glowing seed waits outside the gate.': 'Một hạt giống phát sáng đang chờ ngoài cổng.', 'The bigger the tree, the more land is yours.': 'Cây càng lớn, đất của bạn càng rộng.',
   'Chase creatures': 'Đuổi quái vật',
   'They are nibbling the fence, and it is our only fence.': 'Chúng đang gặm hàng rào, mà làng chỉ có một cái thôi.',
   'Talk to Pepper': 'Gặp Hạt Tiêu',
@@ -95,7 +96,11 @@ export default {
   'It lit! I knew you had warm hands, boss. I am Pepper, the cook.': 'Sáng rồi! Em biết ngay là tay sếp ấm mà. Em là Hạt Tiêu, đầu bếp của làng.',
   'First, something to hold. A wooden sword works better than waving your arms.': 'Trước hết phải có gì cầm tay. Kiếm gỗ vẫn hơn là khua tay múa chân.',
   'Something is nibbling the fence! Chase off three of them. I will hold the ladle.': 'Có con gì đang gặm hàng rào! Sếp đuổi ba con đi nhé. Em đứng đây cầm muôi.',
-  'The fence says thank you. Come and see me, boss. It is about Sprout.': 'Hàng rào gửi lời cảm ơn. Sếp qua đây với em một chút. Chuyện của Mầm Non ạ.',
+  'The fence says thank you, boss. It has asked me to say that twice.': 'Hàng rào gửi lời cảm ơn sếp. Nó dặn em phải nói hai lần.',
+  'Look, the stone hand threw glowing seeds over the fence! One outside each gate.': 'Nhìn kìa, bàn tay đá ném mấy hạt giống sáng qua hàng rào! Ngoài mỗi cổng một hạt.',
+  'Plant one! The ground round such a tree is yours, and nothing with teeth may enter.': 'Trồng một hạt đi sếp! Đất quanh cây ấy là của sếp, con gì có răng cũng không được vào.',
+  'Your own land! With flags! I am telling everybody, boss. The fence knows already.': 'Đất riêng của sếp! Có cả cờ nữa! Em đi khoe cả làng đây. Hàng rào biết rồi đó.',
+  'Now come and see me, boss. It is about Sprout.': 'Giờ sếp qua đây với em một chút. Chuyện của Mầm Non ạ.',
   // Chapter 1
   'Sprout, our gardener, went west to ask the forest why it is so cold.': 'Mầm Non, cô làm vườn của làng, đi về phía tây hỏi khu rừng sao mà lạnh thế.',
   'That was three soups ago. Please find her. She forgot her scarf.': 'Từ đó tới giờ em nấu ba nồi súp rồi. Sếp tìm bạn ấy giúp em. Bạn ấy quên khăn quàng.',
@@ -112,6 +117,8 @@ export default {
   'Free! Thank you, boss! Look, the whole forest is green again!': 'Tự do rồi! Cảm ơn sếp! Nhìn kìa, cả khu rừng xanh lại rồi!',
   'Walk home with me? I know the way. I also knew the way here, and look how that went.': 'Mình về nhà nhé? Em biết đường mà. Lúc đi em cũng biết đường, và kết quả là vậy đó.',
   'SPROUT! You are late for supper. Three suppers. Sit down and eat.': 'MẦM NON! Bạn trễ bữa tối rồi. Trễ hẳn ba bữa. Ngồi xuống ăn mau.',
+  'Boss, your tree is hungry. Crops, fish, lobster: it is not picky, it is a tree.': 'Sếp ơi, cây của sếp đói rồi. Rau, cá, tôm hùm: nó không kén đâu, nó là cây mà.',
+  'When it grows, your land grows too. I may have promised it the whole forest.': 'Cây lớn thì đất của sếp cũng rộng ra. Hình như em lỡ hứa cho nó cả khu rừng.',
   'I will mind the garden again, boss. The carrots missed me. I can tell.': 'Em lại chăm vườn cho sếp nhé. Mấy củ cà rốt nhớ em lắm. Em nhìn là biết.',
   // Chapter 2
   'One chair is still empty. Barley, our farmer, took her cart into the canyon.': 'Vẫn còn một chiếc ghế trống. Lúa Mạch, cô nông dân, đánh xe vào hẻm núi rồi.',

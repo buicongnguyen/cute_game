@@ -22,6 +22,7 @@ import { gifted, isGuardian } from './guardians.ts';
 import { Guardians, GUARDIAN_ICON } from './calm.ts';
 import { mountTalkBar } from './talk-bar.ts';
 import { GUARDIANS, REGIONS, isWarm, type Region } from '../warmth.ts';
+import { LAND_SPOTS, type LandId } from '../land-save.ts';
 
 const ICONS: Record<Speaker, string> = { story: '🔥', pepper: '🍳', sprout: '🌱', clover: '🐄', ...GUARDIAN_ICON } as Record<Speaker, string>;
 /** The friend each cage holds, by the guardian beside it. */
@@ -171,6 +172,10 @@ export function mount(s: GameServices) {
       case 'critter': { const e = prey(); return e && { place: 'enemy' as 'story', target: e, label: '' }; }
       case 'friend': return go(find(e => e.id === 'friend:' + goal.id), '💬 Pepper is here') ?? hand();
       case 'hand': return hand();
+      case 'tree': { // the nearest seed; to feed, the nearest tree that is planted
+        const plant = 'land' in deed.finish && deed.finish.land < 2, trees = w.entities.filter(e => e.kind === 'land' && plant === !st.land?.[Object.keys(LAND_SPOTS)[e.index!] as LandId]), far = (e: Entity) => Math.hypot(e.x - w.position.x, e.z - w.position.z);
+        return go(trees.sort((a, b) => far(a) - far(b))[0], plant ? '🌱 Plant the seed' : '🥕 Feed the tree');
+      }
       case 'cage': return go(find(e => e.kind === 'cage' && (e as Entity & { index?: number }).index === (goal.id === 'sprout' ? 0 : 1)), '🗝️ Open the cage') ?? go(spot(goal.x, goal.z, 2), '🗝️ Open the cage', true);
       case 'boss': { const e = w.enemies.find(x => x.type === goal.id); return go(spot(e?.homeX ?? goal.x, e?.homeZ ?? goal.z, 6), '❄️ Somebody cold is here', true); }
       default: return goal.id === 'village' ? go(spot(0, goal.z - 6, 6), '🏡 Home', true) : go(spot(goal.x, goal.z, 3), `📍 ${s.home.homeMap().data.places.find(p => p.id === goal.id)?.name ?? ''}`, true);
@@ -192,7 +197,7 @@ export function mount(s: GameServices) {
   /** The nearest creature worth chasing. */
   function prey() { let best: Enemy | null = null, d = 90; for (const e of w.enemies) if (e.hp > 0 && !e.boss && !e.definition?.titan) { const far = Math.hypot(e.x - w.position.x, e.z - w.position.z) - (e.tutorial ? 1000 : 0); if (far < d) { d = far; best = e; } } return best; }
   const flown = (st: SaveState) => st.visited.some(p => p !== 'home');
-  const NEAR: Record<string, number> = { plot: 2.6, enemy: 4, cage: 3 };
+  const NEAR: Record<string, number> = { plot: 2.6, enemy: 4, cage: 3, land: 3 };
 
   w.story = {
     tracker() {

@@ -579,6 +579,13 @@ The village landmark (it stands where the old well's dialog is opened), the keep
 - **New materials:** `Sand top` `#FFC868`, `Pumpkin` `#FF7B16`, `Turtle shell` `#14936F`, `Mushroom orange` `#FF8A14`, `Croc wood` `#3E9E4A`, `Lily pink` `#FF5C9E`, `Giant stem` `#FFCB86`. The cart's frame is painted `Turtle shell` so it stands out on red ground.
 - **Glow:** only the den's door lantern (`Lamp glow`). Limit after compression: 75 KB. Preview: `places-land.webp`.
 
+## Your own land (`build_land.py` → `land.glb`)
+
+- `land_seed` (246 triangles), `land_sprout` (274), then `land_<forest|canyon|swamp|meadow>_<young|tall|giant>`: 368 to 1,671 triangles, trunk at the origin. A giant tree has a door and round windows facing south.
+- `land_bunting`: one step of the border, 2.4 m along x: a post at the west end and the flags to the next one. `land_sign`: the name board, its blank face south; the game writes the name on it. `land_flower_a` and `land_flower_b`: under 70 triangles each.
+- The material `Land cloth` is white here and gets the explorer's colour in the game; `Mushroom spots` are the posts, `Hand gold` the knobs and every second flag. `src/land/ground.ts` merges flags, board and flowers of one land into one mesh.
+- 112 KB after compression, 54 KB after gzip. Preview: `land.webp`.
+
 ## Bright worlds (`build_worlds_bright.py` → `worlds-bright.glb`)
 
 Scenery for the Candy, Toy, Cloud, Jungle and Ocean planets, installed as
@@ -856,8 +863,11 @@ before it arrived. Creatures it lacks, and every creature while it is missing, k
 - The generator quantises positions and normals (`KHR_mesh_quantization`, int16 / int8; each part node carries the
   dequantising scale), about 855 KB for 26 creatures (limit 900 KB); `npm run art:compress` then meshopt-encodes the
   file like every model, keeping the node scales, and cuts it in two (`SPLITS` in `art/compress-models.mjs`): home's
-  creatures stay in `creatures.glb` (190 KB, 101 KB after gzip), the last fourteen of the list below go to
+  creatures stay in `creatures.glb` (200 KB, 110 KB after gzip), the last fourteen of the list below go to
   `creatures-away.glb` (165 KB, 78 KB after gzip), which the game fetches on the way to another planet.
+
+Three look like food and keep their old ids and parts: `crab` is a lobster with a slice of lemon, `boar` a steamed bun with
+a pig's face, `cactus` a pineapple.
 
 Redrawn: mushroom, mushking, boar, bee, wolf, frog, crab, chomper, cactus, bear, treant, croc, gummy, jelly,
 snowball, penguin, icebloom, magmaslime, minislime, firelizard, magmacrab, chameleon, flytrap, cloudsheep, yeti,

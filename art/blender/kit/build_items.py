@@ -50,7 +50,8 @@ SEEDS = ['seed_fire', 'seed_ice', 'seed_star']
 MATERIALS = ['leather', 'bone', 'tusk', 'sap', 'spine', 'sugar', 'icecrystal', 'magma', 'starshard', 'mcrystal',
              'obsidian', 'firecore', 'dragonscale', 'fcrystal', 'gear', 'battery', 'vine', 'amber', 'pearl', 'coral',
              'feather', 'thunderstone', 'shadow', 'moonstone', 'dragonegg', 'wood']
-FOODS = ['meat', 'claw', 'nectar', 'cwater', 'bloom', 'honey', 'potion']
+FOODS = ['meat', 'claw', 'nectar', 'cwater', 'bloom', 'honey', 'potion', 'lobster', 'cooked_lobster', 'steam_bun', 'pine_slice',
+         'blossom_plum', 'flame_orange', 'moon_pear', 'star_lemon']
 FARM = ['manure', 'spore', 'worm', 'plot_kit']
 ITEM_IDS = SEEDS + MATERIALS + FOODS + FARM
 TRI_LIMIT = 800
@@ -1033,6 +1034,105 @@ def b_potion(k):
     cyl(k.n('cork'), 0.1, 0.16, (0, 0, 0.88), cork, verts=10, bev=0.02, seg=1, radius_top=0.12)
     h = puffy(k.n('heart'), heart_outline(20, 0.24), 0.045, heart, inner=0.45)
     place(h, (0, -0.39, 0.34), (RAD(90), 0, 0))
+
+
+# ------------------------------------------------------------------ what the tasty creatures drop, and the fruit of the four land trees
+def lobster_tail(k, shell, band, meat, lift=0.0, segs=9, rows=5):
+    """A curled tail: five shell rings from the cut end with its white meat to a fan of three."""
+    for i in range(5):
+        t = i / 4
+        r, x, z = 0.3 - 0.13 * t, -0.4 + 0.72 * t, 0.29 - 0.1 * t + 0.1 * math.sin(math.pi * t) + lift
+        sphere(k.n(f'ring{i}'), r, (x, 0, z), shell, segs, rows, scale=(0.62, 1.0, 0.95), rot=(0, RAD(-14 + 40 * t), 0))
+        if i:
+            torus(k.n(f'band{i}'), r * 0.97, 0.024, (x - 0.07, 0, z + 0.01), band, 7, 3, rot=(0, RAD(90 - 14 + 40 * t), 0))
+    sphere(k.n('meat'), 0.25, (-0.53, 0, 0.29 + lift), meat, segs, 5, scale=(0.5, 1, 0.92))
+    for i, a in enumerate((-38, 0, 38)):
+        fin = puffy(k.n(f'fin{i}'), circle(6, 0.17, 1.0, 0.6), 0.035, shell if i % 2 else band, inner=0.5)
+        place(fin, (0.46 + 0.1 * math.cos(RAD(a)), 0.2 * math.sin(RAD(a)), 0.16 + lift), (0, RAD(18), RAD(a)))
+
+
+@item('lobster', yaw=-26, elevation=30)
+def b_lobster(k):
+    lobster_tail(k, k.m('shell', '#FF3F26', 0.2), k.m('band', '#FFA36B', 0.3), k.m('meat', '#FFF3E6', 0.4))
+
+
+@item('cooked_lobster', yaw=-26, elevation=34)
+def b_cooked_lobster(k):
+    plate = k.m('plate', '#FFF8EA', 0.3)
+    lathe(k.n('plate'), [(0.0, 0.0), (0.5, 0.0), (0.76, 0.07), (0.78, 0.1), (0.5, 0.05), (0.0, 0.045)], (0, 0, 0), plate, segments=14)
+    lobster_tail(k, k.m('shell', '#F0501A', 0.12), k.m('band', '#FFC23A', 0.2), k.m('meat', '#FFE2B0', 0.3), 0.03, 8, 4)
+    sphere(k.n('lemon'), 0.17, (0.08, -0.45, 0.13), k.m('lemon', '#FFD92E', 0.35), 6, 4, scale=(1.1, 0.55, 0.8))
+
+
+@item('steam_bun', yaw=18, elevation=30)
+def b_steam_bun(k):
+    dough, red, leafy = k.m('dough', '#FFF6E6', 0.45), k.m('dot', '#FF3B46', 0.35), k.m('leaf', '#54B83C', 0.45)
+    fold = k.m('fold', '#F2D9B4', 0.5)
+    lathe(k.n('leaf'), [(0.0, 0.0), (0.5, 0.0), (0.56, 0.03), (0.0, 0.05)], (0, 0, 0), leafy, segments=9, smooth_angle=20)
+    lathe(k.n('bun'), [(0.36, 0.05), (0.48, 0.16), (0.5, 0.3), (0.42, 0.46), (0.26, 0.58), (0.1, 0.63), (0.0, 0.62)], (0, 0, 0), dough, segments=20, smooth_angle=80)
+    for i in range(7):
+        a = TAU * i / 7
+        tube(k.n(f'fold{i}'), [(0.44 * math.cos(a), 0.44 * math.sin(a), 0.44), (0.29 * math.cos(a + 0.25), 0.29 * math.sin(a + 0.25), 0.575), (0.1 * math.cos(a + 0.6), 0.1 * math.sin(a + 0.6), 0.64)], [0.012, 0.022, 0.012], fold, sides=4)
+    sphere(k.n('dot'), 0.095, (0, 0, 0.65), red, 10, 6, scale=(1, 1, 0.5))
+
+
+@item('pine_slice', yaw=16, elevation=20)
+def b_pine_slice(k):
+    rind, flesh, core, green = k.m('rind', '#D98A1E', 0.45), k.m('flesh', '#FFD42A', 0.25), k.m('core', '#FFF0A0', 0.35), k.m('leaf', '#3FAE4A', 0.45)
+    slab(k.n('rind'), gear_outline(9, 0.48, 0.43), 0.1, rind)
+    slab(k.n('flesh'), circle(14, 0.4), 0.125, flesh)
+    for i in range(6):
+        a = TAU * i / 6
+        place(slab(k.n(f'ray{i}'), circle(5, 0.1, 1.0, 0.28), 0.135, core), (0.25 * math.cos(a), 0.25 * math.sin(a), 0), (0, 0, a))
+    place(slab(k.n('core'), circle(8, 0.1), 0.14, core), (0, 0, 0))
+    turn(k.parts(), rx=84)
+    for i, a in enumerate((-40, 0, 40)):
+        leaf(k.n(f'leaf{i}'), 0.34, 0.075, green, loc=(0.06 * i - 0.06, 0, 0.44), rot=(RAD(90), RAD(a * 0.9), 0), bend=0.02, segs=4)
+
+
+@item('blossom_plum', yaw=20, elevation=26)
+def b_blossom_plum(k):
+    skin, blush, green, petal, gold = k.m('skin', '#FF5FA8', 0.18), k.m('blush', '#FFB3D6', 0.3), k.m('leaf', '#4FB83A', 0.45), k.m('petal', '#FFF2F8', 0.4), k.m('centre', '#FFC21F', 0.4)
+    sphere(k.n('left'), 0.36, (-0.09, 0, 0.36), skin, 14, 9, scale=(0.95, 1, 1.02))
+    sphere(k.n('right'), 0.36, (0.11, 0, 0.36), skin, 14, 9, scale=(0.95, 1, 1.0))
+    sphere(k.n('blush'), 0.1, (-0.22, -0.27, 0.48), blush, 8, 5, scale=(1, 0.4, 1.3))
+    tube(k.n('stem'), [(0, 0, 0.66), (0.02, 0, 0.78), (0.08, 0, 0.88)], [0.03, 0.026, 0.03], green, sides=5)
+    leaf(k.n('leaf'), 0.4, 0.13, green, loc=(0.06, 0, 0.82), rot=(RAD(20), 0, RAD(-80)), bend=0.1, segs=5)
+    place(puffy(k.n('flower'), flower_outline(0.19, per=3, depth=0.35), 0.045, petal, inner=0.5), (-0.08, -0.12, 0.76), (RAD(38), RAD(-12), 0))
+    sphere(k.n('centre'), 0.055, (-0.08, -0.155, 0.8), gold, 6, 4)
+
+
+@item('flame_orange', yaw=20, elevation=24)
+def b_flame_orange(k):
+    peel, light, red, gold = k.m('peel', '#FF8A1C', 0.28), k.m('shine', '#FFC766', 0.35), k.m('flame', '#FF4A22', 0.3), k.m('tip', '#FFD23F', 0.35)
+    sphere(k.n('peel'), 0.42, (0, 0, 0.39), peel, 18, 11, scale=(1, 1, 0.94))
+    for i, (x, z) in enumerate(((-0.2, 0.52), (-0.1, 0.34), (0.16, 0.28))):
+        sphere(k.n(f'shine{i}'), 0.05, (x, -0.35, z), light, 6, 4, scale=(1.2, 0.4, 1.2))
+    for i, (x, h, tilt, m) in enumerate(((-0.12, 0.34, -26, red), (0.0, 0.5, 4, red), (0.13, 0.32, 28, red), (0.0, 0.3, 4, gold))):
+        flame(k.n(f'flame{i}'), m, height=h, width=0.1 if i < 3 else 0.065, curl=0.04, sides=7, loc=(x, -0.06 if i == 3 else 0, 0.74), rot=(0, RAD(tilt), 0))
+
+
+@item('moon_pear', yaw=20, elevation=22)
+def b_moon_pear(k):
+    skin, light, moon, green = k.m('skin', '#27C9B4', 0.2), k.m('light', '#A8FFE9', 0.3), k.m('moon', '#FFE27A', 0.3), k.m('leaf', '#2F9A5C', 0.45)
+    lathe(k.n('skin'), [(0.0, 0.0), (0.24, 0.02), (0.37, 0.14), (0.39, 0.28), (0.31, 0.44), (0.21, 0.58), (0.17, 0.7), (0.1, 0.78), (0.0, 0.8)], (0, 0, 0), skin, segments=18, smooth_angle=80)
+    sphere(k.n('light'), 0.07, (-0.2, -0.27, 0.42), light, 7, 5, scale=(0.9, 0.4, 1.7))
+    crescent = [(0.15 * math.cos(RAD(a)), 0.15 * math.sin(RAD(a))) for a in range(60, 301, 24)] + [(0.05 + 0.115 * math.cos(RAD(a)), 0.115 * math.sin(RAD(a))) for a in range(270, 89, -30)]
+    place(slab(k.n('moon'), crescent, 0.03, moon, centre=(-0.1, 0)), (0.06, -0.375, 0.27), (RAD(84), RAD(-20), 0))
+    tube(k.n('stem'), [(0, 0, 0.77), (0.02, 0, 0.88), (0.07, 0, 0.95)], [0.03, 0.026, 0.03], green, sides=5)
+    leaf(k.n('leaf'), 0.34, 0.11, green, loc=(0.03, 0, 0.87), rot=(RAD(24), 0, RAD(-76)), bend=0.08, segs=5)
+
+
+@item('star_lemon', yaw=14, elevation=18)
+def b_star_lemon(k):
+    peel, zest, green, blush = k.m('peel', '#FFD21F', 0.2), k.m('zest', '#FFF3A6', 0.3), k.m('leaf', '#4FB83A', 0.45), k.m('blush', '#FF9F2E', 0.35)
+    star = puffy(k.n('peel'), star_outline(5, 0.52, 0.31, sub=1), 0.2, peel, inner=0.6)
+    place(star, (0, 0, 0.44), (RAD(82), 0, 0))
+    place(puffy(k.n('zest'), star_outline(5, 0.27, 0.15), 0.05, zest, inner=0.6), (0, -0.17, 0.46), (RAD(82), 0, 0))
+    for x in (-0.24, 0.24):
+        sphere(k.n(f'blush{x > 0}'), 0.05, (x, -0.14, 0.38), blush, 7, 5, scale=(1.3, 0.4, 0.9))
+    tube(k.n('stem'), [(0, 0, 0.9), (0.02, 0, 1.0)], [0.03, 0.035], green, sides=5)
+    leaf(k.n('leaf'), 0.3, 0.1, green, loc=(0.01, 0, 0.95), rot=(RAD(16), 0, RAD(-84)), bend=0.07, segs=5)
 
 
 # ---------------------------------------------------------- farm and other

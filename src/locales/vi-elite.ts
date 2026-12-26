@@ -2,7 +2,7 @@
 export const ELITE_VI: Record<string, string> = {
   'Splitting Jelly Jumper': 'Thạch Dẻo Phân Thân',
   'Little Jelly Jumper': 'Thạch Dẻo Con',
-  'Crystal-shell Stone Crab': 'Cua Đá Vỏ Pha Lê',
+  'Crystal-shell Rock Lobster': 'Tôm Hùm Đá Vỏ Pha Lê',
   'Splitter': 'Phân thân',
   'Shielded': 'Có khiên',
   'Split jelly': 'Thạch con',
@@ -17,4 +17,4 @@ export const ELITE_VI: Record<string, string> = {
 };
 /** The Help topic 'Elite creatures' (help-topics.ts): title and text. */
 export const ELITE_HELP_VI: readonly [string, string] = ['Quái tinh anh',
-  'Vài sinh vật thường mang một vai đặc biệt: một vòng màu dưới chân và một nhãn trên thanh máu. Trên hành tinh Kẹo, Thạch Dẻo Phân Thân tách thành hai con nhỏ khi bị hạ. Ở Đại Dương, Cua Đá Vỏ Pha Lê làm dội đạn và phát bắn của thú cưng; đòn đánh gần, kỹ năng, cú bổ nhào, Địa Chấn hay đòn mạnh sẽ làm nứt rồi vỡ vỏ trong 6 giây. Quái tinh anh cho thêm EXP và có thể rơi thêm đồ.'];
+  'Vài sinh vật thường mang một vai đặc biệt: một vòng màu dưới chân và một nhãn trên thanh máu. Trên hành tinh Kẹo, Thạch Dẻo Phân Thân tách thành hai con nhỏ khi bị hạ. Ở Đại Dương, Tôm Hùm Đá Vỏ Pha Lê làm dội đạn và phát bắn của thú cưng; đòn đánh gần, kỹ năng, cú bổ nhào, Địa Chấn hay đòn mạnh sẽ làm nứt rồi vỡ vỏ trong 6 giây. Quái tinh anh cho thêm EXP và có thể rơi thêm đồ.'];

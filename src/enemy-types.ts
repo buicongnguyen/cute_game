@@ -14,14 +14,14 @@ function boss(name:string,hp:number,damage:number,xp:number,family:string,color:
 // Rule values are factual observations; meshes and behavior code are original.
 export const ENEMY_TYPES:Record<string,EnemyDefinition>={
   mushroom:creature('Grumpy Mushroom',45,6,2.4,8,'mushroom','#ff4d5e','hopper',{radius:.55,reach:1.3,sight:8}),
-  boar:creature('Wild Boar',85,10,3,14,'quadruped','#a9744f','charger',{radius:.8,cooldown:2.6,windup:.7}),
+  boar:creature('Bun Boar',85,10,3,14,'quadruped','#a9744f','charger',{radius:.8,cooldown:2.6,windup:.7}),
   bee:creature('Cross Wasp',55,8,3.8,12,'winged','#ffd23f','melee',{radius:.5,reach:1.4,flying:true,cooldown:1.1,windup:.3}),
   forest_raptor:creature('Great Forest Hawk',160,14,4.2,36,'winged','#96714c','charger',{radius:.8,reach:1.9,sight:13,flying:true,accent:'#e8d2a6',cooldown:2.8,windup:.75}),
   wolf:creature('Grey Wolf',100,12,4.3,22,'quadruped','#8f9bb3','melee',{sight:12,cooldown:1.3,windup:.35}),
   chomper:creature('Snapping Flower',120,14,0,20,'flower','#58c24a','rooted',{radius:.8,reach:2.5,sight:7,accent:'#ff4f7a',cooldown:1.7,windup:.55}),
   frog:creature('Poison Frog',70,10,2.8,16,'frog','#6fd35a','hopper',{radius:.6,accent:'#b27dff',cooldown:1.3}),
-  cactus:creature('Prickly Cactus',140,15,0,30,'cactus','#4cb86b','shooter',{radius:.75,reach:11,sight:11,cooldown:2.1,windup:.6}),
-  crab:creature('Stone Crab',130,14,2.6,26,'crab','#ff6a4d','melee',{radius:.8,windup:.5}),
+  cactus:creature('Prickly Pineapple',140,15,0,30,'cactus','#4cb86b','shooter',{radius:.75,reach:11,sight:11,cooldown:2.1,windup:.6}),
+  crab:creature('Rock Lobster',130,14,2.6,26,'crab','#ff6a4d','melee',{radius:.8,windup:.5}),
   bear:boss('King Bear',800,26,300,'bear','#8b5a3c'),
   treant:boss('Ancient Treant',700,22,240,'treant','#8a5a3b',{speed:2.2,accent:'#4fbf5a'}),
   croc:boss('Crocodile King',850,25,280,'quadruped','#4f9e5a',{speed:2.6,reach:2.7}),

@@ -29,6 +29,8 @@ export interface StorySeam {
 /** What the story needs of the start code, handed over so that its import does not reshape the start chunks. */
 export interface StoryHost {
   rules: Pick<typeof import('../model.ts'), 'gainXp' | 'xpNeeded' | 'upgradeCost' | 'stowItem' | 'pantry' | 'usePantry' | 'bedPosition' | 'cropProgress' | 'CROPS' | 'ITEMS'>;
+  /** An item's picture (HTML). */
+  mini(id: string): string;
   /** Runs a change of the save by the story's own rules: level-ups, saving and the HUD follow. */
   change<T>(action: () => T): T;
   /** Solo play: the save on this device, no room and no account. */

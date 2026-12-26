@@ -22,7 +22,7 @@ A role is attached to a spawned creature of an ordinary species, never a boss an
 | Role | Planet | Species | How many | Health | Damage | Size | EXP | Extra loot roll |
 |---|---|---|---|---|---|---|---|---|
 | Splitter | Candy (landing level 6) | Jelly Jumper (the blob that already reads as a splitter in Rescue Call) | 4 of 26 | x1.15 | x1.1 | x1.3 | x1.6 | 50% |
-| Shielded | Ocean (landing level 12) | Stone Crab (a shelled creature at home in the sea; Lava already has the shelled magma turtle) | 2 of 12 | x1.4 | x1.1 | x1.2 | x1.6 | 60% |
+| Shielded | Ocean (landing level 12) | Rock Lobster (a shelled creature at home in the sea; Lava already has the shelled magma turtle) | 2 of 12 | x1.4 | x1.1 | x1.2 | x1.6 | 60% |
 
 ## The splitter
 

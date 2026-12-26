@@ -97,6 +97,10 @@ COLOURS = dict(
     croc='#4F9E5A', croc_dark='#2F6E3C', croc_belly='#D8EBA0', claw='#FFF1D2',
     # crab
     crab='#FF6A4D', crab_dark='#C9402E', crab_belly='#FFE1C7',
+    # food creatures: the lobster with its lemon, the bun boar, the pineapple
+    lobster='#FF3B24', lobster_dark='#C41C16', lobster_band='#FFB25E', lemon='#FFD21F', lemon_in='#FFF7A8', herb='#3FBF3A',
+    bun='#FFF4DE', bun_fold='#F3D3A4', crust='#E8A04A', filling='#E23A2E', pig='#FF9DB0',
+    pine='#FFB61E', pine_eye='#D9771A', pine_leaf='#35B24A', pine_leaf_light='#8BDD3C',
     # bee
     wasp='#FFD23F', wasp_dark='#2E2836', wing='#DDF3FF',
     # frog
@@ -497,6 +501,146 @@ def build_crab(cid, m):
             pts = [V(s * 0.6, y, 0.62), V(s * 0.98, y + dy * 0.6, 0.86), V(s * 1.18, y + dy * 1.3, 0.04)]
             L.add(tube(bez([pts[0], pts[1], pts[1] + V(s * 0.06, 0, 0), pts[2]], 5), [0.075, 0.07, 0.06, 0.045, 0.012],
                        sides=6, cap=0.0), m['crab'])
+    return M
+
+
+# ================================================================ lobster
+def build_lobster(cid, m):
+    """A lobster fresh from the pot: two big raised claws, a banded tail with a fan, long feelers, and a slice of
+    lemon with a sprig of parsley on its back. Same parts and leg pivots as the crab it follows."""
+    hz = 0.6
+    piv = dict(body=(0, 0, hz), leg_fl=(-0.4, -0.16, hz), leg_fr=(0.4, -0.16, hz), leg_bl=(-0.4, 0.2, hz), leg_br=(0.4, 0.2, hz))
+    M = Model(cid, piv)
+    P = M['body']
+    S, SR = V(0, -0.14, 0.7), (0.47, 0.6, 0.37)
+    P.add(E(S, SR, 14, 7), m['lobster'])
+    P.add(E((0, -0.12, 0.54), (0.4, 0.54, 0.22), 9, 4), m['crab_belly'])
+    P.add(cone(V(0, -0.62, 0.84), V(0, -0.9, 0.93), 0.11, 5), m['lobster_dark'])
+    # The tail: overlapping rings with a pale band between them, rising a little, then the fan.
+    ring = ((0.42, 0.7, 0.40, 0.31), (0.64, 0.74, 0.36, 0.28), (0.84, 0.76, 0.31, 0.245), (1.02, 0.75, 0.255, 0.2), (1.17, 0.71, 0.2, 0.16))
+    for i, (y, z, rx, rz) in enumerate(ring):
+        low = xf(V(0, y, z)) @ scl(1, 1, rz / rx)
+        P.add(cyl(V(0, -0.13, 0), V(0, 0.06, 0), rx * 0.96, rx, sides=9, cap=0.0), m['lobster'], low)
+        P.add(cyl(V(0, 0.05, 0), V(0, 0.13, 0), rx * 0.92, rx * 0.8, sides=9, cap=0.0), m['lobster_band'], low)
+    for k, a in enumerate((-62, -31, 0, 31, 62)):
+        d = V(math.sin(RAD(a)), math.cos(RAD(a)), 0.18)
+        P.add(E(V(0, 1.24, 0.7) + d * 0.23, (0.125, 0.26, 0.045), 7, 3, rot=(RAD(10), 0, RAD(-a))), m['lobster' if k % 2 else 'lobster_dark'])
+    for side in (-1, 1):
+        stalk = [V(side * 0.15, -0.55, 0.9), V(side * 0.19, -0.62, 1.07)]
+        P.add(tube(stalk, [0.055, 0.045], sides=6, cap=0.0), m['lobster'])
+        B, BR = V(side * 0.2, -0.64, 1.14), (0.115, 0.115, 0.115)
+        P.add(E(B, BR, 8, 5), m['crab_belly'])
+        eye(P, B, BR, (side * 0.2, -1, 0.15), 0.08, m, segs=8)
+        a, _ = surf(B, BR, (-side * 0.3, -0.6, 0.8), 0.02)
+        b, _ = surf(B, BR, (side * 0.6, -0.4, 0.95), 0.02)
+        P.add(tube([a - V(0, 0, 0.02), b + V(0, 0, 0.02)], 0.022, sides=4, cap=0.01), m['ink'])
+        # Feelers sweep back over the body.
+        P.add(tube(bez([V(side * 0.1, -0.7, 0.86), V(side * 0.42, -1.25, 1.35), V(side * 0.85, -0.5, 1.5), V(side * 0.8, 0.15, 1.22)], 5),
+                   [0.034, 0.031, 0.027, 0.02, 0.008], sides=3, cap=0.0), m['lobster_dark'])
+        # Arm and claw; the right one is the crusher.
+        k = 1.18 if side > 0 else 1.0
+        arm = bez([V(side * 0.4, -0.42, 0.68), V(side * 0.82, -0.62, 0.66), V(side * 0.7, -0.96, 0.8)], 4)
+        P.add(tube(arm, [0.1, 0.085, 0.08, 0.08], sides=7, cap=0.0), m['lobster_dark'])
+        C = V(side * 0.68, -1.12, 0.86)
+        P.add(E(C, (0.23 * k, 0.31 * k, 0.17 * k), 9, 5), m['lobster'])
+        P.add(tube([C + V(side * 0.05, -0.16, 0.03) * k, C + V(side * 0.09, -0.4, 0.09) * k, C + V(-side * 0.02, -0.6, 0.07) * k],
+                   [0.15 * k, 0.105 * k, 0.02], sides=7, cap=0.0), m['lobster'])
+        P.add(tube([C + V(-side * 0.13, -0.14, 0.0) * k, C + V(-side * 0.21, -0.33, 0.02) * k, C + V(-side * 0.13, -0.5, 0.04) * k],
+                   [0.09 * k, 0.07 * k, 0.015], sides=6, cap=0.0), m['lobster_band'])
+    mouth(P, S, SR, (0, -1, -0.1), 0.1, -0.035, 0.022, m['ink'])
+    # Lemon slice and parsley, tilted toward the camera.
+    L = xf(V(0.02, 0.02, 1.07), (RAD(24), RAD(-9), 0))
+    P.add(cyl(V(0, 0, -0.035), V(0, 0, 0.035), 0.27, 0.27, sides=11, cap=0.0), m['lemon'], L)
+    P.add(cyl(V(0, 0, 0.03), V(0, 0, 0.045), 0.225, 0.215, sides=11, cap=0.0), m['lemon_in'], L)
+    for i in range(6):
+        d = V(math.cos(TAU * i / 6), math.sin(TAU * i / 6), 0)
+        P.add(cone(d * 0.21 + V(0, 0, 0.047), d * 0.02 + V(0, 0, 0.047), 0.02, 3), m['lemon'], L)
+    for x, y, z, r in ((-0.27, 0.12, 1.06, 0.1), (-0.36, 0.03, 1.0, 0.075), (-0.3, 0.2, 1.0, 0.075)):
+        P.add(E((x, y, z), (r, r, r * 0.8), 5, 3), m['herb'])
+    for name, pv in piv.items():
+        if name == 'body':
+            continue
+        L, s = M[name], 1 if pv[0] > 0 else -1
+        for dy in (-0.09, 0.09):
+            y = pv[1] + dy
+            pts = [V(s * 0.38, y, 0.6), V(s * 0.72, y + dy * 0.6, 0.8), V(s * 0.92, y + dy * 1.6, 0.04)]
+            L.add(tube(bez([pts[0], pts[1], pts[1] + V(s * 0.06, 0, 0), pts[2]], 5), [0.065, 0.06, 0.055, 0.04, 0.012],
+                       sides=6, cap=0.0), m['lobster_dark'])
+    return M
+
+
+# =============================================================== bun boar
+def build_bun_boar(cid, m):
+    """A boar that is a steamed bun: a pleated white bun body with a red dot, a toasted underside, a pink snout, small tusks."""
+    lx, yf, yb, hz = 0.27, -0.26, 0.42, 0.5
+    M = Model(cid, legged_pivots(lx, yf, yb, hz, body=(0, 0.1, hz)))
+    P = M['body']
+    fold = (0.0, 0.0, 0.012, 0.05, 0.1, 0.16, 0.12, 0.0)
+    prof = [(0.3, 0.3), (0.56, 0.42), (0.67, 0.7), (0.63, 0.98), (0.47, 1.19), (0.25, 1.31), (0.1, 1.34), (0.0, 1.35)]
+    body = lathe(prof, 30, mod=lambda th, i: 1 + fold[i] * math.cos(10 * th + i * 0.55), cap_bottom=0.0,
+                 tag=lambda b, s: 1 if b in (3, 4, 5) and s % 3 == 0 else 0).outward()
+    P.add(body, {0: m['bun'], 1: m['bun_fold']}, xf((0, 0.12, 0), (0, 0, 0)))
+    P.add(E((0, 0.12, 0.42), (0.57, 0.57, 0.2), 12, 4), m['crust'])
+    P.add(E((0, 0.12, 1.36), (0.13, 0.13, 0.08), 9, 5), m['filling'])
+    H, HR = V(0, -0.56, 0.86), (0.4, 0.34, 0.36)
+    P.add(E(H, HR, 14, 8), m['bun'])
+    P.add(cyl(V(0, -0.8, 0.78), V(0, -1.0, 0.75), 0.185, 0.175, sides=12, cap=0.0), m['pig'])
+    P.add(cyl(V(0, -0.99, 0.75), V(0, -1.03, 0.75), 0.18, 0.165, sides=12, cap=0.012), m['pig'])
+    for side in (-1, 1):
+        P.add(E((side * 0.065, -1.045, 0.76), (0.033, 0.012, 0.048), 6, 4), m['filling'])
+        pts = bez([V(side * 0.15, -0.9, 0.66), V(side * 0.25, -0.98, 0.7), V(side * 0.22, -0.94, 0.86)], 5)
+        P.add(tube(pts, [0.04, 0.038, 0.032, 0.022, 0.008], sides=6, cap=0.006), m['ivory'])
+        P.add(cone(V(side * 0.22, -0.5, 1.1), V(side * 0.4, -0.5, 1.33), 0.125, 5), m['pig'])
+        decal(P, H, HR, (side * 0.78, -0.72, -0.16), 0.085, 0.055, m['blush'], lift=0.004, n=8)
+    eyes(P, H, HR, (0.46, -0.84, 0.22), 0.072, m)
+    brows(P, H, HR, (0.14, -0.9, 0.44), (0.6, -0.72, 0.56), 0.03, m['crust'])
+    pts = [V(0.0, 0.76, 0.8), V(0.07, 0.86, 0.86), V(0.0, 0.92, 0.93), V(-0.07, 0.95, 0.85), V(0.0, 1.0, 0.78), V(0.06, 1.05, 0.84)]
+    P.add(tube(pts, [0.035, 0.034, 0.032, 0.03, 0.026, 0.014], sides=5, cap=0.0), m['pig'])
+    for name, x, y in legs4(M, lx, yf, yb, hz):
+        L = M[name]
+        L.add(tube([V(x, y, hz + 0.06), V(x, y - 0.01, 0.26), V(x, y, 0.1)], [0.15, 0.135, 0.125], sides=9), m['bun'])
+        L.add(cyl(V(x, y, 0.13), V(x, y, 0.0), 0.128, 0.135, sides=9, cap=0.0), m['crust'])
+    return M
+
+
+# ============================================================== pineapple
+def build_pineapple(cid, m):
+    """A stubborn pineapple rooted in the sand: a golden body with rows of studs, a tuft of leaves, two leaf arms."""
+    M = Model(cid, dict(body=(0, 0, 0)))
+    P = M['body']
+    P.add(lathe([(0.78, 0.0), (0.62, 0.07), (0.44, 0.12), (0.0, 0.14)], 14, cap_bottom=0.0).outward(), m['sand'])
+    prof = [(0.4, 0.05), (0.55, 0.2), (0.63, 0.55), (0.62, 1.0), (0.52, 1.36), (0.34, 1.56), (0.0, 1.62)]
+    P.add(lathe(prof, 18, cap_bottom=0.0).outward(), m['pine'])
+
+    def radius(z):
+        for (r0, z0), (r1, z1) in zip(prof, prof[1:]):
+            if z0 <= z <= z1:
+                return r0 + (r1 - r0) * (z - z0) / (z1 - z0)
+        return 0.0
+    for row in range(6):
+        z, n = 0.27 + row * 0.215, 9
+        for i in range(n):
+            th = TAU * (i + 0.5 * (row % 2)) / n
+            if math.sin(th) < -0.5 and 0.66 < z < 1.3:
+                continue  # keep the face clear
+            r = radius(z)
+            d = V(math.cos(th), math.sin(th), 0.12).normalized()
+            base = V(math.cos(th) * r, math.sin(th) * r, z)
+            spike(P, base - d * 0.03, base + d * 0.085, 0.105, m['pine_eye'], sides=4)
+    for tier, (count, spread, high, width) in enumerate(((7, 0.62, 0.36, 0.1), (6, 0.42, 0.56, 0.095), (4, 0.18, 0.72, 0.085))):
+        for i in range(count):
+            a = TAU * (i + 0.5 * tier) / count + 0.2
+            d = V(math.cos(a), math.sin(a), 0)
+            path = bez([V(0, 0, 1.52) + d * 0.1, V(0, 0, 1.56 + high * 0.7) + d * spread * 0.35, V(0, 0, 1.55 + high) + d * spread], 4)
+            P.add(tube(path, [width, width * 0.95, width * 0.6, 0.012], sides=4, cap=0.0), m['pine_leaf' if tier % 2 == 0 else 'pine_leaf_light'])
+    for side in (-1, 1):
+        path = bez([V(side * 0.56, -0.04, 0.72), V(side * 0.9, -0.06, 0.7), V(side * 0.98, -0.08, 1.1)], 5)
+        P.add(tube(path, [0.1, 0.1, 0.1, 0.075, 0.015], sides=5, cap=0.0), m['pine_leaf'])
+        decal(P, V(0, 0, 0.98), (0.64, 0.64, 0.8), (side * 0.7, -1, -0.12), 0.075, 0.05, m['blush'], lift=0.03, n=8)
+    H, HR = V(0, 0, 0.98), (0.65, 0.65, 0.8)
+    eyes(P, H, HR, (0.34, -1, 0.14), 0.105, m)
+    brows(P, H, HR, (0.1, -1, 0.3), (0.5, -1, 0.44), 0.034, m['ink'], lift=0.03)
+    mouth(P, H, HR, (0, -1, -0.14), 0.13, -0.045, 0.026, m['ink'], lift=0.035)
     return M
 
 
@@ -955,9 +1099,9 @@ def build_mammoth(cid, m):
 
 BUILDERS = dict(
     mushroom=lambda m: build_mushroom('mushroom', m), mushking=lambda m: build_mushroom('mushking', m, king=True),
-    boar=lambda m: build_boar('boar', m), wolf=lambda m: build_wolf('wolf', m), croc=lambda m: build_croc('croc', m),
-    crab=lambda m: build_crab('crab', m), bee=lambda m: build_bee('bee', m), frog=lambda m: build_frog('frog', m),
-    chomper=lambda m: build_chomper('chomper', m), cactus=lambda m: build_cactus('cactus', m),
+    boar=lambda m: build_bun_boar('boar', m), wolf=lambda m: build_wolf('wolf', m), croc=lambda m: build_croc('croc', m),
+    crab=lambda m: build_lobster('crab', m), bee=lambda m: build_bee('bee', m), frog=lambda m: build_frog('frog', m),
+    chomper=lambda m: build_chomper('chomper', m), cactus=lambda m: build_pineapple('cactus', m),
     bear=lambda m: build_bear('bear', m), treant=lambda m: build_treant('treant', m),
     gummy=lambda m: build_wolf('gummy', remap(m, wolf='gummy', wolf_dark='gummy_dark', wolf_light='gummy_light', nose='gummy_nose')),
     jelly=lambda m: build_slime('jelly', m, 'jelly'), snowball=lambda m: build_slime('snowball', m, 'snow'),

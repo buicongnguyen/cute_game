@@ -19,7 +19,9 @@ import VI from '../src/features-vi/story.ts';
 import { VI_PACK } from '../src/locales/vi-pack.ts';
 
 const raw = (name: string) => readFileSync(new URL(`../promo/${name}.json`, import.meta.url), 'utf8');
-const load = (name: string) => M.parseSave(raw(name))!;
+/** An old save; its tree is fed already (the deeds of the land have a test of their own), except in `bare`. */
+const bare = (name: string) => M.parseSave(raw(name))!;
+const load = (name: string) => { const s = bare(name); if (name !== 'save-new') s.land = { forest: { n: 2, f: 0, t: 0 } }; return s; };
 const again = (s: M.SaveState) => M.parseSave(JSON.stringify(s))!;
 const host: D.TaleHost = { gainXp: (s, n) => M.gainXp(s, n), xpNeeded: M.xpNeeded, give: (s, id, n) => M.stowItem(s, id, n) };
 const step = (s: M.SaveState) => D.advance(s, host).map(x => x.deed.id);
@@ -75,7 +77,7 @@ test('old saves are filled once, unpaid, and go on where their story stands', ()
   const mid = at('save-mid'); assert.equal(mid.changed, true); assert.equal(current(mid.s), 'c1.pepper'); assert.deepEqual(step(mid.s), []);
   const late = at('save-late'); assert.equal(current(late.s), 'f.feast'); assert.deepEqual(late.s.tale!.settled, ['treant', 'bear']);
   const other = at('save'); assert.equal(current(other.s), 's.croc');
-  for (const { s } of [mid, late, other]) assert.deepEqual(S.owedScenes(s, current(s), true).filter(id => id !== 'changed' && !['feast-ready', 'swamp-cold'].includes(id)), [], 'no scene for things long done');
+  for (const { s } of [mid, late, other]) assert.deepEqual(S.owedScenes(s, current(s), true).filter(id => id !== 'changed' && !['feast-ready', 'swamp-cold', 'come-see'].includes(id)), [], 'no scene for things long done');
 });
 test('the Treant beaten but Sprout still caged: only the way home is left, long ago or just now', () => {
   for (const level of [8, 40]) {
@@ -104,6 +106,7 @@ test('a new game from the first harvest to the feast', () => {
   assert.equal(D.trackerView(s).count, '0/1'); assert.deepEqual(next(), []);
   s.counters.harvests = 1; const energy = s.energy; assert.deepEqual(next(), ['p.ember']); assert.equal(s.energy, energy + 40); assert.deepEqual(next(), [], 'paid once');
   s.gear.weapon = 'sword_wood'; assert.deepEqual(next(), ['p.weapon']); s.counters.kills = 3; assert.deepEqual(next(), ['p.gate']);
+  assert.equal(current(s), 'l.plant'); s.land = { canyon: { n: 1, f: 0, t: 0 } }; assert.deepEqual(next(), ['l.plant']);
   assert.equal(D.talk(s, 'sprout'), false); assert.equal(D.talk(s, 'pepper'), true); assert.deepEqual(next(), ['c1.pepper']);
   assert.equal(`${D.trackerView(s).count} ${D.trackerView(s).goal}`, '0/1 Find Sprout');
   assert.equal(D.visit(s, 0, 0), null); assert.equal(D.visit(s, -66, -22), 'wood-camp'); assert.equal(D.visit(s, -66, -22), null); assert.deepEqual(next(), ['c1.camp']);
@@ -111,6 +114,7 @@ test('a new game from the first harvest to the feast', () => {
   s.bag.carrot = 2; assert.equal(D.trackerView(s, 2).count, '2/3'); assert.equal(cook(s), null); assert.equal(s.bag.carrot, 2, 'too few crops: nothing is taken');
   s.chest.radish = 4; assert.equal(cook(s), 'soup'); assert.equal(s.bag.carrot, undefined); assert.equal(s.chest.radish, 3); assert.deepEqual(next(), ['c1.soup']); assert.equal(cook(s), null);
   M.grantDefeat(s, 'treant', 10, true, () => .5); assert.deepEqual(next(), ['c1.treant']); rescue(s, 'sprout'); s.friends!.at(-1)!.home = true; assert.deepEqual(next(), ['c1.home']);
+  assert.equal(D.trackerView(s).goal, 'Feed the tree'); s.land!.canyon!.n = 2; assert.deepEqual(next(), ['l.grow']);
   D.talk(s, 'pepper'); next(); D.visit(s, 60, -38); next(); assert.equal(cook(s), 'honeycake'); next(); assert.equal(D.trackerView(s).count, '10/25'); s.defenseUp = 15; assert.deepEqual(next(), ['c2.strong']); M.grantDefeat(s, 'bear', 10, true, () => .5); next(); rescue(s, 'clover'); s.friends!.at(-1)!.home = true; next();
   assert.equal(current(s), 's.croc'); M.grantDefeat(s, 'mushking', 10, true, () => .5); assert.deepEqual(next(), ['s.mushking'], 'the side guardians in any order');
   M.grantDefeat(s, 'croc', 10, true, () => .5); next(); assert.equal(D.trackerView(s).title, 'The feast'); assert.equal(D.landsWarm(s), 4);
@@ -131,12 +135,20 @@ test('a save without Pepper is never stuck: the stone hand takes her place', () 
 test('a record lost to an old tab comes back from the copy, without what the save itself no longer shows', () => {
   const s = load('save-mid'); D.openTale(s); D.talk(s, 'pepper'); step(s); D.visit(s, -68, -24); step(s); s.tale!.seen.push('camp'); s.tale!.hurt.treant = .4; s.tale!.choices.a = 'b';
   const back = load('save-mid'); assert.equal(D.openTale(back, D.keepTale(s)), false, 'no "what changed" again'); assert.equal(back.energy, load('save-mid').energy, 'nothing is paid twice');
-  assert.equal(current(back), 'c1.strong'); assert.deepEqual(back.tale, s.tale); assert.deepEqual(step(back), []);
+  assert.equal(current(back), 'c1.strong'); assert.deepEqual({ ...back.tale, done: [...back.tale!.done].sort() }, { ...s.tale, done: [...s.tale!.done].sort() }); assert.deepEqual(step(back), []);
   // The Treant had been beaten and Sprout was home, and the old tab's save knows neither: the fight is open again, nothing is stuck.
   s.bosses = ['home:treant']; rescue(s, 'sprout'); s.friends!.at(-1)!.home = true; step(s);
   const lost = load('save-mid'); D.openTale(lost, D.keepTale(s)); assert.equal(current(lost), 'c1.treant'); assert.equal(G.guardianMode(lost, 'treant', solo), 'cold'); assert.equal(G.gifted(lost, 'treant'), true);
   for (const bad of ['{', 'null', '7', '{"tale":5}', D.keepTale({ ...s, name: 'Somebody else' })]) { const x = load('save-mid'); assert.equal(D.openTale(x, bad), true); assert.equal(current(x), 'c1.pepper'); }
   const fresh = load('save-new'); D.openTale(fresh, D.keepTale(s)); assert.deepEqual(fresh.tale!.done, []); assert.notEqual(D.taleKey('k'), 'k');
+});
+test('the land leads every save to its seed first, and holds nobody up', () => {
+  for (const name of ['save-mid', 'save-late', 'save']) {
+    const s = bare(name), energy = s.energy; D.openTale(s); assert.equal(current(s), 'l.plant', name); assert.deepEqual(D.deedTarget(s, D.currentDeed(s)!).kind, 'tree'); assert.deepEqual(step(s), []);
+    s.land = { swamp: { n: 1, f: 0, t: 0 } }; assert.deepEqual(step(s), ['l.plant']); assert.equal(s.energy, energy + 80); assert.notEqual(current(s), 'l.plant');
+  }
+  const lazy = bare('save-mid'); D.openTale(lazy); assert.equal(D.talk(lazy, 'pepper'), true, 'Pepper talks to whoever leaves the seed alone'); assert.deepEqual(step(lazy), ['c1.pepper']); D.visit(lazy, -68, -24); step(lazy); lazy.attackUp = 99; step(lazy); assert.equal(D.mealWanted(lazy), 'soup');
+  const late = bare('save-late'); D.openTale(late); assert.equal(D.talk(late, 'pepper'), true); assert.deepEqual(step(late), ['f.feast'], 'the feast does not wait for a tree');
 });
 test('the feast waits for everyone', () => {
   const s = load('save'); D.openTale(s); assert.equal(D.talk(s, 'pepper'), false); s.tale!.notes.push('talk:f.feast'); assert.deepEqual(step(s), []);
@@ -177,8 +189,8 @@ test('scenes: long ones have pages, a moment that passed is dropped, and a reloa
   const s = M.newGame(), q = new S.SceneQueue(() => s); q.add('feast'); const one = q.tick(0, false)!; assert.equal(one.pages, 5, 'one speaker a page'); q.next(); const two = q.tick(0, false)!; assert.equal(two.page, 1); assert.notDeepEqual(two.lines, one.lines); for (let i = 1; i < 5; i++) { q.next(); q.tick(0, false); } assert.ok(s.tale!.seen.includes('feast'));
   q.add('get-strong'); q.tick(5, false); q.tick(1, false); assert.equal(q.playing, 'get-strong'); q.expire(); assert.equal(q.playing, 'get-strong'); s.tale!.done.push('c1.strong'); q.expire(); assert.equal(q.playing, null, 'its deed was finished under its words'); s.tale!.done = []; q.tick(5, false);
   q.add('fence'); s.tale!.done.push('p.ember', 'p.weapon', 'p.gate'); assert.equal(q.tick(5, false), null); assert.equal(q.tick(5, false), null);
-  assert.deepEqual(S.owedScenes(s, 'c1.pepper', false), ['fence-saved']);
-  assert.deepEqual(S.owedScenes(load('save-mid'), 'c1.pepper', true), ['changed']);
+  assert.deepEqual(S.owedScenes(s, 'c1.pepper', false), ['fence-saved', 'come-see']);
+  assert.deepEqual(S.owedScenes(load('save-mid'), 'c1.pepper', true), ['changed', 'come-see']);
 });
 test('a caged friend calls: the gift first, then never the same twice in a row', () => {
   for (const c of Object.values(L.CALLS)) {

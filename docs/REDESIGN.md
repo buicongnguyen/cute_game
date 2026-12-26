@@ -86,6 +86,26 @@ How it is wired, and how to add a chapter:
 - After the last deed the tracker, the arrow and the star on the map lead to the rocket until another planet has been visited.
 - A copy of the story record lies under `<save key>-tale`; only this build writes it, and it is read when a save comes back without one.
 
+## Your own land
+
+Four glowing seeds lie outside the village, one near each gate. Planting one is free and makes the ground round it the player's own: a mown lawn, a line of flags in the explorer's colour, flowers, a name board, a place on the map. The tree eats what the player grows, catches and picks up, and at each of its four sizes the land reaches further.
+
+| Land | Seed | Reach by size (m) | Tree | Fruit |
+|---|---|---|---|---|
+| Blossom Garden | -26.5,-14 | 6, 9, 11.5, 14 | pink blossom | Blossom plum |
+| Flame Garden | 24,23.5 | 5.5, 8, 10, 12 | red and orange | Flame orange |
+| Moon Garden | 17,-31 | 6, 9, 11.5, 14 | teal willow | Moon pear |
+| Star Garden | -21,28 | 6, 9, 11.5, 14 | golden, round | Star lemon |
+
+- **Rules.** Food to the next size: 10, 30, 80. A piece is worth the square root of its price over three, at least 1. The big button gives the cheapest raw food first and never a cooked meal. From the second size a tree bears fruit every ten minutes. Food and timers are in `src/land/grow.ts`.
+- **What it does.** Creatures keep a metre off the land, and one whose home it reaches moves out (`safe-zone.ts` `ownGround`). Wild trees and rocks on it are gone. Decorations may stand there, 1.2 m from the border and 2.4 m from the tree.
+- **The save** holds size, food and the time of the last picking for each tree (`src/land-save.ts`, field `land`). A size never goes down, so a decoration on the land is never lost.
+- **The story** leads every save to its first seed (`l.plant`) and, once Sprout is home, to the first feeding (`l.grow`). Nothing waits for them: whoever leaves the seed alone still plays the rest.
+- **Loading.** `src/land/` and `land.glb` come after Start: at once for a player with land, else on the way out of the village or after 12 seconds. A land is three draws, its tree one or two more. It is shown in solo play on the player's own home world only.
+- **Tasty creatures.** The crab is a lobster now, the boar a steamed bun, the cactus a pineapple. Ids, strength and places are the same; each also drops the food it looks like.
+
+Next, not built: houses in the giant trees, beds and buildings on the land, and new seeds further out when a guardian is calm.
+
 ## Phases
 
 | Phase | Result |
@@ -95,5 +115,6 @@ How it is wired, and how to add a chapter:
 | 2 | The ember goes out, and bring Sprout home |
 | 3 | The canyon, bear, farmer, side guardians and the feast |
 | 4 | Clean-up: smaller code and download, documents brought up to date |
+| 5 | Your own land: seeds, four kinds of trees, the ground round them, tasty creatures |
 
 Not part of this work, and open: the planets' chapters, the giant's choice, and online play with the story (it runs in solo play only).

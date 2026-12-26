@@ -21,7 +21,9 @@ export type Goal =
   | { ranks: number; or: number }
   /** Talking to this friend while the deed is the current one. */
   | { talk: 'pepper' } | { visit: StoryPlace } | { meal: Meal }
-  | { calm: Region } | { home: 'sprout' | 'clover' };
+  | { calm: Region } | { home: 'sprout' | 'clover' }
+  /** A tree of the player's own land has reached this size (land-save.ts): 1 is planted. */
+  | { land: number };
 export interface Deed {
   id: string; chapter: Chapter; speaker: Speaker; place: StoryPlace;
   title: string;
@@ -54,6 +56,7 @@ export const DEEDS: readonly Deed[] = [
   { id: 'p.ember', chapter: 'prologue', speaker: 'story', place: 'village', title: 'Warm the stone hand', goal: 'Harvest a crop', reason: 'The Ember wakes up for things that grow.', finish: { harvests: 1 }, reward: [40, .3] },
   { id: 'p.weapon', chapter: 'prologue', speaker: 'pepper', place: 'village', title: 'Something to hold', goal: 'Equip a weapon', reason: 'The wilds are cold, and cold things bite.', finish: { weapon: true }, reward: [60, .3, 2] },
   { id: 'p.gate', chapter: 'prologue', speaker: 'pepper', place: 'village', title: 'Save the fence', goal: 'Chase creatures', reason: 'They are nibbling the fence, and it is our only fence.', finish: { kills: 3 }, sweeps: true, reward: [80, .4] },
+  { id: 'l.plant', chapter: 'prologue', speaker: 'pepper', place: 'village', title: 'Ground of your own', goal: 'Plant the seed', reason: 'A glowing seed waits outside the gate.', finish: { land: 1 }, reward: [80, .3] },
 
   { id: 'c1.pepper', chapter: 'forest', speaker: 'pepper', place: 'village', title: 'Talk to Pepper', goal: 'Talk to Pepper', reason: 'She keeps looking at the west gate.', finish: { talk: 'pepper' }, reward: [40, .2] },
   { id: 'c1.camp', chapter: 'forest', speaker: 'pepper', place: 'wood-camp', title: 'Follow small footprints', goal: 'Find Sprout', reason: "Sprout went west, to the Woodcutter's Camp.", finish: { visit: 'wood-camp' }, reward: [60, .4, 3] },
@@ -61,6 +64,7 @@ export const DEEDS: readonly Deed[] = [
   { id: 'c1.soup', chapter: 'forest', speaker: 'pepper', place: 'village', title: 'Make warm soup', goal: 'Crops for Pepper', reason: 'A tree with warm soup inside fights more gently.', finish: { meal: 'soup' }, reward: [60, .3] },
   { id: 'c1.treant', chapter: 'forest', speaker: 'sprout', place: 'sprout-hollow', title: 'Calm the Ancient Treant', goal: 'Calm the Treant', reason: 'It is not angry. It is freezing.', finish: { calm: 'forest' }, sweeps: true, reward: [250, .5] },
   { id: 'c1.home', chapter: 'forest', speaker: 'sprout', place: 'sprout-hollow', title: 'Bring Sprout home', goal: 'Bring Sprout home', reason: 'Open her cage and walk back to the village.', finish: { home: 'sprout' }, sweeps: true, reward: [300, .5] },
+  { id: 'l.grow', chapter: 'forest', speaker: 'sprout', place: 'village', title: 'A hungry tree', goal: 'Feed the tree', reason: 'The bigger the tree, the more land is yours.', finish: { land: 2 }, reward: [120, .3] },
 
   { id: 'c2.pepper', chapter: 'canyon', speaker: 'pepper', place: 'village', title: 'The empty chair', goal: 'Talk to Pepper', reason: 'Somebody is still missing at the table.', finish: { talk: 'pepper' }, reward: [50, .2] },
   { id: 'c2.cart', chapter: 'canyon', speaker: 'pepper', place: 'farmer-cart', title: 'Follow the cart tracks', goal: 'Find Barley', reason: 'Barley took the cart east, into the canyon.', finish: { visit: 'farmer-cart' }, reward: [80, .3, 3] },
@@ -102,11 +106,16 @@ export function deedProgress(s: SaveState, deed: Deed, crops = 0): { have: numbe
   if ('visit' in f) return of(Number(notes.includes(`visit:${f.visit}`)));
   if ('meal' in f) return notes.includes(`meal:${f.meal}`) ? of(CROPS_FOR_MEAL, CROPS_FOR_MEAL) : { ...of(crops, CROPS_FOR_MEAL), complete: false };
   if ('calm' in f) return of(Number(guardianSettled(s, GUARDIANS[f.calm].boss)));
+  if ('land' in f) return of(Number(Object.values(s.land ?? {}).some(tree => tree.n >= f.land)));
   return of(Number(!!s.friends?.some(x => x.id === f.home && x.home)));
 }
 const isDone = (s: SaveState, id: string) => !!s.tale?.done.includes(id);
+/** The deeds of the player's own land lead, but nothing waits for them: whoever leaves the seed alone still plays the story. */
+const ofLand = (d: Deed) => 'land' in d.finish;
 /** The deed on the tracker: the first one not finished. null once the story so far is told (ENDING). */
 export const currentDeed = (s: SaveState): Deed | null => DEEDS.find(d => !isDone(s, d.id) && chapterOpen(d.chapter)) ?? null;
+/** What the friends wait for: the same without the land. */
+const storyDeed = (s: SaveState): Deed | null => DEEDS.find(d => !isDone(s, d.id) && !ofLand(d) && chapterOpen(d.chapter)) ?? null;
 export interface TrackerView { title: string; reason: string; goal?: string; /** Untranslated parts: "0/1" and the goal. */ count?: string; have: number; need: number; deed: string | null; speaker: Speaker }
 /** What the main tracker shows: `${count} ${t(goal)}` is "0/1 Find Sprout". */
 export function trackerView(s: SaveState, crops = 0): TrackerView {
@@ -117,7 +126,7 @@ export function trackerView(s: SaveState, crops = 0): TrackerView {
 }
 
 /** Where the pointer leads: a thing of the world (world.ts entity kinds, a friend, a boss, a cage), or the backpack. */
-export type DeedTarget = { kind: 'plot' | 'shop' | 'critter' | 'upgrade' | 'bag' | 'hand' } | { kind: 'friend' | 'cage'; id: 'pepper' | 'sprout' | 'clover' } | { kind: 'boss'; id: GuardianId } | { kind: 'place'; id: StoryPlace };
+export type DeedTarget = { kind: 'plot' | 'shop' | 'critter' | 'upgrade' | 'bag' | 'hand' | 'tree' } | { kind: 'friend' | 'cage'; id: 'pepper' | 'sprout' | 'clover' } | { kind: 'boss'; id: GuardianId } | { kind: 'place'; id: StoryPlace };
 export function deedTarget(s: SaveState, deed: Deed, ownsWeapon = false, crops = CROPS_FOR_MEAL): DeedTarget & { x: number; z: number } {
   const f = deed.finish, at = STORY_PLACES[deed.place], to = (t: DeedTarget, p: { x: number; z: number } = at) => ({ ...t, x: p.x, z: p.z });
   if ('harvests' in f) return to({ kind: 'plot' });
@@ -129,6 +138,7 @@ export function deedTarget(s: SaveState, deed: Deed, ownsWeapon = false, crops =
   if ('talk' in f || 'meal' in f) return to(s.friends?.some(x => x.id === 'pepper') ? { kind: 'friend', id: 'pepper' } : { kind: 'hand' });
   if ('visit' in f) return to({ kind: 'place', id: f.visit });
   if ('calm' in f) return to({ kind: 'boss', id: GUARDIANS[f.calm].boss });
+  if ('land' in f) return to({ kind: 'tree' });
   // The cage first; once she follows, the way home.
   return s.friends?.some(x => x.id === f.home) ? to({ kind: 'place', id: 'village' }, STORY_PLACES.village) : to({ kind: 'cage', id: f.home });
 }
@@ -147,7 +157,7 @@ function shown(s: SaveState): Set<string> {
   const played = s.level >= 5 || old || !!s.friends?.some(f => f.id !== 'pepper') || !!s.bosses?.length;
   for (const d of DEEDS) {
     const f = d.finish;
-    const known = d.chapter === 'prologue' ? played || deedProgress(s, d).complete
+    const known = 'land' in f ? deedProgress(s, d).complete : d.chapter === 'prologue' ? played || deedProgress(s, d).complete
       : 'calm' in f ? guardianSettled(s, GUARDIANS[f.calm].boss) || old && !GUARDIANS[f.calm].friend
       // A veteran's lands are warm: the way there is long known, but a friend still in a cage still has to come home.
       : 'home' in f ? deedProgress(s, d).complete : old && d.chapter !== 'feast';
@@ -191,7 +201,7 @@ function giveBack(s: SaveState, kept: string | null): boolean {
   tale.choices = { ...old.choices, ...tale.choices };
   for (const [boss, share] of Object.entries(old.hurt)) if (!tale.settled.includes(boss)) tale.hurt[boss] = share;
   const had = new Set([...tale.done, ...old.done.filter(id => { const f = DEEDS.find(d => d.id === id)?.finish; return f && !('calm' in f || 'home' in f); })]);
-  const rest = DEEDS.filter(d => d.chapter !== 'feast').every(d => had.has(d.id));
+  const rest = DEEDS.filter(d => d.chapter !== 'feast' && !ofLand(d)).every(d => had.has(d.id));
   tale.done = DEEDS.filter(d => had.has(d.id) && (d.chapter !== 'feast' || rest)).map(d => d.id);
   return true;
 }
@@ -213,11 +223,11 @@ export function visit(s: SaveState, x: number, z: number): StoryPlace | null {
 }
 /** Talked to a friend, or used the stone hand (`'hand'` always works: Pepper may be on her break, or not found yet). True when the current deed was waiting for it. */
 export function talk(s: SaveState, to: string): boolean {
-  const d = currentDeed(s); if (!d || !('talk' in d.finish) || d.finish.talk !== to && to !== 'hand') return false;
+  const d = storyDeed(s); if (!d || !('talk' in d.finish) || d.finish.talk !== to && to !== 'hand') return false;
   add(taleOf(s).notes, `talk:${d.id}`); return true;
 }
 /** The meal Pepper can make now; she needs no kitchen level (Hard opens the kitchen late). */
-export function mealWanted(s: SaveState): Meal | null { const f = currentDeed(s)?.finish; return f && 'meal' in f ? f.meal : null; }
+export function mealWanted(s: SaveState): Meal | null { const f = storyDeed(s)?.finish; return f && 'meal' in f ? f.meal : null; }
 /** A crop this near to ripe (ms) is worth waiting for; the stone hand makes slow ones this quick, so often per meal. */
 export const SOON_MS = 45_000;
 const WARM_MS = 20_000, WARM_TIMES = 3;
@@ -253,6 +263,7 @@ export function due(s: SaveState): { deed: Deed; swept?: true }[] {
   const waiting = new Set<Chapter>(); // chapters whose first open deed is not finished yet
   for (const d of DEEDS) {
     if (isDone(s, d.id)) continue;
+    if (ofLand(d)) { if (deedProgress(s, d).complete) out.push({ deed: d }); continue; }
     if (!chapterOpen(d.chapter) || d.chapter === 'feast' && waiting.size) { waiting.add(d.chapter); continue; }
     if (waiting.has(d.chapter) && !d.sweeps || !deedProgress(s, d).complete) { waiting.add(d.chapter); continue; }
     if (d.sweeps) { for (const e of DEEDS) { if (e === d) break; if (e.chapter === d.chapter && open(e.id)) out.push({ deed: e, swept: true }); } waiting.delete(d.chapter); }

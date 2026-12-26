@@ -13,6 +13,7 @@
  *   use (meshopt reorderMesh): the same triangles, in another order.
  * - Streams that are the same byte for byte (a species recoloured for another planet, the fruit trees) are stored once.
  * - The accessors of each kind share one buffer view (the codec packs long streams far better than many short ones).
+ * - Colours, turns and sizes in the JSON are written as the shortest number that is the same 32-bit float.
  * Every file is decoded again and checked against its source (every triangle and corner) before it is written.
  *
  *   node art/compress-models.mjs                    compress every model in public/assets/models not yet compressed
@@ -151,13 +152,20 @@ function streamOf(json, i, use, stride, widened, normals) {
   return { key: `ATTRIBUTES|${semantics.sort().join('+') || 'other'}|${a.componentType}|${a.type}|${!!a.normalized}|${stride}`, mode: 'ATTRIBUTES', stride };
 }
 
+/** The shortest number that is the same 32-bit float: 0.2581828534603119 -> 0.25818285. */
+const short = x => { const f = Math.fround(x); for (let p = 1; p < 10; p++) { const y = Number(f.toPrecision(p)); if (Math.fround(y) === f) return y; } return x; };
+export function shorten(json) {
+  for (const node of json.nodes ?? []) for (const key of ['translation', 'rotation', 'scale', 'matrix']) if (node[key]) node[key] = node[key].map(short);
+  for (const { pbrMetallicRoughness: pbr = {}, ...rest } of json.materials ?? []) { if (pbr.baseColorFactor) pbr.baseColorFactor = pbr.baseColorFactor.map(short); for (const key of ['metallicFactor', 'roughnessFactor']) if (key in pbr) pbr[key] = short(pbr[key]); if (rest.emissiveFactor) rest.emissiveFactor.forEach((x, i, list) => { list[i] = short(x); }); }
+}
+
 /** Compresses one GLB (bytes in, bytes out). Throws if the decoded result does not match the source. */
 export async function compressGlb(input, { normals = NORMALS, reorder: cacheOrder = true, positionBits = POSITION_BITS } = {}) {
   await MeshoptEncoder.ready; await MeshoptDecoder.ready;
   const { json, bin } = readGlb(input);
   if (isCompressed(json)) return input;
   if ((json.buffers ?? []).length > 1) throw new Error('only single-buffer GLBs are supported');
-  const original = structuredClone(json), use = uses(json);
+  shorten(json); const original = structuredClone(json), use = uses(json);
   const perView = new Map();
   json.accessors.forEach((a, i) => { if (a.bufferView !== undefined) perView.set(a.bufferView, [...(perView.get(a.bufferView) ?? []), i]); });
   // An accessor alone in its view (what Blender writes) can be compressed; anything else is copied as it is.

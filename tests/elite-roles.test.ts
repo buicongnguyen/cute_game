@@ -110,8 +110,8 @@ test('shield: shots are deflected to 15%, close hits crack it, three cracks or o
   // Cracks heal after a quiet while.
   const c = newBarrier(); barrierHit(c, 1, 'melee'); stepBarrier(c, SHIELD.heal + .1); assert.equal(c.cracks, 0);
   // A hit with no source (a hazard relay, a remote hit) counts as a close hit; hazards never touch the barrier.
-  const e = makeElite({ id: 'ocean:enemy:1', name: 'Stone Crab', type: 'crab', hp: 100, maxHp: 100, damage: 10, xp: 10, radius: .8, boss: false, respawn: 0, x: 0, z: 0, homeX: 0, homeZ: 0, mesh: { visible: true } }, 'shielded');
-  assert.equal(e.name, 'Crystal-shell Stone Crab');
+  const e = makeElite({ id: 'ocean:enemy:1', name: 'Rock Lobster', type: 'crab', hp: 100, maxHp: 100, damage: 10, xp: 10, radius: .8, boss: false, respawn: 0, x: 0, z: 0, homeX: 0, homeZ: 0, mesh: { visible: true } }, 'shielded');
+  assert.equal(e.name, 'Crystal-shell Rock Lobster');
   assert.deepEqual(eliteIncoming(e, 40, 0, true, 'shot'), { amount: 40, stun: 0 });
   assert.equal(eliteIncoming(e, 40, 0, false, 'shot').amount, 6);
 });

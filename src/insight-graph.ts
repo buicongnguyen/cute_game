@@ -13,6 +13,9 @@ import { DUNGEON_ITEMS, DUNGEON_LEVEL } from './dungeon-content.ts';
 import { COLOSSUS_TYPE, COLOSSUS_NAME, COLOSSUS_PLACE, COLOSSUS_ITEMS } from './colossus-content.ts';
 import { COLOSSUS_PET } from './colossus-rewards.ts';
 
+/** The fruit of the player's own land and its tree, as in land/grow.ts TREES, which loads with the land and not with this page (tests/land.test.ts compares them). */
+export const LAND_FRUIT: Readonly<Record<string, string>> = { blossom_plum: 'Blossom tree', flame_orange: 'Flame tree', moon_pear: 'Moon willow', star_lemon: 'Star tree' };
+
 export type ChapterId = 'garden' | 'animals' | 'kitchen' | 'workshop' | 'fishing' | 'worlds';
 export const CHAPTERS: readonly [ChapterId, string, string][] = [['garden', '🌱', 'Garden'], ['animals', '🐔', 'Animals'], ['kitchen', '🍲', 'Kitchen'], ['workshop', '🔨', 'Workshop'], ['fishing', '🎣', 'Fishing'], ['worlds', '🚀', 'Worlds']];
 /** The mine material of each world (model.ts claimMine). */
@@ -30,6 +33,7 @@ export type Source =
   | { kind: 'roast'; from: string }
   | { kind: 'dish'; materials: Inventory }
   | { kind: 'animal'; animal: AnimalKind }
+  | { kind: 'tree'; tree: string } // the big trees of the player's own land
   | { kind: 'age' } // any farm animal after its two hours
   | { kind: 'recipe'; station: Recipe['station']; category: string; energy: number; materials: Inventory; index: number; count: number }
   | { kind: 'drop'; enemy: string; chance: number; planets: PlanetId[]; boss: boolean }
@@ -76,6 +80,7 @@ export function productGraph(): ProductGraph {
   // Animals, their products and the dishes
   for (const kind of ANIMAL_KINDS) { const a = ANIMALS[kind]; if (!Object.hasOwn(ITEMS, a.product)) continue; src(a.product, { kind: 'animal', animal: kind }); edges.push({ from: `animal:${kind}`, to: a.product, kind: 'animal' }); }
   src('meat', { kind: 'age' });
+  for (const [fruit, tree] of Object.entries(LAND_FRUIT)) src(fruit, { kind: 'tree', tree });
   if (Object.hasOwn(ITEMS, 'pet_dog')) { src('pet_dog', { kind: 'animal', animal: 'dog' }); edges.push({ from: 'animal:dog', to: 'pet_dog', kind: 'animal' }); }
   if (Object.hasOwn(ITEMS, COLOSSUS_PET)) { src(COLOSSUS_PET, { kind: 'lastblow' }); edges.push({ from: `enemy:${COLOSSUS_TYPE}`, to: COLOSSUS_PET, kind: 'lastblow' }); }
   for (const dish of FARM_DISHES) { src(dish.id, { kind: 'dish', materials: dish.materials }); for (const [id, n] of Object.entries(dish.materials)) { use(id, { kind: 'dish', to: dish.id, need: n! }); edges.push({ from: id, to: dish.id, kind: 'dish', n }); } }
@@ -101,6 +106,7 @@ export function productGraph(): ProductGraph {
   const garden: Chapter = { id: 'garden', icon: '🌱', title: 'Garden', lead: 'Seed to crop to a warm plate: every bed is a small business.', groups: [
     { id: 'field', title: 'Field crops', note: 'Fast crops fill the market stall. Roasting a crop more than doubles what it sells for.', rows: field.map(cropRow) },
     { id: 'trees', title: 'Fruit trees', note: 'Slow and rich: plant them before you leave on a long trip.', rows: trees.map(cropRow) },
+    { id: 'land', title: 'Your own land', note: 'Feed a big tree and it bears its own fruit, every ten minutes.', rows: [{ id: 'land:fruit', columns: [Object.keys(LAND_FRUIT).map(id => cell(id))] }] },
     { id: 'care', title: 'Garden care', note: 'Fertilizer halves the wait, a bed kit adds a bed.', rows: ['manure', 'spore', 'plot_kit'].filter(id => Object.hasOwn(ITEMS, id)).map(id => ({ id: `care:${id}`, columns: [[cell(id)]] })) },
   ] };
   // ---- Animals

@@ -26,6 +26,7 @@ const CHUNK_NAMES: Array<[string, RegExp]> = [
   ['rules', /\/src\/combat\.ts$/], // game rules and content used at start and by the modes and the Almanac (never by vi-pack: see 'tables' below)
   ['features', /\/src\/features\.ts$/], // the feature modules, loaded after Start (see manualChunk below)
   ['features-story', /\/src\/story\/play\.ts$/], // the story, asked for by the features chunk (src/features/story.ts)
+  ['features-land', /\/src\/land\/play\.ts$/], // the player's own land, asked for by the features chunk (src/features/land.ts)
   ['features-audio', /\/src\/features-audio\.ts$/], // the audio features, asked for by the features chunk once it has mounted
 ];
 export function chunkName(chunk: Pick<PreRenderedChunk, 'isEntry' | 'name' | 'moduleIds'>) {

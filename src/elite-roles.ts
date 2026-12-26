@@ -6,7 +6,7 @@
  * Two roles to start with, so the owner can judge the feel before they spread:
  * - SPLITTER (Candy, the Jelly Jumper): when beaten it bursts into two smaller jellies (SPLIT). A second level of
  *   splitting is a data switch, off.
- * - SHIELDED (Ocean, the Stone Crab): a crystal barrier. Shots are mostly deflected; close hits, skills, dives and the
+ * - SHIELDED (Ocean, the Rock Lobster): a crystal barrier. Shots are mostly deflected; close hits, skills, dives and the
  *   power strike hurt in full and crack it; cracked through, it breaks for a while and the crab is stunned (SHIELD).
  *
  * Pure data and rules: the browser (world.ts), the server (server/combat-authority.mjs) and the balance simulation

@@ -52,7 +52,7 @@ export const KIT_FILES = {
   helper: modelUrl('helper.glb'),
   cage: modelUrl('cage.glb'),
   places: modelUrl('places-west.glb'), placesLand: modelUrl('places-land.glb'),
-  ember: modelUrl('ember.glb'),
+  ember: modelUrl('ember.glb'), land: modelUrl('land.glb'),
 } as const;
 export const HERO_FILE = modelUrl('hero.glb');
 
@@ -596,5 +596,7 @@ export const helperKit = new KitLibrary([KIT_FILES.helper]);
 export const placesKit = new KitLibrary([KIT_FILES.places, KIT_FILES.placesLand]);
 /** The stone hand with its coal, the friends' lamps and the feast (ember-hand.ts, features/warmth-view.ts). */
 export const emberKit = new KitLibrary([KIT_FILES.ember]);
+/** The player's own land (art/blender/kit/build_land.py): the trees, the border and the sign, after Start in solo play. */
+export const landKit = new KitLibrary([KIT_FILES.land]);
 /** The prisoners' cages (cage-view.ts), loaded the first time a cage is shown. */
 export const cageKit = new KitLibrary([KIT_FILES.cage]);

@@ -24,6 +24,7 @@ export const LAZY_HOMES = [
   ['features-vi', /^src\/features-vi\//],
   ['features-audio', /^src\/(features-audio\.ts$|features-audio\/)/],
   ['features-story', /^src\/story\//],
+  ['features-land', /^src\/land\//],
   ['features', /^src\/(features\.ts$|features\/)/],
 ];
 const LAZY_NAMES = new Set(LAZY_HOMES.map(([name]) => name));

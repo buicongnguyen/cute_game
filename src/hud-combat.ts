@@ -90,7 +90,7 @@ export function zoneInfo(name: string, planet: PlanetId | string): { detail: str
   if (planet === 'home' && name === 'Clover Village') return { detail: t('A peaceful place · health restores here'), chip: t('Safe') };
   // A named place on the home map: its own line, and the danger of the region it lies in.
   const place = planet === 'home' ? HOME.places.find(p => p.name === name) : undefined;
-  if (place) return { detail: t(place.hint), chip: zoneInfo(Object.keys(HOME_ZONES).find(z => HOME_ZONES[z].id === place.region) ?? '', planet).chip };
+  if (place) return { detail: t(place.hint), chip: zoneInfo(Object.keys(HOME_ZONES).find(z => HOME_ZONES[z].id === place.region) ?? 'Clover Village', planet).chip };
   const home = planet === 'home' ? HOME_ZONES[name] : undefined, id = home?.id ?? planet, level = Math.max(1, (ZONE_DIFFICULTY[id] ?? 1) * 3 - 2);
   const spawns = home ? HOME_SPAWNS[home.id] : PLANET_SPAWNS[planet as PlanetId], bosses = home ? [home.boss] : PLANET_BOSSES[planet as PlanetId] ?? [];
   const stars = '★'.repeat(Math.max(1, Math.min(5, Math.ceil((ZONE_DIFFICULTY[id] ?? 1) / 1.3))));

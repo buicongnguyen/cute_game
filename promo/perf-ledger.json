@@ -1,3 +1,158 @@
 {
- "entries": []
+ "entries": [
+  {
+   "row": "start",
+   "name": "Your own land",
+   "allow": {
+    "english": 790,
+    "vietnamese": 1025
+   },
+   "why": "Measured growth of the start (English +774 over the baseline, Vietnamese +1009): the save's record of the four trees and the rule for decorations on that ground (land-save.ts, model.ts), the safe border creatures keep off (safe-zone.ts, world.ts), eight new foods in the item table with their Vietnamese names, and the hooks for the lazy part. The land itself (src/land/, 8 KB) and its model kit load after Start."
+  },
+  {
+   "row": "wild/late/42/desktop-high",
+   "name": "Tasty creatures",
+   "allow": {
+    "triangles": 12
+   },
+   "why": "The canyon crab is a lobster, the boar a steamed bun and the cactus a pineapple: rounder models, the same draws. Measured against f84de50 in whole page groups."
+  },
+  {
+   "row": "wild/late/30/desktop-high",
+   "name": "Tasty creatures",
+   "allow": {
+    "triangles": 12
+   },
+   "why": "The canyon crab is a lobster, the boar a steamed bun and the cactus a pineapple: rounder models, the same draws. Measured against f84de50 in whole page groups."
+  },
+  {
+   "row": "wild/late/51.5/desktop-high",
+   "name": "Tasty creatures",
+   "allow": {
+    "triangles": 16
+   },
+   "why": "The canyon crab is a lobster, the boar a steamed bun and the cactus a pineapple: rounder models, the same draws. Measured against f84de50 in whole page groups."
+  },
+  {
+   "row": "canyon/late/42/desktop-high",
+   "name": "Tasty creatures",
+   "allow": {
+    "triangles": 864
+   },
+   "why": "The canyon crab is a lobster, the boar a steamed bun and the cactus a pineapple: rounder models, the same draws. Measured against f84de50 in whole page groups."
+  },
+  {
+   "row": "canyon/late/30/desktop-high",
+   "name": "Tasty creatures",
+   "allow": {
+    "triangles": 1292
+   },
+   "why": "The canyon crab is a lobster, the boar a steamed bun and the cactus a pineapple: rounder models, the same draws. Measured against f84de50 in whole page groups."
+  },
+  {
+   "row": "canyon/late/51.5/desktop-high",
+   "name": "Tasty creatures",
+   "allow": {
+    "triangles": 872
+   },
+   "why": "The canyon crab is a lobster, the boar a steamed bun and the cactus a pineapple: rounder models, the same draws. Measured against f84de50 in whole page groups."
+  },
+  {
+   "row": "wild-move/late/42/desktop-high",
+   "name": "Tasty creatures",
+   "allow": {
+    "triangles": 12
+   },
+   "why": "The canyon crab is a lobster, the boar a steamed bun and the cactus a pineapple: rounder models, the same draws. Measured against f84de50 in whole page groups."
+  },
+  {
+   "row": "canyon-move/late/42/desktop-high",
+   "name": "Tasty creatures",
+   "allow": {
+    "triangles": 1280
+   },
+   "why": "The canyon crab is a lobster, the boar a steamed bun and the cactus a pineapple: rounder models, the same draws. Measured against f84de50 in whole page groups."
+  },
+  {
+   "row": "wild/late/42/phone-high",
+   "name": "Tasty creatures",
+   "allow": {
+    "triangles": 16
+   },
+   "why": "The canyon crab is a lobster, the boar a steamed bun and the cactus a pineapple: rounder models, the same draws. Measured against f84de50 in whole page groups."
+  },
+  {
+   "row": "canyon/late/42/phone-high",
+   "name": "Tasty creatures",
+   "allow": {
+    "triangles": 156
+   },
+   "why": "The canyon crab is a lobster, the boar a steamed bun and the cactus a pineapple: rounder models, the same draws. Measured against f84de50 in whole page groups."
+  },
+  {
+   "row": "bear/mid/frame/phone-high",
+   "name": "Tasty creatures",
+   "allow": {
+    "shadow": 1,
+    "triangles": 968
+   },
+   "why": "The canyon crab is a lobster, the boar a steamed bun and the cactus a pineapple: rounder models, the same draws but for one shadow draw in this view. Measured against f84de50 in whole page groups."
+  },
+  {
+   "row": "treant/mid/frame/phone-high",
+   "name": "Tasty creatures",
+   "allow": {
+    "triangles": 164
+   },
+   "why": "The canyon crab is a lobster, the boar a steamed bun and the cactus a pineapple: rounder models, the same draws. Measured against f84de50 in whole page groups."
+  },
+  {
+   "row": "wild/late/42/desktop-medium",
+   "name": "Tasty creatures",
+   "allow": {
+    "triangles": 12
+   },
+   "why": "The canyon crab is a lobster, the boar a steamed bun and the cactus a pineapple: rounder models, the same draws. Measured against f84de50 in whole page groups."
+  },
+  {
+   "row": "canyon/late/42/desktop-medium",
+   "name": "Tasty creatures",
+   "allow": {
+    "triangles": 856
+   },
+   "why": "The canyon crab is a lobster, the boar a steamed bun and the cactus a pineapple: rounder models, the same draws. Measured against f84de50 in whole page groups."
+  },
+  {
+   "row": "wild/late/42/desktop-low",
+   "name": "Tasty creatures",
+   "allow": {
+    "triangles": 16
+   },
+   "why": "The canyon crab is a lobster, the boar a steamed bun and the cactus a pineapple: rounder models, the same draws. Measured against f84de50 in whole page groups."
+  },
+  {
+   "row": "canyon/late/42/desktop-low",
+   "name": "Tasty creatures",
+   "allow": {
+    "triangles": 580
+   },
+   "why": "The canyon crab is a lobster, the boar a steamed bun and the cactus a pineapple: rounder models, the same draws. Measured against f84de50 in whole page groups."
+  },
+  {
+   "row": "canyon/new/42/desktop-high",
+   "name": "Tasty creatures",
+   "allow": {
+    "triangles": 2116
+   },
+   "why": "The canyon crab is a lobster, the boar a steamed bun and the cactus a pineapple: rounder models, the same draws. Measured against f84de50 in whole page groups."
+  },
+  {
+   "row": "idle/late/layout/desktop-high",
+   "name": "One more layout in 4 s",
+   "allow": {
+    "layoutCount": 1
+   },
+   "why": "Not from this change: the released build f84de50 shows the same 43 layouts, one over the 5% allowance."
+  }
+ ]
 }

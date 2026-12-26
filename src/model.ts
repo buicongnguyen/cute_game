@@ -30,6 +30,7 @@ import { addInbox, parseInbox, type InboxItem } from './news-inbox.ts';
 import { parseFirstRun, tutorialGrow, type FirstRun } from './first-run.ts';
 import { parsePlaceFlags, type PlaceFlags } from './place-flags.ts';
 import { newTale, parseTale, type TaleSave } from './tale-save.ts';
+import { onLand, parseLand, type LandSave } from './land-save.ts';
 import { fits, noteFull, noteDelivered, clearFullNote, delivering, chestFits, nextExpansion, hasExpansionMaterials, isStorageKind, type StorageKind } from './storage-slots.ts';
 import { pruneBags, bagId, parseDeathBags, MAX_DEATH_BAGS, type DeathBag } from './death-bags.ts';
 export * from './storage-slots.ts';
@@ -212,6 +213,8 @@ export interface SaveState {
     placeFlags?: PlaceFlags;
     /** The story (tale-save.ts); missing = a save from before it, filled once after Start (story/deeds.ts openTale). */
     tale?: TaleSave;
+    /** The player's own land outside the village (land-save.ts); missing = nothing planted yet. */
+    land?: LandSave;
 }
 export const COLORS = ['#4aa8ff', '#ff7ab0', '#6fd35a', '#ffb13d', '#a07bff', '#ff5a5a'];
 export const SAVE_KEY = 'cute-game-save-v1';
@@ -544,8 +547,10 @@ function bedRoom(s: SaveState, x: number, z: number, rotation = 0, beds: readonl
     return Number.isFinite(x) && Number.isFinite(z) && Math.hypot(x, z) <= 16.6 && !s.decorations.some(d => Math.hypot(x - d.x, z - d.z) < (ITEMS[d.id]?.collider || .6) + BED_GAP * .5)
         && beds.every(b => bedsApart(x, z, rotation, b.x, b.z, b.rotation ?? 0));
 }
+/** Where a decoration may stand: in the village, or on the player's own land, clear of its border and its tree. */
+const decorGround = (s: SaveState, x: number, z: number) => Math.hypot(x, z) <= 16.6 || onLand(s.land, x, z, 1.2, 2.4);
 export function gardenExpansionCost(s: SaveState) { return 60 + Math.max(0, s.plots.length - STARTING_PLOTS) * 20; }
-function placementFree(s: SaveState, x: number, z: number, radius: number, omit?: string) { return Number.isFinite(x) && Number.isFinite(z) && Math.hypot(x, z) <= 16.6 && !s.plots.some((_, i) => { const p = bedPosition(s, i); return Math.hypot(x - p.x, z - p.z) < radius; }) && !s.decorations.some(d => d.uid !== omit && Math.hypot(x - d.x, z - d.z) < (ITEMS[d.id]?.collider || .6) + radius * .5); }
+function placementFree(s: SaveState, x: number, z: number, radius: number, omit?: string) { return Number.isFinite(x) && Number.isFinite(z) && decorGround(s, x, z) && !s.plots.some((_, i) => { const p = bedPosition(s, i); return Math.hypot(x - p.x, z - p.z) < radius; }) && !s.decorations.some(d => d.uid !== omit && Math.hypot(x - d.x, z - d.z) < (ITEMS[d.id]?.collider || .6) + radius * .5); }
 /** Adds a bed (a kit from the bag, else energy): at (x, z) when given, otherwise automatically at the free spot nearest the garden. */
 export function expandGarden(s: SaveState, x?: number, z?: number, rotation = 0) { if (s.planet !== 'home' || s.plots.length >= MAX_PLOTS)
     return false; const cost = gardenExpansionCost(s), kit = (s.bag.plot_kit || 0) > 0; if (!kit && s.energy < cost)
@@ -1010,12 +1015,13 @@ export function parseSave(raw: string | null): SaveState | null {
             }
         if (record(v.sizeEffect) && [.55, 1.7].includes(v.sizeEffect.scale) && Number.isFinite(v.sizeEffect.expiresAt))
             s.sizeEffect = { scale: v.sizeEffect.scale, expiresAt: v.sizeEffect.expiresAt };
+        { const land = parseLand(v.land); if (land) s.land = land; else delete s.land; } // before the decorations, which may stand on it
         if (Array.isArray(v.decorations))
             for (const d of v.decorations.slice(0, MAX_DECORATIONS)) {
                 if (!record(d) || typeof d.id !== 'string')
                     continue;
                 const id = canonicalItem(d.id);
-                if (ITEMS[id]?.type === 'decor' && Number.isFinite(d.x) && Number.isFinite(d.z) && Math.hypot(d.x, d.z) <= 16.6)
+                if (ITEMS[id]?.type === 'decor' && Number.isFinite(d.x) && Number.isFinite(d.z) && decorGround(s, d.x as number, d.z as number))
                     s.decorations.push({ uid: typeof d.uid === 'string' ? d.uid.slice(0, 80) : `decor-${s.nextDecorationId++}`, id, x: d.x, z: d.z, rotation: Number.isFinite(d.rotation) ? d.rotation : 0 });
             }
         // Layout 4 (24-bed cap): older saves are trimmed to 24 and their beds moved onto the 6 x 4 grid (shrinkGarden).

@@ -11,9 +11,9 @@ export type SceneOn = 'deed' | 'done' | 'visit' | 'free';
 export interface Scene { id: SceneId; on: SceneOn; deed: string }
 const scene = (id: SceneId, on: SceneOn, deed: string): Scene => ({ id, on, deed });
 export const SCENES: readonly Scene[] = [
-  scene('ember-out', 'deed', 'p.ember'), scene('first-coal', 'done', 'p.ember'), scene('weapon', 'deed', 'p.weapon'), scene('fence', 'deed', 'p.gate'), scene('fence-saved', 'done', 'p.gate'),
-  scene('sprout-missing', 'done', 'c1.pepper'), scene('camp', 'done', 'c1.camp'), scene('get-strong', 'deed', 'c1.strong'), scene('soup-wanted', 'deed', 'c1.soup'), scene('soup-ready', 'done', 'c1.soup'),
-  scene('hollow', 'visit', 'c1.treant'), scene('treant-calm', 'done', 'c1.treant'), scene('sprout-free', 'free', 'c1.home'), scene('sprout-home', 'done', 'c1.home'),
+  scene('ember-out', 'deed', 'p.ember'), scene('first-coal', 'done', 'p.ember'), scene('weapon', 'deed', 'p.weapon'), scene('fence', 'deed', 'p.gate'), scene('fence-saved', 'done', 'p.gate'), scene('seeds', 'deed', 'l.plant'), scene('own-ground', 'done', 'l.plant'),
+  scene('come-see', 'deed', 'c1.pepper'),  scene('sprout-missing', 'done', 'c1.pepper'), scene('camp', 'done', 'c1.camp'), scene('get-strong', 'deed', 'c1.strong'), scene('soup-wanted', 'deed', 'c1.soup'), scene('soup-ready', 'done', 'c1.soup'),
+  scene('hollow', 'visit', 'c1.treant'), scene('treant-calm', 'done', 'c1.treant'), scene('sprout-free', 'free', 'c1.home'), scene('sprout-home', 'done', 'c1.home'), scene('hungry-tree', 'deed', 'l.grow'),
   scene('barley-missing', 'done', 'c2.pepper'), scene('cart', 'done', 'c2.cart'), scene('cake-wanted', 'deed', 'c2.cake'), scene('cake-ready', 'done', 'c2.cake'), scene('get-stronger', 'deed', 'c2.strong'),
   scene('den', 'visit', 'c2.bear'), scene('bear-calm', 'done', 'c2.bear'), scene('barley-free', 'free', 'c2.home'), scene('barley-home', 'done', 'c2.home'),
   scene('swamp-cold', 'deed', 's.croc'), scene('lagoon', 'visit', 's.croc'), scene('croc-calm', 'done', 's.croc'),

@@ -16,7 +16,7 @@ import { INDOOR_Y } from './house.ts';
 import {atHome,homeRecoveryBonus} from './home-care.ts';
 import { bakeCoverAtlas, coverCards, tickCoverCards, type CoverAtlas } from './cover-cards.ts';
 import { buildGround, shadeField, type GroundDetail } from './ground.ts';
-import { inSafeZone } from './safe-zone.ts';
+import { inSafeZone, keepsOff, onOwnGround } from './safe-zone.ts';
 import { buildPond } from './pond-view.ts';
 import { circlesAt, holdsHero, ignoreRetarget, nearRay, pickCircle, pickScale, RAYCAST_ONLY, type PickCircle } from './picking.ts';
 import * as T from 'three';
@@ -208,7 +208,7 @@ export class World {
   /** The explorer is inside the starship: hidden, with the companion. */
   boarded = false;
   onInteract: (e: Entity) => void = () => {}; onAttackEnemy: (e: Enemy) => void = () => {}; /** `cls`: 'ground' attacks pass under a jumping explorer (jump-rules.ts); everything else is 'body'. */ onDamage: (amount: number,source?:'melee'|'shot'|'hazard',enemyId?:string,cls?:AttackClass) => void = () => {};
-  /** The story (story/play.ts), after Start. */ story?:StorySeam; onZone: (name: string, ahead?: boolean, quiet?: boolean) => void = () => {}; lastZone = ''; /** The region that place lies in (the music and the danger stars go by it). */ lastRegion = ''; hazardTimer = 0; lesson?:Lesson;
+  /** The story (story/play.ts), after Start. */ story?:StorySeam; /** The player's land (land/play.ts), after Start: true when the thing tapped was one of its trees. */ land?:(e:Entity)=>boolean; onZone: (name: string, ahead?: boolean, quiet?: boolean) => void = () => {}; lastZone = ''; /** The region that place lies in (the music and the danger stars go by it). */ lastRegion = ''; hazardTimer = 0; lesson?:Lesson;
   /** Called after every world build, so views such as the fishing ponds can restock. */
   onBuilt?: () => void;
   /** A creature has just noticed the explorer. */
@@ -1711,7 +1711,7 @@ export class World {
       if(!this.environment.lavaAt(e)&&this.environment.lavaAt(point))return false;
     }
     const safe=(this.planet==='home'?18:11)+1.5;
-    return e.tutorial||Math.hypot(point.x,point.z)>=Math.min(safe,Math.hypot(e.x,e.z))-.001; // the first fight's creatures live inside the village
+    return e.tutorial||Math.hypot(point.x,point.z)>=Math.min(safe,Math.hypot(e.x,e.z))-.001&&keepsOff(e,point); // the first fight's creatures live inside the village
   }
   private moveCreature(e:Enemy,dx:number,dz:number,allowVoid=false){
     const obstacles=this.creatureObstacles(),options=this.navigationOptions(e.radius,true);
@@ -1762,7 +1762,7 @@ export class World {
   private enemyTarget(e:Enemy):(Point&{id?:string;enemy?:Enemy;decoy?:{owner:string|null;id:number}})|undefined{
     if((e.statuses?.charm??0)>0){let best:Enemy|undefined,bestD=Infinity;for(const other of this.enemies){if(other===e||other.hp<=0)continue;const d=Math.hypot(other.x-e.x,other.z-e.z);if(d<bestD){bestD=d;best=other;}}return best?{x:best.x,z:best.z,enemy:best}:undefined;}
     const safe=this.planet==='home'?18:11;let bx=0,bz=0,bid:string|undefined,bestD=Infinity;
-    if(!this.playerStealth&&(e.tutorial||Math.hypot(this.position.x,this.position.z)>=safe)){bx=this.position.x;bz=this.position.z;bestD=Math.hypot(bx-e.x,bz-e.z);}
+    if(!this.playerStealth&&(e.tutorial||!this.playerSafe())){bx=this.position.x;bz=this.position.z;bestD=Math.hypot(bx-e.x,bz-e.z);}
     if(this.remotePlayers)for(const [id,remote] of this.remotePlayers)if(remote.mesh.visible&&!remote.pose.visual?.stealth&&(remote.pose.hp??1)>0&&Math.hypot(remote.pose.x,remote.pose.z)>=safe){const d=Math.hypot(remote.pose.x-e.x,remote.pose.z-e.z);if(d<bestD){bestD=d;bx=remote.pose.x;bz=remote.pose.z;bid=id;}}
     // Summons creatures can fight (combat.ts SUMMON_HP): a decoy within DECOY.lure m wins over every explorer, any other
     // summon is attacked when it is the nearest target. The knight's challenge (taunt) keeps a creature on the knight.
@@ -1776,7 +1776,7 @@ export class World {
   /** The hittable summons of this step: this explorer's (localDecoys) and each other explorer's from its pose, none in the safe zone. */
   private refreshDecoys(){
     const list=this.decoyList??=[],safe=this.planet==='home'?18:11;list.length=0;
-    for(const d of this.localDecoys?.()??[])if(Math.hypot(d.x,d.z)>=safe)list.push({...d,owner:null});
+    for(const d of this.localDecoys?.()??[])if(!inSafeZone(d,this.planet))list.push({...d,owner:null});
     for(const d of this.remoteDecoys())if(Math.hypot(d.x,d.z)>=safe)list.push(d);
   }
   /** Other explorers' hittable summons from their poses (the server checked them; checked again here): for creatures to see and for drawing. */
@@ -1813,7 +1813,7 @@ export class World {
   gazeAngle:number|null=null;
   private titanTargets():TitanTarget[]{
     const safe=this.planet==='home'?18:11,targets:TitanTarget[]=[];
-    if(this.state.hp>0&&Math.hypot(this.position.x,this.position.z)>=safe)targets.push({id:this.localPlayerId??'local',x:this.position.x,z:this.position.z,airborne:this.playerFlying||this.environment.airborne});
+    if(this.state.hp>0&&!this.playerSafe())targets.push({id:this.localPlayerId??'local',x:this.position.x,z:this.position.z,airborne:this.playerFlying||this.environment.airborne});
     for(const[id,r]of this.remotePlayers??[])if(r.mesh.visible&&(r.pose.hp??1)>0&&Math.hypot(r.pose.x,r.pose.z)>=safe)targets.push({id,x:r.pose.x,z:r.pose.z,airborne:!!r.pose.visual?.flight});return targets;
   }
   private updateTitanAttacks(e:Enemy,dt:number,authoritative=true){
@@ -2230,7 +2230,7 @@ export class World {
       this.decals?.end();}
     if(simulateWorld)for(let i=this.enemyShots.length-1;i>=0;i--){
       const shot=this.enemyShots[i],from={x:shot.mesh.position.x,z:shot.mesh.position.z};shot.mesh.position.x+=shot.vx*dt;shot.mesh.position.z+=shot.vz*dt;shot.life-=dt;
-      if(!shot.targetEnemyId&&Math.hypot(shot.mesh.position.x,shot.mesh.position.z)<(this.planet==='home'?18:11)-.3)shot.life=0; // shots aimed at players die at the safe zone's edge
+      if(!shot.targetEnemyId&&(Math.hypot(shot.mesh.position.x,shot.mesh.position.z)<(this.planet==='home'?18:11)-.3||onOwnGround(shot.mesh.position.x,shot.mesh.position.z,-.3)))shot.life=0; // shots aimed at players die at the safe zone's edge
       if(this.onPlayerShot&&!shot.targetEnemyId&&!shot.reflected&&!shot.guarded&&shot.life>0)this.onPlayerShot(shot);
       if(this.networkRole!=='peer'){
       if(!clearSegment(from,shot.mesh.position,this.shotObstacles(),{bounds:WORLD_BOUNDS,clearance:.1}))shot.life=0;
