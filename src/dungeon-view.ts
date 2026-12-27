@@ -1,14 +1,12 @@
 /**
  * The Delvers' Vault drawn: the kit (art/blender/kit/build_dungeon.py → dungeon.glb), the arena with its per-room tint
- * and dressing, the lobby circle and keeper at home, creature models, and the guardians' telegraphs (pooled meshes,
+ * and dressing, the lobby circle and keeper at home, and the guardians' telegraphs (pooled meshes,
  * redrawn every frame: nothing is created or disposed mid-fight). Simple shapes stand in until the file arrives.
  */
 import * as T from 'three';
 import { bakeModel } from './assets.ts';
 import { dungeonKit } from './mode-kits.ts';
 import { toonMaterial } from './toon.ts';
-import { deferFlash } from './flash-materials.ts';
-import { addOutlines, showOutlines } from './outline.ts';
 import { TelegraphDecals } from './telegraph.ts';
 import { TELEGRAPH_LOOK } from './boss-patterns.ts';
 import { DUNGEON_SKILL_INFO, type DungeonStage } from './dungeon-content.ts';
@@ -47,17 +45,6 @@ export function buildKeeper(): T.Group {
   if (kit) { bakeModel(kit).traverse(o => { if (o instanceof T.Mesh && o.name !== 'baked') o.castShadow = false; }); return kit; }
   const g = new T.Group(); g.add(mesh(new T.CylinderGeometry(.32, .5, 1, 14), '#5a6fb0', 0, .5, 0), mesh(new T.IcosahedronGeometry(.3, 1), '#ffd9b8', 0, 1.15, 0), mesh(new T.CylinderGeometry(.55, .55, .06, 16), '#7a4a8a', 0, 1.36, 0), mesh(new T.ConeGeometry(.26, .45, 12), '#7a4a8a', 0, 1.6, 0), mesh(new T.CylinderGeometry(.12, .12, .22, 8), '#ffd23f', .5, 1.6, -.15, 1.5));
   return g;
-}
-/**
- * A creature or guardian from the kit, ready to adopt into its entity (world.ts keeps its own scale per type, so the
- * kit's true-size model sits in a child scaled by 1/worldScale). Lit materials are copied for the hit flash.
- */
-export function creatureModel(type: string, worldScale: number): T.Group | null {
-  const kit = dungeonKit.ready ? dungeonKit.instance(type) : null; if (!kit) return null;
-  const outer = new T.Group();
-  kit.scale.setScalar(1 / Math.max(.05, worldScale)); outer.add(kit);
-  deferFlash(outer); outer.userData.flashOwns = true; addOutlines(outer); showOutlines(outer, false);
-  return outer;
 }
 function shade(hex: string, k: number) { const c = new T.Color(hex); c.r = Math.min(1, c.r * k); c.g = Math.min(1, c.g * k); c.b = Math.min(1, c.b * k); return '#' + c.getHexString(); }
 

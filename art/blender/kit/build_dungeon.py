@@ -7,8 +7,6 @@ One top-level node per piece, origin at its ground centre, front facing -Y (glTF
   dg_floor, dg_wall, dg_portal       the round arena (radius 23, wall at 24-26) and its portal
   dg_dress_<stage>                   per-stage props around the rim (grotto, belfry, coral, forge, observatory)
   dg_lobby, dg_keeper                the glowing circle by the south gate and Vault Keeper Wren
-  dg_<creature>                      10 vault creatures, true size (0.7-1.3 m)
-  dg_<guardian>                      5 guardians, true size (3.4-4.6 m); the game undoes its boss scale
   pet_dg_<guardian>                  5 companions, ~0.7 m
   item_dg_seal                       the Rune Seal (icon only)
 Runtime recolours by material name: 'Vault floor', 'Vault inlay', 'Vault glow', 'Vault stone' (per stage).
@@ -90,138 +88,7 @@ class P:
         self.torus((0, y, z), w, w * .22, INK, rot=(math.radians(90), 0, 0), segs=12, minor=4)
 
 
-# ------------------------------------------------------------------ creatures
-def gnat(p):  # Lantern Gnat: a round little flyer with a glowing lantern belly
-    p.ball((0, .08, .42), (.3, .34, .28), '#ffd86b', sub=2)
-    p.ball((0, .38, .36), (.22, .26, .22), '#7fe7ff', sub=2, glow=1.4)
-    p.ball((0, -.22, .52), .2, '#ffe9a8', sub=2)
-    p.eyes(-.37, .56, .09, .075)
-    for s in (-1, 1):
-        p.ball((s * .3, .08, .66), (.3, .07, .14), '#dff8ff', rot=(0, math.radians(s * 25), 0))
-        p.rod((s * .06, -.3, .68), (s * .16, -.42, .9), .018, '#5a3a28')
-        p.ball((s * .16, -.42, .92), .045, '#7fe7ff', glow=1)
-
-
-def truffle(p):  # Truffle Beetle: a shiny beetle that carries a truffle mushroom on its back
-    p.ball((0, 0, .35), (.45, .6, .3), '#5a3a28', sub=2)
-    p.ball((0, -.62, .34), (.26, .22, .2), '#3e2a20', sub=2)
-    p.eyes(-.8, .4, .11, .07)
-    p.cone((0, -.86, .44), .06, .22, '#ffcf6b', rot=(math.radians(-70), 0, 0))
-    p.cyl((0, .05, .55), .14, .22, '#fff1d6')
-    p.ball((0, .05, .82), (.38, .38, .22), '#8a5a3c', sub=2)
-    for i in range(5):
-        a = i * TAU / 5
-        p.ball((math.cos(a) * .2, .05 + math.sin(a) * .2, .95), .05, '#ffcf6b')
-    for s in (-1, 1):
-        for k in (-1, 0, 1):
-            p.rod((s * .35, k * .3, .25), (s * .55, k * .36, .02), .04, '#2e1e18')
-
-
-def tintoad(p):  # Tin Toad: a riveted tin-plate toad
-    p.ball((0, .05, .38), (.45, .45, .36), '#9fb8c9', sub=2)
-    p.ball((0, -.2, .62), (.35, .3, .25), '#b9cfdc', sub=2)
-    for s in (-1, 1):
-        p.ball((s * .2, -.28, .86), .12, '#9fb8c9')
-        p.eye(s * .2, -.36, .88, .085)
-        p.ball((s * .38, -.18, .12), (.16, .22, .08), '#7f97a8')
-        p.ball((s * .4, .3, .14), (.18, .26, .1), '#7f97a8')
-    p.torus((0, -.48, .52), .14, .025, INK, rot=(math.radians(90), 0, 0), segs=12, minor=4)
-    for i in range(6):
-        a = i * TAU / 6
-        p.ball((math.cos(a) * .42, .05 + math.sin(a) * .42, .44), .04, '#ffd23f')
-
-
-def waxwisp(p):  # Wax Wisp: a candle stub with a friendly blue flame for a head
-    p.cyl((0, 0, .1), .22, .55, '#fff1d6', verts=12)
-    for i in range(4):
-        a = i * TAU / 4 + .4
-        p.ball((math.cos(a) * .2, math.sin(a) * .2, .5 - i * .08), (.06, .06, .12), '#fff8ea')
-    p.ball((0, 0, .9), (.28, .28, .36), '#7a8cff', sub=2, glow=1.2)
-    p.cone((0, 0, 1.3), .18, .4, '#b7c2ff', glow=1.2)
-    p.eyes(-.24, .9, .1, .07)
-    p.cyl((0, 0, 0), .32, .1, '#d9b88a', verts=12)
-
-
-def urchin(p):  # Puff Urchin: a pink puff with soft yellow spikes
-    p.ball((0, 0, .45), .42, '#ff8ab3', sub=2)
-    for i in range(14):
-        a = i * 2.39996
-        z = .45 + .38 * math.cos(i * 1.3)
-        rr = math.sqrt(max(0.0, .42 ** 2 - (z - .45) ** 2)) + .02
-        v = Vector((math.cos(a) * rr, math.sin(a) * rr, z - .45)).normalized()
-        if v.y < -.6:
-            continue
-        p.cone((v.x * .46, v.y * .46, .45 + v.z * .46), .07, .28, '#ffe36b', rot=v.to_track_quat('Z', 'Y').to_euler())
-    p.eyes(-.38, .52, .13, .08)
-    p.cheeks(-.38, .4, .22)
-    p.smile(-.41, .38, .06)
-
-
-def shrimp(p):  # Squirt Shrimp: a curled orange shrimp with stalk eyes
-    for i in range(5):
-        a = i * .55
-        p.ball((0, .05 + math.sin(a) * .35, .3 + math.cos(a) * .22), (.24 - i * .025,) * 3, '#ff9a5a' if i % 2 == 0 else '#ffb27a')
-    p.ball((0, -.25, .55), (.26, .3, .26), '#ff9a5a', sub=2)
-    for s in (-1, 1):
-        p.rod((s * .1, -.35, .7), (s * .18, -.4, .95), .03, '#ff9a5a')
-        p.eye(s * .18, -.42, .98, .08)
-        p.rod((s * .08, -.5, .55), (s * .3, -.85, .7), .015, '#fff1cf')
-    p.cone((0, .45, .08), .18, .2, '#fff1cf', rot=(math.radians(-60), 0, 0))
-    p.cyl((0, -.55, .45), .06, .12, '#ffb27a')
-
-
-def imp(p):  # Cinder Imp: a cheeky ember imp with a glowing belly
-    p.ball((0, 0, .4), (.3, .26, .34), '#ff6a3a', sub=2)
-    p.ball((0, -.08, .36), (.2, .2, .22), '#ffd23f', sub=1, glow=1.2)
-    p.ball((0, 0, .85), .3, '#ff6a3a', sub=2)
-    p.eyes(-.25, .9, .11, .085)
-    p.smile(-.28, .78, .06)
-    for s in (-1, 1):
-        p.cone((s * .17, 0, 1.12), .07, .22, '#4a2a2a', rot=(0, math.radians(s * 20), 0))
-        p.rod((s * .26, 0, .5), (s * .42, -.1, .3), .06, '#ff6a3a')
-        p.rod((s * .12, 0, .2), (s * .14, 0, 0), .07, '#c94a2a')
-    p.rod((0, .2, .3), (0, .45, .5), .04, '#c94a2a')
-    p.cone((0, .47, .55), .07, .14, '#ffd23f', rot=(math.radians(-30), 0, 0), glow=1)
-
-
-def bellowbug(p):  # Bellows Beetle: an accordion-bodied beetle that puffs embers
-    for i in range(4):
-        p.cyl((0, .25 - i * .02, .2 + i * .14), .42 - i * .05, .1, '#5a4a58' if i % 2 else '#7a6a78', verts=12)
-    p.ball((0, -.42, .42), (.25, .2, .22), '#5a4a58', sub=2)
-    p.eyes(-.58, .5, .1, .07)
-    p.rod((0, -.6, .38), (0, -.85, .36), .07, '#ff9a3a', r2=.1, glow=.6)
-    for s in (-1, 1):
-        for k in (-1, 1):
-            p.rod((s * .3, k * .2 + .1, .2), (s * .5, k * .28 + .1, 0), .04, '#3a2e3a')
-
-
-def comet(p):  # Comet Sprite: a star with a soft trailing tail
-    for i in range(5):
-        a = i * TAU / 5 + math.pi / 2
-        v = Vector((math.cos(a), 0, math.sin(a)))
-        p.cone((v.x * .3, -.02, .5 + v.z * .3), .13, .28, '#fff6a8', rot=v.to_track_quat('Z', 'Y').to_euler())
-    p.ball((0, 0, .5), (.26, .2, .26), '#fff6a8', sub=2, glow=.8)
-    p.eyes(-.18, .54, .09, .065)
-    p.cheeks(-.19, .44, .15, .05)
-    p.cone((0, .45, .5), .2, .7, '#9fd8ff', rot=(math.radians(-90), 0, 0), glow=.9)
-
-
-def moonhare(p):  # Moon Hare Guard: a lavender hare in a crescent helmet with a little spear
-    p.ball((0, 0, .45), (.3, .26, .36), '#e8e4ff', sub=2)
-    p.ball((0, -.04, .95), .3, '#e8e4ff', sub=2)
-    p.eyes(-.26, 1.0, .11, .08)
-    p.cheeks(-.27, .9, .17)
-    for s in (-1, 1):
-        p.ball((s * .12, .02, 1.42), (.08, .06, .3), '#e8e4ff')
-        p.ball((s * .12, -.02, 1.42), (.05, .03, .22), '#ffc2dd')
-        p.rod((s * .14, 0, .1), (s * .15, -.05, 0), .09, '#d6d0f5')
-    p.torus((0, 0, 1.12), .27, .05, '#b48cff', segs=16, minor=5)
-    p.box((0, -.2, 1.25), (.08, .06, .16), '#ffd23f')
-    p.rod((.34, -.15, .1), (.36, -.2, 1.3), .025, '#8a6a4a')
-    p.cone((.36, -.2, 1.38), .06, .18, '#cfd7ff')
-
-
-# ------------------------------------------------------------------ guardians
+# ------------------------------------------------------------------ companions: the guardians, small (the guardians themselves: creatures_vault.py)
 def morel(p, k=1.0):  # Mother Morel: a grand honeycomb mushroom with a kind, sleepy face
     p.cyl((0, 0, 0), .95 * k, 1.9 * k, '#fff1d6', r2=.75 * k, verts=16)
     p.ball((0, 0, 2.55 * k), (1.15 * k, 1.15 * k, 1.35 * k), '#e8734a', sub=2)
@@ -313,8 +180,6 @@ def empress(p, k=1.0):  # Moon Moth Empress: a fluffy moth queen with crescent-p
     p.torus((.0, -.25 * k, 4.2 * k), .16 * k, .05 * k, '#fff6a8', rot=(math.radians(90), 0, 0), segs=12, minor=4, glow=1.2)
 
 
-CREATURES = [('dg_gnat', gnat), ('dg_truffle', truffle), ('dg_tintoad', tintoad), ('dg_waxwisp', waxwisp), ('dg_urchin', urchin),
-             ('dg_shrimp', shrimp), ('dg_imp', imp), ('dg_bellowbug', bellowbug), ('dg_comet', comet), ('dg_moonhare', moonhare)]
 GUARDIANS = [('dg_morel', morel), ('dg_owl', owl), ('dg_anemone', anemone), ('dg_bellows', bellows), ('dg_empress', empress)]
 PETS = {'dg_morel': 'pet_dg_morel', 'dg_owl': 'pet_dg_owl', 'dg_anemone': 'pet_dg_anemone', 'dg_bellows': 'pet_dg_bellows', 'dg_empress': 'pet_dg_empress'}
 
@@ -498,14 +363,7 @@ def main():
     add('dg_keeper', keeper(), 2500)
     for stage in ('grotto', 'belfry', 'coral', 'forge', 'observatory'):
         add('dg_dress_' + stage, dressing(stage), 5000)
-    for name, fn in CREATURES:
-        p = P(name)
-        fn(p)
-        add(name, p.parts, 1800)
     for name, fn in GUARDIANS:
-        p = P(name)
-        fn(p)
-        add(name, p.parts, 5000)
         q = P(PETS[name])
         fn(q, .2)
         add(PETS[name], q.parts, 3000, fit=.7)
@@ -516,23 +374,22 @@ def main():
     mp = os.path.join(R, 'art', 'generated', 'kit', 'dungeon-manifest.json')
     os.makedirs(os.path.dirname(mp), exist_ok=True)
     open(mp, 'w').write(json.dumps(manifest, indent=2))
-    # Preview: the guardians and creatures on a vault floor.
+    # Preview: portal, keeper and companions on a vault floor.
     import preview as pres
     pres.stage((1800, 1100), ground='#3c4a5e')
     for o in roots:
         o.hide_render = True
         for c in o.children_recursive:
             c.hide_render = True
-    show = [r for r in roots if r.name.startswith('dg_') and r.name not in ('dg_floor', 'dg_wall', 'dg_lobby') and not r.name.startswith('dg_dress')]
-    x = -26.0
+    show = [r for r in roots if r.name in ('dg_portal', 'dg_keeper') or r.name.startswith('pet_dg_')]
+    x = -8.0
     for r in show:
         r.hide_render = False
         for c in r.children_recursive:
             c.hide_render = False
-        big = r.name in PETS
-        r.location = (x, 0 if big else -4, 0)
-        x += 5.2 if big else 2.4
-    pres.camera(26, 12, (0, -2, 1.5), 58, distance=90)
+        r.location = (x, 0, 0)
+        x += 4.2 if r.name == 'dg_portal' else 1.8
+    pres.camera(26, 12, (-1.5, 0, 1.2), 17, distance=60)
     pp = os.path.join(R, 'art', 'previews', 'kit', 'dungeon.webp')
     os.makedirs(os.path.dirname(pp), exist_ok=True)
     style.render(pp)

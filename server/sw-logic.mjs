@@ -32,7 +32,7 @@ export function strategy({ method, mode, origin, pathname, search }, self, base,
  * when that planet is first visited, the farm pen kit only when the pen is first shown, and music (assets/audio/)
  * only when it first plays. Letters neither language of the game uses (a visitor's Cyrillic name) wait to be written.
  */
-export const onDemand = url => /\/assets\/(models\/(gear-[a-z-]+|hero-[a-z-]+|disguises|pets|worlds-[a-z]+|farm|creatures(-[a-z]+)?|helper|cage|house|titans)\.glb|audio\/[^/]+|nunito-cyrillic-[^/]+)$/.test(url);
+export const onDemand = url => /\/assets\/(models\/(gear-[a-z-]+|hero-[a-z-]+|disguises|pets|worlds-[a-z]+|farm|creatures(-[a-z]+)*|helper|cage|house|titans)\.glb|audio\/[^/]+|nunito-cyrillic-[^/]+)$/.test(url);
 
 /**
  * The on-demand files the worker also fetches by itself, in the background, once the game is running (build-offline.mjs

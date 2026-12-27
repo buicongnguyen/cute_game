@@ -7,13 +7,13 @@ import type { Rig } from './rig.ts';
  * and ears by its own weight, and fights with the part of the body made for it. Looks only: times, reach and damage are
  * the rules' (world.ts), which hand in how far a wind-up or a blow has come.
  */
-export type Blow = 'bite' | 'swipe' | 'ram' | 'pinch' | 'sting' | 'spit' | 'snap' | 'dive' | 'butt';
+export type Blow = 'bite' | 'swipe' | 'ram' | 'pinch' | 'sting' | 'spit' | 'snap' | 'dive' | 'butt' | 'lash';
 export interface Moves {
   gait: GaitKind; pace?: 'walk' | 'trot' | 'gallop'; blow: Blow;
   /** Bob of the body over its steps (metres, model), its side-to-side sway (rad). */ bob?: number; waddle?: number;
   /** Wings: beats a second and swing (rad). */ wings?: number; flap?: number;
   /** It rolls (its radius, metres), slithers, or hangs in the air. */ roll?: number; snake?: boolean; float?: boolean;
-  /** The bone that looks round, when not the head. */ look?: string;
+  /** How far its arms go back for a blow (1: from hanging to over the head). */ arms?: number; /** The bone that looks round, when not the head. */ look?: string;
   /** How it rests: on its belly with its chin on its paws, or flat on the ground; else it sits down. */ sleep?: 'belly' | 'flat';
 }
 export const MOVES: Readonly<Record<string, Moves>> = {
@@ -43,6 +43,18 @@ export const MOVES: Readonly<Record<string, Moves>> = {
   cloudsheep: { gait: 'walk', blow: 'ram', bob: .045 }, thunderbird: { gait: 'still', blow: 'dive', wings: 2.6, flap: .6, float: true }, windspirit: { gait: 'still', blow: 'spit', float: true }, phoenix: { gait: 'still', blow: 'dive', wings: 1.5, flap: .5, float: true },
   // Night
   wisp: { gait: 'still', blow: 'butt', float: true }, spider: { gait: 'walk', blow: 'bite', bob: .012 }, demoneye: { gait: 'still', blow: 'spit', wings: 3, flap: .5, float: true }, shadowlord: { gait: 'still', blow: 'swipe', float: true },
+  // Titans
+  titan_turtle: { gait: 'walk', pace: 'walk', blow: 'ram', bob: .03, waddle: .035 }, titan_hydra: { gait: 'walk', pace: 'walk', blow: 'bite', bob: .035, waddle: .03 }, titan_crystal: { gait: 'still', blow: 'swipe', float: true },
+  titan_scorpion: { gait: 'walk', blow: 'lash', bob: .015 }, titan_clock: { gait: 'walk', blow: 'bite', bob: .012 }, titan_flower: { gait: 'still', blow: 'snap' }, titan_kraken: { gait: 'walk', blow: 'swipe', bob: .03, arms: .35 },
+  titan_whale: { gait: 'still', blow: 'ram', wings: .7, flap: .45, float: true }, titan_eye: { gait: 'still', blow: 'spit', float: true },
+  // The Starlit Vault
+  dg_gnat: { gait: 'still', blow: 'sting', wings: 14, flap: .7, float: true }, dg_truffle: { gait: 'walk', blow: 'ram', bob: .012 }, dg_tintoad: { gait: 'hop', blow: 'butt' }, dg_waxwisp: { gait: 'still', blow: 'spit', float: true },
+  dg_urchin: { gait: 'hop', blow: 'butt' }, dg_shrimp: { gait: 'walk', blow: 'spit', bob: .02 }, dg_imp: { gait: 'walk', blow: 'swipe', bob: .04, waddle: .09 }, dg_bellowbug: { gait: 'walk', blow: 'spit', bob: .012 },
+  dg_comet: { gait: 'still', blow: 'dive', float: true }, dg_moonhare: { gait: 'hop', blow: 'swipe' },
+  dg_morel: { gait: 'walk', blow: 'swipe', bob: .05, waddle: .09 }, dg_owl: { gait: 'still', blow: 'dive', wings: 1.7, flap: .5, float: true }, dg_anemone: { gait: 'hop', blow: 'swipe' },
+  dg_bellows: { gait: 'walk', blow: 'swipe', bob: .04, waddle: .07 }, dg_empress: { gait: 'still', blow: 'swipe', wings: 1.2, flap: .45, float: true },
+  // The story's people
+  nib: { gait: 'walk', pace: 'trot', blow: 'butt', bob: .035, waddle: .12 }, wick: { gait: 'walk', blow: 'butt', bob: .03, waddle: .07 }, bo: { gait: 'still', blow: 'butt' }, bo_sleep: { gait: 'still', blow: 'butt' },
 };
 
 /** What the rules tell a body this frame. */
@@ -59,8 +71,9 @@ const clamp = (v: number, lo: number, hi: number) => v < lo ? lo : v > hi ? hi :
 
 /** One creature in motion: what it remembers from frame to frame. */
 export class Mover {
+  /** Nothing but the stride may move it (a herd's round must close: herd.ts): no blink, and its key turns with its steps. */ awake = false;
   readonly rig: Rig; readonly moves: Moves; private swings: Swing[] = []; private look = 0; private blink = 1; private nextBlink = 1; private roll = 0; private beat = 0; private turnOff = 0; private faced = NaN; private rest = 0; private wound = 0; private bare = 0;
-  private readonly b: Record<string, number> = {}; private readonly wings: number[][]; private readonly stems: number[]; private readonly spine: number[]; private readonly trail: Float32Array | null; private trailAt = 0;
+  private readonly b: Record<string, number> = {}; private readonly wings: number[][]; private readonly stems: number[]; /** More heads than one: neck, head and jaw of each. */ private readonly heads: number[][]; private readonly spine: number[]; private readonly tails: number[]; private readonly trail: Float32Array | null; private trailAt = 0;
   constructor(rig: Rig, moves: Moves) {
     this.rig = rig; this.moves = moves; const names = rig.shape.names, all = (test: RegExp) => names.map((n, i) => test.test(n) ? i : -1).filter(i => i >= 0);
     for (const n of ['body', 'chest', 'head', 'jaw', 'arm_l', 'arm_r', 'arm_l2', 'arm_r2', 'claw_l', 'claw_r', 'eye_l', 'eye_r', 'brow_l', 'brow_r', 'tail', 'key', 'shell']) this.b[n] = rig.bone(n);
@@ -68,7 +81,7 @@ export class Mover {
     for (const i of all(/^(tail\d?|trunk\d?|ear_.|tuft\d?|leg_m.|scarf)$/)) this.swings.push({ i, x: 0, z: 0, vx: 0, vz: 0, stiff: /^t.+\d$/.test(names[i]) ? 60 : 90, heavy: /^ear/.test(names[i]) ? 1.5 : 1 });
     if (moves.float) for (const i of all(/^leg_.$/)) this.swings.push({ i, x: 0, z: 0, vx: 0, vz: 0, stiff: 40, heavy: 1.8 });
     for (const s of ['l', 'r']) for (const i of all(new RegExp(`^arm_${s}$`))) if (moves.gait === 'still' && !moves.float) this.swings.push({ i, x: 0, z: 0, vx: 0, vz: 0, stiff: 50, heavy: 1.4 });
-    this.wings = ['l', 'r'].map(s => all(new RegExp(`^wing_${s}\\d?$`))); this.stems = all(/^stem\d?$/); this.spine = moves.snake ? all(/^(body|spine\d+)$/) : [];
+    this.wings = ['l', 'r'].map(s => all(new RegExp(`^wing_${s}\\d?$`))); this.stems = all(/^stem\d?$/); this.tails = moves.blow === 'lash' ? all(/^tail\d?$/) : []; this.heads = ['l', 'r'].map(s => ['neck', 'head', 'jaw'].map(n => rig.bone(`${n}_${s}`))).filter(h => h[0] >= 0); this.spine = moves.snake ? all(/^(body|spine\d+)$/) : [];
     this.trail = moves.snake ? new Float32Array(TRAIL * 2) : null;
   }
 
@@ -90,7 +103,7 @@ export class Mover {
       rig.turn(b.body, (fast * .07 + clamp(gait.push * .012, -.12, .12)) * run, 0, -Math.sin(step + .6) * (moves.waddle ?? .02) * run - clamp(gait.spin * gait.speed * .012, -.16, .16));
       if (chest !== b.body) rig.turn(chest, 0, Math.sin(step) * .10 * run * (biped ? 1.4 : .5), 0);
       if (biped) for (const [s, arm, fore] of [[1, b.arm_l, b.arm_l2], [-1, b.arm_r, b.arm_r2]] as const) { rig.turn(arm, Math.sin(step + .2) * .55 * s * run * (.6 + fast), 0, 0); rig.turn(fore, -(.12 + .18 * fast) * run, 0, 0); }
-      else if (moves.blow !== 'pinch') rig.turn(b.head, Math.sin(step * beats) * .045 * run, 0, 0); // the head keeps itself level
+      else if (moves.blow !== 'pinch' && moves.blow !== 'lash') rig.turn(b.head, Math.sin(step * beats) * .045 * run, 0, 0); // the head keeps itself level
     } else if (moves.gait === 'hop') {
       const k = gait.press; rig.shift(b.body, gait.ox * Math.cos(yaw) * up - gait.oz * Math.sin(yaw) * up, gait.up * up, (gait.ox * Math.sin(yaw) + gait.oz * Math.cos(yaw)) * up);
       const s = 1 + k * .2 + breath * .012; rig.grow(b.body, 1 - (s - 1) * .55, s, 1 - (s - 1) * .55); if (rig.shape.legs.length) rig.turn(b.body, gait.up > 0 ? -k * .5 : 0, 0, 0);
@@ -106,12 +119,16 @@ export class Mover {
     }
     for (let k = 0; k < this.stems.length; k++) { const lag = k * .7; rig.turn(this.stems[k], Math.sin(t * 1.25 - lag) * .05, 0, Math.sin(t * 1.7 - lag) * .065); }
     this.bare += ((cue.spent ? 1 : 0) - this.bare) * Math.min(1, dt * 7); if (this.bare > .01) rig.turn(b.shell, -.95 * this.bare, 0, 0); // tipped over: what is under the shell can be hit
-    if (b.key >= 0) { this.wound = (this.wound + dt * (1.2 + gait.speed * 2.4)) % (Math.PI * 2); if (rig.shape.info.key === 'y') rig.turn(b.key, 0, this.wound, 0); else rig.turn(b.key, 0, 0, this.wound); }
+    if (b.key >= 0) { this.wound = this.awake ? gait.phase * Math.PI * 2 : (this.wound + dt * (1.2 + gait.speed * 2.4)) % (Math.PI * 2); if (rig.shape.info.key === 'y') rig.turn(b.key, 0, this.wound, 0); else rig.turn(b.key, 0, 0, this.wound); }
     if (this.trail) this.slither(x, z, dt, t);
 
     // It watches the explorer, up to where its neck goes.
     const seen = !cue.calm && !cue.stun && cue.away < 11, aim = seen ? clamp(cue.aim - this.turnOff, -.85, .85) : !cue.calm && run < .3 ? Math.sin(t * .37) * Math.max(0, Math.sin(t * .83)) * .6 : 0;
     this.look += (aim - this.look) * Math.min(1, dt * 6); if (!moves.roll) rig.turn(b.look, 0, this.look * (moves.gait === 'hop' && !rig.shape.legs.length ? .4 : .8), 0);
+    this.heads.forEach(([neck, head, jaw], k) => { // each has a mind of its own, but they all watch the explorer
+      const own = t * (1.1 + k * .23) + k * 2.6, sag = cue.calm ? .55 : 0; rig.turn(neck, Math.sin(own) * .07 + sag, this.look * .25, Math.sin(own * .8) * .09); rig.turn(head, Math.sin(own * 1.3) * .08 - (cue.calm ? .2 : 0), this.look * .6 + Math.sin(own * .6) * .16 * (cue.calm ? 0 : 1), 0);
+      if (!cue.calm) rig.turn(jaw, .10 + Math.max(0, Math.sin(own * 1.7)) * .16, 0, 0);
+    });
     if (cue.weak && !cue.calm) { rig.turn(b.head, .12, 0, Math.sin(t * 3) * .04); if (moves.gait === 'walk') rig.turn(b.body, 0, 0, Math.max(0, Math.sin(step)) * .11 * run); } // it limps
     if (moves.blow !== 'pinch' && b.jaw >= 0 && !cue.calm) rig.turn(b.jaw, (.05 + .04 * breath) + (run > .4 ? .10 : 0), 0, 0);
 
@@ -138,10 +155,13 @@ export class Mover {
     if (!w && !hit && !go) return;
     const low = (k: number) => rig.shift(b.body, shake, -big * k * w, -big * .22 * w + big * .55 * hit);
     switch (moves.blow) {
-      case 'bite': low(.22); rig.turn(b.chest, .14 * w - .10 * hit, 0, 0); rig.turn(b.head, -.34 * w + .30 * hit, 0, 0); rig.turn(b.jaw, .72 * w + (s > .55 ? .75 : -.02) * (hit ? 1 : 0) + go * .35, 0, 0); if (b.head >= 0) rig.shift(b.head, 0, 0, big * (-.10 * w + .22 * hit)); break;
+      case 'bite': low(.22); rig.turn(b.chest, .14 * w - .10 * hit, 0, 0); rig.turn(b.head, -.34 * w + .30 * hit, 0, 0); rig.turn(b.jaw, .72 * w + (s > .55 ? .75 : -.02) * (hit ? 1 : 0) + go * .35, 0, 0); if (b.head >= 0) rig.shift(b.head, 0, 0, big * (-.10 * w + .22 * hit));
+        this.heads.forEach(([neck, head, jaw], k) => { const d = k ? 1 : -1; rig.turn(neck, -.42 * w + .5 * hit, -d * .25 * hit, -d * .14 * w); rig.turn(head, -.2 * w + .1 * hit, 0, 0); rig.turn(jaw, .6 * w + (s > .55 ? .6 : 0), 0, 0); }); break;
       case 'swipe': low(.12); rig.turn(b.chest, -.26 * w + .42 * hit + go * .3, 0, 0); rig.turn(b.head, .22 * w - .2 * hit, 0, 0); rig.turn(b.jaw, .4 * w + .5 * hit, 0, 0);
-        rig.turn(b.arm_l, -2.35 * w - .9 * hit - go * .7, 0, -.25 * w); rig.turn(b.arm_r, -2.35 * w - .9 * hit - go * .7, 0, .25 * w); rig.turn(b.arm_l2, -.5 * w - .15 * hit, 0, 0); rig.turn(b.arm_r2, -.5 * w - .15 * hit, 0, 0); break;
+        { const up = (-2.35 * w - .9 * hit - go * .7) * (moves.arms ?? 1) + (moves.arms ? 1.5 * hit : 0); rig.turn(b.arm_l, up, 0, -.25 * w); rig.turn(b.arm_r, up, 0, .25 * w); } rig.turn(b.arm_l2, -.5 * w - .15 * hit, 0, 0); rig.turn(b.arm_r2, -.5 * w - .15 * hit, 0, 0); break;
       case 'ram': low(.20); rig.turn(b.body, .10 * w, 0, 0); rig.turn(b.head, .38 * w + .26 * go + .1 * hit, 0, 0); rig.turn(b.body, .10 * go - .12 * hit, 0, 0); if (rig.gait.feet[0] && w > .2 && w < .95) { const paw = rig.gait.feet[0]; paw.y = Math.max(0, Math.sin(t * 13)) * big * rig.scale * .3; } break;
+      case 'lash': this.tails.forEach((i, k) => rig.turn(i, -.10 * w + (.55 - k * .22) * hit, 0, 0)); // the claws open, and the tail comes over the head, uncurling
+      // falls through
       case 'pinch': low(.10); rig.turn(b.body, -.16 * w + .14 * hit, 0, 0); for (const [arm, fore, claw, d] of [[b.arm_l, b.arm_l2, b.claw_l, -1], [b.arm_r, b.arm_r2, b.claw_r, 1]] as const) { rig.turn(arm, -.42 * w + .1 * hit, d * .42 * w - d * .38 * hit, 0); rig.turn(fore, -.18 * w, d * .2 * w - d * .32 * hit, 0); rig.turn(claw, 0, -d * (.62 * w - .1 * hit), 0); } break;
       case 'sting': rig.shift(b.body, shake, .16 * w - .10 * hit, -.24 * w + .5 * hit); rig.turn(b.body, .35 * w - .75 * hit, 0, 0); rig.turn(b.tail, -.5 * w + .9 * hit, 0, 0); break;
       case 'dive': rig.shift(b.body, shake, .2 * w, -.18 * w); rig.turn(b.body, -.42 * w + .42 * go + .3 * hit, 0, 0); rig.turn(b.jaw, .5 * w + .3 * go, 0, 0); break;
@@ -160,7 +180,7 @@ export class Mover {
   }
   /** Eyes blink, squeeze shut at a blow, stay shut in sleep; the brows lift when it is not cross. */
   private eyes(cue: Cue, dt: number) {
-    const { rig, b } = this; this.nextBlink -= dt; if (this.nextBlink < -.14) this.nextBlink = 1.6 + ((cue.seed * 7.3 + cue.time) % 3.4);
+    const { rig, b } = this; if (this.awake) return; this.nextBlink -= dt; if (this.nextBlink < -.14) this.nextBlink = 1.6 + ((cue.seed * 7.3 + cue.time) % 3.4);
     const open = cue.calm ? .12 : cue.hurt > 0 || this.nextBlink < 0 ? .12 : cue.stun ? .55 : cue.windup > .3 ? 1.08 : 1; this.blink += (open - this.blink) * Math.min(1, dt * 30);
     rig.grow(b.eye_l, 1 + (1 - this.blink) * .12, this.blink, 1); rig.grow(b.eye_r, 1 + (1 - this.blink) * .12, this.blink, 1);
     if (cue.calm) { rig.grow(b.brow_l, .01); rig.grow(b.brow_r, .01); } else { const y = cue.stun ? .03 : -cue.windup * .012; rig.shift(b.brow_l, 0, y, 0); rig.shift(b.brow_r, 0, y, 0); }

@@ -3,27 +3,31 @@ import { toonMaterial } from '../toon.ts';
 import { Rig, shapeOf, type Shape } from './rig.ts';
 import { MOVES, Mover } from './moves.ts';
 import { Gait, HOP_REST } from './gait.ts';
+import { bakeHerd, HerdStep, herdPose, type Herd } from './herd.ts';
 
 /** Creatures as the game uses them: a model per creature from its shape, and the mover that brings it to life. */
 export type { Cue } from './moves.ts';
 export { MOVES } from './moves.ts';
-export type { Mover };
+export type { Mover, Herd };
+export { HerdStep, herdPose };
 let paint: T.Material | null = null;
 /** The one material of every creature (its colours are in the corners); a hit copies it for the flash (flash-materials.ts). */
 const colours = () => { if (!paint) { paint = toonMaterial({ color: '#ffffff', vertexColors: true }); paint.name = 'Creature colours'; paint.userData.sharedKit = true; } return paint; };
 
 const shapes = new WeakMap<T.BufferGeometry, Shape>();
+const shapeFor = (geometry: T.BufferGeometry) => { let shape = shapes.get(geometry); if (!shape) shapes.set(geometry, shape = shapeOf(geometry)); return shape; };
+/** Many of one creature in one draw: its walk and its blow, worked out beforehand. */
+export const makeHerd = (type: string, geometry: T.BufferGeometry, speed: number, scale: number) => bakeHerd(type, shapeFor(geometry), speed, scale);
 /** A new body from a kit's shape, ready to be put in the world: `userData.mover` moves it. */
 export function makeCreature(type: string, geometry: T.BufferGeometry, hullMaterial: T.Material | null): T.Group | null {
   const moves = MOVES[type]; if (!moves) return null;
-  let shape = shapes.get(geometry); if (!shape) shapes.set(geometry, shape = shapeOf(geometry));
-  const rig = new Rig(shape, colours(), moves.gait, moves.pace), group = new T.Group(); group.name = `creature-${type}`; group.add(rig.mesh);
+  const rig = new Rig(shapeFor(geometry), colours(), moves.gait, moves.pace), group = new T.Group(); group.name = `creature-${type}`; group.add(rig.mesh);
   if (hullMaterial) { const hull = rig.hull(hullMaterial); hull.name = 'outline'; hull.userData.outline = true; hull.castShadow = hull.receiveShadow = false; rig.mesh.add(hull); group.userData.outlines = [hull]; }
   group.userData.mover = new Mover(rig, moves); rig.finish(group); return group;
 }
 
 /**
- * A body that can not bend (the titans, the vault's guardians) goes over the ground in small leaps: it stands still on
+ * A body that can not bend (a stand-in) goes over the ground in small leaps: it stands still on
  * its spot, then lifts and lands on the next one, squashed a little by its weight. Nothing slides.
  */
 export class Stepper {

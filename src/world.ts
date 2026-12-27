@@ -1,8 +1,8 @@
 import {disguiseForm} from './disguise-form.ts';
 import { t } from './i18n.ts';
 import {interactGap} from './interact-pick.ts';
-import {TITANS,TITAN_BY_PLANET,type TitanId} from './titan-content.ts';
-import {titanKit,titanArt,titanFallback} from './titan-art.ts';
+import {TITAN_BY_PLANET} from './titan-content.ts';
+import {titanKit} from './titan-art.ts';
 import {beginTitanAttack,stepTitanAttack,titanTelegraphs,isTitanSkill,sanitizeTitanAttacks,type TitanAttack,type TitanTarget,type TitanMark} from './titan-patterns.ts';
 import {TitanAttackView} from './titan-view.ts';
 import {dungeonKit,colossusGearKit} from './mode-kits.ts';
@@ -966,15 +966,14 @@ export class World {
     return g;
   }
   /**
-   * Bodies that wait until one is near: titans.glb (227 KB) once a titan stands within 45 m of the explorer (or a titan
-   * gear piece is worn: kitFor), a guardian of home or a creature of another planet (the Colossus spits them out) within 70.
+   * Bodies that wait until one is near (70 m): a titan, a guardian of home, a creature of another planet (the Colossus
+   * spits them out).
    */
   private wantBodies(){if(typeof document!=='undefined')for(const e of this.enemies)if(e.mesh.userData.creatureArt===false)this.wantBody(e);}
   /** The same for one creature (the calm guardians of story/calm.ts are no enemies any more). */
   wantBody(e:Enemy){
     if(!e.type)return;const far=Math.hypot(e.x-this.position.x,e.z-this.position.z);
-    if(Object.hasOwn(TITANS,e.type)){if(far<45&&!titanKit.requested)void titanKit.load().then(()=>{if(titanKit.ready){this.restyleCreatures();this.refreshAvatars();}});}
-    else if(far<70&&creatureKit.ready&&!creatureKit.has(e.type)){const url=creatureFile(e.type);if(url)this.more(creatureKit,url);}
+    if(far<70&&creatureKit.ready&&!creatureKit.has(e.type)){const url=creatureFile(e.type);if(url)this.more(creatureKit,url);}
   }
   private asked=new Set<string>();
   /** A kit's second file (assets.ts also), once: what waits for it is dressed when it is there. */
@@ -982,8 +981,7 @@ export class World {
   /** A creature's drawn model: its sculpted body once that is there (creature-art.ts), else a stand-in. */
   private enemyModel(type:string,def:EnemyDefinition){
     if(!creatureKit.requested&&typeof document!=='undefined')void loadCreatures().then(async()=>{const first=creatureArt('boar');if(first)await compileAsyncSafe(this.renderer,first,this.camera,this.scene);this.restyleCreatures();});
-    const titan=Object.hasOwn(TITANS,type); // titans.glb is fetched by wantBodies once one is near
-    const art=titan?titanArt(type as TitanId):creatureArt(type),model=art??bakeModel(titan?titanFallback(type as TitanId):this.standIn(def),{deep:false});
+    const art=creatureArt(type),model=art??bakeModel(this.standIn(def),{deep:false}); // a titan's, a guardian's and the vault's come later (wantBodies)
     deferFlash(model);model.userData.creatureArt=!!art;model.scale.setScalar(enemyScale(type,def.boss));if(!model.userData.outlines)addOutlines(model);showOutlines(model,false);
     return model;
   }
@@ -2043,7 +2041,7 @@ export class World {
   /**
    * What a creature shows of what it is about (`ground`: the height it stands on). The rules' side of it is here: the "!"
    * when it first notices the explorer, the telegraph, the blow's moment, the stars of a stunned one. How the body moves
-   * is its mover's (src/creatures); a stiff one (titans, the vault's, stand-ins) leaps from spot to spot, crouches and leans.
+   * is its mover's (src/creatures); a stiff one (a stand-in) leaps from spot to spot, crouches and leans.
    */
   private animateEnemy(e:Enemy,dt:number,ground:number,scale:number){
     const m=e.mesh,u=m.userData,def=e.definition,mover=moverOf(m);m.rotation.order='YXZ';

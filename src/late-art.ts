@@ -13,8 +13,8 @@ export const HOUSE_FILE = modelUrl('house.glb');
 const ROUTES: Array<[LateArt, readonly string[]]> = [
   ['refined', [...Object.values(REFINED_ASSET_FILES), KIT_FILES.space, KIT_FILES.ember]],
   ['scenery', [KIT_FILES.scenery, KIT_FILES.wilds, KIT_FILES.worldsBright, KIT_FILES.worldsHarsh, KIT_FILES.worldsDressing]],
-  ['avatars', [HERO_FILE, KIT_FILES.wear, KIT_FILES.weapons, KIT_FILES.disguises, KIT_FILES.pets]],
-  ['creatures', ['creatures', ...CREATURE_FILES, titanKitFile]],
+  ['avatars', [HERO_FILE, KIT_FILES.wear, KIT_FILES.weapons, KIT_FILES.disguises, KIT_FILES.pets, titanKitFile]],
+  ['creatures', ['creatures', ...CREATURE_FILES]],
   ['crops', [KIT_FILES.crops, KIT_FILES.laterCrops, KIT_FILES.fruitCrops]],
   ['farm', [KIT_FILES.farm]],
   ['fish', [KIT_FILES.fish]],

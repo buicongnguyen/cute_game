@@ -5,7 +5,7 @@
  * - the ground is one canvas texture (grass, the lanes' dirt paths, the camp's sand); chevrons, pads, posts, decor and
  *   border trees are instanced per kit piece;
  * - raiders are drawn instanced per creature kind (the planet's own creature at its normal size, a light raider tint,
- *   a hit flash, a frost tint), with instanced variant props (scarf / helmet / banner from wave 3) and blob shadows
+ *   a hit flash, a frost tint), each at its own point of its walk or its blow (creatures/herd.ts), with instanced variant props (scarf / helmet / banner from wave 3) and blob shadows
  *   (their health bars are the game's own, on the stand-in bodies); at most RESCUE.maxLive live at once;
  * - defences are one small baked model per pad (rebuilt only when a pad's kind or level changes), heads turn to aim;
  * - shots and zaps are pooled.
@@ -15,8 +15,10 @@ import { assetUrl } from './asset-url.ts';
 import * as T from 'three';
 import { KitLibrary, modelUrl, bakeModel } from './assets.ts';
 import { toonMaterial } from './toon.ts';
-import { ENEMY_TYPES } from './enemy-types.ts';
-import { RESCUE, MISSIONS, DEFENCES, FIELDS, type MissionId, type DefenceKind, type Point } from './rescue-content.ts';
+import { ENEMY_TYPES, enemyScale } from './enemy-types.ts';
+import { herdArt, herdPose, herdStep } from './creature-art.ts';
+import type { Herd, HerdStep } from './creatures/bodies.ts';
+import { RESCUE, MISSIONS, DEFENCES, FIELDS, ROLES, type MissionId, type DefenceKind, type Point } from './rescue-content.ts';
 import { pointAt, type Field, type RsRun, type RsDefence } from './rescue-rules.ts';
 import { REACT, reactCurve, type Reaction } from './hit-react.ts';
 
@@ -203,7 +205,7 @@ export class DefenceViews {
 
 // ---------------------------------------------------------------- raiders, instanced per creature kind
 type EnemyModelFn = (type: string) => T.Object3D | null;
-interface KindDraw { parts: Array<{ mesh: T.InstancedMesh; local: T.Matrix4 }>; height: number }
+interface KindDraw { parts: Array<{ mesh: T.InstancedMesh; local: T.Matrix4 }>; height: number; /** Its walk and blow, each copy's row of them, and its drawn scale (absent for a stand-in, which only bobs). */ herd?: Herd; rows?: T.InstancedBufferAttribute; scale: number }
 const PROPS = ['rs_scarf', 'rs_helmet', 'rs_banner'] as const;
 export class EnemyViews {
   readonly root = new T.Group();
@@ -214,14 +216,23 @@ export class EnemyViews {
   private tint: T.Color; private cap: number; private roll = new T.Quaternion(); private z = new T.Vector3(0, 0, 1); private icy = new T.Color('#bfe9ff');
   constructor(mission: MissionId, makeModel: EnemyModelFn, cap = RESCUE.maxLive + 8) {
     this.root.name = 'rescue-raiders'; this.cap = cap; this.tint = new T.Color(MISSIONS[mission].tint);
-    const kinds = new Set(Object.values(MISSIONS[mission].kinds));
-    for (const kind of kinds) this.kinds.set(kind, this.makeKind(kind, makeModel));
+    for (const [role, kind] of Object.entries(MISSIONS[mission].kinds)) if (!this.kinds.has(kind)) this.kinds.set(kind, this.makeKind(kind, makeModel, ROLES[role as keyof typeof ROLES].speed));
     // Variant props (kit pieces) — added once the kit has arrived.
     if (rescueKit.ready) for (const name of PROPS) { const src = kit(name); const list: T.InstancedMesh[] = []; src?.updateMatrixWorld(true); src?.traverse(o => { if (o instanceof T.Mesh) { const im = new T.InstancedMesh(o.geometry, o.material, cap); im.userData.local = o.matrixWorld.clone(); im.count = 0; im.frustumCulled = false; this.root.add(im); list.push(im); } }); this.props.push(list); }
     this.blobs = new T.InstancedMesh(new T.CircleGeometry(.6, 14).rotateX(-Math.PI / 2), basic('#000000', .2), cap); this.blobs.renderOrder = 2;
     this.blobs.frustumCulled = false; this.blobs.count = 0; this.root.add(this.blobs);
   }
-  private makeKind(kind: string, makeModel: EnemyModelFn): KindDraw {
+  /** Every kind is there with its real body. */
+  get dressed() { return [...this.kinds.values()].every(k => k.herd); }
+  private steps = new Map<number, HerdStep>(); private frame = 0; private row = new Float32Array(3); private pose = new T.Matrix4(); private m3 = new T.Matrix4();
+  private makeKind(kind: string, makeModel: EnemyModelFn, speed: number): KindDraw {
+    const scale = enemyScale(kind, ENEMY_TYPES[kind]?.boss), herd = herdArt(kind, speed, scale);
+    if (herd) {
+      // The body's own corners (shared, never thrown away here) with one more number set per copy.
+      const g = new T.BufferGeometry(), rows = new T.InstancedBufferAttribute(new Float32Array(this.cap * 3), 3); rows.setUsage(T.DynamicDrawUsage); g.index = herd.geometry.index; for (const [name, a] of Object.entries(herd.geometry.attributes)) g.setAttribute(name, a); g.setAttribute('aRow', rows);
+      const im = new T.InstancedMesh(g, herd.material, this.cap); im.name = `herd-${kind}`; im.count = 0; im.frustumCulled = false; im.raycast = () => {}; im.setColorAt(0, this.c.set('#ffffff')); this.root.add(im);
+      return { parts: [{ mesh: im, local: new T.Matrix4().makeScale(scale, scale, scale) }], height: herd.top * scale, herd, rows, scale };
+    }
     const model = makeModel(kind) ?? (() => { const g = new T.Group(); g.add(mesh(new T.IcosahedronGeometry(.6, 1), ENEMY_TYPES[kind]?.color ?? '#c0392b', 0, .65, 0)); return g; })();
     model.position.set(0, 0, 0); model.rotation.set(0, 0, 0); model.updateMatrixWorld(true);
     const box = new T.Box3().setFromObject(model), parts: KindDraw['parts'] = [];
@@ -231,7 +242,7 @@ export class EnemyViews {
       const im = new T.InstancedMesh(o.geometry, material, this.cap); im.count = 0; im.frustumCulled = false; im.castShadow = false; im.receiveShadow = false; im.raycast = () => {};
       im.setColorAt(0, this.c.set('#ffffff')); this.root.add(im); parts.push({ mesh: im, local: o.matrixWorld.clone() });
     });
-    return { parts, height: Number.isFinite(box.max.y) ? box.max.y : 1.4 };
+    return { parts, height: Number.isFinite(box.max.y) ? box.max.y : 1.4, scale };
   }
   /**
    * The recoil of a raider the explorer hit (hit-react.ts): rescue.ts points this at the stand-in bodies' reactions.
@@ -241,14 +252,14 @@ export class EnemyViews {
   private last = 0; private axis = new T.Vector3();
   update(run: RsRun, time: number, faceCamera: T.Quaternion) {
     const counts = new Map<string, number>(); let blobs = 0; const propCounts = this.props.map(() => 0);
-    const dt = Math.max(0, Math.min(.1, time - this.last)); this.last = time;
+    const dt = Math.max(0, Math.min(.1, time - this.last)); this.last = time; this.frame++;
     for (const e of run.enemies) {
       if (e.hp <= 0) continue;
       const draw = this.kinds.get(e.kind); if (!draw) continue;
       const n = counts.get(e.kind) ?? 0; if (n >= this.cap) continue; counts.set(e.kind, n + 1);
       const moving = e.target === null && e.freeze <= 0 && e.stun <= 0, phase = e.id * 1.7;
-      const bob = e.air ? 1.3 + Math.sin(time * 4 + phase) * .15 : moving ? Math.abs(Math.sin(time * 9 + phase)) * .12 : 0;
-      const lean = moving ? Math.sin(time * 9 + phase) * .08 : e.target && e.target !== 'queue' ? Math.sin(time * 14 + phase) * .12 : 0;
+      const herd = draw.herd, bob = e.air ? 1.3 + Math.sin(time * 4 + phase) * .15 : herd ? 0 : moving ? Math.abs(Math.sin(time * 9 + phase)) * .12 : 0;
+      const lean = herd ? 0 : moving ? Math.sin(time * 9 + phase) * .08 : e.target && e.target !== 'queue' ? Math.sin(time * 14 + phase) * .12 : 0;
       const squash = e.hit > 0 ? 1 - e.hit * .9 : 1, k = e.role === 'mini' ? .6 : 1;
       this.q.setFromAxisAngle(this.up, e.facing); this.q.multiply(this.roll.setFromAxisAngle(this.z, lean));
       // Knocked back along the blow and tipped away from it, on top of its own squash.
@@ -261,26 +272,43 @@ export class EnemyViews {
       this.m.compose(this.v.set(e.x + px, bob, e.z + pz), this.q, this.s.set(k / Math.sqrt(squash), k * squash, k / Math.sqrt(squash)));
       // Colour: the raider tint, a white flash when hit, icy blue when frozen or slowed.
       this.c.copy(this.tint); if (e.freeze > 0) this.c.set('#9fe6ff'); else if (e.slowT > 0) this.c.lerp(this.icy, .45); if (e.hit > 0) this.c.setRGB(2.2, 2.2, 2.2);
+      if (herd) {
+        // Its blow falls when the rules' does: it gathers itself for the last half second before, and follows through after.
+        let step = this.steps.get(e.id); if (!step) this.steps.set(e.id, step = herdStep()); step.seen = this.frame;
+        const since = ROLES[e.role].cd - e.cd, blow = e.freeze > 0 || e.target === null ? null : e.stun > 0 || e.target === 'queue' ? 0 : since < .22 ? .67 + since * 1.5 : e.cd < .5 ? (1 - e.cd / .5) * .67 : 0;
+        step.row(herd, e.x, e.z, dt, k * draw.scale, blow, this.row, 0); draw.rows!.setXYZ(n, this.row[0], this.row[1], this.row[2]);
+      }
       for (const p of draw.parts) { this.m2.multiplyMatrices(this.m, p.local); p.mesh.setMatrixAt(n, this.m2); p.mesh.setColorAt(n, this.c); }
+      this.m3.copy(this.m2); // the body's own place, for what it wears
       // Shadow blob
       this.m2.compose(this.v.set(e.x, .03, e.z), this.q.identity(), this.s.set(k * (e.boss ? 2.2 : 1), 1, k * (e.boss ? 2.2 : 1))); this.blobs.setMatrixAt(blobs++, this.m2);
       // A variant prop from wave 3 (scarf, then helmet, then banner); brutes and the boss always wear a helmet then.
       const pv = e.variant <= 0 ? -1 : e.boss || e.role === 'brute' ? 1 : e.variant - 1;
       if (pv >= 0 && this.props[pv]?.length) {
         const top = draw.height * k * squash + bob, size = Math.max(.5, Math.min(1.4, draw.height * .35)) * k;
-        this.q.setFromAxisAngle(this.up, e.facing); this.m.compose(this.v.set(e.x, top - (pv === 1 ? .25 : pv === 0 ? .55 : .1) * size, e.z), this.q, this.s.set(size, size, size));
+        if (herd) { // on its head or about its neck, wherever its stride carries them
+          const at = pv === 0 ? herd.neck : herd.crown, s = size / (k * draw.scale); herdPose(herd, herd.head, this.row[0], this.pose);
+          this.m.multiplyMatrices(this.m3, this.pose).multiply(this.m2.makeTranslation(at.x, at.y - (pv === 1 ? .25 : .1) * s, at.z)).multiply(this.m2.makeScale(s, s, s));
+        } else this.q.setFromAxisAngle(this.up, e.facing), this.m.compose(this.v.set(e.x, top - (pv === 1 ? .25 : pv === 0 ? .55 : .1) * size, e.z), this.q, this.s.set(size, size, size));
         for (const im of this.props[pv]) { this.m2.multiplyMatrices(this.m, im.userData.local as T.Matrix4); im.setMatrixAt(propCounts[pv], this.m2); }
         propCounts[pv]++;
       }
       // Health bars: the game's own over-head bars ride on the stand-in bodies (hud-combat.ts), like every creature's.
     }
-    for (const [kind, draw] of this.kinds) { const n = counts.get(kind) ?? 0; for (const p of draw.parts) { p.mesh.count = n; p.mesh.instanceMatrix.needsUpdate = true; if (p.mesh.instanceColor) p.mesh.instanceColor.needsUpdate = true; } }
+    for (const [kind, draw] of this.kinds) { const n = counts.get(kind) ?? 0; for (const p of draw.parts) { p.mesh.count = n; p.mesh.instanceMatrix.needsUpdate = true; if (p.mesh.instanceColor) p.mesh.instanceColor.needsUpdate = true; } if (draw.rows && n) { draw.rows.clearUpdateRanges(); draw.rows.addUpdateRange(0, n * 3); draw.rows.needsUpdate = true; } }
+    if (this.steps.size > run.enemies.length + 20) for (const [id, step] of this.steps) if (step.seen !== this.frame) this.steps.delete(id);
     this.props.forEach((list, i) => { for (const im of list) { im.count = propCounts[i]; im.instanceMatrix.needsUpdate = true; } });
     this.blobs.count = blobs; this.blobs.instanceMatrix.needsUpdate = true;
   }
   /** Draw calls the raiders cost right now (kinds with live raiders × parts, plus props, blobs, bars). */
   get draws() { let n = 0; for (const d of this.kinds.values()) for (const p of d.parts) if (p.mesh.count) n++; for (const l of this.props) for (const im of l) if (im.count) n++; return n + (this.blobs.count ? 1 : 0); }
-  dispose() { for (const d of this.kinds.values()) for (const p of d.parts) p.mesh.dispose(); for (const l of this.props) for (const im of l) im.dispose(); this.blobs.dispose(); }
+  dispose() {
+    for (const d of this.kinds.values()) for (const p of d.parts) {
+      if (d.herd) { const g = p.mesh.geometry; for (const name of Object.keys(g.attributes)) if (name !== 'aRow') g.deleteAttribute(name); g.setIndex(null); g.dispose(); d.herd.material.dispose(); } // the corners stay: they are the creature's
+      p.mesh.dispose();
+    }
+    for (const l of this.props) for (const im of l) im.dispose(); this.blobs.dispose();
+  }
 }
 
 // ---------------------------------------------------------------- shots and zaps (pooled)

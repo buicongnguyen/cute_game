@@ -855,13 +855,14 @@ and glTF) and material colours. `--render` writes:
 
 ## Creatures (`sculpt_creatures.py` → `creatures*.glb`)
 
-Every wild creature (src/enemy-types.ts, without the titans and the vault's) is one smooth skinned body. `creatures_home.py` and
-`creatures_away.py` hold the designs, `sculpt.py` turns a design into a mesh: soft volumes that melt into each other
+Every wild creature (src/enemy-types.ts), titan and Vault creature is one smooth skinned body. `creatures_home.py`,
+`creatures_away.py`, `creatures_titans.py` and `creatures_vault.py` hold the designs, `sculpt.py` turns a design into a mesh: soft volumes that melt into each other
 (`ell`, `cap`, `cyl`, `chain`, `carve`, `paint`), hard pieces on top (`spike`, `plate`, `tube`, `decal`, `crown`, `eyes`),
 and bones; each corner hangs on the bones of the volumes it came from.
 
 - Files: `creatures.glb` (home's nine common creatures, with the first visit), `creatures-guards.glb` (home's four
-  guardians, when one is near), `creatures-<planet>.glb` (on the flight there). `src/creature-art.ts` knows which.
+  guardians, when one is near), `creatures-<planet>.glb` (on the flight there), `creatures-titan-<planet>.glb` (within 70 m
+  of the titan), `creatures-vault.glb` (with the Vault). `src/creature-art.ts` knows which.
 - One node per creature, named its `ENEMY_TYPES` id, with one mesh: at most 5,100 triangles for a boss, 2,800 for the
   others, at most 36 bones. Colours are screen colours in the corners; there is one material and no texture.
 - `bones` in the node's extras: `[name, parent, x, y, z]`, a parent before its children, the pivot in model metres. Names
@@ -875,8 +876,12 @@ and bones; each corner hangs on the bones of the volumes it came from.
 
 Movement is code, not clips: `gait.ts` keeps every standing foot on its spot in the world and lets it step when its turn
 comes, `rig.ts` bends the legs to reach it, `moves.ts` adds the body, the blows, tails, wings, eyes and sleep.
-`tests/creature-gait.test.ts` walks them all and fails when a standing foot moves. A body that can not bend (titans, the
-vault's guardians) goes in small leaps (`Stepper`).
+`tests/creature-gait.test.ts` walks them all and fails when a standing foot moves. Until a creature's file
+has come, a plain stand-in goes in small leaps (`Stepper`).
+
+Crowds are baked: `herd.ts` writes one stride (24 rows) and one blow (14 rows) of a creature into a small texture, and
+all of its kind are one instanced draw that reads its bones there. Rescue Call's raiders use it; the stride is matched to
+the ground they cover, so their feet hold too (`tests/creature-herd.test.ts`).
 
 Four look like food and keep their old ids: `crab` is a lobster, `boar` a steamed bun with a pig's face, `cactus` a
 pineapple, `jelly` an orange jelly with cream.
@@ -924,15 +929,14 @@ One GLB with one top-level empty per piece, named exactly as below, each with a 
 | `dg_portal` | portal ring on a pedestal at the arena centre | r ≤ 2.2, h ≤ 4.3 | ≤ 2,500 |
 | `dg_dress_<room>` | rim props for `grotto`, `belfry`, `coral`, `forge`, `observatory` (radius 19–23) | — | ≤ 5,000 |
 | `dg_lobby`, `dg_keeper` | the circle (r 4.2) by the south gate and Vault Keeper Wren | keeper h ≈ 1.8 | ≤ 2,500 |
-| `dg_<creature>` | 10 creatures at true size (the game's per-type scale is undone) | 0.6–1.4 m | ≤ 1,800 |
-| `dg_<guardian>` | 5 guardians at true size (the game's boss scale 1.85 is undone) | 3.4–4.6 m | ≤ 5,000 |
 | `pet_dg_<guardian>` | 5 companions | h 0.7 | ≤ 3,000 |
 | `item_dg_seal` | Rune Seal, for its icon only | — | ≤ 1,200 |
 
 Per-room tints are applied by material name: `Vault floor`, `Vault inlay`, `Vault tile`, `Vault stone`,
 `Vault stone dark`, `Vault glow`. Run with `-- --icons` to render the five pet icons and the seal icon
 (256×256 transparent WebP, ≤ 30 KB) to `public/assets/icons/items/`. The Delver's Chest is a garden decoration
-drawn by `src/decorations-art.ts` (`deco_dgchest`). `art/previews/kit/dungeon.webp` shows the creatures and guardians.
+drawn by `src/decorations-art.ts` (`deco_dgchest`). The Vault's 10 creatures and 5 guardians are in `creatures-vault.glb` (see Creatures);
+`art/previews/kit/dungeon.webp` shows the rooms' props and the companions.
 ## The Cinderpeak Colossus (`build_colossus.py` → `public/assets/models/colossus.glb`)
 
 The daily world boss and its trophies, in one file with three roots. Unlike other kits the giant keeps its joint

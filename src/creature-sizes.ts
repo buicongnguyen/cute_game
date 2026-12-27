@@ -11,7 +11,7 @@ import { BOSS_SHAPES, BOSS_SIZE } from './boss-body.ts';
  *
  * Bosses (FEEL pass, 2026-10-15) are drawn at 0.8 of their old 1.85 (boss-body.ts BOSS_SIZE) the same way; after this
  * factor their hit radius and reach are refitted to the drawn body (boss-body.ts fitBoss). Dungeon guardians draw their
- * own art at its own size (dungeon-view.ts creatureModel) and Rescue Call bosses are instanced raiders: neither is listed.
+ * own art at its own size (creatures_vault.py) and Rescue Call bosses are instanced raiders: neither is listed.
  */
 export const TITAN_SIZE = .75, FOREST_BIRD_SIZE = .5;
 export const SIZE_FACTORS: Readonly<Record<string, number>> = {

@@ -1,6 +1,29 @@
 {
   "news": [
     {
+      "id": "2026-12-28-titans",
+      "date": "2026-12-28",
+      "icon": "🗿",
+      "title": {
+        "en": "New titans, new Vault, marching raiders",
+        "vi": "Titan mới, Hầm mới, giặc biết hành quân"
+      },
+      "items": {
+        "en": [
+          "🗿 All nine titans are reborn. A turtle with a mountain on its back, a three-headed candy hydra, a whale that swims in the clouds.",
+          "🕯️ The Vault has 15 new creatures and guardians: a candle that walks, a lobster knight, an owl with moons for eyes.",
+          "🥾 The raiders of Rescue Call march on their own legs now, with their scarves and helmets on.",
+          "⚡ And it all draws faster: the Vault needs a third of the work it did before."
+        ],
+        "vi": [
+          "🗿 Cả chín titan đều lột xác. Rùa cõng cả ngọn núi, rồng kẹo ba đầu, cá voi bơi giữa tầng mây.",
+          "🕯️ Hầm có 15 quái vật và hộ vệ mới: cây nến biết đi, hiệp sĩ tôm hùm, chú cú có đôi mắt mặt trăng.",
+          "🥾 Đám giặc trong Lời Kêu Cứu giờ bước đi bằng chính đôi chân, có cả khăn quàng và mũ sắt.",
+          "⚡ Mà máy lại chạy nhẹ hơn: khung cảnh trong Hầm chỉ cần một phần ba công sức như trước."
+        ]
+      }
+    },
+    {
       "id": "2026-12-28-creatures",
       "date": "2026-12-28",
       "icon": "🐾",
@@ -186,52 +209,6 @@
           "🗡️ Thẻ Tôi mua tăng cường cho riêng bạn trong nhiệm vụ: đòn sắc hơn, tay nhanh, tập trung, bình hồi máu và khiên bong bóng.",
           "❤️ Kẻ địch mạnh hơn sau mỗi đợt (nhiều máu hơn, không to hơn). Mỗi kẻ lọt qua làm mất một tim; đi giải cứu không bao giờ rơi túi đồ, và bạn bè bị hạ chỉ nghỉ ở trại 15 giây.",
           "🎁 Các đợt giữ được cho EXP và năng lượng; năm trận thắng mỗi ngày còn có quà cảm ơn của người bạn. Điện thoại cầm dọc sẽ chơi phòng tuyến từ trên xuống dưới."
-        ]
-      }
-    },
-    {
-      "id": "2026-10-06-events",
-      "date": "2026-10-06",
-      "icon": "🗿",
-      "title": {
-        "en": "Big adventures together: the World Colossus, the Delvers' Vault and a Leaderboard",
-        "vi": "Phiêu lưu lớn cùng nhau: Cự Thần Thế Giới, Hầm Thám Hiểm và Bảng xếp hạng"
-      },
-      "items": {
-        "en": [
-          "🗿 World Colossus: once a day a towering colossus wakes in the wild. Everyone fights it together, and everyone who helps shares the rewards.",
-          "🏰 The Delvers' Vault: stand in the glowing circle by the south gate with up to four friends (or your AI neighbours) and clear five rooms of new creatures and guardians, twice a day. Each guardian has its own little pet to win.",
-          "🏆 Leaderboard: see who levelled up, harvested, fished and fought the most this week, and where you stand among every explorer.",
-          "📰 This news board: a red dot on 📰 tells you when something new has arrived."
-        ],
-        "vi": [
-          "🗿 Cự Thần Thế Giới: mỗi ngày một lần, một người khổng lồ cao ngất thức giấc ngoài hoang dã. Mọi người cùng nhau chiến đấu, ai góp sức cũng được chia quà.",
-          "🏰 Hầm Thám Hiểm: đứng vào vòng tròn phát sáng cạnh cổng nam cùng tối đa bốn người bạn (hoặc hàng xóm AI) rồi vượt qua năm phòng đầy sinh vật và vệ thần mới, hai lượt mỗi ngày. Mỗi vệ thần có một thú cưng nhỏ để giành lấy.",
-          "🏆 Bảng xếp hạng: xem ai lên cấp, thu hoạch, câu cá và chiến đấu nhiều nhất tuần này, và bạn đứng ở đâu giữa mọi nhà thám hiểm.",
-          "📰 Bảng tin này: chấm đỏ trên nút 📰 báo cho bạn khi có điều mới."
-        ]
-      }
-    },
-    {
-      "id": "2026-10-04-farm",
-      "date": "2026-10-04",
-      "icon": "🐐",
-      "title": {
-        "en": "Goats, geese and the big fish of the deep",
-        "vi": "Dê, ngỗng và cá lớn dưới nước sâu"
-      },
-      "items": {
-        "en": [
-          "🐐 Goats and geese moved into the animal pen.",
-          "🐟 Big fish swim in the deep water of every pond: you only see their shadows until you land one.",
-          "📏 Bigger catches are worth more: a size bonus rewards the giants.",
-          "🌱 Bed upgrades make crops grow faster, and fruit trees stand tall over their beds."
-        ],
-        "vi": [
-          "🐐 Dê và ngỗng đã dọn vào chuồng thú.",
-          "🐟 Cá lớn bơi ở vùng nước sâu của mọi ao: bạn chỉ thấy bóng của chúng cho đến khi câu được.",
-          "📏 Cá càng to càng đáng giá: phần thưởng kích thước dành cho những con khổng lồ.",
-          "🌱 Nâng cấp luống giúp cây lớn nhanh hơn, và cây ăn quả vươn cao trên luống."
         ]
       }
     }

@@ -3,23 +3,27 @@ import { transferFlash } from './flash-materials.ts';
 import { KitLibrary, modelUrl } from './assets.ts';
 import { outlineMaterial } from './outline.ts';
 import { PLANETS } from './content.ts';
+import { TITANS } from './titan-content.ts';
 import { loadWithRetry } from './art-retry.ts';
-import type { Mover } from './creatures/bodies.ts';
+import type { Herd, HerdStep, Mover } from './creatures/bodies.ts';
 
 /**
  * The wild creatures' bodies: one skinned shape each, sculpted by art/blender/kit/sculpt_creatures.py (CONTRACT.md
  * "Creatures"), and what moves them (src/creatures, a chunk of its own that comes with the first file). Home's common
- * creatures come with the first visit, its four guardians when one is near, another planet's on the flight there. Until
+ * creatures come with the first visit, its four guardians and every titan when one is near, another planet's on the
+ * flight there, the Vault's at its door. Until
  * a body is there (and when it cannot come) the creature is a round stand-in in its colours (world.ts standIn).
  */
 const file = (part: string) => modelUrl(`creatures${part && '-' + part}.glb`);
-const PART = new Map<string, string>([['minislime', 'lava'], ...Object.entries(PLANETS).flatMap(([id, p]) => [...p.spawns.map(s => s[0]), ...p.bosses].map(type => [type, id === 'home' ? 'guards' : id] as [string, string]))]);
+const PART = new Map<string, string>([['minislime', 'lava'], ...Object.entries(TITANS).map(([id, t]) => [id, 'titan-' + t.planet] as [string, string]), ...Object.entries(PLANETS).flatMap(([id, p]) => [...p.spawns.map(s => s[0]), ...p.bosses].map(type => [type, id === 'home' ? 'guards' : id] as [string, string]))]);
 for (const type of ['mushroom', 'boar', 'bee', 'wolf', 'chomper', 'frog', 'cactus', 'crab', 'forest_raptor']) PART.set(type, '');
-/** The file a creature's body is in; undefined for those with art of their own (titans, the vault's). */
-export const creatureFile = (type: string) => PART.has(type) ? file(PART.get(type)!) : undefined;
+/** The Starlit Vault's fifteen. */
+export const VAULT_CREATURES = file('vault');
+/** The file a creature's body is in. */
+export const creatureFile = (type: string) => PART.has(type) ? file(PART.get(type)!) : type.startsWith('dg_') ? VAULT_CREATURES : undefined;
 /** The file of a planet's creatures. */
 export const planetCreatures = (planet: string) => file(planet === 'home' ? '' : planet);
-export const CREATURE_FILES = [...new Set(PART.values())].map(file);
+export const CREATURE_FILES = [...[...new Set(PART.values())].map(file), VAULT_CREATURES];
 export const creatureKit = new KitLibrary([file('')]);
 
 let bodies: typeof import('./creatures/bodies.ts') | null = null;
@@ -32,8 +36,12 @@ export const hasCreature = (type: string, kit = creatureKit) => !!bodies && kit.
 export function creatureArt(type: string, kit = creatureKit): T.Group | null {
   return hasCreature(type, kit) ? bodies!.makeCreature(type, kit.parts(type)![0].geometry, outlineMaterial()) : null;
 }
+/** Many of `type` in one draw, walking at about `speed` (m/s) at this drawn size; null while its file or the code is not there. */
+export const herdArt = (type: string, speed: number, scale: number, kit = creatureKit): Herd | null => hasCreature(type, kit) ? bodies!.makeHerd(type, kit.parts(type)![0].geometry, speed, scale) : null;
+export const herdStep = (): HerdStep => new bodies!.HerdStep();
+export const herdPose = (...at: Parameters<typeof import('./creatures/bodies.ts').herdPose>) => bodies!.herdPose(...at);
 export const moverOf = (root: T.Object3D) => root.userData.mover as Mover | undefined;
-/** What makes a stiff body (a titan, a vault guardian) go over the ground in steps instead of gliding. */
+/** What makes a stiff body (a stand-in) go over the ground in steps instead of gliding. */
 export const stepperOf = (root: T.Object3D) => bodies ? (root.userData.stepper ??= new bodies.Stepper()) as InstanceType<typeof bodies.Stepper> : undefined;
 
 /** Cached animation lookups and measurements that belong to the model being replaced. */

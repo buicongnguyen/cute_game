@@ -31,15 +31,15 @@ test('every wild creature has one skinned body with the bones its movement needs
   }
 });
 
-test('home\'s common creatures come with the first visit, its guardians and every other planet\'s creatures on their own', () => {
-  assert.equal(CREATURE_FILES.length, 10);
+test('home\'s common creatures come with the first visit, its guardians, every other planet\'s, each titan and the Vault\'s on their own', () => {
+  assert.equal(CREATURE_FILES.length, 20);
   const name = (url?: string) => url?.split('/').pop()!.split('?')[0], disk = readdirSync(new URL('../public/assets/models', import.meta.url)).filter(f => f.startsWith('creatures')).sort();
   assert.deepEqual(CREATURE_FILES.map(name).sort(), disk, 'no file without a use, no use without a file');
   for (const id of PLANETS.home.bosses) if (!Object.hasOwn(TITANS, id)) assert.equal(name(creatureFile(id)), 'creatures-guards.glb');
   assert.equal(name(planetCreatures('home')), 'creatures.glb'); assert.equal(name(planetCreatures('ice')), 'creatures-ice.glb');
   for (const [id, planet] of Object.entries(PLANETS)) for (const type of new Set(planet.spawns.map(s => s[0]))) { const file = creatureFile(type); if (file) assert.ok([planetCreatures(id), creatureKit && planetCreatures('home')].includes(file), `${type} on ${id} is in ${name(file)}`); }
-  assert.equal(creatureFile('titan_whale'), undefined, 'a titan has a file of its own');
-  const size = (f: string) => statSync(new URL('../public/assets/models/' + f, import.meta.url)).size; for (const f of disk) assert.ok(size(f) < 180_000, `${f}: ${size(f)} bytes`);
+  assert.equal(name(creatureFile('titan_whale')), 'creatures-titan-cloud.glb', 'a titan has a file of its own'); assert.equal(name(creatureFile('dg_owl')), 'creatures-vault.glb'); assert.equal(creatureFile('nobody'), undefined);
+  const size = (f: string) => statSync(new URL('../public/assets/models/' + f, import.meta.url)).size; for (const f of disk) assert.ok(size(f) < (f.includes('titan') ? 60_000 : f.includes('vault') ? 320_000 : 180_000), `${f}: ${size(f)} bytes`);
 });
 
 test('a creature is one body and its outline: the shape is shared, the bones are its own', () => {
@@ -53,7 +53,7 @@ test('a creature is one body and its outline: the shape is shared, the bones are
 test('no body while the file or the code is missing: the world shows a stand-in in the creature\'s colours', async () => {
   const missing = new KitLibrary(['creatures.glb'], async () => { throw new Error('offline'); });
   assert.equal(creatureArt('boar', missing), null, 'not loaded yet'); await missing.load(); assert.equal(creatureArt('boar', missing), null, 'the file is missing');
-  assert.equal(creatureArt('titan_whale', kit), null, 'a creature with art of its own');
+  assert.equal(creatureArt('nobody', kit), null);
 });
 
 function world() {

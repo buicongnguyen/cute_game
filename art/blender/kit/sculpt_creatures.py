@@ -1,6 +1,6 @@
 """Zoo Garden creatures: everything the explorer meets in the wild, sculpted as one smooth skinned body each.
 
-The designs are in creatures_home.py and creatures_away.py; sculpt.py turns a design into triangles, colours and bone
+The designs are in creatures_home.py and creatures_away.py (planets), creatures_titans.py, creatures_vault.py and creatures_story.py; sculpt.py turns a design into triangles, colours and bone
 weights. One creature is one mesh with one material, so it costs one draw (plus its outline and its shadow) however many
 legs, jaws and tails it has. See CONTRACT.md, "Creatures".
 
@@ -10,7 +10,7 @@ Run from the repository root (parts of the list can run at the same time):
     blender -b --factory-startup --python art/blender/kit/sculpt_creatures.py -- --pack [--models DIR]
 
 The first form writes one `<id>.pickle` per creature to art/generated/kit/creatures; `--pack` joins them into
-creatures.glb (home), creatures-guards.glb (its four guardians) and creatures-<planet>.glb in public/assets/models. Then `npm run art:compress`.
+creatures.glb (home), creatures-guards.glb (its four guardians), creatures-<planet>.glb, creatures-titan-<planet>.glb (one titan each) creatures-vault.glb, creatures-story.glb (its people) and creatures-giants.glb (the sleeper) in public/assets/models. Then `npm run art:compress`.
 """
 import os
 import pickle
@@ -22,11 +22,14 @@ sys.path.insert(0, HERE)
 import sculpt  # noqa: E402
 import creatures_away  # noqa: E402
 import creatures_home  # noqa: E402
+import creatures_story  # noqa: E402
+import creatures_titans  # noqa: E402
+import creatures_vault  # noqa: E402
 
 REPO = os.path.normpath(os.path.join(HERE, '..', '..', '..'))
 OUT = os.path.join(REPO, 'art', 'generated', 'kit', 'creatures')
 MODELS = os.path.join(REPO, 'public', 'assets', 'models')
-SETS = {'home': creatures_home.HOME, 'guards': creatures_home.GUARDS, **creatures_away.SETS}
+SETS = {'home': creatures_home.HOME, 'guards': creatures_home.GUARDS, **creatures_away.SETS, 'vault': creatures_vault.VAULT, 'story': creatures_story.STORY, 'giants': creatures_story.GIANTS, **{'titan-' + p: [m] for p, m in creatures_titans.TITANS.items()}}
 
 
 def option(name, default=''):

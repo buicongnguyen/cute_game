@@ -19,14 +19,14 @@ import type { SaveState } from './model.ts';
 import { companionId } from './pet-slots.ts';
 import { hostilePhase } from './pet-guard.ts';
 import { t } from './i18n.ts';
-import { ENEMY_TYPES, enemyScale } from './enemy-types.ts';
-import { adoptCreatureModel } from './creature-art.ts';
+import { ENEMY_TYPES } from './enemy-types.ts';
 import { DUNGEON_ENEMIES, DUNGEON_STAGES, DUNGEON_BOSSES, DUNGEON_SKILL_INFO, DUNGEON_PETS, DUNGEON_ITEMS, PET_SKILLS, type DungeonSkill } from './dungeon-content.ts';
 import { DUNGEON, STAGE_COUNT, runsLeft, inLobby, scaled, type StageLoot } from './dungeon-rules.ts';
 import { skillDelay, fillParty, DungeonFlow, LobbyCountdown, type FlowEvent } from './dungeon-flow.ts';
 import { beginSkill, stepSkill, inMark, sanitizeAttack, petSkillMarks, petHits, SKILL_WINDUPS, type DgAttack, type DgTarget } from './dungeon-patterns.ts';
 import { dungeonKit } from './mode-kits.ts';
-import { buildArena, buildPortal, buildLobby, buildKeeper, creatureModel, VaultTelegraphs } from './dungeon-view.ts';
+import { creatureKit, VAULT_CREATURES } from './creature-art.ts';
+import { buildArena, buildPortal, buildLobby, buildKeeper, VaultTelegraphs } from './dungeon-view.ts';
 
 Object.assign(ENEMY_TYPES, DUNGEON_ENEMIES); // the vault's creatures, known to the world only while the game runs
 
@@ -103,8 +103,8 @@ export function initDungeon(h: DungeonHooks) {
   decorateHome();
   /** The kit (about 1 MB) is fetched only near the circle, at the keeper or for a run: simple shapes stand in until then. */
   let kitHooked = false; // a worn vault pet may have started the download already (world.ts kitFor): dress the vault when it lands either way
-  const requestKit = () => { if (!kitHooked) { kitHooked = true; void dungeonKit.load().then(onKit); } };
-  const onKit = () => { if (!dungeonKit.ready) return; if (!session && world.planet === 'home') { if (keeper) { const fresh = buildKeeper(); keeper.mesh.clear(); keeper.mesh.add(...fresh.children); } if (lobbyMesh) { const fresh = buildLobby(); lobbyMesh.clear(); lobbyMesh.add(...fresh.children); } } else if (session) { restage(session.arenaStage, true); restyleCreatures(); } };
+  const requestKit = () => { if (!kitHooked) { kitHooked = true; void dungeonKit.load().then(onKit); void creatureKit.also(VAULT_CREATURES).then(() => world.restyleCreatures()); } };
+  const onKit = () => { if (!dungeonKit.ready) return; if (!session && world.planet === 'home') { if (keeper) { const fresh = buildKeeper(); keeper.mesh.clear(); keeper.mesh.add(...fresh.children); } if (lobbyMesh) { const fresh = buildLobby(); lobbyMesh.clear(); lobbyMesh.add(...fresh.children); } } else if (session) { restage(session.arenaStage, true); } };
   const previousInteract = world.onInteract;
   world.onInteract = e => {
     if (e.kind === 'dungeon-keeper') { keeperDialog(); return; }
@@ -128,7 +128,7 @@ export function initDungeon(h: DungeonHooks) {
   function lobbyFrame(dt: number) {
     const s = h.state(), p = world.position, home = world.planet === 'home' && !world.interior && !h.visiting() && h.started();
     const here = home && inLobby(p) && s.hp > 0, left = runsLeft(s, Date.now());
-    if (home && Math.hypot(p.x - DUNGEON.lobby.x, p.z - DUNGEON.lobby.z) < 26) requestKit(); // dungeon.glb (275 KB): fetched only when the circle is about to come into view
+    if (home && Math.hypot(p.x - DUNGEON.lobby.x, p.z - DUNGEON.lobby.z) < 26) requestKit(); // dungeon.glb and its creatures: fetched only when the circle is about to come into view
     if (h.online()) {
       const info = lobbyOnline; lobbyPanel.hidden = !(here && (info || left <= 0));
       if (!lobbyPanel.hidden) setLobby(left <= 0 ? null : info, left);
@@ -197,8 +197,6 @@ export function initDungeon(h: DungeonHooks) {
     const st = DUNGEON_STAGES[stage]; s.arena = buildArena(st); s.arena.position.set(C.x, 0, C.z); world.root.add(s.arena); s.arenaStage = stage;
     world.scene.background = new T.Color(st.sky); world.scene.fog = new T.Fog(st.fog, 38, 92);
   }
-  function restyleCreatures() { for (const e of world.enemies) if (isVaultId(e.id) && e.type && !e.mesh.userData.vaultArt) adoptArt(e); }
-  function adoptArt(e: Enemy) { const model = creatureModel(e.type!, enemyScale(e.type, e.boss)); if (!model) return; adoptCreatureModel(e.mesh, model, old => world.disposeTree(old)); e.mesh.userData.vaultArt = true; e.flashLit = false; }
 
   function exit(reason: 'clear' | 'time' | 'leave' | 'knocked' | 'rebuild' | 'server') {
     const s = session; if (!s || s.ended) return; s.ended = true; session = null; lastExit = reason;
@@ -245,7 +243,6 @@ export function initDungeon(h: DungeonHooks) {
     e.id = `vault:${s.arenaStage}:${s.spawnIndex++}`;
     const st = scaled(def, def.boss, humans);
     Object.assign(e, { hp: st.hp, maxHp: st.hp, baseMaxHp: st.hp, damage: st.damage, baseDamage: st.damage, xp: st.xp, level: st.level, homeX: C.x, homeZ: C.z, scaled: true });
-    adoptArt(e);
     world.fx?.burst({ x, z }, { n: def.boss ? 40 : 10, color: [def.color, '#ffffff', def.accent], glow: true, speed: def.boss ? 6 : 3, up: 5, size: def.boss ? .2 : .12 });
     world.fx?.ring({ x, z }, { color: def.accent, from: .2, to: def.boss ? 4 : 1.4, life: .5, y: .1 });
     return e;

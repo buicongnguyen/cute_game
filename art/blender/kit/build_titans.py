@@ -1,7 +1,7 @@
-"""Original Titan encounter/companion/trophy models; run with Blender --background --python.
+"""The titans' small copies, companions and trophy hats; run with Blender --background --python.
 
-Outputs titans.glb (27 named roots), a checked manifest and a nine-Titan preview.
-Ground origin, Blender Z up/-Y front, glTF Y up/+Z front. Boss bounds match hit radii.
+Outputs titans.glb (18 named roots) and a checked manifest. The titans themselves are creatures (creatures_titans.py).
+Ground origin, Blender Z up/-Y front, glTF Y up/+Z front.
 No reference meshes or textures are imported.
 """
 import bpy, math, os, sys, json, shutil
@@ -110,25 +110,15 @@ def normalize(obj,height,width):
 def stats(obj):
  obj.data.calc_loop_triangles();pts=[Vector(c) for c in obj.bound_box];return {'triangles':len(obj.data.loop_triangles),'bounds':[[round(min(p[i] for p in pts),4) for i in range(3)],[round(max(p[i] for p in pts),4) for i in range(3)]]}
 def main():
- style.reset_scene();roots=[];manifest={};bosses=[]
+ style.reset_scene();roots=[];manifest={}
  for key,height,radius,scale,*colors in DATA:
-  model=unit(key,colors);normalize(model,height/scale,radius*2/scale);root=empty('titan_'+key);model.name='titan_'+key+'_body';model.parent=root;roots.append(root);bosses.append(root);manifest[root.name]=stats(model)
-  assert manifest[root.name]['triangles']<6500,(key,manifest[root.name])
-  pet=root.copy();pet.name='pet_t_'+key;bpy.context.collection.objects.link(pet);pm=model.copy();pm.data=model.data.copy();pm.name=pet.name+'_body';pm.parent=pet;bpy.context.collection.objects.link(pm);normalize(pm,.7,.85);roots.append(pet);manifest[pet.name]=stats(pm)
+  model=unit(key,colors);normalize(model,height/scale,radius*2/scale);assert stats(model)['triangles']<6500,key
+  pet=empty('pet_t_'+key);pm=model.copy();pm.data=model.data.copy();pm.name=pet.name+'_body';pm.parent=pet;bpy.context.collection.objects.link(pm);normalize(pm,.7,.85);roots.append(pet);manifest[pet.name]=stats(pm)
   # Wearable miniature trophy sits at the explorer's head attachment, in hero coordinates.
   hat=empty('hat_t_'+key);hm=model.copy();hm.data=model.data.copy();hm.name=hat.name+'@head';hm.parent=hat;bpy.context.collection.objects.link(hm);normalize(hm,.45,.8)
   for v in hm.data.vertices:v.co.z+=2.03
   roots.append(hat);manifest[hat.name]=stats(hm)
  os.makedirs(os.path.dirname(OUT),exist_ok=True);objects=[o for root in roots for o in [root]+list(root.children_recursive)];style.export_glb(objects,OUT)
  path=os.path.join(R,'art','generated','kit','titans-manifest.json');os.makedirs(os.path.dirname(path),exist_ok=True);open(path,'w').write(json.dumps(manifest,indent=2));assert os.path.getsize(OUT)<2500000
- for root in roots:root.hide_render=True;[setattr(c,'hide_render',True) for c in root.children_recursive]
- # A true Blender render verifies all nine silhouettes together at the gameplay scale.
- import preview as presentation
- presentation.stage((1800,1500),ground='#a2c785')
- for i,root in enumerate(bosses):
-  root.hide_render=False;root.location=((i%3-1)*11,(i//3-1)*10,0);root.scale=(DATA[i][3],)*3
-  for c in root.children_recursive:c.hide_render=False
- presentation.camera(34,18,(0,0,2),37,distance=60)
- path=os.path.join(R,'art','previews','kit','titans.webp');os.makedirs(os.path.dirname(path),exist_ok=True);style.render(path)
  print('TITANS_OK',len(manifest),'models',os.path.getsize(OUT),'bytes',sum(v['triangles'] for v in manifest.values()),'triangles')
 if __name__=='__main__':main()

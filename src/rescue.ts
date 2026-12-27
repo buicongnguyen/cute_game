@@ -26,6 +26,7 @@ import { DEFAULT_LOOK, type LookId } from './looks.ts';
 import type { SaveState } from './model.ts';
 import { t } from './i18n.ts';
 import { ITEMS, DISGUISES, PLANETS } from './content.ts';
+import { creatureFile, creatureKit, loadCreatures } from './creature-art.ts';
 import { ENEMY_TYPES } from './enemy-types.ts';
 import { FRIENDS, type Friend } from './friends-state.ts';
 import { friendLook } from './friend-looks.ts';
@@ -233,6 +234,8 @@ export function initRescue(h: RescueHooks) {
     parts.root.add(defs.root, raiders.root, shots.root, squadRoot);
     // The kit file may arrive after the field was built from stand-ins: then the field is drawn again with its art.
     if (!rescueKit.ready) void rescueKit.load().then(() => { if (session && session.m === m && rescueKit.ready) refreshArt(session, makeModel); });
+    // The raiders come from other planets: their bodies may still be on the way.
+    if (!raiders.dressed) void loadCreatures().then(() => Promise.all(Object.values(md.kinds).filter(kind => !creatureKit.has(kind)).map(kind => creatureKit.also(creatureFile(kind)!)))).then(() => { if (session && session.m === m && !session.raiders.dressed) dressRaiders(session, makeModel); });
     world.scene.background = new T.Color(md.sky); world.scene.fog = new T.Fog(md.fog, 70, 160);
     world.zoom = Math.max(world.zoom, o === 'portrait' ? 1.7 : 1.8); world.resize();
     const s: Session = { m, o, field, parts, defs, raiders, shots, saved, proxies: new Map(), pool: [], squadRoot, views: new Map(), pad: -1, tab: 'defences', tryOn: null, focusUntil: 0,
@@ -264,6 +267,7 @@ export function initRescue(h: RescueHooks) {
     parts.root.add(s.defs.root, raiders.root, s.shots.root, s.squadRoot); world.root.add(parts.root);
     s.parts = parts; s.raiders = raiders;
   }
+  function dressRaiders(s: Session, makeModel: (type: string) => T.Object3D | null) { s.raiders.root.removeFromParent(); s.raiders.dispose(); s.raiders = new EnemyViews(s.m.mission, makeModel); s.parts.root.add(s.raiders.root); }
   /** The field's solid things in world coordinates: the farmhouse, the camp's tent and the decor (never the pads or lanes). */
   function fieldObstacles(field: Field, o: Orientation) {
     void field; const list: Array<{ x: number; z: number; r: number }> = [];
