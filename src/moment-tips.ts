@@ -8,6 +8,7 @@
  * The rules are pure (pickTip, tests); the bubble is one fixed element moved with a transform, positioned each frame
  * only while a tip is up, and the rules are read five times a second.
  */
+import { viewWidth, viewHeight } from './viewport.ts';
 import { t } from './i18n.ts';
 import { hasSeen, type FirstRun, type FirstSeen } from './first-run.ts';
 
@@ -67,10 +68,10 @@ export function mountMomentTips(h: TipHost) {
     if (!tip) return;
     let x: number, y: number;
     if (tip.at === 'bag') { const b = h.bag(), r = b?.getBoundingClientRect(); if (!r || !r.width) { el.hidden = true; return; } x = r.left + r.width / 2; y = r.bottom + 4; el.classList.add('below'); }
-    else { const p = h.screen(tip.at.x, tip.at.y, tip.at.z); if (!p.front || p.x < 0 || p.x > innerWidth || p.y < 0 || p.y > innerHeight) { el.hidden = true; return; } x = p.x; y = p.y; el.classList.toggle('below', y < TOP_STRIP + 70); }
+    else { const p = h.screen(tip.at.x, tip.at.y, tip.at.z); if (!p.front || p.x < 0 || p.x > viewWidth() || p.y < 0 || p.y > viewHeight()) { el.hidden = true; return; } x = p.x; y = p.y; el.classList.toggle('below', y < TOP_STRIP + 70); }
     el.hidden = false;
     // Keep the bubble on screen: shift it sideways inside a 16 px gutter, the tail stays on the anchor.
-    const half = (bubble.offsetWidth || 200) / 2, shift = Math.min(innerWidth - 16 - half, Math.max(16 + half, x)) - x;
+    const half = (bubble.offsetWidth || 200) / 2, shift = Math.min(viewWidth() - 16 - half, Math.max(16 + half, x)) - x;
     const pos = `${x.toFixed(0)},${y.toFixed(0)},${shift.toFixed(0)}`; if (pos === lastPos) return; lastPos = pos;
     el.style.transform = `translate(${x.toFixed(0)}px, ${y.toFixed(0)}px)`; bubble.style.setProperty('--mt-shift', `${shift.toFixed(0)}px`);
   }

@@ -1,3 +1,4 @@
+import { viewWidth, viewHeight } from './viewport.ts';
 import * as T from 'three';
 import type { World } from './world.ts';
 import { t } from './i18n.ts';
@@ -24,9 +25,9 @@ export class ChatBubbles {
       b.left -= dt;
       if (b.left <= 0 || off) { b.el.remove(); this.bubbles.delete(who); continue; }
       const p = b.at(); this.v.set(p.x, 2.3, p.z).project(w.camera);
-      let x = (this.v.x + 1) / 2 * innerWidth, y = (1 - this.v.y) / 2 * innerHeight;
-      if (b.edge) { if (this.v.z > 1) x = innerWidth - x; x = Math.max(124, Math.min(innerWidth - 124, x)); y = Math.max(Math.min(320, innerHeight * .5), Math.min(innerHeight * .56, y)); this.v.z = 0; }
-      const hide = this.v.z > 1 || x < 0 || x > innerWidth || y < 50; x = Math.max(118, Math.min(innerWidth - 118, x)); // all of it on the screen, also for a speaker at its edge
+      let x = (this.v.x + 1) / 2 * viewWidth(), y = (1 - this.v.y) / 2 * viewHeight();
+      if (b.edge) { if (this.v.z > 1) x = viewWidth() - x; x = Math.max(124, Math.min(viewWidth() - 124, x)); y = Math.max(Math.min(320, viewHeight() * .5), Math.min(viewHeight() * .56, y)); this.v.z = 0; }
+      const hide = this.v.z > 1 || x < 0 || x > viewWidth() || y < 50; x = Math.max(118, Math.min(viewWidth() - 118, x)); // all of it on the screen, also for a speaker at its edge
       b.el.style.visibility = hide ? 'hidden' : ''; b.el.style.transform = `translate(${x.toFixed(0)}px, ${y.toFixed(0)}px) translate(-50%, -100%)`;
     }
   }

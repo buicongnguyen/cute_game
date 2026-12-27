@@ -64,13 +64,12 @@ function cardMaterial(map: T.Texture) {
 export class DropView {
   cards: T.InstancedMesh; rings: T.InstancedMesh; atlas: IconAtlas;
   private cell: T.InstancedBufferAttribute; private capacity = 0;
-  private tags = new Map<number, { el: HTMLElement; text: string; warn: boolean }>();
   private m = new T.Matrix4(); private q = new T.Quaternion(); private e = new T.Euler(0, 0, 0, 'YXZ'); private s = new T.Vector3(); private p = new T.Vector3();
   private colors: Record<Rarity, T.Color> = { common: new T.Color(RING_COLORS.common), rare: new T.Color(RING_COLORS.rare), legendary: new T.Color(RING_COLORS.legendary) };
   private cardMat: T.MeshBasicMaterial; private ringGeo = new T.RingGeometry(.55, .75, 32).rotateX(-Math.PI / 2); private cardGeo = new T.PlaneGeometry(1, 1);
   private ringMat = new T.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: .7, depthWrite: false });
 
-  constructor(private scene: T.Scene, layer: HTMLElement, iconUrl: (id: string) => string | null) {
+  constructor(private scene: T.Scene, iconUrl: (id: string) => string | null) {
     this.atlas = new IconAtlas(iconUrl); this.cardMat = cardMaterial(this.atlas.texture);
     this.cell = new T.InstancedBufferAttribute(new Float32Array(0), 2);
     this.cards = this.rings = null!; this.grow(32);
@@ -85,8 +84,8 @@ export class DropView {
     this.rings.setColorAt(0, this.colors.common); this.rings.renderOrder = 1;
   }
 
-  /** Re-pose every card toward the camera and refresh the pills. Call with up-to-date camera matrices. */
-  sync(drops: Drop[], time: number, camera: T.Camera, hero: { x: number; z: number }, width: number, height: number) {
+  /** Re-pose every card toward the camera. Call with up-to-date camera matrices. */
+  sync(drops: Drop[], time: number, camera: T.Camera) {
     if (!drops.length && this.idle) return; // nothing lying about and the meshes are already hidden: no sets, uploads or tag work
     if (drops.length > this.capacity) this.grow(Math.max(drops.length, this.capacity * 2));
     const live = new Set(drops.map(d => d.item)), cam = camera.position;
@@ -108,21 +107,14 @@ export class DropView {
     this.cards.count = this.rings.count = n; this.cards.visible = this.rings.visible = n > 0; // no draws at all without drops
     this.cards.instanceMatrix.needsUpdate = this.rings.instanceMatrix.needsUpdate = this.cell.needsUpdate = true;
     if (this.rings.instanceColor) this.rings.instanceColor.needsUpdate = true;
-    this.syncTags(drops, camera, hero, width, height);
     this.idle = n === 0;
   }
   private idle = false;
-
-  private syncTags(_drops:Drop[],_camera:T.Camera,_hero:{x:number;z:number},_width:number,_height:number){
-    for(const tag of this.tags.values())tag.el.remove();this.tags.clear();
-  }
-
 }
 
 /** The parts of World the drops need (kept structural so tests and tools can fake it). */
 export interface DropWorld { scene: T.Scene; camera: T.Camera; position: T.Vector3; root: T.Object3D; environment: { layout: EnvironmentLayout } }
 export interface DropHooks {
-  layer: HTMLElement;
   iconUrl: (id: string) => string | null;
   item: (id: string) => { name: string; rare?: boolean; legend?: boolean } | undefined;
   alive: () => boolean;
@@ -142,13 +134,13 @@ export function createDrops(world: DropWorld, h: DropHooks, seed = (Date.now() &
   const hero = () => ({ x: world.position.x, z: world.position.z, alive: h.alive() });
   // A rebuild swaps world.root (planet change, visits): drops stay on the map they fell on, like the reference.
   const mapKey = () => world.root;
-  const sim = new DropManager(seed), view = new DropView(world.scene, h.layer, h.iconUrl);
+  const sim = new DropManager(seed), view = new DropView(world.scene, h.iconUrl);
   let key = mapKey(), stack = 0, stackT = 0;
   // Pose the cards just before each frame's draw, so they track the camera with no one-frame lag.
   const previous = world.scene.onBeforeRender;
   world.scene.onBeforeRender = function (this: T.Scene, ...args: Parameters<T.Scene['onBeforeRender']>) {
     previous.apply(this, args); const camera = args[2];
-    if (camera === world.camera) view.sync(sim.drops, sim.time, camera, hero(), innerWidth, innerHeight);
+    if (camera === world.camera) view.sync(sim.drops, sim.time, camera);
   };
   const api = {
     sim, view,

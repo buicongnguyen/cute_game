@@ -37,7 +37,7 @@ export function mount(s: GameServices) {
   const places = homeMap().data.places as MapPlace[], save = () => s.state(), size = (id: LandId) => save().land?.[id]?.n ?? 0;
   /** The land is shown on the player's own home world, alone; a mode or a visit has none. */
   const mine = () => landKit.ready && g.solo() && w.state === save() && w.planet === 'home' && !document.body.classList.contains('in-mode');
-  const grass = toonMaterial({ vertexColors: true, map: mown(), transparent: true, depthWrite: false, side: T.DoubleSide }), plain = toonMaterial({ vertexColors: true }); grass.userData.sharedKit = plain.userData.sharedKit = true;
+  const grass = toonMaterial({ vertexColors: true, map: mown(), transparent: true, depthWrite: false, side: T.DoubleSide, forceSinglePass: true }), plain = toonMaterial({ vertexColors: true }); grass.userData.sharedKit = plain.userData.sharedKit = true;
   let drawn: Partial<Record<LandId, Drawn>> = {}, root: T.Object3D | null = null, shown = false, clock = 0, time = 0, beat = 0, growing: { id: LandId; k: number; from: number; tree: T.Group } | null = null, open: LandId | null = null, look = '';
   let homes = false, rise: { id: LandId; k: number; cabin: T.Group } | null = null;
   const house = (id: LandId) => save().land?.[id]?.h;

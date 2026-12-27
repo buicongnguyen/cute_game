@@ -1,5 +1,6 @@
 import type * as T from 'three';
 import { perfFlags } from './perf-flags.ts';
+import { settle } from './draw-kinds.ts';
 
 /**
  * Matrix upkeep for big scenes, after the reference (it turns the scene's automatic matrix update off and runs its own).
@@ -44,7 +45,7 @@ function visit(o: Tracked, parentChanged: boolean) {
   // object whose matrix is composed here the flag says nothing the position/rotation/scale cache does not already say.
   const auto = o.matrixAutoUpdate && perfFlags.trustTransforms;
   let changed = parentChanged || (o.matrixWorldNeedsUpdate && !auto) || !!o._stale || o._parent !== o.parent;
-  o._parent = o.parent;
+  if (o._parent !== o.parent) { if (o._parent === undefined && perfFlags.drawKinds) settle(o); o._parent = o.parent; }
   if (!o.matrixAutoUpdate) o._trs = undefined; // Returning from a manual matrix must recompose TRS.
   if (o.matrixAutoUpdate && moved(o)) { o.matrix.compose(o.position, o.quaternion, o.scale); changed = true; }
   if (changed) {

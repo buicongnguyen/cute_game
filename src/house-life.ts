@@ -6,6 +6,7 @@
  * Per frame it only measures distances to a fixed list and moves one bubble; the prompt's DOM changes only when the
  * nearest activity (or its cooldown second) changes.
  */
+import { viewWidth, viewHeight } from './viewport.ts';
 import { t } from './i18n.ts';
 import type { Entity, World } from './world.ts';
 import type { HouseSession, ActivityEntity } from './house-session.ts';
@@ -118,7 +119,7 @@ export function initHouseLife(d: LifeDeps) {
   /** Trophies, photos and paintings follow the save (rebuilds the batch only when they change). */
   const syncDecor = () => { if (view.setDecor(decorSignature(world.state), decorPlacements(world.state))) void 0; };
 
-  const project = (x: number, y: number, z: number) => { v.set(x, y, z).project(world.camera); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight] as const; };
+  const project = (x: number, y: number, z: number) => { v.set(x, y, z).project(world.camera); return [(v.x + 1) / 2 * viewWidth(), (1 - v.y) / 2 * viewHeight()] as const; };
   const frame = (dt: number) => {
     if (!house.inside) { if (!prompt.hidden) prompt.hidden = true; if (!bubble.hidden) bubble.hidden = true; view.highlight.visible = false; if (music.playing || radio.want) music.stop(); return; }
     if (music.playing && !d.soundOn()) music.stop(); // sound switched off in Settings
@@ -141,7 +142,7 @@ export function initHouseLife(d: LifeDeps) {
       chatLeft -= dt;
       // A friend who left (sent out, the house rebuilt) takes the bubble away; the DOM is written only when it moves.
       if (chatLeft <= 0 || !chatFriend || !chatFriend.parent) { bubble.hidden = true; chatFriend = null; queue.length = 0; }
-      else { const p = chatFriend.position, [x, y] = project(p.x, p.y + 1.9, p.z), at = x < 90 || x > innerWidth - 90 || y < 60 ? 'hidden' : `translate(${x.toFixed(0)}px, ${y.toFixed(0)}px) translate(-50%, -100%)`;
+      else { const p = chatFriend.position, [x, y] = project(p.x, p.y + 1.9, p.z), at = x < 90 || x > viewWidth() - 90 || y < 60 ? 'hidden' : `translate(${x.toFixed(0)}px, ${y.toFixed(0)}px) translate(-50%, -100%)`;
         if (at !== bubbleAt) { bubbleAt = at; if (at === 'hidden') bubble.style.visibility = 'hidden'; else { bubble.style.visibility = ''; bubble.style.transform = at; } } }
     } else if (queue.length) {
       // The reply of a two-friend exchange follows the first line.

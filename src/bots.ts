@@ -1,3 +1,4 @@
+import { viewWidth, viewHeight } from './viewport.ts';
 import * as T from 'three';
 import * as M from './model.ts';
 import * as F from './farm.ts';
@@ -109,15 +110,15 @@ export function initBots(game: GameBridge) {
     // In a fight: no bubble near it (unless that neighbour's meeting passed its roll), and never one over the target.
     let tx = NaN, ty = NaN;
     const foe = fighting && fightSense ? fightTarget(fightSense) : null;
-    if (foe) { v.set(foe.x, 1, foe.z).project(world.camera); if (v.z <= 1) { tx = (v.x + 1) / 2 * innerWidth; ty = (1 - v.y) / 2 * innerHeight; } }
+    if (foe) { v.set(foe.x, 1, foe.z).project(world.camera); if (v.z <= 1) { tx = (v.x + 1) / 2 * viewWidth(); ty = (1 - v.y) / 2 * viewHeight(); } }
     for (const [id, r] of runs) {
       const quiet = fighting && !(busy === id && r.fightOk) && Math.hypot(r.w.x - world.position.x, r.w.z - world.position.z) < 40;
       let b = bubbles.get(id); const on = !quiet && !!r.say && r.say.until > clock && world.remotePlayers.get(id)?.mesh.visible;
       if (!on) { if (b) b.style.display = 'none'; continue; }
       if (!b) { b = el('div', 'bot-bubble'); (document.getElementById('bubble-layer') ?? document.body).append(b); bubbles.set(id, b); }
       const mesh = world.remotePlayers.get(id)!.mesh; v.set(mesh.position.x, mesh.position.y + 2.7 * Math.max(.6, mesh.scale.x), mesh.position.z).project(world.camera);
-      const x = (v.x + 1) / 2 * innerWidth, y = (1 - v.y) / 2 * innerHeight;
-      if (v.z > 1 || x < -60 || x > innerWidth + 60 || y < 0 || y > innerHeight || bubbleCovers(x, y, tx, ty)) { b.style.display = 'none'; continue; }
+      const x = (v.x + 1) / 2 * viewWidth(), y = (1 - v.y) / 2 * viewHeight();
+      if (v.z > 1 || x < -60 || x > viewWidth() + 60 || y < 0 || y > viewHeight() || bubbleCovers(x, y, tx, ty)) { b.style.display = 'none'; continue; }
       if (b.textContent !== r.say!.text) b.textContent = r.say!.text;
       b.style.display = ''; b.style.transform = `translate(${x.toFixed(0)}px, ${y.toFixed(0)}px) translate(-50%, -100%)`;
     }

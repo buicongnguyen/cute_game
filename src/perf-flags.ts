@@ -17,6 +17,8 @@ export const perfFlags = {
   freezeStaticTrees: true,
   /** The matrix pass trusts the position/rotation/scale cache instead of three.js's matrixWorldNeedsUpdate on objects it composes itself. */
   trustTransforms: true,
+  /** Each kind of mesh draws with its own face of a shared material, so three.js looks no shader up twice a frame (draw-kinds.ts). */
+  drawKinds: true,
   /** Merged outline hulls are built once per kit part and placement and shared (outline.ts).
    * Off builds every hull again, as before. */
   cacheHulls: true,

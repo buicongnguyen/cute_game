@@ -5,6 +5,7 @@
  * FIX-PLAN 4.6): the market, the outfitters, a creature to defeat. Its × turns this automatic pointing off for the save
  * (`setOff`); a tap on the quest tracker turns it back on.
  */
+import { viewWidth, viewHeight } from './viewport.ts';
 import * as T from 'three';
 import { t } from './i18n.ts';
 import type { World } from './world.ts';
@@ -66,7 +67,7 @@ export function mountGardenGuide(host: GardenGuideHost) {
       group.position.set(goal.x, .12, goal.z); ring.scale.setScalar(pulse); arrow.position.y = 2.4 + Math.sin(time * 4.2) * .35;
       const text = t(goal.label);
       if (text !== shownText) { shownText = text; textEl.textContent = text; offEl.setAttribute('aria-label', t('Hide the way pointer')); offEl.title = t('Hide the way pointer'); }
-      const p = host.world.screen(goal.x, 1.2, goal.z), w = innerWidth, h = innerHeight;
+      const p = host.world.screen(goal.x, 1.2, goal.z), w = viewWidth(), h = viewHeight();
       const inside = p.front && p.x > 40 && p.x < w - 40 && p.y > 150 && p.y < h - 150;
       if (inside) { if (host.quiet?.()) { pointer.hidden = true; return; } pointer.classList.remove('edge'); pointer.style.transform = `translate(${p.x.toFixed(0)}px, ${(p.y - 78).toFixed(0)}px)`; arrowEl.style.transform = 'rotate(90deg)'; return; }
       const e = edgeArrow(p.x, p.y, w, h, 70, p.front); pointer.classList.add('edge');

@@ -87,7 +87,7 @@ export function ribbons(texture: T.Texture, { homeMap, toonMaterial, groundKeep 
   const geometry = new T.BufferGeometry();
   geometry.setAttribute('position', new T.Float32BufferAttribute(position, 3)); geometry.setAttribute('normal', new T.Float32BufferAttribute(normal, 3)); geometry.setAttribute('color', new T.Float32BufferAttribute(color, 4)); geometry.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); geometry.setIndex(index);
   geometry.computeBoundingSphere();
-  const mesh = new T.Mesh(geometry, toonMaterial({ vertexColors: true, map: texture, transparent: true, depthWrite: false, side: T.DoubleSide }));
+  const mesh = new T.Mesh(geometry, toonMaterial({ vertexColors: true, map: texture, transparent: true, depthWrite: false, side: T.DoubleSide, forceSinglePass: true }));
   mesh.name = 'river-and-road'; mesh.receiveShadow = true; mesh.castShadow = false; mesh.matrixAutoUpdate = false; mesh.renderOrder = -2; mesh.raycast = () => {};
   return mesh;
 }

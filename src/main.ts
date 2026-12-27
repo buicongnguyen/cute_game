@@ -138,7 +138,7 @@ import { toonMaterial, TOON_RAMP } from './toon.ts';
 import { GUARDIANS, warmPlaces } from './warmth.ts';
 import { DUSK_SKY } from './dusk.ts';
 import { lightHand } from './ember-hand.ts';
-import { creatureKit } from './creature-art.ts';
+import { creatureKit, planetCreatures } from './creature-art.ts';
 import { outlineMaterial } from './outline.ts';
 import { groundKeep, skyTexture } from './look.ts';
 import { produceLots, upgradeCards, cookSellPlan } from './item-views.ts';
@@ -227,6 +227,8 @@ import { needsDuplicateConfirm } from './shop-owned.ts';
 
 // The HUD asks for the same ~40 elements several times a second: remember them while they stay in the page.
 const $found=new Map<string,HTMLElement>();
+/** Asked many times a frame: the live list of dialogs is read, the page is not searched. */
+const dialogs=document.getElementsByTagName('dialog'),dialogOpen=()=>{for(let i=0;i<dialogs.length;i++)if(dialogs[i].open)return true;return false;};
 const $ = <T extends HTMLElement = HTMLElement>(selector: string) => {let el=$found.get(selector);if(!el?.isConnected){el=document.querySelector<HTMLElement>(selector)??undefined;if(el)$found.set(selector,el);}return el as T;};
 /** Write only what changed: an unchanged write still dirties style and layout, 8 times a second on a slow phone. */
 const setText=(el:Element,v:string)=>{if(el.textContent!==v)el.textContent=v;};
@@ -575,7 +577,7 @@ function levelFlash(){for(const el of [$('#xp-fill').parentElement,document.quer
 function change<T>(action:()=>T):T {const before=state.level;const result=action();levelCheck(before);save();updateHud();return result;}
 /** Nothing holds the page: no panel, visit, cottage, flight, mode, placement or fishing, and the explorer stands. */
 function freeNow(){return started&&!uiBlocked()&&!placement&&!visiting&&!fishGame&&state.hp>0&&!world.interior&&!dungeonApi?.active&&!ctfApi?.active&&!rescueApi?.active;}
-function uiBlocked(){return !!modal||!!document.querySelector('#hud.ctl-editing')||!!document.querySelector('dialog[open]')||shipSequence?.busy||!!flight||arriving;}
+function uiBlocked(){return !!modal||$('#hud').classList.contains('ctl-editing')||dialogOpen()||shipSequence?.busy||!!flight||arriving;}
 function botActive(){return started&&!actionHandler&&!document.hidden&&!uiBlocked()&&!placement&&!world.interior&&world.planet==='home'&&state.hp>0;}
 /** 'wardrobe' while the bag was opened from the bedroom wardrobe: it then lists only things to wear (house-stores.ts). */
 let bagMode:'bag'|'wardrobe'='bag';
@@ -669,7 +671,7 @@ function updateHud() {
   // Target frame and boss bar (hud-combat.ts). While a fight is near (or on a phone in the wild) the trackers fold into one chip.
   const hud=app,shown=combatHud.panels(world.enemies,world.selected,world.position.x,world.position.z,started,world.time);hud.classList.toggle('boss-on',shown.boss);hud.classList.toggle('target-on',shown.target);
   const fight=fightNear(world.enemies,world.position.x,world.position.z);if(fight&&!wasFight&&trackerMode==='open')trackerMode='auto';wasFight=fight;
-  const folded=trackerMode==='fold'||trackerMode==='auto'&&(fight||shown.boss||innerWidth<600&&(state.planet!=='home'||world.lastZone!=='Clover Village'));
+  const folded=trackerMode==='fold'||trackerMode==='auto'&&(fight||shown.boss||viewWidth()<600&&(state.planet!=='home'||world.lastZone!=='Clover Village'));
   $('.tracker-stack').classList.toggle('folded',folded);$('#tracker-chip').hidden=!folded;
   const one=oneGoal(state),bounty=one?undefined:progressEntries(state,'bounties')[0];$('#bounty-tracker').hidden=!bounty; // one goal at a time on a new save (first-run.ts oneGoal)
   if(bounty){$('#bounty-title').textContent=t(bounty.title);$('#bounty-task').textContent=t(`${bounty.title} · ${bounty.progress}/${bounty.target}`);$('#bounty-count').textContent=t(bounty.claimed?'✓':`${bounty.progress}/${bounty.target}`);}
@@ -1517,7 +1519,7 @@ world.onInteract=async(e)=>{
   else if(e.kind==='gift'){if(e.index===undefined)return;const outcome=await perform<M.GiftOutcome>('claimGift',{index:e.index!});if(!outcome)return;e.mesh.visible=false;if(outcome.kind==='bomb'){for(const target of world.enemies)if(target.hp>0&&Math.hypot(target.x-e.x,target.z-e.z)<(outcome.radius??4.5))hit(target,Math.round(M.attack(state)*(outcome.damageMultiplier??3)));world.burst(e.x,e.z,'#ffb269',28);checkDefeat();}toast(outcome.label,'🎁');}
 };
 // Loot lands on the ground (drops.ts) and reaches the bag through the pickup magnet: a line in the pickup list by the backpack (gain-feed.ts).
-const drops=createDrops(world,{layer:$('#world-labels'),alive:()=>state.hp>0&&!world.interior,item:id=>Object.hasOwn(M.ITEMS,id)?M.ITEMS[id]:undefined,
+const drops=createDrops(world,{alive:()=>state.hp>0&&!world.interior,item:id=>Object.hasOwn(M.ITEMS,id)?M.ITEMS[id]:undefined,
   iconUrl:id=>Object.hasOwn(M.ITEMS,id)&&M.ITEMS[id].type==='decor'?decorIcon(id)||null:iconPath(id)?iconUrl(iconPath(id)!):null,
   canAdd:(id,n)=>Number.isSafeInteger((state.bag[id]??0)+n)&&M.canAddItem(state,id,n),onPick:d=>{
     const feedback=(id:string,count:number)=>{gainItem(id,count);tone('coin');}; // the pickup list, or the tracker when it counts (gain-feed.ts)
@@ -2200,7 +2202,7 @@ shipSequence=new ShipSequence(world,tone);const ship=shipSequence;
 const spaceHome=mountSpaceHome($('#space-hud'));
 const spaceKeys=new Set<string>(),boostPointers=new Set<number>();let spacePointer:{pointerId:number;x:number;y:number}|null=null,boostHeld=false;
 /** The files another planet shows: its scenery, and the creatures that live away from home. */
-const planetArt=(id:M.PlanetId)=>Promise.all([...kitsFor(id).map(name=>SCENERY_KITS[name].load()),...(id==='home'?[]:[creatureKit.also(KIT_FILES.creaturesAway)])]);
+const planetArt=(id:M.PlanetId)=>Promise.all([...kitsFor(id).map(name=>SCENERY_KITS[name].load()),...(id==='home'?[]:[creatureKit.also(planetCreatures(id))])]);
 const prefetch=(id:M.PlanetId)=>void planetArt(id);
 function leaveWorld(){if(house.inside)house.house.leave();/* the globe's Fly here starts indoors */closeDialog();resetCombat();cancelPlacement();endFishing();world.destination=null;world.route=[];world.selected=null;world.marker.visible=false;world.ring.visible=false;movement.clear();}
 async function launch(){
@@ -2284,7 +2286,7 @@ function updateSpace(dt:number){
   // The autopilot flight plays sped up (4x), so a chosen trip takes seconds.
   for(let remaining=dt*(flight.autopilot?4:1);remaining>0&&flight;){const step=Math.min(.025,remaining);remaining-=step;for(const event of flight.step(step,input))onSpaceEvent(event);}
   if(!flight)return;
-  spaceView!.update(dt,flight,flight.discovered,state.level,innerWidth,innerHeight);spaceView!.render(world.renderer);
+  spaceView!.update(dt,flight,flight.discovered,state.level,viewWidth(),viewHeight());spaceView!.render(world.renderer);
   spaceView!.drawRadar($<HTMLCanvasElement>('#space-radar').getContext('2d')!,flight,flight.discovered,flight.time);
   $('#fuel-fill').style.width=`${flight.fuel}%`;$('#fuel-fill').classList.toggle('low',flight.fuel<20);$('#fuel-text').textContent=t(String(Math.round(flight.fuel)));
   $('#space-speed').textContent=t(String(Math.round(flight.speed*10)));$('#space-energy').textContent=t(String(state.energy));
@@ -2530,7 +2532,7 @@ function frame(now:number){
   // Resizing the WebGL canvas clears its drawing buffer. Apply automatic quality changes
   // before drawing, so the browser never presents an empty frame during a quality transition.
   const graphicsChange=graphics.sample(realDt,started&&!document.hidden&&!uiBlocked()&&performance.now()>settledAt);if(graphicsChange)world.applyGraphics(graphics.profile,graphics.ratio);if(graphics.takeSave())saveGraphics(graphics);
-  world.render();positionLabels();minimap.frame(realDt);fx?.updateText(realDt,innerWidth,innerHeight);
+  world.render();positionLabels();minimap.frame(realDt);fx?.updateText(realDt,viewWidth(),viewHeight());
   for(const listener of frameListeners)listener(dt);
   if(uiElapsed>.12){uiElapsed=0;world.syncCrops();updateHud();updateLabels();if(modal==='plot'||modal==='plant'){const p=state.plots[activePlot],seen=p?`${activePlot}|${p.crop??''}|${p.generation??''}|${state.plots.filter(q=>!q.crop).length}|${autoPlantRow(state,activePlot)}`:'';if(plotSeen&&seen&&seen!==plotSeen)refreshPlot();plotSeen=seen;}else plotSeen='';if(modal==='plot'){const p=state.plots[activePlot];if(p?.crop&&$('#grow-fill')){$('#grow-fill').style.width=`${M.cropProgress(p)*100}%`;$('#grow-time').textContent=t(growText(p));ripeHarvestButton(p);}}if(modal==='pen'){if(penSignature(state)!==penShown)penDialog();else tickPen($('#dialog-body'),state);}
     // Helpers keep working while the market, chest or kitchen is open: redraw it when the bag or chest changes, so no row offers what is gone.

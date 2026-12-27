@@ -42,9 +42,9 @@ function fixture({slot=0,storage=new Map()}={}){
   const document={body,hidden:false,createElement(tag){const e=new Element(tag);elements.push(e);return e;},createTextNode:text=>({textContent:text}),getElementById:id=>elements.find(e=>e.id===id)??null,querySelector:q=>q==='dialog[open]'?elements.find(e=>e.tag==='dialog'&&e.open):null};
   const world={planet:'home',interior:null,networkRole:null,position:{x:0,z:0},camera:new T.PerspectiveCamera(),remotePlayers:new Map(),friendIds:new Set(),enemies:[],blocked:()=>false,burst(){},
     removeRemotePlayer(id){this.remotePlayers.delete(id);},addRemotePlayer(id,pose){this.remotePlayers.set(id,{pose,mesh:{visible:pose.planet===this.planet,position:{x:pose.x,y:pose.y,z:pose.z},scale:{x:1}}});},updateRemotePlayer(id,pose){this.addRemotePlayer(id,pose);},damageEnemy(e,n){e.hp=Math.max(0,e.hp-n);damage.push(n);}};
-  const state=M.newGame('Explorer');
+  const state=M.newGame('Explorer'),hud=new Element('div');
   const ctx=vm.createContext({exports:{},...logic,socialHold,T,M,F,CROPS,ITEMS,TalkBag,BOT_LINES,replyTo,neighboursKey:()=>neighboursKey(slot),iconPath:()=>null,t:(s,v={})=>s.replace(/\{(\w+)\}/g,(_,k)=>String(v[k]??k)),
-    localStorage:{getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,v)},document,window:{setTimeout:fn=>timers.push(fn)},setTimeout:fn=>timers.push(fn),innerWidth:800,innerHeight:600,
+    localStorage:{getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,v)},document,window:{setTimeout:fn=>timers.push(fn)},setTimeout:fn=>timers.push(fn),viewWidth:()=>800,viewHeight:()=>600,$:()=>hud,dialogOpen:()=>elements.some(e=>e.tag==='dialog'&&e.open),
     started:true,actionHandler:null,placement:null,shipSequence:null,flight:null,arriving:false,visiting:null,fishGame:null,modal:'',world,state});
   vm.runInContext(mainCompiled,ctx);
   const game={getWorld:()=>world,getState:()=>state,ownsItem:id=>!!state.bag[id],botContext:()=>ctx.hooks.botContext(),botHit:(...a)=>ctx.hooks.botHit(...a),
