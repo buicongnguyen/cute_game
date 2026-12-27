@@ -7,10 +7,10 @@ legs, jaws and tails it has. See CONTRACT.md, "Creatures".
 Run from the repository root (parts of the list can run at the same time):
 
     blender -b --factory-startup --python art/blender/kit/sculpt_creatures.py -- [--only wolf,bear] [--set home]
-    blender -b --factory-startup --python art/blender/kit/sculpt_creatures.py -- --pack [--models DIR]
+    blender -b --factory-startup --python art/blender/kit/sculpt_creatures.py -- --pack [--set night,morning] [--models DIR]
 
 The first form writes one `<id>.pickle` per creature to art/generated/kit/creatures; `--pack` joins them into
-creatures.glb (home), creatures-guards.glb (its four guardians), creatures-<planet>.glb, creatures-titan-<planet>.glb (one titan each) creatures-vault.glb, creatures-story.glb (its people) and creatures-giants.glb (the sleeper) in public/assets/models. Then `npm run art:compress`.
+creatures.glb (home), creatures-guards.glb (its four guardians), creatures-<planet>.glb, creatures-titan-<planet>.glb (one titan each) creatures-vault.glb, creatures-night.glb and creatures-morning.glb (the people of the story) in public/assets/models. Then `npm run art:compress`.
 """
 import os
 import pickle
@@ -29,7 +29,7 @@ import creatures_vault  # noqa: E402
 REPO = os.path.normpath(os.path.join(HERE, '..', '..', '..'))
 OUT = os.path.join(REPO, 'art', 'generated', 'kit', 'creatures')
 MODELS = os.path.join(REPO, 'public', 'assets', 'models')
-SETS = {'home': creatures_home.HOME, 'guards': creatures_home.GUARDS, **creatures_away.SETS, 'vault': creatures_vault.VAULT, 'story': creatures_story.STORY, 'giants': creatures_story.GIANTS, **{'titan-' + p: [m] for p, m in creatures_titans.TITANS.items()}}
+SETS = {'home': creatures_home.HOME, 'guards': creatures_home.GUARDS, **creatures_away.SETS, 'vault': creatures_vault.VAULT, 'night': creatures_story.NIGHT, 'morning': creatures_story.MORNING, **{'titan-' + p: [m] for p, m in creatures_titans.TITANS.items()}}
 
 
 def option(name, default=''):
@@ -38,8 +38,11 @@ def option(name, default=''):
 
 def main():
     os.makedirs(OUT, exist_ok=True)
+    sets = option('--set').split(',') if '--set' in sys.argv else SETS
     if '--pack' in sys.argv:
         for planet, makers in SETS.items():
+            if planet not in sets:
+                continue
             pairs = [(m(), os.path.join(OUT, m().id + '.pickle')) for m in makers]
             pairs = [(c, pickle.load(open(p, 'rb'))) for c, p in pairs if os.path.exists(p)]
             name = 'creatures.glb' if planet == 'home' else 'creatures-%s.glb' % planet
@@ -48,7 +51,7 @@ def main():
         return
     only = option('--only').split(',') if '--only' in sys.argv else None
     for planet, makers in SETS.items():
-        if '--set' in sys.argv and planet != option('--set'):
+        if planet not in sets:
             continue
         for m in makers:
             c = m()

@@ -5,7 +5,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { pathToFileURL } from 'node:url';
-import { dismissWelcome } from './browser-start.mjs';
+import { dismissWelcome, launchGame } from './browser-start.mjs';
 
 const url = process.env.HUD_LAYOUT_URL;
 const VIEWS = {
@@ -43,7 +43,7 @@ const AUDIT = () => {
 
 for (const [name, view] of Object.entries(VIEWS)) {
   test(`item tiles are full size, never overlap and the panel scrolls at ${name}`, { skip: !url && 'set HUD_LAYOUT_URL to a running DEV server', timeout: 180000 }, async () => {
-    const browser = await (await chromium()).launch({ args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] });
+    const browser = await launchGame(await chromium());
     try {
       const page = await (await browser.newContext(view)).newPage();
       await page.routeWebSocket(socketUrl => new URL(socketUrl).searchParams.has('token'), () => {});

@@ -1,3 +1,4 @@
+import { MORNING, NIGHT } from '../src/story/actor.ts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
@@ -34,7 +35,7 @@ test('every wild creature has one skinned body with the bones its movement needs
 test('home\'s common creatures come with the first visit, its guardians, every other planet\'s, each titan and the Vault\'s on their own', () => {
   assert.equal(CREATURE_FILES.length, 20);
   const name = (url?: string) => url?.split('/').pop()!.split('?')[0], disk = readdirSync(new URL('../public/assets/models', import.meta.url)).filter(f => f.startsWith('creatures')).sort();
-  assert.deepEqual(CREATURE_FILES.map(name).sort(), disk, 'no file without a use, no use without a file');
+  assert.deepEqual([...CREATURE_FILES, NIGHT, MORNING].map(name).sort(), disk, 'no file without a use, no use without a file');
   for (const id of PLANETS.home.bosses) if (!Object.hasOwn(TITANS, id)) assert.equal(name(creatureFile(id)), 'creatures-guards.glb');
   assert.equal(name(planetCreatures('home')), 'creatures.glb'); assert.equal(name(planetCreatures('ice')), 'creatures-ice.glb');
   for (const [id, planet] of Object.entries(PLANETS)) for (const type of new Set(planet.spawns.map(s => s[0]))) { const file = creatureFile(type); if (file) assert.ok([planetCreatures(id), creatureKit && planetCreatures('home')].includes(file), `${type} on ${id} is in ${name(file)}`); }

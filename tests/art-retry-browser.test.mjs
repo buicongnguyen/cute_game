@@ -4,7 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { pathToFileURL } from 'node:url';
-import { dismissWelcome } from './browser-start.mjs';
+import { dismissWelcome, launchGame } from './browser-start.mjs';
 
 const url = process.env.HUD_LAYOUT_URL;
 const skip = !url && 'set HUD_LAYOUT_URL to a running DEV server';
@@ -36,7 +36,7 @@ async function open(browser, block) {
 }
 
 test('models whose first download fails appear after the automatic retry, without a reload', { skip, timeout: 120000 }, async () => {
-  const browser = await (await chromium()).launch({ args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] });
+  const browser = await launchGame(await chromium());
   try {
     const { page, tries } = await open(browser, n => n === 1);
     await page.waitForFunction(() => window.__zoo.world.entities.some(e => e.mesh.userData.refinedAsset === 'cottage'), null, { timeout: 30000 });
@@ -47,7 +47,7 @@ test('models whose first download fails appear after the automatic retry, withou
 });
 
 test('models still missing after the quick retries show a note, and tapping it brings them in', { skip, timeout: 120000 }, async () => {
-  const browser = await (await chromium()).launch({ args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] });
+  const browser = await launchGame(await chromium());
   try {
     let offline = true;
     const { page } = await open(browser, () => offline);

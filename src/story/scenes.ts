@@ -4,40 +4,54 @@
  * that breaks in only hides it. Its id is noted when it is over or skipped, so one cut short by a reload comes again.
  */
 import type { SaveState } from '../model.ts';
-import { SCRIPT, type Line, type SceneId } from './lines.ts';
+import { SCRIPT, type Ask, type Line, type SceneId, type Script } from './lines.ts';
 
 /** 'deed': its deed has become the current one. 'done': it was finished. 'visit': its place was reached. 'free': its cage was opened. */
 export type SceneOn = 'deed' | 'done' | 'visit' | 'free';
-export interface Scene { id: SceneId; on: SceneOn; deed: string }
-const scene = (id: SceneId, on: SceneOn, deed: string): Scene => ({ id, on, deed });
+/** `film`: shown as pictures (films.ts), its lines under them. `home`: it waits until the explorer is home. */
+export interface Scene { id: SceneId; on: SceneOn; deed: string; film?: true; home?: true }
+const scene = (id: SceneId, on: SceneOn, deed: string, how?: 'film' | 'home'): Scene => ({ id, on, deed, ...(how === 'film' && { film: true }), ...(how === 'home' && { home: true }) });
+/** A planet's four usual moments: the call to go there, the first look round, the page found, its big one calmed. */
+const planet = (key: string, call: SceneId, land: SceneId, page: SceneId, foe: string, calm: SceneId) => [scene(call, 'deed', key + '.fly'), scene(land, 'done', key + '.fly'), scene(page, 'done', key + '.page'), scene(calm, 'done', `${key}.${foe}`)];
 export const SCENES: readonly Scene[] = [
-  scene('ember-out', 'deed', 'p.ember'), scene('first-coal', 'done', 'p.ember'), scene('weapon', 'deed', 'p.weapon'), scene('fence', 'deed', 'p.gate'), scene('fence-saved', 'done', 'p.gate'), scene('seeds', 'deed', 'l.plant'), scene('own-ground', 'done', 'l.plant'),
+  scene('theft', 'deed', 'p.ember', 'film'), scene('ember-out', 'deed', 'p.ember'), scene('first-coal', 'done', 'p.ember'), scene('weapon', 'deed', 'p.weapon'), scene('fence', 'deed', 'p.gate'), scene('fence-saved', 'done', 'p.gate'), scene('soot', 'deed', 'p.soot'), scene('page-1', 'done', 'p.soot'), scene('seeds', 'deed', 'l.plant'), scene('own-ground', 'done', 'l.plant'),
   scene('come-see', 'deed', 'c1.pepper'),  scene('sprout-missing', 'done', 'c1.pepper'), scene('camp', 'done', 'c1.camp'), scene('get-strong', 'deed', 'c1.strong'), scene('soup-wanted', 'deed', 'c1.soup'), scene('soup-ready', 'done', 'c1.soup'),
   scene('hollow', 'visit', 'c1.treant'), scene('treant-calm', 'done', 'c1.treant'), scene('sprout-free', 'free', 'c1.home'), scene('sprout-home', 'done', 'c1.home'), scene('hungry-tree', 'deed', 'l.grow'), scene('neighbour', 'done', 'l.home'),
+  ...planet('t1', 'rocket', 'toy-land', 'page-2', 'robot', 'robot-calm'), scene('thief', 'visit', 't1.nib'), scene('caught', 'done', 't1.nib'),
   scene('barley-missing', 'done', 'c2.pepper'), scene('cart', 'done', 'c2.cart'), scene('cake-wanted', 'deed', 'c2.cake'), scene('cake-ready', 'done', 'c2.cake'), scene('get-stronger', 'deed', 'c2.strong'),
   scene('den', 'visit', 'c2.bear'), scene('bear-calm', 'done', 'c2.bear'), scene('barley-free', 'free', 'c2.home'), scene('barley-home', 'done', 'c2.home'),
+  ...planet('k1', 'sweet', 'candy-land', 'page-3', 'cake', 'cake-calm'), scene('nib-talk', 'done', 'k1.nib'), scene('nib-home', 'done', 'k1.nib', 'home'),
   scene('swamp-cold', 'deed', 's.croc'), scene('lagoon', 'visit', 's.croc'), scene('croc-calm', 'done', 's.croc'),
+  ...planet('j1', 'green', 'jungle-land', 'page-4', 'gorilla', 'gorilla-calm'),
   scene('meadow-cold', 'deed', 's.mushking'), scene('court', 'visit', 's.mushking'), scene('mushking-calm', 'done', 's.mushking'),
-  scene('feast-ready', 'deed', 'f.feast'), scene('feast', 'done', 'f.feast'),
+  ...planet('i1', 'frost', 'ice-land', 'page-5', 'yeti', 'yeti-calm'),
+  scene('feast-ready', 'deed', 'f.feast'), scene('feast', 'done', 'f.feast'), scene('voice', 'deed', 'o1.fly', 'home'),
+  ...planet('o1', 'after-feast', 'ocean-land', 'page-6', 'leviathan', 'leviathan-calm'),
+  ...planet('v1', 'stove', 'lava-land', 'page-7', 'golem', 'golem-calm'),
+  ...planet('w1', 'count', 'cloud-land', 'page-8', 'phoenix', 'phoenix-calm'),
+  scene('under', 'deed', 'd1.fly'), scene('night-land', 'done', 'd1.fly'), scene('wick', 'done', 'd1.wick'), scene('mum', 'done', 'd1.lord'),
+  scene('last-supper', 'deed', 'm.light', 'home'), scene('morning', 'done', 'm.light', 'film'), scene('after', 'done', 'm.light'),
 ];
+export const isFilm = (id: SceneId | null) => !!id && SCENES.some(x => x.id === id && x.film);
 const done = (s: SaveState, deed: string) => !!s.tale?.done.includes(deed);
-/** The one scene for this moment, or null. */
-export const sceneFor = (on: SceneOn, deed: string): SceneId | null => SCENES.find(x => x.on === on && x.deed === deed)?.id ?? null;
+/** The scenes for this moment, in order; most have one or none. */
+export const scenesFor = (on: SceneOn, deed: string): SceneId[] => SCENES.filter(x => x.on === on && x.deed === deed).map(x => x.id);
+export const sceneFor = (on: SceneOn, deed: string): SceneId | null => scenesFor(on, deed)[0] ?? null;
 /** The scenes after deeds.ts advance: what each finished deed says, then the opening of the deed that is now the current one. */
 export function scenesAfter(finished: readonly { deed: { id: string }; swept?: true }[], current: string | null): SceneId[] {
-  const ids = finished.map(f => f.swept ? null : sceneFor('done', f.deed.id));
-  if (finished.length && current) ids.push(sceneFor('deed', current));
-  return ids.filter(id => id !== null);
+  const ids = finished.flatMap(f => f.swept ? [] : scenesFor('done', f.deed.id));
+  return finished.length && current ? [...ids, ...scenesFor('deed', current)] : ids;
 }
 /**
  * What a page that just loaded still owes: scenes cut short by a reload, and the opening of the deed the player is on.
- * `current` is that deed's id; `changed` is openTale's answer (the save is from before the story).
+ * `current` is that deed's id; `changed` is openTale's answer (the save is from before the story). Whoever was past the
+ * first deed before the story had its opening film sees it once, as last night.
  */
 export function owedScenes(s: SaveState, current: string | null, changed: boolean): SceneId[] {
-  const seen = s.tale?.seen ?? [], out: SceneId[] = changed ? ['changed'] : [];
+  const seen = s.tale?.seen ?? [], late = !seen.includes('theft') && done(s, 'p.ember'), out: SceneId[] = [...late ? ['theft' as const] : [], ...changed ? ['changed' as const] : late ? ['dream' as const] : []];
   // Only what the last finished deed left: an older gap (a swept deed) is no longer news.
   const last = s.tale?.done.at(-1);
-  for (const x of SCENES) if (!seen.includes(x.id) && (x.on === 'done' && x.deed === last || x.on === 'deed' && x.deed === current)) out.push(x.id);
+  for (const x of SCENES) if (!seen.includes(x.id) && !out.includes(x.id) && (x.on === 'done' && x.deed === last || x.on === 'deed' && x.deed === current)) out.push(x.id);
   return out;
 }
 
@@ -47,12 +61,18 @@ export const LINES_PER_PAGE = 2;
 /** A breath between two scenes, in seconds. */
 const GAP = .7;
 /** `scene`: null for a passing remark (`say`), which no save remembers. */
-export interface Page { scene: SceneId | null; lines: readonly Line[]; page: number; pages: number }
+export interface Page { scene: SceneId | null; lines: readonly Line[]; page: number; pages: number; /** The page waits for an answer. */ ask?: Ask }
 
-/** A scene's pages: one speaker each, at most LINES_PER_PAGE lines. */
-export function pagesOf(all: readonly Line[]): (readonly Line[])[] {
-  const out: Line[][] = [];
-  for (const line of all) { const last = out.at(-1); if (last && last.length < LINES_PER_PAGE && last[0][0] === line[0]) last.push(line); else out.push([line]); }
+const asks = (x: Line | Ask): x is Ask => !Array.isArray(x);
+/** A scene's pages: one speaker each, at most LINES_PER_PAGE lines; a question ends its page. Lines for another answer than the one in `choices` are left out. */
+export function pagesOf(all: Script[string], choices: Readonly<Record<string, string>> = {}): { lines: Line[]; ask?: Ask }[] {
+  const out: { lines: Line[]; ask?: Ask }[] = [];
+  for (const x of all) {
+    const last = out.at(-1);
+    if (asks(x)) { if (last) last.ask = x; continue; }
+    if (x[2]) { const [question, answer] = x[2].split('='); if (choices[question] !== answer) continue; }
+    if (last && !last.ask && last.lines.length < LINES_PER_PAGE && last.lines[0][0] === x[0]) last.lines.push(x); else out.push({ lines: [x] });
+  }
   return out;
 }
 
@@ -78,19 +98,27 @@ export class SceneQueue {
     if (busy || this.gap) return null;
     // A scene whose moment passed while it waited is dropped, but never one that has begun.
     while (this.waiting.length && !this.view && !this.page && !this.fresh(this.waiting[0])) this.waiting.shift();
+    // One that is told at home lets the others by.
+    if (!this.view && !this.page) { const at = this.waiting.findIndex(w => this.here(w)); if (at < 0) return null; if (at) this.waiting.unshift(...this.waiting.splice(at, 1)); }
     const id = this.waiting[0]; if (!id) return null;
     if (!this.view) {
-      const pages = pagesOf(typeof id === 'string' ? SCRIPT[id] : id), lines = pages[this.page];
-      this.view = { scene: typeof id === 'string' ? id : null, lines, page: this.page, pages: pages.length }; this.left = pageSeconds(lines.map(l => read(l[1])));
-    } else if ((this.left -= dt) <= 0) { this.next(); return this.tick(0, false, read); }
+      const choices = this.save().tale?.choices ?? {}, pages = pagesOf(typeof id === 'string' ? SCRIPT[id] : id, choices), { lines, ask } = pages[this.page];
+      this.view = { scene: typeof id === 'string' ? id : null, lines, page: this.page, pages: pages.length, ...(ask && !choices[ask.ask] && { ask }) }; this.left = pageSeconds(lines.map(l => read(l[1])));
+    } else if (!this.view.ask && (this.left -= dt) <= 0) { this.next(); return this.tick(0, false, read); }
     return this.view;
   }
+  private here(w: SceneId | readonly Line[]) { return typeof w !== 'string' || this.save().planet === 'home' || !SCENES.some(x => x.id === w && x.home); }
+  /** The player's answer to the page's question, kept for good. */
+  answer(text: string) { const ask = this.view?.ask, tale = this.save().tale; if (!ask) return; if (tale) tale.choices[ask.ask] ??= text; delete this.view!.ask; this.next(); }
+  /** The page is not read yet: its film is on its way. */
+  hold() { this.left = 9; }
   /** A tap: the next page, or the end of the scene. */
-  next() { if (!this.view) return; if (this.view.page + 1 < this.view.pages) { this.page++; this.view = null; } else this.skip(); }
+  next() { if (!this.view || this.view.ask) return; if (this.view.page + 1 < this.view.pages) { this.page++; this.view = null; } else this.skip(); }
   /** Ends the scene that is on. */
   skip() {
     if (!this.view) return;
-    const id = this.waiting.shift()!; this.view = null; this.page = 0; this.gap = GAP;
+    const id = this.waiting.shift()!, tale = this.save().tale; if (tale && typeof id === 'string') for (const x of SCRIPT[id]) if (asks(x)) tale.choices[x.ask] ??= x.options[0][0]; // skipped: the first answer
+    this.view = null; this.page = 0; this.gap = GAP;
     const seen = this.save().tale?.seen, scene = typeof id === 'string' ? id : null; if (scene && seen && !seen.includes(scene)) seen.push(scene);
     this.onDone(scene);
   }
@@ -107,7 +135,7 @@ export class SceneQueue {
   private fresh(id: SceneId | readonly Line[]) {
     if (typeof id !== 'string') return true;
     const s = this.save(), x = SCENES.find(y => y.id === id);
-    return !s.tale?.seen.includes(id) && !(x && x.on !== 'done' && done(s, x.deed));
+    return !s.tale?.seen.includes(id) && !(x && x.on !== 'done' && !x.film && done(s, x.deed));
   }
 }
 

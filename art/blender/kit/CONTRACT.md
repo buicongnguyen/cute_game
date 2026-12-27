@@ -856,13 +856,15 @@ and glTF) and material colours. `--render` writes:
 ## Creatures (`sculpt_creatures.py` → `creatures*.glb`)
 
 Every wild creature (src/enemy-types.ts), titan and Vault creature is one smooth skinned body. `creatures_home.py`,
-`creatures_away.py`, `creatures_titans.py` and `creatures_vault.py` hold the designs, `sculpt.py` turns a design into a mesh: soft volumes that melt into each other
+`creatures_away.py`, `creatures_titans.py`, `creatures_vault.py` and `creatures_story.py` (Nib, Wick and the giant Bo) hold the designs, `sculpt.py` turns a design into a mesh: soft volumes that melt into each other
 (`ell`, `cap`, `cyl`, `chain`, `carve`, `paint`), hard pieces on top (`spike`, `plate`, `tube`, `decal`, `crown`, `eyes`),
 and bones; each corner hangs on the bones of the volumes it came from.
 
 - Files: `creatures.glb` (home's nine common creatures, with the first visit), `creatures-guards.glb` (home's four
   guardians, when one is near), `creatures-<planet>.glb` (on the flight there), `creatures-titan-<planet>.glb` (within 70 m
-  of the titan), `creatures-vault.glb` (with the Vault). `src/creature-art.ts` knows which.
+  of the titan), `creatures-vault.glb` (with the Vault), `creatures-night.glb` and `creatures-morning.glb` (when the story
+  needs them, `src/story/actor.ts`). `src/creature-art.ts` knows which.
+- `--pack --set night,morning` writes only the named files.
 - One node per creature, named its `ENEMY_TYPES` id, with one mesh: at most 5,100 triangles for a boss, 2,800 for the
   others, at most 36 bones. Colours are screen colours in the corners; there is one material and no texture.
 - `bones` in the node's extras: `[name, parent, x, y, z]`, a parent before its children, the pivot in model metres. Names

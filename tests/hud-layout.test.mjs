@@ -5,7 +5,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { pathToFileURL } from 'node:url';
-import { dismissWelcome } from './browser-start.mjs';
+import { dismissWelcome, launchGame } from './browser-start.mjs';
 
 const url = process.env.HUD_LAYOUT_URL;
 const VIEWS = {
@@ -23,7 +23,7 @@ async function chromium() {
 
 for (const [name, view] of Object.entries(VIEWS)) {
   test(`boss bar and target frame stay clear of the HUD at ${name}`, { skip: !url && 'set HUD_LAYOUT_URL to a running DEV server', timeout: 120000 }, async () => {
-    const browser = await (await chromium()).launch({ args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] });
+    const browser = await launchGame(await chromium());
     try {
       const page = await (await browser.newContext(view)).newPage();
       // Isolate layout measurements from development hot reload while other modules are rebuilt.
@@ -186,7 +186,7 @@ for (const [name, view] of Object.entries(VIEWS)) {
 
 // The discovery pill follows a point near the well and used to sit over the fight buttons on phones (wave-9 review).
 test('the discovery pill never shows over the fight buttons or the stick at phone 390x844', { skip: !url && 'set HUD_LAYOUT_URL to a running DEV server', timeout: 120000 }, async () => {
-  const browser = await (await chromium()).launch({ args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] });
+  const browser = await launchGame(await chromium());
   try {
     const page = await (await browser.newContext(VIEWS['phone 390x844'])).newPage();
     await page.routeWebSocket(socketUrl=>new URL(socketUrl).searchParams.has('token'),()=>{});
@@ -219,7 +219,7 @@ test('the discovery pill never shows over the fight buttons or the stick at phon
 // shown once (now the number on the portrait tile's badge). Phones keep their layout (the touch views above); here the guide must stay hidden on them.
 const DESKTOP = { 'desktop 1440x900': VIEWS['desktop 1440x900'], 'desktop 1280x720': { viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1 } };
 async function openGame(view, name = 'Layout') {
-  const browser = await (await chromium()).launch({ args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] });
+  const browser = await launchGame(await chromium());
   const page = await (await browser.newContext(view)).newPage();
   await page.routeWebSocket(socketUrl => new URL(socketUrl).searchParams.has('token'), () => {});
   await page.goto(url, { waitUntil: 'load', timeout: 60000 });
@@ -304,7 +304,7 @@ const fullSave = readFileSync(new URL('../promo/save.json', import.meta.url), 'u
 for (const size of Object.keys(SIZES)) for (const lang of ['en', 'vi']) {
   test(`our HUD: nothing overlaps or leaves the screen at ${size} in ${lang}`, { skip: !url && 'set HUD_LAYOUT_URL to a running DEV server', timeout: 180000 }, async () => {
     const [width, height, touch] = SIZES[size];
-    const browser = await (await chromium()).launch({ args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] });
+    const browser = await launchGame(await chromium());
     try {
       const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: touch ? 2 : 1, hasTouch: touch, isMobile: touch });
       await context.addInitScript(([s, l]) => { try { localStorage.setItem('cute-game-save-v1', s); localStorage.setItem('cute-game-slot', '0'); localStorage.setItem('cute-game-language', l); localStorage.setItem('cute-game-tutorial', 'done'); } catch { /* storage blocked */ } }, [fullSave, lang]);
@@ -405,7 +405,7 @@ for (const size of Object.keys(SIZES)) for (const lang of ['en', 'vi']) {
 for (const size of ['390x844', '320x568', '844x390']) for (const hand of ['right', 'left']) {
   test(`the power strike is the Attack pad held, and the hit counter stays clear of everything, at ${size}, ${hand}-handed`, { skip: !url && 'set HUD_LAYOUT_URL to a running DEV server', timeout: 180000 }, async () => {
     const [width, height] = SIZES[size];
-    const browser = await (await chromium()).launch({ args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] });
+    const browser = await launchGame(await chromium());
     try {
       const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
       await context.addInitScript(([s]) => { try { localStorage.setItem('cute-game-save-v1', s); localStorage.setItem('cute-game-slot', '0'); localStorage.setItem('cute-game-language', 'en'); localStorage.setItem('cute-game-tutorial', 'done'); localStorage.setItem('zoo-power-hold-hint', '1'); } catch { /* storage blocked */ } }, [fullSave]);
@@ -445,7 +445,7 @@ for (const size of ['390x844', '320x568', '844x390']) for (const hand of ['right
 for (const [size, lang] of [['1280x720', 'en'], ['390x844', 'vi'], ['320x568', 'en'], ['844x390', 'vi']]) {
   test(`news lives inside the leaderboard dialog, and updates arrive as a News inbox entry, at ${size} in ${lang}`, { skip: !url && 'set HUD_LAYOUT_URL to a running DEV server', timeout: 180000 }, async () => {
     const [width, height, touch] = SIZES[size];
-    const browser = await (await chromium()).launch({ args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] });
+    const browser = await launchGame(await chromium());
     try {
       const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: touch ? 2 : 1, hasTouch: touch, isMobile: touch });
       await context.addInitScript(([s, l]) => { try { localStorage.setItem('cute-game-save-v1', s); localStorage.setItem('cute-game-slot', '0'); localStorage.setItem('cute-game-language', l); localStorage.setItem('cute-game-tutorial', 'done'); } catch { /* storage blocked */ } }, [fullSave, lang]);
@@ -536,7 +536,7 @@ for (const [size, lang] of [['1280x720', 'en'], ['390x844', 'vi'], ['320x568', '
 for (const size of ['390x844', '1600x900']) {
   test(`Attack uses the workshop beside you at ${size}`, { skip: !url && 'set HUD_LAYOUT_URL to a running DEV server', timeout: 120000 }, async () => {
     const [width, height, touch] = SIZES[size];
-    const browser = await (await chromium()).launch({ args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] });
+    const browser = await launchGame(await chromium());
     try {
       const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: touch ? 2 : 1, hasTouch: touch, isMobile: touch });
       await context.addInitScript(([s]) => { try { localStorage.setItem('cute-game-save-v1', s); localStorage.setItem('cute-game-slot', '0'); localStorage.setItem('cute-game-language', 'en'); localStorage.setItem('cute-game-tutorial', 'done'); localStorage.setItem('zoo-colossus-sleeps', 'asleep'); } catch { /* storage blocked */ } }, [fullSave]);
@@ -569,7 +569,7 @@ for (const size of ['390x844', '1600x900']) {
 // screen measured above; a custom layout is placed, a layout over the map falls back to the default, and modes keep theirs.
 for (const [name, view] of Object.entries(VIEWS)) {
   test(`controls: Large, left-handed and a custom layout stay clear of the HUD at ${name}`, { skip: !url && 'set HUD_LAYOUT_URL to a running DEV server', timeout: 120000 }, async () => {
-    const browser = await (await chromium()).launch({ args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] });
+    const browser = await launchGame(await chromium());
     try {
       const context = await browser.newContext(view);
       await context.addInitScript(() => { try { localStorage.setItem('zoo-garden-controls', JSON.stringify({ side: 'left', size: 'large', opacity: 60 })); } catch {} });
@@ -629,7 +629,7 @@ for (const [name, view] of Object.entries(VIEWS)) {
 // column under the hero plate, not jump to the 601-1000 px slot of the older layout, and keep a 44 px tap area.
 for (const [width, height] of [[768, 1024], [800, 700], [1000, 600]]) {
   test(`the quest chip stays under the hero plate with a 44 px tap area at ${width}x${height}`, { skip: !url && 'set HUD_LAYOUT_URL to a running DEV server', timeout: 180000 }, async () => {
-    const browser = await (await chromium()).launch({ args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] });
+    const browser = await launchGame(await chromium());
     try {
       const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 1, hasTouch: true, isMobile: true });
       await context.addInitScript(([s]) => { try { localStorage.setItem('cute-game-save-v1', s); localStorage.setItem('cute-game-slot', '0'); localStorage.setItem('cute-game-language', 'en'); localStorage.setItem('cute-game-tutorial', 'done'); } catch { /* storage blocked */ } }, [fullSave]);
@@ -655,7 +655,7 @@ for (const [width, height] of [[768, 1024], [800, 700], [1000, 600]]) {
 const newSave = readFileSync(new URL('../promo/save-new.json', import.meta.url), 'utf8');
 async function openSaved(size, lang, saveText) {
   const [width, height, touch] = SIZES[size];
-  const browser = await (await chromium()).launch({ args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] });
+  const browser = await launchGame(await chromium());
   const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: touch ? 2 : 1, hasTouch: touch, isMobile: touch });
   await context.addInitScript(([s, l]) => { try { localStorage.setItem('cute-game-save-v1', s); localStorage.setItem('cute-game-slot', '0'); localStorage.setItem('cute-game-language', l); localStorage.setItem('cute-game-tutorial', 'done'); } catch { /* storage blocked */ } }, [saveText, lang]);
   const page = await context.newPage();

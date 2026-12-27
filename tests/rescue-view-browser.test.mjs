@@ -8,6 +8,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
+import { launchGame } from './browser-start.mjs';
 
 const url = process.env.HUD_LAYOUT_URL;
 const save = readFileSync(new URL('../promo/save.json', import.meta.url), 'utf8');
@@ -40,7 +41,7 @@ function measure() {
 
 for (const [name, view] of Object.entries(VIEWS)) {
   test(`Rescue camera fits the whole route and the drawer stays compact at ${name}`, { skip: !url && 'set HUD_LAYOUT_URL to a running DEV server', timeout: 180000 }, async () => {
-    const browser = await (await chromium()).launch({ args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] });
+    const browser = await launchGame(await chromium());
     try {
       const ctx = await browser.newContext(view);
       await ctx.addInitScript(s => { try { localStorage.setItem('cute-game-save-v1', s); localStorage.setItem('cute-game-slot', '0'); localStorage.setItem('cute-game-language', 'en'); } catch { /* fine */ } }, save);

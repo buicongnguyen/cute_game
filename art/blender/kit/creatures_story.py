@@ -9,7 +9,7 @@ from creatures_home import leg, arm, mouth_line, cheeks
 
 
 def nib():
-    c = Creature('nib', tris=1900, cell=.022, blend=.05, shade=.86, tint=(.92, .84, 1.0))
+    c = Creature('nib', tris=3000, cell=.017, blend=.05, shade=.86, tint=(.92, .84, 1.0))
     dark, soft, sole = '#3a2a86', '#5a45b8', '#241a5c'
     red, cream, gold = '#ff4a4f', '#fff0d2', '#ffc21f'
     c.bone('chest', 'body', (0, .24, 0))
@@ -31,8 +31,8 @@ def nib():
     c.cap((0, .78, -.01), (.03, .92, -.05), .165, .125, red, ('head', hat), k=.02)
     tip = c.bone('tail2', hat, (.12, .97, -.07))
     c.chain([(.03, .92, -.05), (.12, .97, -.07), (.25, .92, -.08), (.31, .80, -.07)], [.125, .10, .080, .070], red, [hat, tip, tip], k=.02)
-    for at, r in (((.02, .865, -.035), .20), ((.20, .955, -.075), .10)):
-        c.paint(cream, 'ell', at, (r if r > .15 else .040, .026 if r > .15 else .11, r if r > .15 else .11), only=[red])
+    for at, turn, r, bone in (((.014, .852, -.026), (-8, 0, -14), .150, hat), ((.10, .958, -.068), (0, 0, -52), .098, tip), ((.262, .905, -.078), (0, 0, -128), .078, tip)):
+        c.torus(at, r, .021, cream, bone, turn=turn, k=.004)
     c.ell((.315, .745, -.065), (.062, .058, .062), gold, tip, k=.01)
     # eyes as big as saucers, lit from inside
     c.eyes((.118, .525, .2), .088, .108, look=(.30, .04, 1), iris='#ffe45a', ink='#fff6c4', angry=0, glint=.9)
@@ -113,23 +113,25 @@ def tuft(c, at, h, r, colour, bone):
 
 def bo_sleep():
     """Lying on his back, head to the left, under a quilt of fields."""
-    c = Creature('bo_sleep', tris=5000, cell=.045, blend=.08, shade=.80, tint=(.95, .82, .86))
+    c = Creature('bo_sleep', tris=3000, cell=.045, blend=.08, shade=.80, tint=(.95, .82, .86))
     c.bone('head', 'body', (-1.25, .10, 0))
     c.bone('chest', 'body', (-.10, .0, 0))
     c.bone('arm_l', 'chest', (-.62, .36, .56))
     # the head, face up: x points to his feet, y is where he looks
     c.ell((-1.40, .20, 0), (.50, .47, .50), SKIN, 'head', k=.05)
     c.ell((-1.47, .655, 0), (.075, .078, .085), WARM, 'head', k=.035)          # nose
-    c.ell((-1.27, .58, .20), (.15, .13, .16), SKIN, 'head', k=.08)            # cheeks
-    c.ell((-1.27, .58, -.20), (.15, .13, .16), SKIN, 'head', k=.08)
-    c.ell((-1.20, .625, 0), (.040, .030, .10), '#ff8f7a', 'head', k=.02)      # lips
-    c.ell((-1.05, .50, 0), (.12, .13, .18), SKIN, 'head', k=.08)              # chin
+    for z in (.21, -.21):                                                     # cheeks
+        c.ell((-1.24, .53, z), (.14, .12, .14), SKIN, 'head', k=.10)
+    c.ell((-1.05, .50, 0), (.12, .13, .18), SKIN, 'head', k=.10)              # chin
     c.ell((-1.36, .10, .50), (.10, .10, .07), WARM, 'head', k=.03)            # ear
-    # closed eyes on the side of the face the village sees
-    for z in (.20, -.20):
-        c.ell((-1.585, .575, z), (.095, .055, .105), '#ffd0a0', 'head', k=.03)
-        n = [(-1.52 + .015 * math.cos(t), .60 - .035 * abs(math.sin(t)), z + math.sin(t) * .105) for t in [-1.3, -.8, -.3, .3, .8, 1.3]]
-        c.tube(n, [.006, .013, .015, .015, .013, .006], '#5a2a1a', 'head', 5)
+    # asleep: two long lids and a small smile, thick enough to be read from the village
+    on = lambda x, z: c.hit((x, .3, z), (0, 1, 0), .5) + A(0, .006, 0)
+    line = [-1, -.7, -.35, 0, .35, .7, 1]
+    for s in (-1, 1):
+        c.tube([on(-1.46 + .055 * (1 - u * u), .205 * s + u * .115) for u in line], [.012, .024, .030, .032, .030, .024, .012], '#5a2a1a', 'head', 6)
+        c.tube([on(-1.63 - .03 * (1 - u * u), .20 * s + u * .105) for u in line], [.014, .022, .028, .030, .028, .022, .014], '#3f9a2f', 'head', 6)
+        c.decal((-1.27, .5, .285 * s), (.05, 1, .45 * s), .075, .062, '#ff8f8a', 'head', .008, 12)
+    c.tube([on(-1.13 - .055 * u * u, u * .115) for u in line], [.010, .018, .022, .024, .022, .018, .010], '#8a2f3f', 'head', 6)
     # hair of meadow, with woods in it
     for at, r in (((-1.72, .34, 0), (.24, .30, .46)), ((-1.62, .05, .34), (.34, .26, .24)), ((-1.62, .05, -.34), (.34, .26, .24)), ((-1.80, .06, .0), (.26, .30, .42)), ((-1.60, .50, .28), (.12, .13, .14)), ((-1.62, .52, -.22), (.12, .13, .14))):
         c.ell(at, r, GRASS, 'head', k=.06)
@@ -140,7 +142,7 @@ def bo_sleep():
     c.ell((1.05, .02, .02), (.90, .38, .60), GRASS, 'body', k=.18)
     c.ell((2.25, .10, .16), (.34, .50, .26), GRASS, 'body', k=.20)
     c.ell((2.32, .08, -.20), (.34, .46, .26), GRASS, 'body', k=.20)
-    c.cap((-.86, .28, .52), (-.80, .34, -.50), .12, .12, '#fff4d8', 'chest', k=.03)  # the turned-down sheet
+    c.chain([(-.84, -.10, .60), (-.80, .26, .46), (-.76, .47, .20), (-.76, .47, -.20), (-.80, .26, -.46)], [.085] * 5, '#fff4d8', ['chest'], k=.04)  # the turned-down sheet
     patches = (MEADOW, '#ffd23f', '#ff8a5a', '#3fc8b0', '#ff8fc0', '#7fdc4a')
     for i in range(6):
         for j in range(4):
@@ -159,7 +161,7 @@ def bo_sleep():
 
 def bo():
     """Awake, six years old and one tooth short: his chin over the edge of the world, both hands on it."""
-    c = Creature('bo', tris=5000, cell=.040, blend=.07, shade=.84, tint=(.95, .82, .86))
+    c = Creature('bo', tris=4000, cell=.040, blend=.07, shade=.84, tint=(.95, .82, .86))
     c.bone('chest', 'body', (0, -.1, -.2))
     c.bone('head', 'chest', (0, .25, -.05))
     y = .62
@@ -192,5 +194,5 @@ def bo():
     return c
 
 
-STORY = [nib, wick]
-GIANTS = [bo_sleep, bo]
+NIGHT = [nib, bo_sleep]  # the opening film needs these two, so they weigh little
+MORNING = [wick, bo]

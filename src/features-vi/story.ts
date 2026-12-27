@@ -50,8 +50,6 @@ export default {
   'He pulled his hat down and talks to nobody.': 'Ông ấy kéo mũ sụp xuống, chẳng nói với ai câu nào.',
   'Join the table': 'Vào bàn tiệc',
   'All four lands are warm, and the soup is ready.': 'Cả bốn vùng đất đều ấm rồi, và súp đã chín.',
-  'More roads will open': 'Đường mới sắp mở',
-  'The Ember is warm. The rocket by the fence knows more cold places.': 'Than Hồng đã ấm. Tên lửa bên hàng rào biết nhiều nơi còn lạnh lắm.',
   'Friendly match!': 'Đấu giao hữu!',
   // The talk bar, the pointer, the hand's page and the Journal
   'Go on': 'Tiếp tục',
@@ -80,7 +78,6 @@ export default {
   'The Mushroom King takes his hat off to you': 'Vua Nấm ngả mũ chào bạn',
   '💎 Upgrade while they grow': '💎 Nâng cấp trong lúc chờ',
   'The stone hand warms the beds. Crops for the pot are nearly ripe!': 'Bàn tay đá sưởi ấm luống đất. Rau củ cho nồi sắp chín rồi!',
-  'Take the rocket': 'Lên tên lửa',
   'Warm': 'Ấm áp',
   'Cold': 'Lạnh giá',
   'A CALM GUARDIAN': 'NGƯỜI CANH GIỮ HIỀN LÀNH',
@@ -105,7 +102,6 @@ export default {
   'Sprout, our gardener, went west to ask the forest why it is so cold.': 'Mầm Non, cô làm vườn của làng, đi về phía tây hỏi khu rừng sao mà lạnh thế.',
   'That was three soups ago. Please find her. She forgot her scarf.': 'Từ đó tới giờ em nấu ba nồi súp rồi. Sếp tìm bạn ấy giúp em. Bạn ấy quên khăn quàng.',
   'A note: "Gone to hug the big tree. It is shivering. Back for supper. Sprout"': 'Một mẩu giấy: "Mình đi ôm cái cây to. Nó đang run. Tối về ăn cơm. Mầm Non"',
-  'The campfire is cold. Small footprints go on to the west.': 'Bếp lửa đã nguội. Những dấu chân nhỏ đi tiếp về phía tây.',
   'So the big tree has her. It is stronger than you, boss. For now.': 'Vậy là cái cây to giữ bạn ấy rồi. Nó khỏe hơn sếp đấy. Tạm thời thôi.',
   'Spend some savings at the crystal: attack first, then health. That is what they are for!': 'Sếp dùng tiền tiết kiệm ở pha lê đi: tấn công trước, máu sau. Để dành là để lúc này mà!',
   'Now bring me three crops. I will make a soup that could melt a snowman.': 'Giờ sếp mang cho em ba món nông sản. Em nấu nồi súp làm tan được cả người tuyết.',
@@ -151,8 +147,6 @@ export default {
   'The Treant sent leaves for the salad. I did not ask from where.': 'Cây Cổ Thụ gửi lá làm rau trộn. Em không dám hỏi hái từ chỗ nào.',
   'The bear sent honey. Half a jar. It is the thought that counts.': 'Gấu gửi mật ong. Nửa hũ thôi. Tấm lòng là chính.',
   'We made you a hat with a lantern on it. A keeper should never sit in the dark.': 'Tụi em làm cho sếp chiếc mũ có đèn. Người giữ lửa thì không được ngồi trong tối.',
-  'And I packed cake into the rocket, boss. Other worlds may be cold too.': 'Em xếp sẵn bánh lên tên lửa rồi đó sếp. Biết đâu nơi khác cũng đang lạnh.',
-  'And far below the hills, very slowly, something big breathes out.': 'Và sâu dưới những ngọn đồi, thật chậm, có ai đó to lớn thở ra một hơi.',
   // Players from before the story
   'Boss, you are back! The old stone hand holds an Ember now, and you are its keeper.': 'Sếp về rồi! Bàn tay đá già giờ đang giữ Than Hồng, và sếp là người giữ lửa.',
   'Nothing of yours is lost. Where the land is blue, a guardian is cold: calm it.': 'Đồ của sếp còn nguyên. Chỗ nào phủ màu xanh lam là có kẻ canh giữ đang lạnh: dỗ nó nhé.',

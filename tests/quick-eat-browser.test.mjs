@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { pathToFileURL } from 'node:url';
-import { dismissWelcome } from './browser-start.mjs';
+import { dismissWelcome, launchGame } from './browser-start.mjs';
 
 const url = process.env.HUD_LAYOUT_URL, evidence = process.env.EVIDENCE_DIR;
 const VIEWS = {
@@ -15,7 +15,7 @@ async function chromium() { const given = process.env.PLAYWRIGHT_MODULE; const p
 
 for (const [name, view] of Object.entries(VIEWS)) {
   test(`quick eat heals from the HUD and try-on dresses the explorer without saving at ${name}`, { skip: !url && 'set HUD_LAYOUT_URL to a running DEV server', timeout: 120000 }, async () => {
-    const browser = await (await chromium()).launch({ args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] });
+    const browser = await launchGame(await chromium());
     const shot = async (page, label) => { if (evidence) await page.screenshot({ path: `${evidence}/${name.split(' ')[0]}-${label}.png` }); };
     try {
       const page = await (await browser.newContext(view)).newPage();

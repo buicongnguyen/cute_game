@@ -36,6 +36,7 @@ import { createRequire } from 'node:module';
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { compareRows, foldRuns, foldCompareRuns } from './perf-compare.mjs';
+import { openTale } from '../src/story/deeds.ts';
 
 const args = process.argv.slice(2), mode = args.includes('--baseline') ? 'baseline' : args.includes('--compare') ? 'compare' : 'print';
 const here = new URL('./', import.meta.url);
@@ -236,6 +237,7 @@ const WARM_FRAMES = 900;
 /** A fresh browser context with the game started on a save, the greeting cards closed, the kits loaded and the meter in. */
 async function openGame(browser, device, level, saveName, { pitch = 42, lid = 'asleep' } = {}) {
   const save = JSON.parse(readFileSync(new URL(SAVES[saveName], here), 'utf8')); save.savedAt = 1.8e12; save.hp = 999999; save.settings ??= {}; save.settings.aiNeighbours = false;
+  openTale(save); save.tale.seen.push('theft'); // the story's opening film plays once in a save's life: the rows measure play, not the film
   const ctx = await browser.newContext({ ...device, serviceWorkers: 'block' });
   await ctx.addInitScript(frozenPage, { save, level, pitch, attr: !!process.env.ATTR, lid });
   const page = await ctx.newPage(), errors = []; page.on('pageerror', e => errors.push(e.message.slice(0, 160)));

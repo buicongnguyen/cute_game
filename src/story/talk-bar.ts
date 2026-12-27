@@ -25,12 +25,12 @@ export function findSpot(view: { width: number; height: number }, sizes: readonl
 /** What the bar must never cover. */
 const KEEP_CLEAR = '.skills > button, .attack-pad, .jump-pad, #movement-joystick, .home-button, .pair-swap, #context-prompt button, #reel-button, #fish-hint, #quick-eat, .quick-eat-pick, .tracker-panels > *, #tracker-chip, .minimap, .top-actions button, .player-card, #boss-bar, #target-frame, #placement-bar, #touch-controls, #keys-guide';
 
-export interface TalkPage { key: string; name: string; face: string; icon: string; lines: readonly string[]; more: boolean; said: string }
+export interface TalkPage { key: string; name: string; face: string; icon: string; lines: readonly string[]; more: boolean; said: string; /** What the player can say: the page waits for one. */ ask?: readonly (readonly [answer: string, text: string])[] }
 export interface TalkBar { /** False: the screen has no room for it now (every spot would cover a control); nothing is shown, ask again later. */ show(page: TalkPage | null): boolean; face(url: string): void; /** Moves the bar when something it must not cover has come up since. */ settle(): void; readonly open: boolean }
 
-export function mountTalkBar(o: { hud: HTMLElement; next(): void; skip(): void; t(text: string): string; hero(): Box }): TalkBar {
+export function mountTalkBar(o: { hud: HTMLElement; next(): void; skip(): void; answer(id: string): void; t(text: string): string; hero(): Box }): TalkBar {
   const bar = document.createElement('section'); bar.id = 'talk-bar'; bar.className = 'talk-bar'; bar.hidden = true; bar.dataset.beat = 'line';
-  bar.innerHTML = '<button type="button" class="talk-next"><span class="talk-face" aria-hidden="true"><i></i><img alt="" hidden></span><span class="talk-words" aria-live="polite"><b class="talk-name"></b><span class="talk-lines"></span></span><span class="talk-more" aria-hidden="true">▸</span></button><button type="button" class="talk-skip"></button>';
+  bar.innerHTML = '<button type="button" class="talk-next"><span class="talk-face" aria-hidden="true"><i></i><img alt="" hidden></span><span class="talk-words" aria-live="polite"><b class="talk-name"></b><span class="talk-lines"></span></span><span class="talk-more" aria-hidden="true">▸</span></button><button type="button" class="talk-skip"></button><span class="talk-ask" hidden></span>';
   o.hud.append(bar);
   const q = <T extends HTMLElement>(s: string) => bar.querySelector<T>(s)!, img = q<HTMLImageElement>('img'), next = q('.talk-next'), skip = q('.talk-skip');
   let key = '', upAt = 0;
@@ -38,6 +38,8 @@ export function mountTalkBar(o: { hud: HTMLElement; next(): void; skip(): void; 
   const fresh = () => performance.now() - upAt < 350;
   next.addEventListener('click', () => { if (!fresh()) onward(); }); skip.addEventListener('click', () => o.skip());
   const taken = () => { const out: Box[] = []; o.hud.querySelectorAll<HTMLElement>(KEEP_CLEAR).forEach(el => { const b = el.getBoundingClientRect(); if (b.width > 1 && b.height > 1 && getComputedStyle(el).visibility !== 'hidden') out.push(b); }); return out; };
+  q('.talk-ask').addEventListener('click', e => { const b = (e.target as Element).closest<HTMLElement>('[data-say]'); if (b && !fresh()) o.answer(b.dataset.say!); });
+  let asked = false;
   /** A small screen: first the Skip under the face, then one line at a time. False when it is as small as it gets. */
   let one = false, words: readonly string[] = [], line = 0;
   function tighten() {
@@ -47,7 +49,7 @@ export function mountTalkBar(o: { hud: HTMLElement; next(): void; skip(): void; 
   }
   function write() { q('.talk-lines').replaceChildren(...(one ? [words[line]] : words).map(text => { const p = document.createElement('span'); p.textContent = text; return p; })); }
   /** Goes on: to the page's other line when they come one at a time, else the caller's next page. */
-  const onward = () => { if (one && line + 1 < words.length) { line++; upAt = performance.now(); write(); place(); } else o.next(); };
+  const onward = () => { if (one && line + 1 < words.length) { line++; upAt = performance.now(); write(); place(); } else if (!asked) o.next(); };
   function place(): boolean {
     if (bar.hidden) return true;
     const view = { width: innerWidth, height: innerHeight }, sizes: { width: number; height: number }[] = [];
@@ -67,7 +69,8 @@ export function mountTalkBar(o: { hud: HTMLElement; next(): void; skip(): void; 
     if (!go && !out) return;
     e.preventDefault(); e.stopImmediatePropagation();
     if (e.repeat) return;
-    if (out || document.activeElement === skip && e.code !== 'KeyF') o.skip(); else if (!fresh()) onward();
+    const say = (document.activeElement as HTMLElement | null)?.dataset?.say;
+    if (out || document.activeElement === skip && e.code !== 'KeyF') o.skip(); else if (fresh()) return; else if (asked && !(one && line + 1 < words.length)) o.answer(say ?? q<HTMLElement>('[data-say]').dataset.say!); else onward();
   }, true);
   return {
     get open() { return !bar.hidden; },
@@ -78,6 +81,7 @@ export function mountTalkBar(o: { hud: HTMLElement; next(): void; skip(): void; 
       key = page.key; upAt = performance.now(); bar.dataset.beatId = page.key;
       q('.talk-name').textContent = page.name; q('.talk-name').hidden = !page.name; q('.talk-face i').textContent = page.icon;
       words = page.lines; one = false; line = 0; bar.classList.remove('tight'); write();
+      asked = !!page.ask; const ask = q('.talk-ask'); ask.hidden = !asked; ask.replaceChildren(...(page.ask ?? []).map(([id, text]) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.say = id; b.textContent = text; return b; })); bar.classList.toggle('asking', asked);
       this.face(page.face); skip.textContent = o.t('Skip'); skip.setAttribute('aria-label', o.t('Skip the talk')); next.setAttribute('aria-label', `${page.said} ${o.t('Go on')}`);
       bar.classList.toggle('last', !page.more); bar.hidden = false; document.body.classList.add('talking'); bar.classList.remove('in'); void bar.offsetWidth; bar.classList.add('in');
       return place() || !this.show(null);

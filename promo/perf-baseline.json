@@ -1098,12 +1098,12 @@
      "files": 28
     },
     "afterStart": {
-     "total": 608899,
+     "total": 669906,
      "spread": 0,
      "byType": {
       "js": 128882,
-      "css": 11421,
-      "glb": 460764,
+      "css": 12219,
+      "glb": 521512,
       "audio": 0,
       "image": 0,
       "font": 0,
@@ -1131,12 +1131,12 @@
      "files": 31
     },
     "afterStart": {
-     "total": 608899,
+     "total": 669906,
      "spread": 0,
      "byType": {
       "js": 128882,
-      "css": 11421,
-      "glb": 460764,
+      "css": 12219,
+      "glb": 521512,
       "audio": 0,
       "image": 0,
       "font": 0,
@@ -1164,18 +1164,20 @@
      "files": 35
     },
     "afterStart": {
-     "total": 612833,
-     "spread": 0,
+     "total": 680744,
+     "spread": 6904,
      "byType": {
       "js": 128882,
-      "css": 11421,
-      "glb": 460764,
+      "css": 12219,
+      "glb": 521512,
       "audio": 0,
-      "image": 3934,
+      "image": 10838,
       "font": 0,
       "other": 7832
      },
-     "typeSpread": {},
+     "typeSpread": {
+      "image": 6904
+     },
      "files": 15
     }
    },
@@ -1197,18 +1199,20 @@
      "files": 38
     },
     "afterStart": {
-     "total": 617179,
-     "spread": 0,
+     "total": 680744,
+     "spread": 6904,
      "byType": {
       "js": 128882,
-      "css": 11421,
-      "glb": 460764,
+      "css": 12219,
+      "glb": 521512,
       "audio": 0,
-      "image": 8280,
+      "image": 10838,
       "font": 0,
       "other": 7832
      },
-     "typeSpread": {},
+     "typeSpread": {
+      "image": 6904
+     },
      "files": 17
     }
    }

@@ -40,3 +40,38 @@ body.talking #app #guide-pointer .gp-label, body.talking #discovery-progress { v
 .story-done { margin: 0; font-size: 13px; }
 .story-done summary { min-height: 44px; display: flex; align-items: center; font-weight: 800; cursor: pointer; }
 .story-done li { margin: 3px 0; }
+
+/* The player answers: two buttons under the words. */
+#app #hud .talk-ask { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 7px; padding: 0 8px 8px; }
+#app #hud .talk-ask[hidden] { display: none; }
+#app #hud .talk-ask button { min-height: 46px; padding: 6px 10px; border: 0; border-radius: 13px; background: linear-gradient(180deg, #ffc64a, #ff9a2e); box-shadow: 0 3px 0 #c2410c; color: #3a2433; font: 800 14px/1.2 inherit; font-family: inherit; cursor: pointer; }
+#app #hud .talk-ask button:active { translate: 0 2px; box-shadow: 0 1px 0 #c2410c; }
+#app #hud .talk-ask button:focus-visible { outline: 3px solid #2f6bff; outline-offset: 1px; }
+#app #hud .talk-bar.asking .talk-more { visibility: hidden; }
+
+/* A film: the world itself, between two dark bands, the words in the lower one. */
+body.in-film #app #hud, body.in-film #world-labels, body.in-film .player-plate, body.in-film #app #toasts { visibility: hidden !important; opacity: 0; }
+.story-film { position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: none; color: #fff6e0; overflow: hidden; }
+.story-film::backdrop { background: none; }
+.story-film::before { content: ''; position: absolute; inset: 0 0 auto; height: max(6vh, env(safe-area-inset-top)); background: #140d26; animation: film-top .5s ease-out both; pointer-events: none; }
+@keyframes film-top { from { translate: 0 -100%; } }
+.film-next { position: absolute; inset: 0; width: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+.film-next:focus-visible { outline: none; }
+.film-words { position: absolute; inset: auto 0 0; box-sizing: border-box; min-height: max(14vh, 96px); padding: 12px max(20px, calc(50vw - 380px)) calc(12px + env(safe-area-inset-bottom)); display: grid; align-content: center; gap: 3px; background: #140d26; text-align: center; animation: film-words .5s ease-out both; }
+@keyframes film-words { from { translate: 0 100%; } }
+.film-words b { font-size: 15px; font-weight: 900; color: #ffc64a; }
+.film-words span { font-size: clamp(17px, 2.5vh + 4px, 25px); font-weight: 800; line-height: 1.32; text-wrap: balance; }
+.story-film.told .film-words span { color: #ffeec4; font-style: italic; }
+.film-skip { position: absolute; right: calc(12px + env(safe-area-inset-right)); top: calc(max(6vh, env(safe-area-inset-top)) + 10px); min-width: 64px; min-height: 44px; padding: 0 16px; border: 2px solid #ffe1b0; border-radius: 22px; background: rgba(20, 13, 38, .72); color: #fff6e0; font: 800 14px/1 inherit; font-family: inherit; cursor: pointer; }
+.film-skip:focus-visible { outline: 3px solid #7fb2ff; outline-offset: 2px; }
+@media (max-height: 460px) { .film-words { min-height: 78px; padding-top: 8px; padding-bottom: 8px; } }
+@media (prefers-reduced-motion: reduce) { .story-film::before, .film-words { animation: none; } }
+
+/* The keeper's book. */
+.book-page { margin: 0 0 10px; padding: 12px 16px 10px; border-radius: 6px 16px 16px 6px; background: linear-gradient(90deg, #f3dcae, #fff4d6 9%, #fff8e4); box-shadow: 0 3px 0 #d9a95a, inset 0 0 0 1px #ecc98a; color: #4a2f1c; }
+.book-page p { margin: 0 0 7px; font-size: 16px; font-weight: 600; line-height: 1.42; }
+.book-page footer { font-size: 13px; font-weight: 800; color: #9a6a2c; text-align: right; }
+.book-art { display: block; width: 100%; max-height: 190px; margin: 0 0 8px; fill: none; stroke: #6b4a34; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.book-art .hot { stroke: #f0702a; stroke-width: 3; }
+.story-films { display: flex; flex-wrap: wrap; gap: 8px; }
+.story-films button { min-height: 44px; }

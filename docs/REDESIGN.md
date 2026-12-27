@@ -1,6 +1,6 @@
 # Zoo Garden: map and story redesign
 
-Status: built and live since 2026-12-26 (all phases). It replaces the story packages (WP14, 20, 21) of `AAA-PLAN.md`. The rules below hold for every later place and chapter.
+Status: built and live since 2026-12-26; the last phase followed on 2026-12-28. It replaces the story packages (WP14, 20, 21) of `AAA-PLAN.md`. The rules below hold for every later place and chapter.
 
 ## Why
 
@@ -56,14 +56,26 @@ To add a place later: one entry in `src/maps/home.ts`, a road to it, its pieces 
 
 ## The story
 
-You are the new keeper of the Ember. The village stands around an old stone hand that holds it; the hand belongs to a giant asleep under the hills, and his breath keeps the land warm. Last night he held his breath, and the Ember went out. The guardians (the bosses) are not evil. They are cold and frightened, so each has carried off somebody warm.
+Somebody has stolen the night-light of a sleeping giant, and the thief is a small piece of the dark that is afraid of the dark.
 
-- **Prologue, the village.** Bright from the first minute (owner, 2026-12-26: blue only near the bosses). The first harvest puts a coal in the hand, and petals fly out from it. Pepper gives the village's savings (the 10,000) so the keeper can get strong enough to bring people home.
-- **Chapter 1, the forest.** Find Sprout. Calm the Ancient Treant; the blue leaves Sprout's Hollow for good and Sprout walks home.
-- **Chapter 2, the canyon.** Find the farmer (shown name Barley; saved id stays `clover`). King Bear gets something sweet first and starts the fight weakened.
-- **Side guardians.** The swamp and the meadow warm up the same way, with two lines each.
-- **Feast.** With all four home places warm, everyone eats together around the hand.
-- The old 29 counters stay in the Journal as side goals and still pay. Later chapters (planets, the giant's choice) continue from here.
+**What is true** (the player learns it one page at a time):
+
+- The worlds are what a sleeping child dreams of his own bedroom. Toybox Planet is his toy box, the candy planet the sweets under his pillow, the jungle a flower pot on the sill, the ice planet the frosted window, the ocean his bath with a yellow duck, the lava planet the stove, the clouds his pillow, the shadow planet the dark under his bed.
+- The giant is **Bo**. He is six and has a tooth missing. The stone hand in the village is his hand, and the Ember in it is his night-light. The big creatures are not mean: his light is gone, so they are cold and afraid, like him.
+- The old keeper, **Wick**, found out that a dream ends in the morning. To keep everybody alive he told **Nib** to carry the light away: a child without it sleeps badly, but he sleeps on. Then he was ashamed and hid under the bed. Nib is a small piece of the dark in a stolen sock. The Shadow Lord is its mother and only wants to count her children.
+- What is planted has roots, and the roots reach the real hand. So everybody is real. Bo wakes with a tree in his hand and promises to hold still, and every night, when he falls asleep, the village has its morning.
+
+**How it is told:**
+
+- **Opening film.** The light goes out, and something small runs off with it. A short night scene in warm lamplight.
+- **Prologue, the village.** Bright from the first minute (owner, 2026-12-26: blue only near the bosses). The first harvest puts a coal in the hand. Pepper gives the village's savings (the 10,000). Sooty footprints lead to the first torn page.
+- **At home**: the forest (Sprout, the Ancient Treant), the canyon (Barley, King Bear), the swamp, the meadow and the feast, as before.
+- **Away**: toy, candy, jungle, ice, ocean, lava, cloud, shadow, in the order of their landing levels, between the chapters at home. Each has a torn page, a guardian to calm and one new fact. Nib is chased on Toybox Planet, found full of sweets on the candy planet, and comes along from there.
+- **Good morning.** Everybody holds hands round the stone hand and the player puts the light back. Closing film, then Wick and Nib live in the village.
+- A planet above the player's level never blocks: the tracker goes on with what is open at home.
+- The old 29 counters stay in the Journal as side goals and still pay.
+
+The lines are short, warm and a little funny, and each of the cast sounds different: Pepper worries and cooks, Sprout is proud of everything, Barley is dry, Nib speaks of itself by name, Wick apologises.
 
 How it behaves:
 
@@ -79,7 +91,13 @@ How it is wired, and how to add a chapter:
 
 - `src/story/play.ts` (after Start, solo play only) runs the rules on the page. The start code asks it through `world.story` (`src/story/seam.ts`): the tracker, the walking target, a tap on a thing, the moment before the hero wakes at home. Without it the game shows the old steps as before.
 - A chapter opens by itself once every place of its deeds is in `src/maps/home.ts`. Until then the tracker ends with "More roads will open". What a player does there early is paid when it opens.
-- To add one: deeds in `src/story/deeds.ts`, lines in `src/story/lines.ts`, their moments in `src/story/scenes.ts`, Vietnamese in `src/features-vi/story.ts`. `tests/tale.test.ts` fails for a missing word, a line over 90 characters or a goal too long for a phone's tracker.
+- To add one: deeds in `src/story/deeds.ts`, lines in `src/story/lines.ts` (home) or `lines-away.ts` (planets), their moments in `src/story/scenes.ts`, Vietnamese in `src/features-vi/story.ts` and `story-away.ts`. `tests/tale.test.ts` fails for a missing word, a line over 90 characters or a goal too long for a phone's tracker.
+- The book (`src/story/book.ts`) is eight pages of words and a small drawing each. A found page opens at once and stays in the Journal.
+- The cast away from home (`src/story/cast.ts`): Nib, Wick, the torn page, the sleeping giant under the clouds. Each is an actor (`actor.ts`) with the walk of the creatures. Hits never touch them.
+- The films (`films.ts`, played by `stage.ts`) are shots as data: where the camera stands, who moves, one line. They run in the real world with the player's own explorer and friends, can be skipped, and are in the Journal afterwards.
+- A scene may ask something (`Ask` in `lines.ts`). The answer is kept in the save and changes what is said next, never what can be won.
+- Friends have something new to say each day (`days.ts`).
+- "Story talk" off in Settings: no talk bar, the lines wait in News. The films still play.
 - A calm guardian (`src/story/calm.ts`) leaves `world.enemies` and stands there as a thing of kind `guardian`; a cold one starts with a smaller `maxHp` and says so in `part`. Beaten away from its place it kneels, then walks home; only there is it solid. Its face (`calm-face.ts`) is a copy of the model's shape with the eyes shut: no extra draw.
 - The feast (`src/story/feast.ts`) lays its table on the free ground before the hand and seats the friends through `world.story.seats`; it goes once the player has left after the last deed.
 - While Pepper waits for crops and every bed holds a slow one, the stone hand ripens what the pot lacks (`warmBeds` in `deeds.ts`, three times a meal).
@@ -146,5 +164,6 @@ Next, not built: beds and buildings on the land, and new seeds further out when 
 | 5 | Your own land: seeds, four kinds of trees, the ground round them, tasty creatures |
 | 6 | Tree houses and four neighbours with a wish a day |
 | 7 | Living creatures: new shapes, feet that hold the ground, body language, faster frames; then the titans, the Vault and the raiders |
+| 8 | The night-light: a story through all nine worlds, Nib, Wick and Bo, a book, two films and an ending |
 
-Not part of this work, and open: the planets' chapters, the giant's choice, and online play with the story (it runs in solo play only).
+Not part of this work, and open: online play with the story (it runs in solo play only).

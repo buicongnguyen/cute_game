@@ -368,7 +368,7 @@ export class World {
     this.dressHand();
   }
   /** The stone hand of the village (ember-hand.ts), dressed once its file is there; its coal burns once the village is warm. */
-  hand?:T.Group;/** The story holds a place's change of colour back until its scene is over (features/warmth-view.ts waits). */holdWarmth=false;private dressHand(){const h=this.hand;if(!h||h.children.length>1||!emberKit.ready||this.planet!=='home')return;for(const o of [...h.children]){h.remove(o);this.disposeTree(o as T.Group);}dressHand(h,isWarm(this.state,'village'));}
+  hand?:T.Group;/** The story holds a place's change of colour back until its scene is over (features/warmth-view.ts waits). */holdWarmth=false;/** A film's night (features/warmth-view.ts): how much of it shows (0-1), whether the lamps burn, one more light on the ground, and a ring of morning round the hand (m). */declare night?:{k:number;lit:boolean;ring:number;lamp?:readonly[x:number,z:number,reach:number,strength:number]};private dressHand(){const h=this.hand;if(!h||h.children.length>1||!emberKit.ready||this.planet!=='home')return;for(const o of [...h.children]){h.remove(o);this.disposeTree(o as T.Group);}dressHand(h,isWarm(this.state,'village'));}
   private applyRefinedAsset(entity: Entity, assets: RefinedAssetLibrary = refinedAssets) {
     const asset = ENTITY_ASSETS[entity.kind];
     if (!asset || entity.mesh.userData.refinedAsset === asset) return;

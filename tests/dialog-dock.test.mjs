@@ -4,7 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { pathToFileURL } from 'node:url';
-import { dismissWelcome } from './browser-start.mjs';
+import { dismissWelcome, launchGame } from './browser-start.mjs';
 
 const url = process.env.HUD_LAYOUT_URL;
 const DESKTOP = [[1440, 900], [1280, 720], [1920, 1080]];
@@ -45,7 +45,7 @@ async function measure(page, type) {
 
 for (const [width, height] of DESKTOP) {
   test(`desktop menus dock right and leave the hero clear at ${width}x${height}`, { skip: !url && 'set HUD_LAYOUT_URL to a running DEV server', timeout: 120000 }, async () => {
-    const browser = await (await chromium()).launch({ args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] });
+    const browser = await launchGame(await chromium());
     try {
       const page = await startGame(browser, { viewport: { width, height }, deviceScaleFactor: 1 });
       for (const type of PANELS) {
@@ -68,7 +68,7 @@ for (const [width, height] of DESKTOP) {
 }
 
 test('phones keep the bottom sheet for the bag', { skip: !url && 'set HUD_LAYOUT_URL to a running DEV server', timeout: 120000 }, async () => {
-  const browser = await (await chromium()).launch({ args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] });
+  const browser = await launchGame(await chromium());
   try {
     const page = await startGame(browser, { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
     const m = await measure(page, 'bag');

@@ -9,11 +9,14 @@
 import type { SaveState } from '../model.ts';
 import { newTale, parseTale, type TaleSave } from '../tale-save.ts';
 import { GUARDIANS, guardianSettled, isWarm, veteran, type GuardianId, type Region } from '../warmth.ts';
+import type { PlanetId } from '../content.ts';
+import type { PageId } from './book.ts';
 import { SCENES } from './scenes.ts';
 
-export type Chapter = 'prologue' | 'forest' | 'canyon' | 'swamp' | 'meadow' | 'feast';
+/** In the order they are told: a planet between the lands at home. */
+export type Chapter = 'prologue' | 'forest' | 'toy' | 'canyon' | 'candy' | 'swamp' | 'jungle' | 'meadow' | 'ice' | 'feast' | 'ocean' | 'lava' | 'cloud' | 'shadow' | 'morning';
 /** Who gives the deed (portrait and name). */
-export type Speaker = 'story' | 'pepper' | 'sprout' | 'clover' | GuardianId;
+export type Speaker = 'story' | 'pepper' | 'sprout' | 'clover' | 'nib' | 'wick' | 'bo' | GuardianId;
 export type Meal = 'soup' | 'honeycake';
 export type Goal =
   | { harvests: number } | { kills: number } | { weapon: true }
@@ -25,9 +28,19 @@ export type Goal =
   /** A tree of the player's own land has reached this size (land-save.ts): 1 is planted. */
   | { land: number }
   /** A house stands in a giant tree. */
-  | { house: true };
+  | { house: true }
+  /** A page of the keeper's book has been picked up (book.ts); at home, or on the deed's planet. */
+  | { find: PageId }
+  /** The explorer stands on this planet. */
+  | { fly: PlanetId }
+  /** A boss of the deed's planet, beaten since the story landed there. */
+  | { beat: string }
+  /** The small thief: run down so many times, or found and talked to. */
+  | { catch: number } | { meet: 'nib' | 'wick' }
+  /** The light is back in the giant's hand. */
+  | { light: true };
 export interface Deed {
-  id: string; chapter: Chapter; speaker: Speaker; place: StoryPlace;
+  id: string; chapter: Chapter; speaker: Speaker; /** 'away': on the deed's planet. */ place: StoryPlace | 'away'; planet?: PlanetId;
   title: string;
   /** What the tracker counts: "0/1 Find Sprout". */
   goal: string;
@@ -58,6 +71,7 @@ export const DEEDS: readonly Deed[] = [
   { id: 'p.ember', chapter: 'prologue', speaker: 'story', place: 'village', title: 'Warm the stone hand', goal: 'Harvest a crop', reason: 'The Ember wakes up for things that grow.', finish: { harvests: 1 }, reward: [40, .3] },
   { id: 'p.weapon', chapter: 'prologue', speaker: 'pepper', place: 'village', title: 'Something to hold', goal: 'Equip a weapon', reason: 'The wilds are cold, and cold things bite.', finish: { weapon: true }, reward: [60, .3, 2] },
   { id: 'p.gate', chapter: 'prologue', speaker: 'pepper', place: 'village', title: 'Save the fence', goal: 'Chase creatures', reason: 'They are nibbling the fence, and it is our only fence.', finish: { kills: 3 }, sweeps: true, reward: [80, .4] },
+  { id: 'p.soot', chapter: 'prologue', speaker: 'pepper', place: 'village', title: 'Sooty footprints', goal: 'Follow the soot', reason: 'Small, black and barefoot. Not one of ours.', finish: { find: 'page-1' }, reward: [80, .3] },
   { id: 'l.plant', chapter: 'prologue', speaker: 'pepper', place: 'village', title: 'Ground of your own', goal: 'Plant the seed', reason: 'A glowing seed waits outside the gate.', finish: { land: 1 }, reward: [80, .3] },
 
   { id: 'c1.pepper', chapter: 'forest', speaker: 'pepper', place: 'village', title: 'Talk to Pepper', goal: 'Talk to Pepper', reason: 'She keeps looking at the west gate.', finish: { talk: 'pepper' }, reward: [40, .2] },
@@ -69,6 +83,11 @@ export const DEEDS: readonly Deed[] = [
   { id: 'l.grow', chapter: 'forest', speaker: 'sprout', place: 'village', title: 'A hungry tree', goal: 'Feed the tree', reason: 'The bigger the tree, the more land is yours.', finish: { land: 2 }, reward: [120, .3] },
   { id: 'l.home', chapter: 'forest', speaker: 'pepper', place: 'village', title: 'A door in the tree', goal: 'Build a treehouse', reason: 'Somebody small is looking for a home.', finish: { house: true }, reward: [90, .4] },
 
+  { id: 't1.fly', chapter: 'toy', speaker: 'sprout', place: 'away', planet: 'toy', title: "The old keeper's rocket", goal: 'Fly there', reason: 'The footprints end at the rocket.', finish: { fly: 'toy' }, reward: [80, .3] },
+  { id: 't1.page', chapter: 'toy', speaker: 'sprout', place: 'away', planet: 'toy', title: 'A torn page', goal: 'Find the page', reason: 'Something white is stuck under a toy block.', finish: { find: 'page-2' }, reward: [80, .3] },
+  { id: 't1.nib', chapter: 'toy', speaker: 'sprout', place: 'away', planet: 'toy', title: 'Stop, thief!', goal: 'Catch the thief', reason: 'Two big eyes are watching you from behind a block.', finish: { catch: 3 }, reward: [150, .4] },
+  { id: 't1.robot', chapter: 'toy', speaker: 'nib', place: 'away', planet: 'toy', title: 'Wind up the robot', goal: 'Calm the robot', reason: 'Somebody took the lamp out of its chest.', finish: { beat: 'robot' }, reward: [250, .5] },
+
   { id: 'c2.pepper', chapter: 'canyon', speaker: 'pepper', place: 'village', title: 'The empty chair', goal: 'Talk to Pepper', reason: 'Somebody is still missing at the table.', finish: { talk: 'pepper' }, reward: [50, .2] },
   { id: 'c2.cart', chapter: 'canyon', speaker: 'pepper', place: 'farmer-cart', title: 'Follow the cart tracks', goal: 'Find Barley', reason: 'Barley took the cart east, into the canyon.', finish: { visit: 'farmer-cart' }, reward: [80, .3, 3] },
   { id: 'c2.cake', chapter: 'canyon', speaker: 'pepper', place: 'village', title: 'Bake a honey cake', goal: 'Crops for Pepper', reason: 'A full bear is a slow bear.', finish: { meal: 'honeycake' }, reward: [80, .3] },
@@ -77,21 +96,64 @@ export const DEEDS: readonly Deed[] = [
   { id: 'c2.bear', chapter: 'canyon', speaker: 'clover', place: 'bear-den', title: 'Calm King Bear', goal: 'Calm King Bear', reason: 'He has been too cold to sleep all winter.', finish: { calm: 'canyon' }, sweeps: true, reward: [350, .5] },
   { id: 'c2.home', chapter: 'canyon', speaker: 'clover', place: 'bear-den', title: 'Bring Barley home', goal: 'Bring Barley home', reason: 'Open her cage and walk back to the village.', finish: { home: 'clover' }, sweeps: true, reward: [400, .5] },
 
+  { id: 'k1.fly', chapter: 'candy', speaker: 'clover', place: 'away', planet: 'candy', title: 'The pink planet', goal: 'Fly there', reason: 'Somebody there turns the lights on and off.', finish: { fly: 'candy' }, reward: [80, .3] },
+  { id: 'k1.page', chapter: 'candy', speaker: 'clover', place: 'away', planet: 'candy', title: 'Wrapped in foil', goal: 'Find the page', reason: 'A page from the old book is stuck to a lollipop.', finish: { find: 'page-3' }, reward: [80, .3] },
+  { id: 'k1.cake', chapter: 'candy', speaker: 'clover', place: 'away', planet: 'candy', title: 'A birthday without a candle', goal: 'Calm the cake', reason: 'His candle was stolen in the middle of the wish.', finish: { beat: 'cake' }, reward: [300, .5] },
+  { id: 'k1.nib', chapter: 'candy', speaker: 'sprout', place: 'away', planet: 'candy', title: 'A very full thief', goal: 'Find the thief', reason: 'Somebody behind a gumdrop is groaning.', finish: { meet: 'nib' }, reward: [200, .4] },
+
   { id: 's.croc', chapter: 'swamp', speaker: 'sprout', place: 'croc-lagoon', title: 'Warm the swamp', goal: 'Calm the big croc', reason: 'Something big is sulking in the cold lagoon.', finish: { calm: 'swamp' }, reward: [300, .4] },
+  { id: 'j1.fly', chapter: 'jungle', speaker: 'sprout', place: 'away', planet: 'jungle', title: 'Who waters the jungle?', goal: 'Fly there', reason: "Wick's next page must be there.", finish: { fly: 'jungle' }, reward: [80, .3] },
+  { id: 'j1.page', chapter: 'jungle', speaker: 'nib', place: 'away', planet: 'jungle', title: 'Behind the big leaf', goal: 'Find the page', reason: 'Nib can smell old paper. It smells of soup.', finish: { find: 'page-4' }, reward: [80, .3] },
+  { id: 'j1.gorilla', chapter: 'jungle', speaker: 'nib', place: 'away', planet: 'jungle', title: 'The king of the pot', goal: 'Calm the gorilla', reason: 'Nib took his firefly jar. Nib is very sorry.', finish: { beat: 'gorilla' }, reward: [300, .5] },
+
   { id: 's.mushking', chapter: 'meadow', speaker: 'clover', place: 'mushroom-court', title: 'Warm the meadow', goal: 'Calm the big hat', reason: 'He pulled his hat down and talks to nobody.', finish: { calm: 'meadow' }, reward: [300, .4] },
 
+  { id: 'i1.fly', chapter: 'ice', speaker: 'clover', place: 'away', planet: 'ice', title: 'Through the ice', goal: 'Fly there', reason: 'If there is an edge, there is an outside.', finish: { fly: 'ice' }, reward: [80, .3] },
+  { id: 'i1.page', chapter: 'ice', speaker: 'nib', place: 'away', planet: 'ice', title: 'Frost flowers', goal: 'Find the page', reason: 'Paper in the ice! It is not Nib\'s. This time.', finish: { find: 'page-5' }, reward: [80, .3] },
+  { id: 'i1.yeti', chapter: 'ice', speaker: 'nib', place: 'away', planet: 'ice', title: 'A nose on the glass', goal: 'Calm the yeti', reason: 'He keeps breathing on the glass. He wants to see too.', finish: { beat: 'yeti' }, reward: [350, .5] },
+
   { id: 'f.feast', chapter: 'feast', speaker: 'pepper', place: 'village', title: 'The feast', goal: 'Join the table', reason: 'All four lands are warm, and the soup is ready.', finish: { talk: 'pepper' }, reward: [1000, .5], gift: 'hat_lantern' },
+
+  { id: 'o1.fly', chapter: 'ocean', speaker: 'nib', place: 'away', planet: 'ocean', title: 'The big water', goal: 'Fly there', reason: 'Wick went there to think.', finish: { fly: 'ocean' }, reward: [80, .3] },
+  { id: 'o1.page', chapter: 'ocean', speaker: 'nib', place: 'away', planet: 'ocean', title: 'Half a thought', goal: 'Find the page', reason: 'Wick writes best with wet feet.', finish: { find: 'page-6' }, reward: [80, .3] },
+  { id: 'o1.leviathan', chapter: 'ocean', speaker: 'nib', place: 'away', planet: 'ocean', title: 'The lamp in the deep', goal: 'Calm the deep one', reason: 'It has been looking for its light since Tuesday.', finish: { beat: 'leviathan' }, reward: [350, .5] },
+
+  { id: 'v1.fly', chapter: 'lava', speaker: 'clover', place: 'away', planet: 'lava', title: 'The hot planet', goal: 'Fly there', reason: 'One page is still missing from the middle.', finish: { fly: 'lava' }, reward: [80, .3] },
+  { id: 'v1.page', chapter: 'lava', speaker: 'nib', place: 'away', planet: 'lava', title: 'The missing page', goal: 'Find the page', reason: 'Nib will wait over here. Far over here.', finish: { find: 'page-7' }, reward: [80, .3] },
+  { id: 'v1.golem', chapter: 'lava', speaker: 'nib', place: 'away', planet: 'lava', title: 'Keep the stove on', goal: 'Calm the golem', reason: 'His fire is the last warm thing in the room.', finish: { beat: 'golem' }, reward: [400, .5] },
+
+  { id: 'w1.fly', chapter: 'cloud', speaker: 'sprout', place: 'away', planet: 'cloud', title: 'Somebody is counting', goal: 'Fly there', reason: 'He counts to twelve and starts again.', finish: { fly: 'cloud' }, reward: [80, .3] },
+  { id: 'w1.page', chapter: 'cloud', speaker: 'nib', place: 'away', planet: 'cloud', title: 'The last page', goal: 'Find the page', reason: 'After this one the book is empty.', finish: { find: 'page-8' }, reward: [80, .3] },
+  { id: 'w1.phoenix', chapter: 'cloud', speaker: 'nib', place: 'away', planet: 'cloud', title: 'A feather that glows', goal: 'Calm the phoenix', reason: 'It lights the sky for everyone. It only forgot how.', finish: { beat: 'phoenix' }, reward: [400, .5] },
+
+  { id: 'd1.fly', chapter: 'shadow', speaker: 'nib', place: 'away', planet: 'shadow', title: 'Under the bed', goal: 'Fly there', reason: 'Wick went down there, and never came back up.', finish: { fly: 'shadow' }, reward: [80, .3] },
+  { id: 'd1.wick', chapter: 'shadow', speaker: 'nib', place: 'away', planet: 'shadow', title: 'A light that went out', goal: 'Find Wick', reason: 'An old man with a red scarf is sitting in the dark.', finish: { meet: 'wick' }, reward: [300, .5] },
+  { id: 'd1.lord', chapter: 'shadow', speaker: 'wick', place: 'away', planet: 'shadow', title: 'The one who lives here', goal: 'Calm the shadow', reason: 'It counts in the dark, and it is always one short.', finish: { beat: 'shadowlord' }, reward: [500, .5] },
+
+  { id: 'm.light', chapter: 'morning', speaker: 'pepper', place: 'village', title: 'Good morning', goal: 'Return the light', reason: 'Everybody is here. Everybody is holding hands.', finish: { light: true }, reward: [1500, .5, 5] },
 ];
-export const CHAPTER_NAMES: Record<Chapter, string> = { prologue: 'The Ember goes out', forest: 'Find Sprout', canyon: 'The hungry bear', swamp: 'Cold corners', meadow: 'Cold corners', feast: 'The feast' };
-/** The tracker after the last deed; `rocket`: what it asks of a player who has never flown. */
-export const ENDING = { title: 'More roads will open', reason: 'The Ember is warm. The rocket by the fence knows more cold places.', rocket: 'Take the rocket' } as const;
+export const CHAPTER_NAMES: Record<Chapter, string> = {
+  prologue: 'The Ember goes out', forest: 'Find Sprout', toy: 'Stop, thief!', canyon: 'The hungry bear', candy: "Somebody's sweets", swamp: 'Cold corners', jungle: 'The green pot', meadow: 'Cold corners', ice: 'The frosty window',
+  feast: 'The feast', ocean: 'The yellow duck', lava: 'The missing page', cloud: 'Somebody is counting', shadow: 'Under the bed', morning: 'Good morning',
+};
+/** The tracker after the last deed. */
+export const ENDING = { title: 'A garden is never finished', reason: 'Titans, the Vault and hungry trees are waiting. And tonight he dreams again.' } as const;
+/** Told only after everything before it; the lands at home may be warmed in any order. */
+const strict = (d: Deed) => !!d.planet || d.chapter === 'feast' || d.chapter === 'morning';
+/** The level the deed's planet lets nobody land below (content.ts PLANETS; handed in, so that these rules need no start code). */
+let landing: (planet: PlanetId) => number = () => 1;
+export const landingLevels = (of: (planet: PlanetId) => number) => { landing = of; };
+/** The level a deed waits for, or 0. */
+export const waitsFor = (s: SaveState, d: Deed) => d.planet && s.level < landing(d.planet) ? landing(d.planet) : 0;
+/** What `beat` notes: this boss of this planet was beaten in the story. */
+export const beaten = (planet: string, boss: string) => `beat:${planet}:${boss}`;
 
 /**
  * A chapter can be played once every place of its deeds is on the map (maps/home.ts): until then the tracker ends with
  * "More roads will open", and what the player did there early is paid when it opens. The feast waits for all of them.
  */
 let onMap: ReadonlySet<string> | null = null;
-export const placesOnMap = (ids: Iterable<string> | null) => { onMap = ids && new Set([...ids, 'village']); };
+export const placesOnMap = (ids: Iterable<string> | null) => { onMap = ids && new Set([...ids, 'village', 'away']); };
 export const chapterOpen = (c: Chapter): boolean => !onMap || (c === 'feast' ? DEEDS : DEEDS.filter(d => d.chapter === c)).every(d => onMap!.has(d.place));
 const taleOf = (s: SaveState): TaleSave => s.tale ??= newTale();
 const add = (list: string[], id: string) => { if (!list.includes(id)) list.push(id); };
@@ -111,6 +173,12 @@ export function deedProgress(s: SaveState, deed: Deed, crops = 0): { have: numbe
   if ('calm' in f) return of(Number(guardianSettled(s, GUARDIANS[f.calm].boss)));
   if ('land' in f) return of(Number(Object.values(s.land ?? {}).some(tree => tree.n >= f.land)));
   if ('house' in f) return of(Number(Object.values(s.land ?? {}).some(tree => tree.h)));
+  if ('find' in f) return of(Number(notes.includes(f.find)));
+  if ('fly' in f) return of(Number(s.planet === f.fly));
+  if ('beat' in f) return of(Number(notes.includes(beaten(deed.planet!, f.beat))));
+  if ('catch' in f) return of(notes.filter(n => n.startsWith('caught:')).length, f.catch);
+  if ('meet' in f) return of(Number(notes.includes(`meet:${f.meet}`)));
+  if ('light' in f) return of(Number(notes.includes('light')));
   return of(Number(!!s.friends?.some(x => x.id === f.home && x.home)));
 }
 const isDone = (s: SaveState, id: string) => !!s.tale?.done.includes(id);
@@ -118,10 +186,23 @@ const isDone = (s: SaveState, id: string) => !!s.tale?.done.includes(id);
 const ofLand = (d: Deed) => 'land' in d.finish || 'house' in d.finish;
 /** A house needs a giant tree: until one stands there, this deed is not asked for. */
 const possible = (s: SaveState, d: Deed) => !('house' in d.finish) || Object.values(s.land ?? {}).some(tree => tree.n > 3);
-/** The deed on the tracker: the first one not finished. null once the story so far is told (ENDING). */
-export const currentDeed = (s: SaveState): Deed | null => DEEDS.find(d => !isDone(s, d.id) && chapterOpen(d.chapter) && possible(s, d)) ?? null;
+/**
+ * The deed on the tracker: the first one not finished. A planet that needs a higher level is passed over while a land at
+ * home still has something to do. null once the story is told (ENDING).
+ */
+export function currentDeed(s: SaveState, land = true): Deed | null {
+  let later: Deed | null = null;
+  for (const d of DEEDS) {
+    if (isDone(s, d.id) || !chapterOpen(d.chapter)) continue;
+    if (ofLand(d)) { if (land && possible(s, d)) return d; continue; }
+    if (later && strict(d)) continue;
+    if (!waitsFor(s, d)) return d;
+    later ??= d;
+  }
+  return later;
+}
 /** What the friends wait for: the same without the land. */
-const storyDeed = (s: SaveState): Deed | null => DEEDS.find(d => !isDone(s, d.id) && !ofLand(d) && chapterOpen(d.chapter)) ?? null;
+const storyDeed = (s: SaveState) => currentDeed(s, false);
 export interface TrackerView { title: string; reason: string; goal?: string; /** Untranslated parts: "0/1" and the goal. */ count?: string; have: number; need: number; deed: string | null; speaker: Speaker }
 /** What the main tracker shows: `${count} ${t(goal)}` is "0/1 Find Sprout". */
 export function trackerView(s: SaveState, crops = 0): TrackerView {
@@ -132,9 +213,16 @@ export function trackerView(s: SaveState, crops = 0): TrackerView {
 }
 
 /** Where the pointer leads: a thing of the world (world.ts entity kinds, a friend, a boss, a cage), or the backpack. */
-export type DeedTarget = { kind: 'plot' | 'shop' | 'critter' | 'upgrade' | 'bag' | 'hand' | 'tree' } | { kind: 'friend' | 'cage'; id: 'pepper' | 'sprout' | 'clover' } | { kind: 'boss'; id: GuardianId } | { kind: 'place'; id: StoryPlace };
+export type DeedTarget = { kind: 'plot' | 'shop' | 'critter' | 'upgrade' | 'bag' | 'hand' | 'tree' } /* On a planet, or on the way there; `foe`: a boss of that planet. */ | { kind: 'rocket' | 'page' | 'nib' | 'wick' } | { kind: 'foe'; id: string } | { kind: 'friend' | 'cage'; id: 'pepper' | 'sprout' | 'clover' } | { kind: 'boss'; id: GuardianId } | { kind: 'place'; id: StoryPlace };
 export function deedTarget(s: SaveState, deed: Deed, ownsWeapon = false, crops = CROPS_FOR_MEAL): DeedTarget & { x: number; z: number } {
-  const f = deed.finish, at = STORY_PLACES[deed.place], to = (t: DeedTarget, p: { x: number; z: number } = at) => ({ ...t, x: p.x, z: p.z });
+  const f = deed.finish, at = deed.place === 'away' ? { x: 0, z: 0 } : STORY_PLACES[deed.place], to = (t: DeedTarget, p: { x: number; z: number } = at) => ({ ...t, x: p.x, z: p.z });
+  if (waitsFor(s, deed)) return to({ kind: 'critter' }); // a stronger explorer first
+  if (deed.planet && s.planet !== deed.planet || !deed.planet && s.planet !== 'home') return to({ kind: 'rocket' });
+  if ('find' in f) return to({ kind: 'page' });
+  if ('beat' in f) return to({ kind: 'foe', id: f.beat });
+  if ('catch' in f) return to({ kind: 'nib' });
+  if ('meet' in f) return to({ kind: f.meet });
+  if ('light' in f) return to({ kind: 'hand' });
   if ('harvests' in f) return to({ kind: 'plot' });
   if ('kills' in f) return to({ kind: 'critter' });
   if ('weapon' in f) return to({ kind: ownsWeapon ? 'bag' : 'shop' });
@@ -157,16 +245,16 @@ export interface TaleHost {
 }
 export interface DeedDone { deed: Deed; energy: number; xp: number; potions: number; /** Taken along by a later deed: it has no scene of its own. */ swept?: true }
 
-/** What the save already shows as finished; the feast is always still to come. */
+/** What the save already shows as finished; the soot, the planets, the feast and the morning are always still to come. */
 function shown(s: SaveState): Set<string> {
   const done = new Set<string>(), old = veteran(s);
   const played = s.level >= 5 || old || !!s.friends?.some(f => f.id !== 'pepper') || !!s.bosses?.length;
   for (const d of DEEDS) {
     const f = d.finish;
-    const known = ofLand(d) ? deedProgress(s, d).complete : d.chapter === 'prologue' ? played || deedProgress(s, d).complete
+    const known = strict(d) || 'find' in f ? false : ofLand(d) ? deedProgress(s, d).complete : d.chapter === 'prologue' ? played || deedProgress(s, d).complete
       : 'calm' in f ? guardianSettled(s, GUARDIANS[f.calm].boss) || old && !GUARDIANS[f.calm].friend
       // A veteran's lands are warm: the way there is long known, but a friend still in a cage still has to come home.
-      : 'home' in f ? deedProgress(s, d).complete : old && d.chapter !== 'feast';
+      : 'home' in f ? deedProgress(s, d).complete : old;
     if (!known) continue;
     done.add(d.id); if (d.sweeps) for (const e of DEEDS) { if (e.id === d.id) break; if (e.chapter === d.chapter) done.add(e.id); }
   }
@@ -182,7 +270,7 @@ export function openTale(s: SaveState, kept: string | null = null): boolean {
   if (s.tale) return false;
   const tale = taleOf(s), done = shown(s);
   tale.done = DEEDS.filter(d => done.has(d.id)).map(d => d.id);
-  tale.seen = SCENES.filter(x => done.has(x.deed)).map(x => x.id);
+  tale.seen = SCENES.filter(x => done.has(x.deed) && !x.film).map(x => x.id);
   settle(s);
   if (giveBack(s, kept)) return false;
   return s.counters.harvests > 0 || s.level > 1 || !!s.friends?.length;
@@ -207,8 +295,8 @@ function giveBack(s: SaveState, kept: string | null): boolean {
   tale.choices = { ...old.choices, ...tale.choices };
   for (const [boss, share] of Object.entries(old.hurt)) if (!tale.settled.includes(boss)) tale.hurt[boss] = share;
   const had = new Set([...tale.done, ...old.done.filter(id => { const f = DEEDS.find(d => d.id === id)?.finish; return f && !('calm' in f || 'home' in f); })]);
-  const rest = DEEDS.filter(d => d.chapter !== 'feast' && !ofLand(d)).every(d => had.has(d.id));
-  tale.done = DEEDS.filter(d => had.has(d.id) && (d.chapter !== 'feast' || rest)).map(d => d.id);
+  // A guardian or a friend the save has lost has to be won back first: what was told only after them is told again.
+  let gap = false; tale.done = DEEDS.filter(d => { const keep = had.has(d.id) && !(gap && strict(d)); if (!keep && ('calm' in d.finish || 'home' in d.finish)) gap = true; return keep; }).map(d => d.id);
   return true;
 }
 /** Keeps a beaten guardian on the list of calm ones, and forgets its wounds. */
@@ -270,7 +358,7 @@ export function due(s: SaveState): { deed: Deed; swept?: true }[] {
   for (const d of DEEDS) {
     if (isDone(s, d.id)) continue;
     if (ofLand(d)) { if (deedProgress(s, d).complete) out.push({ deed: d }); continue; }
-    if (!chapterOpen(d.chapter) || d.chapter === 'feast' && waiting.size) { waiting.add(d.chapter); continue; }
+    if (!chapterOpen(d.chapter) || strict(d) && [...waiting].some(c => c !== d.chapter)) { waiting.add(d.chapter); continue; }
     if (waiting.has(d.chapter) && !d.sweeps || !deedProgress(s, d).complete) { waiting.add(d.chapter); continue; }
     if (d.sweeps) { for (const e of DEEDS) { if (e === d) break; if (e.chapter === d.chapter && open(e.id)) out.push({ deed: e, swept: true }); } waiting.delete(d.chapter); }
     out.push({ deed: d });
@@ -279,7 +367,7 @@ export function due(s: SaveState): { deed: Deed; swept?: true }[] {
 }
 /**
  * Finishes every deed whose time has come and pays it. Within a chapter deeds finish in order, except that a deed that
- * `sweeps` takes the earlier ones along; chapters may be played in any order.
+ * `sweeps` takes the earlier ones along; the lands at home may be warmed in any order.
  */
 export function advance(s: SaveState, host: TaleHost): DeedDone[] {
   const tale = taleOf(s);

@@ -4,7 +4,25 @@
  */
 import type { FriendId } from '../friends-state.ts';
 
-export const DAY_LINES: Record<FriendId, readonly string[]> = {
+export const DAY_LINES: Record<FriendId | 'nib' | 'wick', readonly string[]> = {
+  nib: [
+    'Nib borrowed your spoon. Nib brought it back! Nib is very good now.',
+    'Nib counted the lamps. All there! Nib only looked. With hands behind back.',
+    'Pepper gave Nib a bowl. With a NAME on it. The name is Nib.',
+    'Last night it was dark, and Nib slept anyway. Do not tell anyone.',
+    'What is a carrot FOR? ...It is for eating?! Oh. Sorry about the row.',
+    'Nib has one sock. If you find the other one, it can live with us.',
+    'The big boy hummed last night. Nib hummed back. Very quietly.',
+  ],
+  wick: [
+    'Thirty years a keeper, and I never once planted anything. Show me how it is done.',
+    'My candle has been out for years. I find that I do not miss it.',
+    'He is in a good mood today. The hills are so soft this morning.',
+    'Pepper says nine hundred bowls of soup are still waiting for me. I am at four.',
+    'I am writing a new book. Page one: "Ask why. Ask it every day."',
+    'If the ground tickles, that is him laughing. Hold on to something.',
+    'I used to fear the morning. Now I get up early, so as not to miss it.',
+  ],
   pepper: [
     "New soup today! It is yesterday's soup, but it has thought about its life.",
     'I set one plate too many this morning. I kind of like it, boss.',
@@ -35,5 +53,5 @@ export const DAY_LINES: Record<FriendId, readonly string[]> = {
   ],
 };
 /** The line of day number `day` (days since 1970, local time). */
-export const dayLine = (who: FriendId, day: number) => DAY_LINES[who][((day % DAY_LINES[who].length) + DAY_LINES[who].length) % DAY_LINES[who].length];
+export const dayLine = (who: keyof typeof DAY_LINES, day: number) => DAY_LINES[who][((day % DAY_LINES[who].length) + DAY_LINES[who].length) % DAY_LINES[who].length];
 export const today = (now = new Date()) => Math.floor((now.getTime() - now.getTimezoneOffset() * 60_000) / 86_400_000);

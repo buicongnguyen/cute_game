@@ -7,7 +7,7 @@
 //   (d) the lazy split: the feature modules (src/features.ts, src/features/) and their Vietnamese phrases
 //       (src/features-vi/) are in the lazy chunks "features" and "features-vi", and nothing in (a) or (b) loads those chunks.
 //       The audio features (src/features-audio.ts, src/features-audio/) and the story (src/story/) are lazy chunks of their own,
-//       "features-audio" and "features-story". No lazy chunk may be over 30 KB gzip.
+//       "features-audio" and "features-story"; the story's cast, book and films are "features-stage". No lazy chunk may be over 30 KB gzip.
 //       Read from the chunk map the build writes (.scratch/build/chunk-map.json; CHUNK_MAP=<file> for another build). Exit 1 if not.
 //   (e) the limit: (a) and (b) may not pass the start section of promo/perf-baseline.json plus the allowances of the entries with
 //       row "start" in promo/perf-ledger.json (compareStart in promo/perf-compare.mjs). Exit 1 if either does.
@@ -23,6 +23,7 @@ import { compareStart } from './perf-compare.mjs';
 export const LAZY_HOMES = [
   ['features-vi', /^src\/features-vi\//],
   ['features-audio', /^src\/(features-audio\.ts$|features-audio\/)/],
+  ['features-stage', /^src\/story\/(stage|films|cast|actor|book)\.ts$/],
   ['features-story', /^src\/story\//],
   ['features-land', /^src\/land\//],
   ['features', /^src\/(features\.ts$|features\/)/],

@@ -8,3 +8,14 @@ export async function dismissWelcome(page) {
     await page.waitForSelector('#dialog-layer', { state: 'hidden' });
   }
 }
+
+/** The browser for the suites: the graphics card draws, and the story's opening film is left with its own Skip button as soon as it starts. */
+export async function launchGame(chromium) {
+  const browser = await chromium.launch({ args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] }), open = browser.newContext.bind(browser);
+  browser.newContext = async options => {
+    const context = await open(options);
+    await context.addInitScript(() => { setInterval(() => document.querySelector('dialog.story-film[open] .film-skip')?.click(), 120); });
+    return context;
+  };
+  return browser;
+}

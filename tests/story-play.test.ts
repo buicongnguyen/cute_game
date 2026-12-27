@@ -41,10 +41,10 @@ test('chapters open with their places on the map, and nobody is sent to a place 
     for (const d of D.DEEDS) assert.ok(D.chapterOpen(d.chapter), d.id);
     for (const [id, p] of Object.entries(D.STORY_PLACES)) { const on = HOME.places.find(x => x.id === id); if (on) assert.ok(Math.hypot(on.x - p.x, on.z - p.z) < 1 && on.r === p.r, `${id} is where the map has it`); }
     D.placesOnMap(ids.filter(id => id !== 'farmer-cart'));
-    for (const d of D.DEEDS) if (D.chapterOpen(d.chapter)) assert.ok(d.place === 'village' || ids.includes(d.place), d.id);
+    for (const d of D.DEEDS) if (D.chapterOpen(d.chapter)) assert.ok(d.place === 'village' || d.place === 'away' || ids.includes(d.place), d.id);
     const s = M.newGame(); s.counters.harvests = 3; s.counters.kills = 9; s.gear.weapon = 'sword_wood'; s.bosses = ['home:treant']; s.land = { forest: { n: 2, f: 0, t: 0 } }; rescue(s, 'pepper'); D.advance(s, host); s.friends = [{ id: 'sprout', role: 'garden', rescuedAt: 1, gear: {}, home: true }]; D.advance(s, host);
     assert.equal(s.tale!.done.at(-1), 'c1.home');
-    s.tale!.done.push('s.croc', 's.mushking'); assert.equal(D.currentDeed(s), null); assert.equal(D.trackerView(s).title, 'More roads will open');
+    s.tale!.done.push('s.croc', 's.mushking', ...D.DEEDS.filter(d => d.planet || d.id === 'p.soot' || d.id === 'm.light').map(d => d.id)); assert.equal(D.currentDeed(s), null); assert.equal(D.trackerView(s).title, D.ENDING.title);
     s.bosses.push('home:bear'); assert.deepEqual(D.advance(s, host), [], 'what is done early waits'); assert.equal(D.landsWarm(s), 2, 'its land is warm at once');
     D.placesOnMap(ids); assert.equal(D.advance(s, host).at(-1)!.deed.id, 'c2.bear', 'and is paid when the chapter opens'); assert.equal(D.currentDeed(s)!.id, 'c2.home');
   } finally { D.placesOnMap(null); }

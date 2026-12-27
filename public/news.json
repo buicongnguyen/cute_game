@@ -1,6 +1,33 @@
 {
   "news": [
     {
+      "id": "2026-12-28-nightlight",
+      "date": "2026-12-28",
+      "icon": "🌙",
+      "title": {
+        "en": "Who took the light? The story goes to the stars",
+        "vi": "Ai đã lấy ánh đèn? Câu chuyện bay tới các vì sao"
+      },
+      "items": {
+        "en": [
+          "🧦 The light in the stone hand did not go out by itself. Somebody small, in a sock, carried it off. Follow the sooty footprints!",
+          "🚀 The story now runs through all nine worlds, with new friends, a chase and an ending.",
+          "📖 The old keeper left a book behind. One torn page waits at home, and one on each planet but the last.",
+          "🎬 Two little films, at the start and at the end. Watch them again in the Journal.",
+          "💬 Your friends ask you things now, and you choose the answer.",
+          "💾 Your save is safe. What you have done at home counts, and the new part begins where you stand."
+        ],
+        "vi": [
+          "🧦 Ánh đèn trong bàn tay đá không tự tắt. Có ai đó bé xíu, đội một chiếc tất, đã mang nó đi. Hãy lần theo dấu chân muội than!",
+          "🚀 Câu chuyện giờ đi qua cả chín thế giới, có bạn mới, một cuộc rượt đuổi và một cái kết.",
+          "📖 Người giữ lửa cũ để lại một cuốn sổ. Một trang rách nằm ở nhà, và mỗi hành tinh trừ hành tinh cuối có một trang.",
+          "🎬 Hai đoạn phim nhỏ, lúc mở đầu và lúc kết thúc. Xem lại trong Nhật ký.",
+          "💬 Bạn bè giờ hay hỏi bạn, và bạn chọn câu trả lời.",
+          "💾 Dữ liệu chơi của bạn vẫn an toàn. Những gì bạn đã làm ở nhà đều được tính, và đoạn mới bắt đầu ngay từ chỗ bạn đang đứng."
+        ]
+      }
+    },
+    {
       "id": "2026-12-28-titans",
       "date": "2026-12-28",
       "icon": "🗿",
@@ -182,33 +209,6 @@
           "🗿 Cự Thần Thế Giới trâu hơn nhiều: 3.000.000 máu khi một người đánh, mỗi người góp sức thêm 80% máu (trước 520.000 và +35%). Hãy rủ cả xóm cùng đánh.",
           "🤫 Hàng xóm AI để bạn đánh cho xong: khi bạn đang chiến đấu, họ thường chờ rồi mới chào hỏi, kết bạn hay tặng quà, và bong bóng lời nói không bao giờ che mục tiêu của bạn.",
           "📱 Cài đặt mới, Độ phân giải hiển thị: chế độ Tự động giờ vẽ trên điện thoại ở độ phân giải nhẹ hơn, như bản gốc, để chơi mượt và máy mát hơn. Chọn Sắc nét để có độ nét như trước."
-        ]
-      }
-    },
-    {
-      "id": "2026-10-09-rescue-call",
-      "date": "2026-10-09",
-      "icon": "📯",
-      "title": {
-        "en": "Rescue Call: hold the line on Toybox, Candy and the Wild Jungle",
-        "vi": "Lời Kêu Cứu: giữ vững phòng tuyến ở Đồ chơi, Kẹo và Rừng Hoang"
-      },
-      "items": {
-        "en": [
-          "📯 Now and then a friend on another planet sends an SOS: a cracked portal opens by the south square (and on the map). Answer it to defend their farm. Calls can be turned off in Settings.",
-          "🏰 Hold the Line: raiders march down lanes that merge and fork. Build popcorn turrets, tesla coils, deck cannons, sandbag walls and frost lanterns on the pads between waves, upgrade them twice, and sell what you no longer need.",
-          "🧑‍🤝‍🧑 Bring up to four friends: your rescued helpers and AI neighbours. They start with plain clothes and a punch; spend Spark and Star bits to climb their gear ladder up to a disguise with its own skills and ultimate. Try the next step on before you buy it.",
-          "🗡️ The Me tab buys your own boosts for the mission: sharper hits, quick hands, calm focus, heal potions and a bubble shield.",
-          "❤️ Raiders get tougher every wave (more health, not bigger). A raider that gets through costs a heart; nobody drops a death bag in a rescue, and a fallen friend just rests at the camp for 15 seconds.",
-          "🎁 Waves you hold pay EXP and energy; five wins a day also bring the friend's thank-you gift. Phones held upright play the field top to bottom."
-        ],
-        "vi": [
-          "📯 Thỉnh thoảng một người bạn ở hành tinh khác gửi tín hiệu SOS: một cổng nứt mở ra cạnh quảng trường phía nam (và hiện trên bản đồ). Hãy đáp lời để bảo vệ nông trại của họ. Có thể tắt lời kêu cứu trong Cài đặt.",
-          "🏰 Giữ Vững Phòng Tuyến: kẻ địch tiến theo các làn đường nhập và tách nhau. Giữa các đợt, hãy xây tháp bỏng ngô, cuộn Tesla, đại bác boong, tường bao cát và đèn lồng băng trên các ô xây, nâng cấp hai lần và bán đi khi không cần.",
-          "🧑‍🤝‍🧑 Mang theo tối đa bốn người bạn: các bạn nhỏ đã giải cứu và hàng xóm AI. Họ bắt đầu với quần áo thường và nắm đấm; dùng Tia Sáng và Mảnh Sao để leo thang trang bị tới bộ hoá trang có chiêu và tuyệt chiêu riêng. Có thể mặc thử bậc tiếp theo trước khi mua.",
-          "🗡️ Thẻ Tôi mua tăng cường cho riêng bạn trong nhiệm vụ: đòn sắc hơn, tay nhanh, tập trung, bình hồi máu và khiên bong bóng.",
-          "❤️ Kẻ địch mạnh hơn sau mỗi đợt (nhiều máu hơn, không to hơn). Mỗi kẻ lọt qua làm mất một tim; đi giải cứu không bao giờ rơi túi đồ, và bạn bè bị hạ chỉ nghỉ ở trại 15 giây.",
-          "🎁 Các đợt giữ được cho EXP và năng lượng; năm trận thắng mỗi ngày còn có quà cảm ơn của người bạn. Điện thoại cầm dọc sẽ chơi phòng tuyến từ trên xuống dưới."
         ]
       }
     }

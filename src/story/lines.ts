@@ -1,17 +1,31 @@
 /**
- * Everything the story says. At most 90 characters a line, two lines on the bar at a time; Vietnamese is in
- * features-vi/story.ts. `who` picks the portrait and the name; 'story' has none. Guardians have no words: their lines
- * say in brackets what they do.
+ * Everything the story says at home; lines-away.ts has the planets and the end. At most 90 characters a line, two lines
+ * on the bar at a time; Vietnamese is in features-vi/story.ts. `who` picks the portrait and the name; 'story' has none.
+ * Guardians have no words: their lines say in brackets what they do.
  */
 import type { Speaker } from './deeds.ts';
+import { AWAY } from './lines-away.ts';
 
-export type Line = readonly [who: Speaker, text: string];
+/** `when`: said only after this answer, "question=answer". */
+export type Line = readonly [who: Speaker, text: string, when?: string];
+/** A question the player answers; the answer is kept for good (tale-save.ts `choices`). It follows the line before it. */
+export interface Ask { ask: string; options: readonly (readonly [answer: string, text: string])[] }
+export type Script = Record<string, readonly (Line | Ask)[]>;
 /** The shown name of each speaker (translated where it is shown). */
-export const SPEAKERS: Record<Speaker, string> = { story: '', pepper: 'Pepper', sprout: 'Sprout', clover: 'Barley', treant: 'Ancient Treant', bear: 'King Bear', croc: 'Crocodile King', mushking: 'Mushroom King' };
+export const SPEAKERS: Record<Speaker, string> = { story: '', pepper: 'Pepper', sprout: 'Sprout', clover: 'Barley', nib: 'Nib', wick: 'Wick', bo: 'Somebody big', treant: 'Ancient Treant', bear: 'King Bear', croc: 'Crocodile King', mushking: 'Mushroom King' };
 
 /** Scene id → its lines (scenes.ts says when). */
-export const SCRIPT = {
-  // Before it, on the first screen: "You are the new keeper of the Ember. It went out last night. Not your fault. Probably." (welcome-cards.ts)
+const HOME = {
+  // The film of the first night (films.ts): the lines are its captions.
+  'theft': [
+    ['story', 'A giant sleeps under these hills. He has slept for as long as anyone remembers.'],
+    ['story', 'In his hand he holds a little light. It keeps the land warm, and the dark away.'],
+    ['story', 'Last night, somebody borrowed it.'],
+    ['nib', 'Pretty. Warm. ...Mine?'],
+    ['nib', 'Oh. Oh no. Oh no no no.'],
+    ['story', 'And deep under the hills, the giant held his breath.'],
+    ['story', 'That was your first night as keeper of the light. Good morning!'],
+  ],
   'ember-out': [['story', 'Grow something. The old stone hand only warms up for things that grow.']],
   'first-coal': [
     ['pepper', 'It lit! I knew you had warm hands, boss. I am Pepper, the cook.'],
@@ -20,6 +34,14 @@ export const SCRIPT = {
   'weapon': [['pepper', 'First, something to hold. A wooden sword works better than waving your arms.']],
   'fence': [['pepper', 'Something is nibbling the fence! Chase off three of them. I will hold the ladle.']],
   'fence-saved': [['pepper', 'The fence says thank you, boss. It has asked me to say that twice.']],
+  'soot': [
+    ['pepper', 'Boss, look! Footprints round the hand. Tiny, black, and barefoot.'],
+    ['pepper', 'They run to the west gate. Whoever took our light was in a hurry.'],
+  ],
+  'page-1': [
+    ['pepper', 'What does it say? ...Wick? No. Never heard of him. Soup?'],
+    ['story', '(Pepper stirs the pot very fast. The pot is empty.)'],
+  ],
   'seeds': [
     ['pepper', 'Look, the stone hand threw glowing seeds over the fence! One outside each gate.'],
     ['pepper', 'Plant one! The ground round such a tree is yours, and nothing with teeth may enter.'],
@@ -33,7 +55,7 @@ export const SCRIPT = {
   ],
   'camp': [
     ['story', 'A note: "Gone to hug the big tree. It is shivering. Back for supper. Sprout"'],
-    ['story', 'The campfire is cold. Small footprints go on to the west.'],
+    ['story', 'The fire did not burn down. It was TAKEN. Sooty little feet, all round it.'],
   ],
   'get-strong': [
     ['pepper', 'So the big tree has her. It is stronger than you, boss. For now.'],
@@ -48,6 +70,7 @@ export const SCRIPT = {
   'treant-calm': [
     ['treant', '(It kneels. The cold runs off it like rain. One green leaf pops open.)'],
     ['sprout', 'See? It only had to get warm. Now the cage, please. My foot fell asleep.'],
+    ['sprout', 'A small thing with big eyes took the light out of its heart. It said sorry. Twice.'],
   ],
   'sprout-free': [
     ['sprout', 'Free! Thank you, boss! Look, the whole forest is green again!'],
@@ -56,6 +79,7 @@ export const SCRIPT = {
   'sprout-home': [
     ['pepper', 'SPROUT! You are late for supper. Three suppers. Sit down and eat.'],
     ['sprout', 'I will mind the garden again, boss. The carrots missed me. I can tell.'],
+    ['sprout', 'I had my ear on the ground all night. The giant is not angry, boss. He is scared.'],
   ],
   'hungry-tree': [
     ['sprout', 'Boss, your tree is hungry. Crops, fish, lobster: it is not picky, it is a tree.'],
@@ -96,14 +120,21 @@ export const SCRIPT = {
   'barley-home': [
     ['pepper', 'Barley! Wash your hands, then hug me. In that order.'],
     ['clover', 'I will look after your animals, boss. They have so much to tell me.'],
+    ['clover', 'What giant? I have ploughed this land for ten years. It is dirt. Good dirt.'],
   ],
 
   'swamp-cold': [['sprout', 'The lagoon is still blue, boss. Something big is sulking down there.']],
   'lagoon': [['story', 'Two eyes in the cold mud. A sign says HOT BATH. Somebody has crossed out HOT.']],
-  'croc-calm': [['croc', '(He sinks into the warm mud up to his chin. Nobody knew crocodiles could smile.)']],
+  'croc-calm': [
+    ['croc', '(He sinks into the warm mud up to his chin. Nobody knew crocodiles could smile.)'],
+    ['nib', 'Nib took his hot water too. Nib is writing a list of sorries. It is a long list.'],
+  ],
   'meadow-cold': [['clover', 'The meadow is cold too. The Mushroom King pulled his hat down and will not talk.']],
   'court': [['story', 'A very big hat sits in the middle of the court. Under it, somebody is sniffling.']],
-  'mushking-calm': [['mushking', '(He tips his hat. A hundred tiny mushrooms pop up and wave at you.)']],
+  'mushking-calm': [
+    ['mushking', '(He tips his hat. A hundred tiny mushrooms pop up and wave at you.)'],
+    ['clover', 'I put my ear on the ground today. To check for moles. ...Boss, dirt has no heartbeat.'],
+  ],
 
   'feast-ready': [['pepper', 'All four lands are warm! Come and sit with us, boss. I cooked everything we own.']],
   'feast': [
@@ -111,15 +142,24 @@ export const SCRIPT = {
     ['sprout', 'The Treant sent leaves for the salad. I did not ask from where.'],
     ['clover', 'The bear sent honey. Half a jar. It is the thought that counts.'],
     ['pepper', 'We made you a hat with a lantern on it. A keeper should never sit in the dark.'],
-    ['pepper', 'And I packed cake into the rocket, boss. Other worlds may be cold too.'],
-    ['story', 'And far below the hills, very slowly, something big breathes out.'],
+    ['nib', 'Nib never had a chair before. It has a front AND a back!'],
   ],
 
   'changed': [
     ['pepper', 'Boss, you are back! The old stone hand holds an Ember now, and you are its keeper.'],
     ['pepper', 'Nothing of yours is lost. Where the land is blue, a guardian is cold: calm it.'],
   ],
-} satisfies Record<string, readonly Line[]>;
+  'voice': [
+    ['story', 'All at once every spoon in the village begins to ring. And the ground says, very quietly:'],
+    ['bo', '...Is anybody there?'],
+  ],
+  // For whoever played before the first night had a film.
+  'dream': [
+    ['pepper', 'You are up, boss! The light went out last night. A thief! I was too slow with my ladle.'],
+    ['pepper', 'You lit it again half asleep, and went back to bed. You do not remember? Typical.'],
+  ],
+} satisfies Script;
+export const SCRIPT = { ...HOME, ...AWAY };
 export type SceneId = keyof typeof SCRIPT;
 
 /**

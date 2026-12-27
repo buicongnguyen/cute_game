@@ -2,6 +2,7 @@
  * What the start code asks the story (story/play.ts sets `world.story` once it is mounted; types only). Without it
  * (the first moments of a page, online play, a failed fetch) the game shows the old side goals as it always did.
  */
+import type { Object3D } from 'three';
 import type { Entity } from '../world.ts';
 import type { Friend, FriendId } from '../friends-state.ts';
 import type { Seat } from '../friend-crew.ts';
@@ -28,7 +29,7 @@ export interface StorySeam {
 }
 /** What the story needs of the start code, handed over so that its import does not reshape the start chunks. */
 export interface StoryHost {
-  rules: Pick<typeof import('../model.ts'), 'gainXp' | 'xpNeeded' | 'upgradeCost' | 'stowItem' | 'pantry' | 'usePantry' | 'bedPosition' | 'cropProgress' | 'CROPS' | 'ITEMS'>;
+  rules: Pick<typeof import('../model.ts'), 'gainXp' | 'xpNeeded' | 'upgradeCost' | 'stowItem' | 'pantry' | 'usePantry' | 'bedPosition' | 'cropProgress' | 'CROPS' | 'ITEMS' | 'PLANETS'>;
   /** An item's picture (HTML). */
   mini(id: string): string;
   /** Runs a change of the save by the story's own rules: level-ups, saving and the HUD follow. */
@@ -45,4 +46,6 @@ export interface StoryHost {
   note(note: { icon: string; title: string; text: string }): void;
   /** A friend's face as a picture, drawn now; '' when it cannot be. */
   face(friend: Friend): string;
+  /** The same of any body (hero-portrait.ts portraitShot). */
+  shot(build: () => Object3D | null): string;
 }

@@ -138,17 +138,25 @@ export function mount(s: GameServices) {
   const sky = w.scene.children.find((o): o is T.HemisphereLight => o instanceof T.HemisphereLight);
   let save = s.state(), look = 0, fly = 0, clock = 0, here = at(w.position.x, w.position.z), ember: T.Object3D | undefined, built: T.Object3D | null = null, daySky: T.Texture | null = null;
   const duskSky = skyTexture(...DUSK_SKY);
+  // ---- A film's night (story/stage.ts): the grid's `before` is cold everywhere, with or without lamplight, and `k` says how much of it shows.
+  const HAND: Glow = [0, 0, 9, 1], night = w.night = { k: 0, lit: true, ring: 0, lamp: undefined as Glow | undefined }; let dark: unknown = null;
+  const nightfall = () => {
+    const want = night.k > 0 ? night.lamp ?? night.lit : null; if (want === dark) return; dark = want;
+    if (want === null) { paint(data, 1, field); paint(data, 2, glowField(mapGlows(map))); } else { paint(data, 1, new Float32Array(SIZE * SIZE).fill(1)); paint(data, 2, glowField([...night.lit ? [...mapGlows(map), HAND] : [], ...night.lamp ? [night.lamp] : []])); }
+    ramp.needsUpdate = true;
+  };
   const check = () => {
     const now = s.state(), next = warmPlaces(now), place = PLACES.find(p => next[p] !== warm[p]);
     if (steps.length) return;
     if (place && now !== save) { sweep = null; show(next); if (w.hand) lightHand(w.hand, next.village); } // another save: its own state, no show
     else if (place && !w.holdWarmth && !sweep) { if (next[place]) begin(next, place); else show(next); }
-    if (built !== w.root) { built = w.root; daySky = w.skyStrip; } if (daySky) w.skyStrip = here > .5 ? duskSky : daySky; // seen only at the edge of the world
+    if (built !== w.root) { built = w.root; daySky = w.skyStrip; } if (daySky) { const sky = here > .5 ? duskSky : daySky; if (w.scene.background === w.skyStrip) w.scene.background = sky; w.skyStrip = sky; } // seen only at the edge of the world
     save = now; if (emberKit.ready && lamps?.root !== w.root) dressLamps(); lightLamps();
     const coal = w.hand?.children.find(o => o.name === 'hand_coal_lit'); if (coal && coal !== ember) coal.traverse(o => { o.castShadow = false; }); ember = coal;
   };
   s.onFrame(dt => {
     const light = w.dusk, rig = w.look; if (!light || !rig || w.planet !== 'home' || light.parent !== w.root || w.interior) { ink.color.copy(day); return; }
+    nightfall();
     clock += dt; steps.shift()?.(); if ((look -= dt) <= 0) { look = .25; check(); }
     const strength = w.flatSky && sky ? Math.max(0, 1 - (1 - sky.intensity / rig.hemi[2]) / .55) : 1;
     let cold = at(w.position.x, w.position.z);
@@ -165,7 +173,8 @@ export function mount(s: GameServices) {
         }
       }
     }
-    if (!sweep) light.even(steps.length === 2 ? 1 : 0, over ? 0 : strength); // the new land has just been sent: still the old one until the edge starts
+    if (dark !== null) { cold = night.k; if (night.ring > 0) light.ring(0, 0, night.ring, 1, 1); else light.even(night.k, 1); }
+    else if (!sweep) light.even(steps.length === 2 ? 1 : 0, over ? 0 : strength); // the new land has just been sent: still the old one until the edge starts
     here += (cold - here) * Math.min(1, dt * 4);
     if (!w.flatSky) { tone.set(rig.sky[1]).lerp(dusk, here); w.skyColor.copy(tone); if (w.scene.fog instanceof T.Fog) w.scene.fog.color.copy(tone); }
     ink.color.copy(day).lerp(rim, here * strength); // everyone who moves wears a rim of moonlight instead of ink

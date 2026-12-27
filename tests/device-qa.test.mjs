@@ -4,7 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { pathToFileURL } from 'node:url';
-import { dismissWelcome } from './browser-start.mjs';
+import { dismissWelcome, launchGame } from './browser-start.mjs';
 
 const url = process.env.HUD_LAYOUT_URL;
 const skip = !url && 'set HUD_LAYOUT_URL to a running DEV server';
@@ -12,7 +12,7 @@ const PHONE = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isM
 
 async function play(view, run) {
   const given = process.env.PLAYWRIGHT_MODULE, pw = await import(given ? pathToFileURL(given).href : 'playwright');
-  const browser = await (pw.chromium ?? pw.default.chromium).launch({ args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] });
+  const browser = await launchGame(pw.chromium ?? pw.default.chromium);
   try {
     const page = await (await browser.newContext(view)).newPage();
     await page.routeWebSocket(u => new URL(u).searchParams.has('token'), () => {});
