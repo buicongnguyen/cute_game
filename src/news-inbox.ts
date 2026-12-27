@@ -77,9 +77,12 @@ export function agoKey(at: number, now = Date.now()): [string, number] {
   return ['{n} d ago', Math.floor(s / 86400)];
 }
 
+/** This device's storage, or null where a browser forbids even to ask for it (private windows, frames in a store's page). */
+export function deviceStorage(): Storage | null { try { return globalThis.localStorage ?? null; } catch { return null; } }
+
 /** "Show announcements as pop-ups" (Settings): off by default, so announcements go to News. Kept on this device. */
 export const POPUPS_KEY = 'zoo-news-popups';
-export function popupsOn(store: Pick<Storage, 'getItem'> | null = typeof localStorage === 'undefined' ? null : localStorage): boolean {
+export function popupsOn(store: Pick<Storage, 'getItem'> | null = deviceStorage()): boolean {
   try { return store?.getItem(POPUPS_KEY) === '1'; } catch { return false; }
 }
 

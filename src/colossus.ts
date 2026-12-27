@@ -12,6 +12,7 @@ import { COLOSSUS_ID, COLOSSUS_MINIONS, COLOSSUS_MINION_SHARD, COLOSSUS_NAME, CO
 import { COLOSSUS_CALLOUTS, beginColossusAttack, colossusCadence, colossusDamage, colossusSkill, colossusTelegraphs, headMultiplier, headPoint, sanitizeColossusAttack, stepColossusAttack, throughDefence, type ColossusAttack, type ColossusEffect, type ColossusHit, type ColossusSource } from './colossus-patterns.ts';
 import { colossusContributors, grantColossusReward, grantRoarBonus, SOOTHED_XP } from './colossus-rewards.ts';
 import { activeKey } from './profiles.ts';
+import { deviceStorage } from './news-inbox.ts';
 import { loadColossusArt, makeColossusRig, poseColossus, colossusArtReady, type ColossusRig } from './colossus-art.ts';
 import { ColossusAttackView } from './colossus-view.ts';
 import { colossusChoice, colossusLid, COLOSSUS_LEVEL, SOOTHE_FACTOR, SOOTHE_HP_DIVISOR, type ColossusLid } from './colossus-sleep.ts';
@@ -37,7 +38,7 @@ export function colossusPay(fought: 'wild' | 'soothed', chosen: boolean, autoPai
  * Well's view (colossus-well-ui.ts) writes the same key when it sees the lid up, and gives no gift on such a day: asleep
  * is a trade, not a switch to flip around the fight. The key and the day format are that file's (its test compares them).
  */
-export function noteWellAwake(slot: string, now: number, store: Pick<Storage, 'getItem' | 'setItem'> | undefined = globalThis.localStorage) {
+export function noteWellAwake(slot: string, now: number, store: Pick<Storage, 'getItem' | 'setItem'> | null = deviceStorage()) {
   const d = new Date(now), today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   try { if (!((store!.getItem(`zoo-well-awake:${slot}`) ?? '') >= today)) store!.setItem(`zoo-well-awake:${slot}`, today); } catch { /* a private window: the well gives nothing there anyway */ }
 }

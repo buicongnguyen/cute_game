@@ -123,5 +123,6 @@ Browser saves are local to each website address. The published site starts a sep
 - `src/maps/`: the home world as plain data (places, roads, water, creatures' places); `src/story/`: the story's steps, lines, scenes and calm guardians; `src/dusk.ts` and `src/warmth.ts`: which places are cold, and their blue light. How to add a place or a chapter: `docs/REDESIGN.md`.
 - `src/land/` and `src/land-save.ts`: the player's own land, its trees and its place in the save.
 - `src/features.ts`, `src/features/`, `src/features-audio/`: what loads after Start.
+- `docs/STORES.md`: the itch.io edition (`npm run build:itch`), Google Play, pictures and texts for a store page.
 - `docs/REDESIGN.md` (map and story), `docs/QUALITY-PLAN.md` (look and speed limits), `docs/AAA-PLAN.md` (what was built and what is open), `docs/AAA-DECISIONS.md` (choices for the owner), `docs/SOUNDS.md`.
 - `docs/reference-update-plan-2026-10-02.md` and `PARITY_REVIEW.md`: earlier coverage and evaluation history. The first evaluations and the engine decision are in `docs/history/`.

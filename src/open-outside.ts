@@ -22,7 +22,7 @@ export function chromeIntent(href: string) {
 }
 
 export function initOpenOutside() {
-  const app = inAppBrowser(), frame = !app && framed();
+  const app = inAppBrowser(), frame = !app && framed() && import.meta.env?.VITE_FRAMED !== 'true'; // a store's page frames it on purpose, with a full screen button of its own
   if (!app && !frame) return;
   try { if (sessionStorage.getItem('zoo-open-outside') === 'closed') return; } catch { /* storage blocked: show it */ }
   const bar = document.createElement('div'); bar.className = 'open-outside'; bar.setAttribute('role', 'status');

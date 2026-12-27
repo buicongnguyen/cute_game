@@ -1,4 +1,5 @@
 import { t, getLanguage, onLanguageChange, type Language } from './i18n.ts';
+import { deviceStorage } from './news-inbox.ts';
 
 /**
  * The news board (reference F-002): a bulletin with two tabs, "News" (update cards, newest first, the newest tagged NEW)
@@ -42,10 +43,10 @@ export function parseNews(raw: unknown): NewsData {
   return { news, upcoming };
 }
 
-export function readIds(storage: Pick<Storage, 'getItem'> | undefined = globalThis.localStorage): Set<string> {
+export function readIds(storage: Pick<Storage, 'getItem'> | null = deviceStorage()): Set<string> {
   try { const v = JSON.parse(storage?.getItem(READ_KEY) ?? '[]'); return new Set(Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []); } catch { return new Set(); }
 }
-export function markRead(ids: Iterable<string>, storage: Pick<Storage, 'getItem' | 'setItem'> | undefined = globalThis.localStorage) {
+export function markRead(ids: Iterable<string>, storage: Pick<Storage, 'getItem' | 'setItem'> | null = deviceStorage()) {
   const all = readIds(storage); for (const id of ids) all.add(id);
   try { storage?.setItem(READ_KEY, JSON.stringify([...all].slice(-200))); } catch { /* Storage is optional: the badge just comes back next time. */ }
 }

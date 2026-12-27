@@ -58,7 +58,7 @@ export function initPlatform(notice:(message:string)=>void){
   });
   window.addEventListener('appinstalled',()=>{install.hidden=true;notice(t('Zoo Garden is installed. Your offline adventure is ready anywhere.'));});dock.append(install);const slot=document.querySelector('#platform-slot');if(slot)slot.append(dock);else document.body.append(dock);
   onLanguageChange(()=>{fullscreen.title=t('Fullscreen');fullscreen.setAttribute('aria-label',t('Toggle fullscreen'));install.textContent=t('Install game');});
-  if(import.meta.env.PROD)registerWorker(`${import.meta.env.BASE_URL}sw.js`);
+  if(import.meta.env.PROD&&import.meta.env.VITE_FRAMED!=='true')registerWorker(`${import.meta.env.BASE_URL}sw.js`);
 }
 
 

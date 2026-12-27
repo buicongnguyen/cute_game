@@ -134,8 +134,8 @@ class EventTargetStub {
   async dispatch(name,event={}){for(const handler of this.listeners.get(name)||[])await handler(event);}
 }
 
-async function platform({production=true,basePath='/',supportFullscreen=true,register=async()=>({}),language='en'}={}) {
-  const source=(await readFile(path.join(root,'src/platform.ts'),'utf8')).replace(/import '\.\/platform\.css';/,'').replace(/import '\.\/open-outside\.css';/,'').replaceAll('import.meta.env.PROD',String(production)).replaceAll('import.meta.env.BASE_URL',JSON.stringify(basePath));
+async function platform({production=true,framed=false,basePath='/',supportFullscreen=true,register=async()=>({}),language='en'}={}) {
+  const source=(await readFile(path.join(root,'src/platform.ts'),'utf8')).replace(/import '\.\/platform\.css';/,'').replace(/import '\.\/open-outside\.css';/,'').replaceAll('import.meta.env.PROD',String(production)).replaceAll('import.meta.env.VITE_FRAMED',JSON.stringify(framed?'true':undefined)??'undefined').replaceAll('import.meta.env.BASE_URL',JSON.stringify(basePath));
   const js=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
   const window=new EventTargetStub(),slot=new EventTargetStub(),document={createElement:()=>new EventTargetStub(),querySelector:()=>slot,body:new EventTargetStub(),documentElement:{},fullscreenElement:null};
   let entered=0,exited=0;const registered=[],notices=[];
@@ -162,6 +162,7 @@ test('platform language changes preserve an available install invitation and loc
 
 test('platform registers offline support only in production; registration errors do not stop play',async()=>{
   assert.deepEqual((await platform({production:false})).registered,[]);
+  assert.deepEqual((await platform({framed:true})).registered,[],'the edition inside a store page keeps no offline copy');
   assert.deepEqual((await platform()).registered,['/sw.js']);
   assert.deepEqual((await platform({basePath:'/cute_game/'})).registered,['/cute_game/sw.js']);
   const app=await platform({register:async()=>{throw new Error('unavailable');}});

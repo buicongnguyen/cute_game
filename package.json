@@ -23,6 +23,7 @@
     "share": "node --env-file-if-exists=.env server/share.mjs",
     "loadtest": "node server/load-test.mjs",
     "build:pages": "node server/build-pages.mjs",
+    "build:itch": "node server/build-itch.mjs",
     "art:compress": "node art/compress-models.mjs",
     "perf:draws": "node promo/draw-call-review.mjs",
     "db:check": "node --env-file-if-exists=.env server/database-cli.mjs check",

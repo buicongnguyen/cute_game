@@ -21,7 +21,7 @@ export function isStandalone() {
 }
 export function isAppleMobile() { return typeof navigator !== 'undefined' && (/iPad|iPhone|iPod/.test(navigator.userAgent) || navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); }
 /** 'prompt': the browser's own install dialog is ready; 'ios': show the Add to Home Screen steps; 'none': nothing to offer. */
-export function installMode(): 'installed' | 'prompt' | 'ios' | 'none' { return isStandalone() ? 'installed' : invitation ? 'prompt' : isAppleMobile() ? 'ios' : 'none'; }
+export function installMode(): 'installed' | 'prompt' | 'ios' | 'none' { return import.meta.env?.VITE_FRAMED === 'true' ? 'none' /* inside a store's page */ : isStandalone() ? 'installed' : invitation ? 'prompt' : isAppleMobile() ? 'ios' : 'none'; }
 export const installAvailable = () => { const mode = installMode(); return mode === 'prompt' || mode === 'ios'; };
 export function onInstallChange(listener: () => void) { listeners.add(listener); return () => { listeners.delete(listener); }; }
 /** Opens the browser's install dialog (single use, even when dismissed). */
