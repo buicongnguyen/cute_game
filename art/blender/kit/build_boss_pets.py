@@ -404,7 +404,7 @@ def main():
     p = os.path.join(R, 'art', 'generated', 'kit', 'boss-pets-manifest.json')
     os.makedirs(os.path.dirname(p), exist_ok=True)
     open(p, 'w').write(json.dumps(manifest, indent=2))
-    import build_creatures as pres
+    import preview as pres
     pres.stage((1800, 1500), ground='#a2c785')
     for i, root in enumerate(roots):
         root.location = ((i % 6 - 2.5) * 10.5, (i // 6 - 1) * 10, 0)

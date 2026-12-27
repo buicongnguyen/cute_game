@@ -359,7 +359,7 @@ def main():
         json.dump(manifest, f, indent=2)
         f.write('\n')
     # Preview: the giant beside an explorer-sized post, lit like the kit sheets.
-    import build_creatures as presentation
+    import preview as presentation
     hat_root.hide_render = True; hat.hide_render = True; pet_root.hide_render = True; pet.hide_render = True
     presentation.stage((1400, 1200), ground='#b9774f')
     post = style.cyl('explorer scale post', .35, 1.95, (-4, -9, .975), style.mat('Scale post', '#5ad1ff'), verts=10, bev=0)

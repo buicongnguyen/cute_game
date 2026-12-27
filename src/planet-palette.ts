@@ -1,11 +1,10 @@
 import type { PlanetId } from './content.ts';
 import { perfFlags } from './perf-flags.ts';
-import { ENEMY_TYPES } from './enemy-types.ts';
 
 /**
  * Our own colours, in one place (AAA plan WP18): per planet and per home region the light, the sky, the ground, the
- * water and the scenery kit's tints, plus the starship's sky and the Crocodile King's paint. ground.ts, look.ts,
- * pond-view.ts, world.ts (kit tints), space-view.ts and creature-art.ts read from here; content.ts keeps the planet facts.
+ * water and the scenery kit's tints, plus the starship's sky. ground.ts, look.ts,
+ * pond-view.ts, world.ts (kit tints) and space-view.ts read from here; content.ts keeps the planet facts.
  * Colour tables only: nothing here costs a frame.
  *
  * The rules (tests/planet-palette.test.ts): vivid and warm, never pastel. Sunlit ground and water have a saturation of
@@ -46,10 +45,6 @@ export interface Palette {
   kit: Partial<Record<PlanetId, Record<string, string>>>;
   /** The starship's sky: background, sky and ground light, three star layers, the clouds of gas, round or square stars, and our own paint for the space kit's rocks (by material name). */
   space: { sky: string; hemi: readonly [string, string]; stars: readonly [string, string, string]; nebulae: readonly string[]; round: boolean; paint?: Record<string, string> };
-  /** Our own paint for a creature, by the material names of its file (creatures.glb); the others wear their file's colours. */
-  paint: Record<string, Record<string, string>>;
-  /** Our own colours for bosses: [body, accent]. enemy-types.ts (which the server shares) keeps the old ones; these are put on as the page loads (below). */
-  bosses: Record<string, readonly [color: string, accent?: string]>;
 }
 
 // The Night Planet is the same in both tables: very dark blue, lit enough to read.
@@ -132,14 +127,6 @@ const OWN: Palette = {
   },
   // Very dark blue, with blue and teal clouds only and round stars.
   space: { sky: '#050a24', hemi: ['#c8d8ff', '#1c2a6a'], stars: ['#ffffff', '#cfe4ff', '#ffe9b0'], nebulae: ['rgba(60,130,255,.5)', 'rgba(40,200,220,.42)', 'rgba(80,110,255,.48)', 'rgba(70,235,200,.36)'], round: true, paint: { Basalt: '#3a4064' } },
-  // The Crocodile King: dark teal with a warm belly, against the warm mud of his lagoon.
-  paint: {
-    croc: { 'Creature croc': '#1f7266', 'Creature croc dark': '#104a48', 'Creature croc belly': '#ffcf7a' },
-    // King Bear a shade darker, so he stands off the canyon's clay; the Snow Yeti cream with indigo shadows, warm against the cold glacier.
-    bear: { 'Creature bear': '#724630', 'Creature bear dark': '#4a2a1c' },
-    yeti: { 'Creature yeti': '#fff6e2', 'Creature yeti light': '#ffe9c4', 'Creature yeti dark': '#5a74cc' },
-  },
-  bosses: { croc: ['#1f7266', '#ffcf7a'], gingerbread: ['#f0a850'], jellyqueen: ['#4fe0c4'], golem: ['#4a2a48', '#ff7a1a'], dragon: ['#ffa828'], robot: ['#ffd83a'], leviathan: ['#3a5cae'], phoenix: ['#c8381c'] },
 };
 
 /** The tables as they were before WP18, for an exact before/after in one build (perfFlags.ownColours off; dev and perf builds, and tests). */
@@ -177,12 +164,9 @@ const CLASSIC: Palette | null = import.meta.env?.DEV === false && !import.meta.e
     shadow: NIGHT_KIT,
   },
   space: { sky: '#120a2a', hemi: ['#c8d8ff', '#3a2a6a'], stars: ['#ffffff', '#cfe0ff', '#ffe9b0'], nebulae: ['rgba(255,110,200,.55)', 'rgba(110,160,255,.5)', 'rgba(160,110,255,.5)', 'rgba(110,240,220,.4)'], round: false },
-  paint: {}, bosses: {},
 };
 
 /** The two tables by name, for tests and tools. */
 export const PALETTES = { own: OWN, classic: CLASSIC };
 /** The colours the game wears. Read once, as the page loads: `window.__zooFlagPreset = { ownColours: false }` gives the old ones (perf-flags.ts). */
 export const PALETTE: Palette = CLASSIC && !perfFlags.ownColours ? CLASSIC : OWN;
-// The bosses' display colours (bodies drawn from shapes, health chips, bursts and sparks all read ENEMY_TYPES): the server never loads this file.
-for (const [id, [color, accent]] of Object.entries(PALETTE.bosses)) Object.assign(ENEMY_TYPES[id], accent ? { color, accent } : { color });

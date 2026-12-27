@@ -52,6 +52,8 @@ export const ROUTES: Record<Route | 'double', readonly Step[]> = {
   double: ['jump', 'swing', 'jump2', 'swing', 'skyquake'],
 };
 const quiet = { text() {}, burst() {}, ring() {}, spark() {}, shake() {}, flash() {}, freeze() {}, update() {}, slash() {}, shakeOffset: () => new T.Vector3() };
+/** Twelve fights a row: with six, one lucky fight moved a row by several per cent. */
+const DOZEN = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
 function seeded(seed: number) { return () => { seed = Math.imul(seed ^ seed >>> 15, 1 | seed); seed ^= seed + Math.imul(seed ^ seed >>> 7, 61 | seed); return ((seed ^ seed >>> 14) >>> 0) / 4294967296; }; }
 
 export interface FightResult { /** Weapon pair: hand changes made by the auto swap. */ swaps?: number; won: boolean; seconds: number; taken: number; hits: number; dodged: number; perfect: number; biggest: number; bossHp: number; blocked: number; /** Times the script's route ran to its end, and the longest chain. */ routes: number; combo: number; finishers: number; /** Power strikes used (power-rules.ts), and the damage dealt in all. */ powers: number; damage: number; /** Pets (pet-guard.ts): damage they dealt, damage their guards took off (in full healths, like `taken`), guards fired by kind, health mended. */ petDamage: number; /** EXP of every creature beaten (an elite's children too), and the barrier's deflects and breaks (elite-roles.ts). */ xp: number; deflected: number; breaks: number; saved: number; guards: Record<string, number>; mended: number; /** The longest untouched streak, and the average damage bonus it gave over the fight (0.12 = +12%). */ streak: number; bonus: number; /** Bond Surges started, and signatures that staggered a boss (pet-surge.ts). */ surges?: number; staggers?: number }
@@ -62,7 +64,7 @@ export function fight(boss: string, planet: M.PlanetId, zone: [number, number], 
   /** The hero starts this far from the creature's edge (m) and walks in; default: in reach. */ start?: number;
   /** No skills at all: basic attacks only (and the Lob with the 'only-lob' script). */ basicOnly?: boolean;
   /** False: the crown (the weapon's own special, slot 3) is left alone. */ crown?: boolean } = {}): FightResult {
-  const random = seeded(seed * 7919), realRandom = Math.random; Math.random = random;
+  let random = seeded(seed * 7919); const realRandom = Math.random; Math.random = random;
   try {
     const state = M.newGame(); state.level = level; state.planet = planet; Object.assign(state.gear, gear); for (const id of Object.values(gear)) if (id) state.bag[id] = 1; if (process.env.FORGE && gear.weapon) state.forge = { [gear.weapon]: Number(process.env.FORGE) }; // FORGE=15: the hero's weapon forged that far (weapon-growth.ts reach) state.hp = M.maxHp(state);
     const w = Object.assign(Object.create(World.prototype), {
@@ -84,6 +86,7 @@ export function fight(boss: string, planet: M.PlanetId, zone: [number, number], 
     const foes = opts.elite ? w.enemies : [e, ...pack], pets = opts.pets, petIds = pets?.ids ?? [];
     if (pets?.level) { (state as M.SaveState & { gearLevels?: Record<string, number> }).gearLevels = Object.fromEntries(petIds.map(id => [id, pets.level!])); }
     for (const id of petIds) state.bag[id] = (state.bag[id] ?? 0) + 1; if (petIds[0]) state.gear.pet = petIds[0]; if (petIds[1]) state.gear.pet2 = petIds[1];
+    Math.random = random = seeded(seed * 7919); // the dice of the fight start here: three.js throws them too for every shape it makes, so another body must not change the fight
     let hp = 1; // the hero's health as a share of full: at 0 the script 'eats' back to full (the fights count damage, they do not end on it)
     const petAt = (i: number): PetFighter | null => { const id = petIds[i]; if (!id || pets!.mute) return null; const at = petTrail(w.position, w.facing, i ? PET2_SIDE : PET_SIDE), factor = M.gearFactor(state, id), shot = M.ITEMS[id]?.pet?.shot;
       if (pets!.before) { const old = PET_BEFORE[petRoleId(id) ?? '']; return old ? { x: at.x, z: at.z, dmg: old[0] * factor, cd: old[1], ...(shot ? { shot } : {}) } : null; }
@@ -313,7 +316,7 @@ export const BEFORE_FIVE: Record<string, readonly [dps: number, taken: number]> 
   'shadowlord:chase': [324.2, 4.76],
 };
 /** Each script on each boss, with the power strike held as soon as it is charged: damage per second and damage taken now, against BEFORE_FIVE. */
-export function fiveReport(scripts: readonly Script[] = ['careless', 'single', 'double', 'ground', 'launch', 'chase'], seeds: readonly number[] = [1, 2, 3, 4, 5, 6]) {
+export function fiveReport(scripts: readonly Script[] = ['careless', 'single', 'double', 'ground', 'launch', 'chase'], seeds: readonly number[] = DOZEN) {
   const rows: { boss: string; script: Script; before: number; after: number; change: number; takenBefore: number; taken: number; powers: number; biggest: number; streak: number; bonus: number }[] = [];
   for (const f of FIGHTS) for (const script of scripts) {
     const runs = seeds.map(seed => fight(f.boss, f.planet, f.at, f.level, f.gear, script, seed, undefined, { power: true })), time = runs.reduce((a, r) => a + r.seconds, 0), was = BEFORE_FIVE[f.boss + ':' + script];
@@ -371,7 +374,7 @@ export const PAIR_FIGHTS: Array<{ name: string; boss: string; planet: M.PlanetId
   { name: 'Yeti (ground)', boss: 'yeti', planet: 'ice', at: [60, 0], level: 16, gear: FIGHTS[1].gear, side: 'gun_ice', script: 'ground' },
   { name: 'shell crab (elite)', boss: ELITE_ROLES.shielded.species, planet: 'ocean', at: [60, 0], level: 15, gear: { weapon: 'sword_crystal' }, side: 'gun_spike', script: 'single', elite: 'shielded', guns: { weapon: 'gun_spike' } },
 ];
-export function pairReport(seeds: readonly number[] = [1, 2, 3, 4, 5, 6]) {
+export function pairReport(seeds: readonly number[] = DOZEN) {
   return PAIR_FIGHTS.map(f => {
     const run = (gear: Partial<M.SaveState['gear']>, side?: string) => { const runs = seeds.map(seed => fight(f.boss, f.planet, f.at, f.level, gear, f.script, seed, f.elite ? 1 : undefined, { elite: f.elite, side, start: 9, crown: !f.elite /* the shell crab measures the swap, not a special that ends a 4 s fight on its own */ })); const time = runs.reduce((a, r) => a + r.seconds, 0);
       return { dps: runs.reduce((a, r) => a + r.damage, 0) / time, seconds: time / runs.length, taken: runs.reduce((a, r) => a + r.taken, 0) / runs.length, swaps: runs.reduce((a, r) => a + (r.swaps ?? 0), 0) / runs.length, won: runs.filter(r => r.won).length }; };
@@ -381,7 +384,7 @@ export function pairReport(seeds: readonly number[] = [1, 2, 3, 4, 5, 6]) {
 }
 
 if (process.argv[1]?.endsWith('fight-sim.mts') && process.env.PAIR) {
-  console.log('Weapon pair (weapon-pair.ts): one weapon vs the same weapon + a side gun on the auto swap, from 9 m, 6 seeds (damage per second, time to win, damage taken in full healths)');
+  console.log('Weapon pair (weapon-pair.ts): one weapon vs the same weapon + a side gun on the auto swap, from 9 m, 12 seeds (damage per second, time to win, damage taken in full healths)');
   for (const r of pairReport()) console.log(`  ${r.name.padEnd(19)} single ${r.single.dps.toFixed(0).padStart(4)}/s ${r.single.seconds.toFixed(1).padStart(5)} s  pair ${r.pair.dps.toFixed(0).padStart(4)}/s ${r.pair.seconds.toFixed(1).padStart(5)} s  ${(r.change >= 0 ? '+' : '') + (r.change * 100).toFixed(1)}%  swaps ${r.pair.swaps.toFixed(1)}  taken ${r.single.taken.toFixed(2)} -> ${r.pair.taken.toFixed(2)}${r.gun ? `  (gun alone ${r.gun.dps.toFixed(0)}/s ${r.gun.seconds.toFixed(1)} s)` : ''}`);
 } else if (process.argv[1]?.endsWith('fight-sim.mts') && process.env.ELITE) {
   console.log('Elite roles (elite-roles.ts): ordinary creature vs its elite at the planet level, 6 seeds (time, damage taken in full healths, EXP a minute incl. the extra loot roll)');
@@ -402,7 +405,7 @@ if (process.argv[1]?.endsWith('fight-sim.mts') && process.env.PAIR) {
 Power strike: ${POWER.need} hits a level, ${POWER.power.join(' / ')} basic hits, boss cap ${POWER.bossCap * 100}% (damage per second, 6 seeds; before -> after)`);
     for (const row of powerReport()) console.log(`  ${row.boss.padEnd(11)} ${row.script.padEnd(9)} ${row.before.toFixed(0).padStart(5)} -> ${row.after.toFixed(0).padStart(5)}  ${(row.gain * 100 >= 0 ? '+' : '') + (row.gain * 100).toFixed(1)}%  (${row.powers.toFixed(1)} strikes a fight, biggest hit ${(row.biggest * 100).toFixed(1)}% of the boss)`);
   }
-  console.log(`\nThe five-button fight against the fight before it (both with the power strike in use; damage per second and damage taken in full healths, 6 seeds)`);
+  console.log(`\nThe five-button fight against the fight before it (both with the power strike in use; damage per second and damage taken in full healths, 12 seeds)`);
   { let sum = 0; const rows = fiveReport(); for (const r of rows) { sum += r.change; console.log(`  ${r.boss.padEnd(11)} ${r.script.padEnd(9)} ${r.before.toFixed(0).padStart(4)} -> ${r.after.toFixed(0).padStart(4)}  ${(r.change >= 0 ? '+' : '') + (r.change * 100).toFixed(1)}%   taken ${r.takenBefore.toFixed(2)} -> ${r.taken.toFixed(2)}   ${r.powers.toFixed(1)} strikes, biggest hit ${(r.biggest * 100).toFixed(1)}%, streak up to ${r.streak} (+${(r.bonus * 100).toFixed(1)}% on average)`); } console.log(`  mean ${(sum / rows.length * 100).toFixed(1)}%`); }
   const scripts: Script[] = ['classic', 'careless', 'single', 'double', 'ground', 'launch', 'chase', 'only-attack', 'only-rush', 'only-quake', 'only-lob'];
   for (const f of FIGHTS) {

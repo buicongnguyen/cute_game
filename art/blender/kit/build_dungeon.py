@@ -517,7 +517,7 @@ def main():
     os.makedirs(os.path.dirname(mp), exist_ok=True)
     open(mp, 'w').write(json.dumps(manifest, indent=2))
     # Preview: the guardians and creatures on a vault floor.
-    import build_creatures as pres
+    import preview as pres
     pres.stage((1800, 1100), ground='#3c4a5e')
     for o in roots:
         o.hide_render = True

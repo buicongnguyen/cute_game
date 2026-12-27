@@ -23,7 +23,8 @@ import { walkable } from '../src/house.ts';
 import { HANGOUTS } from '../src/house-activities.ts';
 import { lateArtParts, LateArtQueue, HOUSE_FILE } from '../src/late-art.ts';
 import { HERO_FILE, KIT_FILES, REFINED_ASSET_FILES, KitLibrary } from '../src/assets.ts';
-import { creatureArt } from '../src/creature-art.ts';
+import { creatureArt, loadBodies } from '../src/creature-art.ts';
+import { creatureScene } from './support/creature-kit.ts';
 import { wakeArt } from '../src/art-retry.ts';
 import { World } from '../src/world.ts';
 import { EnvironmentSimulation, createEnvironmentLayout } from '../src/environments.ts';
@@ -311,13 +312,12 @@ test('A/B. the globe flight leaves the cottage first, finds the outdoor ship, an
   const w = Object.assign(Object.create(World.prototype), { entities: [{ kind: 'house-door', mesh: new T.Group(), x: 0, z: 0 }], interior: { outdoor: [{ kind: 'travel', mesh: pad, x: 4, z: 5 }] } }) as World;
   assert.equal(w.launchRocket()?.x, 4, 'review: null from the interior list, so the flight skipped its launch');
 });
-test('C. creature templates are asked again when a later file of the kit arrives', async () => {
-  // a.glb loads; b.glb (with the mushroom) fails its quick tries, so the kit turns ready without it, then lands late.
-  const node = (name: string) => { const g = new T.Group(); g.name = name; const m = new T.Mesh(new T.BoxGeometry(), new T.MeshStandardMaterial()); m.name = name + '_body'; g.add(m); const s = new T.Group(); s.add(g); return s; };
-  let tries = 0; const kit = new KitLibrary(['a.glb', 'b.glb'], async url => { if (url === 'b.glb' && tries++ === 0) throw new Error('offline'); return node(url === 'a.glb' ? 'frog' : 'mushroom'); });
-  await kit.load(); assert.equal(kit.ready, true); assert.ok(creatureArt('frog', kit)); assert.equal(creatureArt('mushroom', kit), null, 'not in yet');
-  wakeArt(); for (let i = 0; i < 5 && tries < 2; i++) await new Promise(r => setTimeout(r, 0)); await new Promise(r => setTimeout(r, 0));
-  assert.ok(creatureArt('mushroom', kit), 'review: the cached null kept the stand-in forever');
+test('C. a creature is asked again when a later file of the kit arrives', async () => {
+  // creatures.glb loads; the ice planet's file fails its quick tries, so the kit turns ready without it, then lands late.
+  await loadBodies(); let tries = 0; const kit = new KitLibrary(['creatures.glb', 'creatures-ice.glb'], async url => { if (url === 'creatures-ice.glb' && tries++ === 0) throw new Error('offline'); return creatureScene(url); });
+  await kit.load(); assert.equal(kit.ready, true); assert.ok(creatureArt('frog', kit)); assert.equal(creatureArt('seal', kit), null, 'not in yet');
+  wakeArt(); for (let i = 0; i < 40 && !kit.has('seal'); i++) await new Promise(r => setTimeout(r, 5));
+  assert.ok(creatureArt('seal', kit), 'review: the cached null kept the stand-in forever');
 });
 test('D. knockback slides a creature that is far off screen (simulation, not drawing)', () => {
   const w = Object.assign(Object.create(World.prototype), { state: M.newGame(), scene: new T.Scene(), camera: new T.OrthographicCamera(-3, 3, 3, -3, .1, 20), root: new T.Group(), player: new T.Group(), companion: new T.Group(), position: new T.Vector3(), destination: null, route: [], selected: null, obstacles: [], entities: [], enemies: [], plotMeshes: [], cropSignatures: [], particles: [], keys: new Set<string>(), facing: 0, time: 0, planet: 'home', hazardTimer: 0, marker: new T.Mesh(), ring: new T.Mesh(), cameraTarget: new T.Vector3(), sun: new T.DirectionalLight(), raycaster: new T.Raycaster(), onInteract() {}, onAttackEnemy() {}, onDamage() {}, onZone() {} }) as World;

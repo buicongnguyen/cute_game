@@ -123,7 +123,7 @@ def main():
  path=os.path.join(R,'art','generated','kit','titans-manifest.json');os.makedirs(os.path.dirname(path),exist_ok=True);open(path,'w').write(json.dumps(manifest,indent=2));assert os.path.getsize(OUT)<2500000
  for root in roots:root.hide_render=True;[setattr(c,'hide_render',True) for c in root.children_recursive]
  # A true Blender render verifies all nine silhouettes together at the gameplay scale.
- import build_creatures as presentation
+ import preview as presentation
  presentation.stage((1800,1500),ground='#a2c785')
  for i,root in enumerate(bosses):
   root.hide_render=False;root.location=((i%3-1)*11,(i//3-1)*10,0);root.scale=(DATA[i][3],)*3

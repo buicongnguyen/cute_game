@@ -1,5 +1,4 @@
 import { test } from 'node:test';
-import { execFileSync } from 'node:child_process';
 import assert from 'node:assert/strict';
 import * as T from 'three';
 import { PALETTE, PALETTES, type Palette, type HomeZone } from '../src/planet-palette.ts';
@@ -11,7 +10,9 @@ import { groundBase, groundColor } from '../src/ground.ts';
 import { pondLook } from '../src/pond-view.ts';
 import { perfFlags } from '../src/perf-flags.ts';
 import { FOG } from '../src/camera-rig.ts';
+import { zoneAt } from '../src/environments.ts';
 import { HOME_DRESS } from '../src/maps/home-dress.ts';
+import { mainColour, realCreatures } from './support/creature-kit.ts';
 
 const OWN = PALETTES.own, CLASSIC = PALETTES.classic!;
 const DAY = (Object.keys(PLANETS) as PlanetId[]).filter(id => id !== 'shadow');
@@ -62,27 +63,37 @@ test('nothing in a table clips to white or crushes to black in full sun', () => 
   for (const [name, planet, hex] of bigAreas(OWN)) { const c = drawn(OWN, planet, hex); assert.ok(Math.max(...c) < .995, `${name} clips`); assert.ok(lightness(c) > 30, `${name} is too dark`); }
 });
 
-test('every boss stands at least 20 L* from its ground (the paint that covers most of it, on flat sunlit ground)', () => {
+test('every boss stands at least 20 L* from its ground (the colour that covers most of its real body, on flat sunlit ground), and its sparks wear that colour', async () => {
+  const kit = await realCreatures();
   const homeZone: Record<string, HomeZone> = { bear: 'canyon', treant: 'forest', croc: 'swamp', mushking: 'meadow' };
   // The Night Planet is left as it was: its Shadow Lord is seen against the explorer's pool of light, which is lighter than he is (measured in the pictures).
   for (const id of DAY) for (const boss of PLANETS[id].bosses) {
-    const paint = OWN.paint[boss]?.[`Creature ${boss}`] ?? ENEMY_TYPES[boss].color, body = lightness(drawn(OWN, id, paint));
+    const paint = mainColour(kit, boss).hex, body = lightness(drawn(OWN, id, paint)), table = hsl(screen(ENEMY_TYPES[boss].color)), real = hsl(screen(paint)), turn = Math.abs(table.h - real.h);
+    assert.ok(Math.min(turn, 360 - turn) < 25 || Math.min(table.s, real.s) < .2, `${boss}: table ${ENEMY_TYPES[boss].color}, body ${paint}`);
     const grounds = id === 'home' ? [OWN.zones[homeZone[boss]][0]] : id === 'toy' ? OWN.ground.toy.base!.slice(0, 2).map(matSquare) : id === 'ocean' ? [OWN.isles.ocean[3]] : id === 'cloud' ? [OWN.isles.cloud[1]] : [OWN.ground[id].base?.[0] ?? PLANETS[id].ground[0]];
     for (const ground of grounds) { const d = Math.abs(body - lightness(drawn(OWN, id, ground))); assert.ok(d >= 20, `${boss} on ${id} ${ground}: ${d.toFixed(1)} L*`); }
   }
 });
 
-test('the Crocodile King is dark teal with a warm belly, well apart from the warm mud of his lagoon (it was green on green)', () => {
-  const paint = OWN.paint.croc, [skin, dark, under] = ['Creature croc', 'Creature croc dark', 'Creature croc belly'].map(name => paint[name]), body = hsl(screen(skin)), belly = hsl(screen(under));
-  assert.deepEqual(Object.keys(paint).sort(), ['Creature croc', 'Creature croc belly', 'Creature croc dark'], 'the material names of creatures.glb');
+/** CIELAB of a screen colour: a distance of 2 is just visible, 30 is seen at a glance. */
+const lab = (q: readonly number[]) => { const [r, g, b] = q.map(v => v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4), f = (v: number) => v > .008856 ? Math.cbrt(v) : 7.787 * v + 16 / 116, x = f((.4124 * r + .3576 * g + .1805 * b) / .9505), y = f(.2126 * r + .7152 * g + .0722 * b), z = f((.0193 * r + .1192 * g + .9505 * b) / 1.089); return [116 * y - 16, 500 * (x - y), 200 * (y - z)]; };
+test('no ordinary creature vanishes into its ground: its main colour stands well apart from it (pink jelly on pink, blue seal on blue ice did not); only the Hidden Chameleon may', async () => {
+  const kit = await realCreatures(), lost: string[] = [];
+  for (const id of Object.keys(PLANETS) as PlanetId[]) for (const type of new Set(PLANETS[id].spawns.map(s => s[0]))) {
+    if (!kit.has(type) || type === 'chameleon') continue; const body = lab(drawn(OWN, id, mainColour(kit, type).hex));
+    const zones = [...new Set(PLANETS.home.spawns.filter(s => s[0] === type).map(s => zoneAt('home', s[1], s[2]).id as HomeZone))].map(z => OWN.zones[z]?.[0]).filter(Boolean);
+    const grounds = id === 'home' ? zones : id === 'toy' ? OWN.ground.toy.base!.slice(0, 2).map(matSquare) : id === 'ocean' ? [OWN.isles.ocean[3]] : id === 'cloud' ? [OWN.isles.cloud[1]] : [OWN.ground[id].base?.[0] ?? PLANETS[id].ground[0]];
+    for (const ground of grounds) { const on = lab(drawn(OWN, id, ground)), d = Math.hypot(body[0] - on[0], body[1] - on[1], body[2] - on[2]); if (process.env.DBG) console.log('DBG', d.toFixed(0), type, id, mainColour(kit, type).hex, ground); if (d < 30) lost.push(`${type} on ${id} ${ground}: ${d.toFixed(0)}`); }
+  }
+  assert.deepEqual(lost, []);
+});
+test('the Crocodile King is teal with a warm belly, well apart from the warm mud of his lagoon (it was green on green)', async () => {
+  const skin = mainColour(await realCreatures(), 'croc').hex, body = hsl(screen(skin)), belly = hsl(screen(ENEMY_TYPES.croc.accent));
   assert.ok(body.h > 150 && body.h < 190, `teal body, hue ${body.h.toFixed(0)}`); assert.ok(belly.h > 25 && belly.h < 50 && belly.l > .6, 'a warm, light belly');
-  assert.equal(ENEMY_TYPES.croc.color, skin, 'the stand-in shape and the sparks wear the same paint'); assert.equal(ENEMY_TYPES.croc.accent, under);
-  assert.ok(lightness(screen(dark)) < lightness(screen(skin)), 'the spikes are the darkest part');
   const on = (p: Palette, ground: string, croc: string) => { const a = drawn(p, 'home', ground), b = drawn(p, 'home', croc), ha = hsl(a).h, hb = hsl(b).h; return { dL: Math.abs(lightness(a) - lightness(b)), dH: Math.min(Math.abs(ha - hb), 360 - Math.abs(ha - hb)) }; };
   const mud = HOME_DRESS['croc-lagoon'].floor!.at(-1)![3], before = on(CLASSIC, CLASSIC.zones.swamp[0], '#4f9e5a'), after = on(OWN, mud, skin);
   assert.ok(before.dL < 15 && before.dH < 30, `before: ${before.dL.toFixed(0)} L*, ${before.dH.toFixed(0)} degrees of hue`);
   assert.ok(after.dL >= 14 && after.dH >= 70, `after: ${after.dL.toFixed(0)} L*, ${after.dH.toFixed(0)} degrees of hue`);
-  assert.deepEqual([CLASSIC.paint, CLASSIC.bosses], [{}, {}], 'the old table leaves every creature and boss in its old colours');
 });
 
 test('the forest is a warm green and the swamp a deep teal-green now, Candy is berry with one hot accent, the play mat and the cloud isles are more saturated', () => {
@@ -121,17 +132,8 @@ test('the Night Planet stays as it was: very dark blue', () => {
   assert.deepEqual(OWN.ground.shadow, { patch: '#3b3160', s: .15, l: .02, shade: '#5a56a8', wear: '#3a3470' }); assert.equal(OWN.ground.shadow.base, undefined);
   assert.deepEqual(OWN.water.shadow, { water: '#3f3a7a', sand: '#5a5478', deep: '#25204a', shallow: '#4a4672' });
   for (const part of ['light', 'ground', 'water', 'kit'] as const) assert.equal(OWN[part].shadow, CLASSIC[part].shadow, part);
-  assert.equal(ENEMY_TYPES.shadowlord.color, '#58476f', 'and its boss');
   assert.deepEqual(PLANETS.shadow.ground, ['#2a2440', '#3a3258', '#1e1a30']);
   const top = screen(OWN.light.shadow.sky[0]); assert.ok(top[2] > top[0] * 2 && lightness(top) < 5, 'very dark blue');
-});
-
-test('the own colours of the bosses come from the table, so the switch turns them back too', () => {
-  assert.deepEqual(Object.keys(OWN.bosses).sort(), ['croc', 'dragon', 'gingerbread', 'golem', 'jellyqueen', 'leviathan', 'phoenix', 'robot']);
-  for (const [id, [color, accent]] of Object.entries(OWN.bosses)) { assert.equal(ENEMY_TYPES[id].color, color, id); if (accent) assert.equal(ENEMY_TYPES[id].accent, accent, id); assert.ok(ENEMY_TYPES[id].boss, id); }
-  // enemy-types.ts on its own, as the server loads it, still holds the old colours.
-  const alone = JSON.parse(execFileSync(process.execPath, ['--experimental-strip-types', '--no-warnings', '-e', "import('./src/enemy-types.ts').then(m => console.log(JSON.stringify(Object.fromEntries(Object.entries(m.ENEMY_TYPES).map(([id, d]) => [id, d.color])))))"], { cwd: new URL('..', import.meta.url), encoding: 'utf8' }));
-  assert.deepEqual(Object.keys(OWN.bosses).sort().map(id => alone[id]), ['#4f9e5a', '#e0443a', '#c9783a', '#5a4a58', '#e75cad', '#557ebe', '#efa864', '#81bfe6']);
 });
 
 test('the game wears our own table; the old one is there for a before and after, switched as the page loads', () => {

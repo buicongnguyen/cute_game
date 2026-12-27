@@ -853,32 +853,33 @@ and glTF) and material colours. `--render` writes:
 
 `--debug DIR` adds close-ups of every piece.
 
-## Creatures (`build_creatures.py` → `creatures.glb`)
+## Creatures (`sculpt_creatures.py` → `creatures*.glb`)
 
-`public/assets/models/creatures.glb` redraws the wild creatures (src/enemy-types.ts) with believable anatomy in the
-toon style; `src/creature-art.ts` loads it the first time a creature spawns and re-dresses creatures that spawned
-before it arrived. Creatures it lacks, and every creature while it is missing, keep the procedural shapes.
+Every wild creature (src/enemy-types.ts, without the titans and the vault's) is one smooth skinned body. `creatures_home.py` and
+`creatures_away.py` hold the designs, `sculpt.py` turns a design into a mesh: soft volumes that melt into each other
+(`ell`, `cap`, `cyl`, `chain`, `carve`, `paint`), hard pieces on top (`spike`, `plate`, `tube`, `decal`, `crown`, `eyes`),
+and bones; each corner hangs on the bones of the volumes it came from.
 
-- One root node per creature, named its `ENEMY_TYPES` id, at the origin. One child per part, `<id>_<part>`; the
-  child's translation is the part's hinge (glTF), its vertices relative to it, no rotation. Right parts (`_fr`,
-  `_br`, `_r`) are on +X.
-- Parts match the old family's animated parts, so draws do not grow: legged `body, leg_fl, leg_fr, leg_bl, leg_br`
-  (crab legs hold two legs each), winged `body, wing_l, wing_r`, solid `body`. The game merges each part into one
-  vertex-coloured mesh and names the hinges `leg0` (back left) … `leg3`, `wing-l`, `wing-r`.
-- Heights stay within 20 % of the old shapes (before `enemyScale`; bosses are drawn 1.85x). Budgets: 2,500
-  triangles per common creature, 5,000 per boss. Flat colours named `Creature <name>`, single sided, no textures.
-- The generator quantises positions and normals (`KHR_mesh_quantization`, int16 / int8; each part node carries the
-  dequantising scale), about 855 KB for 26 creatures (limit 900 KB); `npm run art:compress` then meshopt-encodes the
-  file like every model, keeping the node scales, and cuts it in two (`SPLITS` in `art/compress-models.mjs`): home's
-  creatures stay in `creatures.glb` (200 KB, 110 KB after gzip), the last fourteen of the list below go to
-  `creatures-away.glb` (165 KB, 78 KB after gzip), which the game fetches on the way to another planet.
+- Files: `creatures.glb` (home's nine common creatures, with the first visit), `creatures-guards.glb` (home's four
+  guardians, when one is near), `creatures-<planet>.glb` (on the flight there). `src/creature-art.ts` knows which.
+- One node per creature, named its `ENEMY_TYPES` id, with one mesh: at most 5,100 triangles for a boss, 2,800 for the
+  others, at most 36 bones. Colours are screen colours in the corners; there is one material and no texture.
+- `bones` in the node's extras: `[name, parent, x, y, z]`, a parent before its children, the pivot in model metres. Names
+  carry the movement (`src/creatures/moves.ts`): `body, chest, head, jaw, neck, tail…, ear_l/r, eye_l/r, brow_l/r,
+  arm_l, arm_l2, claw_l, wing_l, wing_l2, stem…, spine…, trunk…, key, shell`, legs as `leg_<tag>`, `leg_<tag>2`,
+  `leg_<tag>3` (hip, knee, foot).
+- Heights: common creatures 0.55-0.8x the explorer at their `ENEMY_SCALE`, bosses taller than the explorer.
+- Colours: the main colour stands well apart from the ground it lives on (`tests/planet-palette.test.ts`), and
+  `ENEMY_TYPES.color` repeats it for sparks and stand-ins.
+- `npm run art:compress` packs the files (12-bit positions); 50-125 KB each after gzip.
 
-Three look like food and keep their old ids and parts: `crab` is a lobster with a slice of lemon, `boar` a steamed bun with
-a pig's face, `cactus` a pineapple.
+Movement is code, not clips: `gait.ts` keeps every standing foot on its spot in the world and lets it step when its turn
+comes, `rig.ts` bends the legs to reach it, `moves.ts` adds the body, the blows, tails, wings, eyes and sleep.
+`tests/creature-gait.test.ts` walks them all and fails when a standing foot moves. A body that can not bend (titans, the
+vault's guardians) goes in small leaps (`Stepper`).
 
-Redrawn: mushroom, mushking, boar, bee, wolf, frog, crab, chomper, cactus, bear, treant, croc, gummy, jelly,
-snowball, penguin, icebloom, magmaslime, minislime, firelizard, magmacrab, chameleon, flytrap, cloudsheep, yeti,
-mammoth. Previews: `art/previews/kit/creatures.webp`, `creatures-planets.webp`, `creatures-poses.webp`.
+Four look like food and keep their old ids: `crab` is a lobster, `boar` a steamed bun with a pig's face, `cactus` a
+pineapple, `jelly` an orange jelly with cream.
 
 ## Garden helper (`build_helper.py` → `helper.glb`)
 
@@ -1002,8 +1003,8 @@ draws per pad (`bakeModel`). One material per colour across the file (`RS <hex>`
 
 Run with `-- --icons` for 160×160 transparent WebP icons in `public/assets/icons/rescue/` (`popcorn`, `tesla`,
 `cannon`, `wall`, `frost` from their level-2 look; `portal`, `farmhouse` and `camp` are not shipped). The file is about 400 KB;
-`art/previews/kit/rescue.webp` shows every piece. Raiders are the planets' own creatures (creatures.glb or the
-procedural shapes) at their normal size, drawn instanced per kind with a light raider tint.
+`art/previews/kit/rescue.webp` shows every piece. Raiders are the planets' own creatures (creatures*.glb or the
+stand-ins) at their normal size, drawn instanced per kind with a light raider tint.
 
 ## Elite roles (`build_elite.py` → `public/assets/models/elite.glb`)
 

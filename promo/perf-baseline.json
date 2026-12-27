@@ -1078,36 +1078,36 @@
   }
  },
  "download": {
-  "runs": 2,
+  "runs": 1,
   "cases": {
    "new/en": {
     "key": "new/en",
     "beforeStart": {
-     "total": 1572674,
+     "total": 1510299,
      "spread": 0,
      "byType": {
-      "js": 757203,
+      "js": 766882,
       "css": 46527,
-      "glb": 716052,
+      "glb": 644004,
       "audio": 0,
       "image": 0,
       "font": 52224,
-      "other": 668
+      "other": 662
      },
      "typeSpread": {},
      "files": 28
     },
     "afterStart": {
-     "total": 608661,
+     "total": 608899,
      "spread": 0,
      "byType": {
-      "js": 128699,
+      "js": 128882,
       "css": 11421,
       "glb": 460764,
       "audio": 0,
       "image": 0,
       "font": 0,
-      "other": 7777
+      "other": 7832
      },
      "typeSpread": {},
      "files": 14
@@ -1116,31 +1116,31 @@
    "new/vi": {
     "key": "new/vi",
     "beforeStart": {
-     "total": 1747857,
+     "total": 1685720,
      "spread": 0,
      "byType": {
-      "js": 896798,
+      "js": 906715,
       "css": 46527,
-      "glb": 716052,
+      "glb": 644004,
       "audio": 0,
       "image": 0,
       "font": 87812,
-      "other": 668
+      "other": 662
      },
      "typeSpread": {},
      "files": 31
     },
     "afterStart": {
-     "total": 608661,
+     "total": 608899,
      "spread": 0,
      "byType": {
-      "js": 128699,
+      "js": 128882,
       "css": 11421,
       "glb": 460764,
       "audio": 0,
       "image": 0,
       "font": 0,
-      "other": 7777
+      "other": 7832
      },
      "typeSpread": {},
      "files": 15
@@ -1149,72 +1149,66 @@
    "late/en": {
     "key": "late/en",
     "beforeStart": {
-     "total": 2513186,
+     "total": 2450811,
      "spread": 0,
      "byType": {
-      "js": 757203,
+      "js": 766882,
       "css": 46527,
-      "glb": 1642712,
+      "glb": 1570664,
       "audio": 0,
       "image": 13852,
       "font": 52224,
-      "other": 668
+      "other": 662
      },
      "typeSpread": {},
      "files": 35
     },
     "afterStart": {
-     "total": 616941,
-     "spread": 4346,
+     "total": 612833,
+     "spread": 0,
      "byType": {
-      "js": 128699,
+      "js": 128882,
       "css": 11421,
       "glb": 460764,
       "audio": 0,
-      "image": 8280,
+      "image": 3934,
       "font": 0,
-      "other": 7777
+      "other": 7832
      },
-     "typeSpread": {
-      "image": 4346
-     },
-     "files": 16
+     "typeSpread": {},
+     "files": 15
     }
    },
    "late/vi": {
     "key": "late/vi",
     "beforeStart": {
-     "total": 2692715,
-     "spread": 4346,
+     "total": 2626232,
+     "spread": 0,
      "byType": {
-      "js": 896798,
+      "js": 906715,
       "css": 46527,
-      "glb": 1642712,
+      "glb": 1570664,
       "audio": 0,
-      "image": 18198,
+      "image": 13852,
       "font": 87812,
-      "other": 668
+      "other": 662
      },
-     "typeSpread": {
-      "image": 4346
-     },
-     "files": 39
+     "typeSpread": {},
+     "files": 38
     },
     "afterStart": {
-     "total": 616941,
-     "spread": 4346,
+     "total": 617179,
+     "spread": 0,
      "byType": {
-      "js": 128699,
+      "js": 128882,
       "css": 11421,
       "glb": 460764,
       "audio": 0,
       "image": 8280,
       "font": 0,
-      "other": 7777
+      "other": 7832
      },
-     "typeSpread": {
-      "image": 4346
-     },
+     "typeSpread": {},
      "files": 17
     }
    }

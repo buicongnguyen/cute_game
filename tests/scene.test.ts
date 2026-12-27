@@ -3,13 +3,14 @@ import assert from 'node:assert/strict';
 import * as T from 'three';
 import {World,HERO_SCALE,HERO_MODEL_HEIGHT} from '../src/world.ts';
 import {ENEMY_TYPES,ENEMY_SCALE,enemyScale} from '../src/enemy-types.ts';
+import {creatureArt} from '../src/creature-art.ts';
+import {realCreatures} from './support/creature-kit.ts';
 
 const explorer=HERO_MODEL_HEIGHT*HERO_SCALE;
-/** A species' drawn height, measured on the game's own model at the scale the game draws it. */
+const kit=await realCreatures();
+/** A species' drawn height, measured on its real body at the scale the game draws it. */
 function drawnHeight(type:string){
-  const w=Object.create(World.prototype) as any,def=ENEMY_TYPES[type],g=w.speciesModel(def) as T.Group;
-  g.scale.setScalar(enemyScale(type,def.boss));g.updateMatrixWorld(true);
-  return new T.Box3().setFromObject(g).max.y;
+  const body=(creatureArt(type,kit)!.children[0] as T.Mesh).geometry;body.computeBoundingBox();return body.boundingBox!.max.y*enemyScale(type,ENEMY_TYPES[type].boss);
 }
 
 test('ordinary common creatures stand 0.55-0.8x the explorer; large forest quarry is an explicit exception',()=>{
@@ -31,7 +32,7 @@ test('a spawned creature is drawn, picked and labelled at its smaller size',()=>
   const w=Object.assign(Object.create(World.prototype),{state:{},root:new T.Group(),entities:[],enemies:[],planet:'home'}) as any;
   const e=w.spawnSpecies('mushroom',40,0,0);
   assert.equal(e.mesh.scale.x,ENEMY_SCALE.mushroom);
-  const h=w.modelHeight(e);assert.ok(Math.abs(h-drawnHeight('mushroom'))<.05,`pick height ${h}`);
+  const h=w.modelHeight(e);assert.ok(Math.abs(h-new T.Box3().setFromObject(e.mesh).max.y)<.05&&h/explorer>.3&&h/explorer<.8,`pick height ${h}`);
   // A hit swell at measuring time does not change the cached height.
   e.mesh.userData.pickHeight=undefined;e.mesh.scale.multiplyScalar(1.5);assert.ok(Math.abs(w.modelHeight(e)-h)<.05);
 });

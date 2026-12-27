@@ -419,7 +419,7 @@ def main():
     mp = os.path.join(R, 'art', 'generated', 'kit', 'rescue-manifest.json')
     os.makedirs(os.path.dirname(mp), exist_ok=True)
     open(mp, 'w').write(json.dumps(manifest, indent=2))
-    import build_creatures as pres
+    import preview as pres
     pres.stage((1800, 1000), ground='#8fd36a')
     layout = {'rs_portal': (-11, 4), 'rs_portal_swirl': (-11, 4), 'rs_camp': (-5, 5), 'rs_farmhouse': (2, 6), 'rs_pad': (-11, -3), 'rs_post': (-9, -3),
               'rs_chevron': (-8, -4.5), 'rs_helmet': (8, 5), 'rs_scarf': (9.5, 5), 'rs_banner': (11, 5), 'rs_blocks': (8, 8), 'rs_ball': (10, 8), 'rs_crate': (12, 8),

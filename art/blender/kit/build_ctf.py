@@ -317,7 +317,7 @@ def main():
     mp = os.path.join(R, 'art', 'generated', 'kit', 'ctf-manifest.json')
     os.makedirs(os.path.dirname(mp), exist_ok=True)
     open(mp, 'w').write(json.dumps(manifest, indent=2))
-    import build_creatures as pres
+    import preview as pres
     pres.stage((1800, 1000), ground='#79c95a')
     layout = {'ctf_gate': (-9, 3), 'ctf_gate_swirl': (-9, 3), 'ctf_keeper': (-5, 0), 'ctf_stand': (-1, 0), 'ctf_flag': (-1, 0),
               'ctf_pad': (2.5, 0), 'ctf_bridge': (8, 6), 'ctf_post': (5, -1.5), 'ctf_rock': (5, 1.5), 'ctf_tree': (12, 2),

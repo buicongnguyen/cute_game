@@ -1,107 +1,59 @@
-import { flashMaterialsOf } from '../src/flash-materials.ts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync, statSync } from 'node:fs';
 import * as T from 'three';
+import { flashMaterialsOf } from '../src/flash-materials.ts';
 import { KitLibrary } from '../src/assets.ts';
-import { CREATURE_PARTS, CREATURE_TRIANGLES, creatureArt, creatureKit } from '../src/creature-art.ts';
+import { CREATURE_FILES, creatureArt, creatureFile, creatureKit, loadBodies, moverOf, planetCreatures } from '../src/creature-art.ts';
+import { MOVES } from '../src/creatures/moves.ts';
 import { ENEMY_TYPES } from '../src/enemy-types.ts';
+import { TITANS } from '../src/titan-content.ts';
+import { PLANETS } from '../src/content.ts';
 import { World } from '../src/world.ts';
 import { newGame } from '../src/model.ts';
-import { PALETTE } from '../src/planet-palette.ts';
 import { EnvironmentSimulation, createEnvironmentLayout } from '../src/environments.ts';
+import { creatureScene, fillCreatureKit, realCreatures } from './support/creature-kit.ts';
 
-/** The JSON chunk of a GLB. */
-function glb(path: string) {
-  const data = readFileSync(path), length = data.readUInt32LE(12);
-  return JSON.parse(data.subarray(20, 20 + length).toString('utf8')) as {
-    nodes: { name?: string; children?: number[]; mesh?: number; translation?: number[] }[]; scenes: { nodes: number[] }[];
-    meshes: { primitives: { indices: number }[] }[]; accessors: { count: number }[]; extensionsRequired?: string[];
-  };
-}
+const kit = await realCreatures(), WILD = Object.keys(ENEMY_TYPES).filter(id => !Object.hasOwn(TITANS, id) && !id.startsWith('dg_'));
+type Body = { bones: [string, number, number, number, number][]; tips: Record<string, number[]> };
 
-test('creatures.glb has every redrawn creature with the parts its animation needs, within its triangle budget', () => {
-  const docs = ['creatures.glb','creatures-away.glb','forest-birds.glb'].map(file=>glb(new URL(`../public/assets/models/${file}`, import.meta.url).pathname.replace(/^\/([A-Z]:)/, '$1')));
-  const roots = new Map(docs.flatMap(doc=>doc.scenes[0].nodes.map(i => [doc.nodes[i].name, {root:doc.nodes[i],doc}] as const)));
-  // Quantised positions and normals: GLTFLoader reads them without a decoder.
-  assert.ok(docs[0].extensionsRequired?.includes('KHR_mesh_quantization'));
-  assert.ok(Object.keys(CREATURE_PARTS).length >= 12);
-  for (const [id, parts] of Object.entries(CREATURE_PARTS)) {
-    const def = ENEMY_TYPES[id], entry = roots.get(id), root=entry?.root, doc=entry?.doc;
-    assert.ok(def, `${id} is a creature type`);
-    assert.ok(root&&doc, `${id} is in the kit`);
-    const children = (root.children ?? []).map(i => doc.nodes[i]);
-    assert.deepEqual(children.map(c => c.name).sort(), parts.map(p => `${id}_${p}`).sort(), `${id} parts`);
-    let triangles = 0;
-    for (const child of children) for (const p of doc.meshes[child.mesh!].primitives) triangles += doc.accessors[p.indices].count / 3;
-    const budget = def.boss ? CREATURE_TRIANGLES.boss : CREATURE_TRIANGLES.common;
-    assert.ok(triangles >= 300 && triangles <= budget, `${id}: ${triangles} triangles (budget ${budget})`);
-    // Legs hang from hips above the ground, on their own side of the body.
-    for (const child of children.filter(c => c.name!.includes('_leg_'))) {
-      const [x, y] = child.translation ?? [0, 0, 0];
-      assert.ok(y > .2, `${child.name} pivot is a hip`);
-      assert.equal(Math.sign(x), child.name!.endsWith('l') ? -1 : 1, `${child.name} side`);
-    }
+test('every wild creature has one skinned body with the bones its movement needs, within its triangle budget', () => {
+  for (const id of WILD) {
+    const def = ENEMY_TYPES[id], parts = kit.parts(id); assert.ok(parts, `${id} is in the files`); assert.equal(parts.length, 1, `${id}: one mesh, one draw`); assert.ok(MOVES[id], `${id} knows how to move`);
+    const g = parts[0].geometry, body = g.userData.body as Body, triangles = g.index!.count / 3, names = body.bones.map(b => b[0]);
+    assert.ok(triangles >= 900 && triangles <= (def.boss ? 5100 : 2800), `${id}: ${triangles} triangles`);
+    assert.ok(names.length <= 36, `${id}: ${names.length} bones`); assert.equal(new Set(names).size, names.length, `${id}: a name twice`);
+    body.bones.forEach(([name, parent], i) => assert.ok(parent < i, `${id}.${name}: a bone comes after the one it hangs on`));
+    const skin = g.getAttribute('skinIndex'), weight = g.getAttribute('skinWeight'), used = new Set<number>();
+    for (let i = 0; i < skin.count; i++) { let sum = 0; for (let k = 0; k < 4; k++) { const w = weight.getComponent(i, k); sum += w; if (w > 0) used.add(skin.getComponent(i, k)); } assert.ok(Math.abs(sum - 1) < .02, `${id}: corner ${i} hangs on ${sum}`); }
+    assert.ok(Math.max(...used) < names.length, `${id}: a corner on a bone that is not there`);
+    g.computeBoundingBox(); assert.ok(g.boundingBox!.min.y > -.15 && (def.flying || g.boundingBox!.min.y < .15), `${id} stands on the ground (${g.boundingBox!.min.y.toFixed(2)})`);
   }
 });
 
-/** A stand-in kit scene: `<id>` roots with one mesh per `<id>_<part>` placed at its hinge. */
-function fakeKit(models: Record<string, Record<string, [number, number, number]>>, extra: (scene: T.Group) => void = () => {}) {
-  const scene = new T.Group();
-  for (const [id, parts] of Object.entries(models)) {
-    const root = new T.Group(); root.name = id;
-    for (const [part, at] of Object.entries(parts)) {
-      const mesh = new T.Mesh(new T.BoxGeometry(.2, .2, .2), new T.MeshStandardMaterial({ color: part === 'body' ? '#ff0000' : '#0000ff' }));
-      mesh.name = `${id}_${part}`; mesh.position.set(...at); root.add(mesh);
-    }
-    scene.add(root);
-  }
-  extra(scene);
-  return async () => scene;
-}
-const BOAR = { body: [0, .6, .1], leg_fl: [-.28, .62, -.4], leg_fr: [.28, .62, -.4], leg_bl: [-.28, .62, .55], leg_br: [.28, .62, .55] } as Record<string, [number, number, number]>;
-
-test('a creature from the kit keeps each rigid part at its hinge under the names the walk and flap animation use', async () => {
-  const kit = new KitLibrary(['creatures.glb'], fakeKit({ boar: BOAR }, scene => {
-    // A second material on the body loads as `boar_body_1`: it joins the body, keeping its colour.
-    const extra = new T.Mesh(new T.BoxGeometry(.1, .1, .1), new T.MeshStandardMaterial({ color: '#00ff00' }));
-    extra.name = 'boar_body_1'; extra.position.set(0, .6, .1); scene.getObjectByName('boar')!.add(extra);
-  }));
-  await kit.load();
-  const model = creatureArt('boar', kit)!;
-  assert.ok(model);
-  const meshes: T.Mesh[] = []; model.traverse(o => { if (o instanceof T.Mesh) meshes.push(o); });
-  assert.equal(meshes.length, 5, 'one mesh per part, like the procedural boar');
-  // Diagonal pairs share a phase: leg1 (front left) with leg2 (back right).
-  for (const [name, part] of [['leg0', 'leg_bl'], ['leg1', 'leg_fl'], ['leg2', 'leg_br'], ['leg3', 'leg_fr']]) {
-    const hinge = model.getObjectByName(name)!;
-    assert.ok(hinge, name);
-    assert.deepEqual(hinge.position.toArray().map(v => +v.toFixed(3)), BOAR[part], `${name} sits at the ${part} hinge`);
-    // The leg mesh hangs from the hinge: turning the hinge swings the leg about the hip.
-    const leg = hinge.children[0] as T.Mesh; leg.geometry.computeBoundingBox();
-    assert.ok(Math.abs(leg.geometry.boundingBox!.getCenter(new T.Vector3()).y) < 1e-6);
-  }
-  const body = meshes.find(m => m.name === 'creature-body')!, colors = body.geometry.getAttribute('color');
-  const seen = new Set<string>(); for (let i = 0; i < colors.count; i++) seen.add([colors.getX(i), colors.getY(i), colors.getZ(i)].map(v => v.toFixed(2)).join());
-  assert.equal(seen.size, 2, 'both body materials survive as baked vertex colours');
-  assert.ok((body.material as T.Material & { vertexColors: boolean }).vertexColors);
-  // Instances share the kit's geometry and material (cheap to spawn, never disposed by the world).
-  const again = creatureArt('boar', kit)!, body2 = again.getObjectByName('creature-body') as T.Mesh;
-  assert.equal(body2.geometry, body.geometry);
-  assert.equal(body2.geometry.userData.sharedKit, true);
+test('home\'s common creatures come with the first visit, its guardians and every other planet\'s creatures on their own', () => {
+  assert.equal(CREATURE_FILES.length, 10);
+  const name = (url?: string) => url?.split('/').pop()!.split('?')[0], disk = readdirSync(new URL('../public/assets/models', import.meta.url)).filter(f => f.startsWith('creatures')).sort();
+  assert.deepEqual(CREATURE_FILES.map(name).sort(), disk, 'no file without a use, no use without a file');
+  for (const id of PLANETS.home.bosses) if (!Object.hasOwn(TITANS, id)) assert.equal(name(creatureFile(id)), 'creatures-guards.glb');
+  assert.equal(name(planetCreatures('home')), 'creatures.glb'); assert.equal(name(planetCreatures('ice')), 'creatures-ice.glb');
+  for (const [id, planet] of Object.entries(PLANETS)) for (const type of new Set(planet.spawns.map(s => s[0]))) { const file = creatureFile(type); if (file) assert.ok([planetCreatures(id), creatureKit && planetCreatures('home')].includes(file), `${type} on ${id} is in ${name(file)}`); }
+  assert.equal(creatureFile('titan_whale'), undefined, 'a titan has a file of its own');
+  const size = (f: string) => statSync(new URL('../public/assets/models/' + f, import.meta.url)).size; for (const f of disk) assert.ok(size(f) < 180_000, `${f}: ${size(f)} bytes`);
 });
 
-test('creatures keep their procedural shapes while the kit is missing, unloaded or lacks a part', async () => {
+test('a creature is one body and its outline: the shape is shared, the bones are its own', () => {
+  const a = creatureArt('wolf', kit)!, b = creatureArt('wolf', kit)!, mesh = (g: T.Group) => g.children[0] as T.SkinnedMesh;
+  const meshes: T.Mesh[] = []; a.traverse(o => { if (o instanceof T.Mesh) meshes.push(o); }); assert.equal(meshes.length, 2);
+  assert.equal(mesh(a).geometry, mesh(b).geometry); assert.equal(mesh(a).geometry.userData.sharedKit, true, 'the world never disposes it'); assert.equal(mesh(a).material, mesh(b).material);
+  assert.notEqual(mesh(a).skeleton, mesh(b).skeleton); assert.notEqual(moverOf(a), moverOf(b));
+  assert.equal((a.userData.outlines as T.Mesh[]).length, 1);
+});
+
+test('no body while the file or the code is missing: the world shows a stand-in in the creature\'s colours', async () => {
   const missing = new KitLibrary(['creatures.glb'], async () => { throw new Error('offline'); });
-  assert.equal(creatureArt('boar', missing), null, 'not loaded yet');
-  await missing.load();
-  assert.equal(creatureArt('boar', missing), null, 'file missing');
-  const { leg_br: _, ...threeLegs } = BOAR;
-  const partial = new KitLibrary(['creatures.glb'], fakeKit({ boar: threeLegs, mushroom: { body: [0, 0, 0] } }));
-  await partial.load();
-  assert.equal(creatureArt('boar', partial), null, 'a creature never loses a leg');
-  assert.ok(creatureArt('mushroom', partial));
-  assert.equal(creatureArt('dragon', partial), null, 'creatures without art');
+  assert.equal(creatureArt('boar', missing), null, 'not loaded yet'); await missing.load(); assert.equal(creatureArt('boar', missing), null, 'the file is missing');
+  assert.equal(creatureArt('titan_whale', kit), null, 'a creature with art of its own');
 });
 
 function world() {
@@ -117,43 +69,31 @@ function world() {
   return w;
 }
 
-test('creatures that spawned before the kit arrived are re-dressed in place, keeping their entity, pose and scale', async () => {
-  const w = world(), boar = w.spawnSpecies('boar', 40, 0, 0)!, wolf = w.spawnSpecies('wolf', 44, 0, 1)!;
-  const root = boar.mesh, scale = root.scale.x;
-  assert.equal(root.userData.creatureArt, false, 'procedural until the kit loads');
-  assert.ok(root.getObjectByName('leg0'));
-  // Feed the shared kit a stand-in scene (the tests have no network).
-  (creatureKit as unknown as { loadScene: () => Promise<T.Group> }).loadScene = fakeKit({ boar: BOAR });
-  await creatureKit.load();
-  w.update(.025, true, false); // caches leg lookups on the old model
+test('creatures that spawned before their file arrived get their body in place, keeping their entity, pose and scale', async () => {
+  const w = world(), boar = w.spawnSpecies('boar', 40, 0, 0)!, bear = w.spawnSpecies('bear', 44, 0, 1)!, root = boar.mesh, scale = root.scale.x;
+  assert.equal(root.userData.creatureArt, false, 'a stand-in until the file is there'); assert.equal(moverOf(root), undefined);
+  await fillCreatureKit([planetCreatures('home')]); // the first visit's file only
+  w.update(.025, true, false);
   root.rotation.y = 1.2; boar.hp = 30; const at = root.position.clone();
   w.restyleCreatures();
-  assert.equal(boar.mesh, root, 'same entity root');
-  assert.equal(root.userData.creatureArt, true);
+  assert.equal(boar.mesh, root, 'same entity root'); assert.equal(root.userData.creatureArt, true); assert.ok(moverOf(root), 'and what moves it');
   assert.equal(root.rotation.y, 1.2); assert.ok(root.position.equals(at)); assert.equal(root.scale.x, scale); assert.equal(boar.hp, 30);
-  const parts = root.userData.flashMeshes as T.Mesh[]; // hit flash copies are made on the first hit (flash-materials.ts), so the parts are what must point at the new art
-  assert.ok(parts.length >= 1 && parts.every(m => { let p: T.Object3D | null = m; while (p && p !== root) p = p.parent; return p === root; }), 'hit flash parts are the new parts');
-  assert.ok(flashMaterialsOf(root).length >= 1 && flashMaterialsOf(root).every(m => parts.some(p => p.material === m)), 'hit flash materials point at the new parts');
-  assert.ok((root.userData.outlines as T.Mesh[]).length >= 5, 'outlines follow the new parts');
-  assert.equal(root.userData.legs, undefined, 'animation lookups are redone on the new parts');
-  assert.ok(root.getObjectByName('creature-body'));
-  assert.equal(wolf.mesh.userData.creatureArt, false, 'a creature without art in the kit keeps its shapes');
+  const parts = root.userData.flashMeshes as T.Mesh[]; // hit flash copies are made on the first hit (flash-materials.ts), so the parts are what must point at the new body
+  assert.ok(parts.length >= 1 && parts.every(m => { let p: T.Object3D | null = m; while (p && p !== root) p = p.parent; return p === root; }), 'a hit flashes the new body');
+  assert.ok(flashMaterialsOf(root).length >= 1 && flashMaterialsOf(root).every(m => parts.some(p => p.material === m)));
+  assert.equal((root.userData.outlines as T.Mesh[]).length, 1);
+  assert.equal(bear.mesh.userData.creatureArt, false, 'a guardian waits for its own file');
   w.update(.025, true, false);
-  assert.equal((root.userData.legs as T.Object3D[]).length, 4);
-  // New spawns use the kit straight away.
-  assert.equal(w.spawnSpecies('boar', 48, 0, 2)!.mesh.userData.creatureArt, true);
+  assert.equal(w.spawnSpecies('boar', 48, 0, 2)!.mesh.userData.creatureArt, true, 'the next one has it straight away');
 });
 
-test('our own paint replaces the file colours of a creature by material name; unnamed materials and other creatures keep theirs', async () => {
-  const CROC = { body: [0, .6, .1], leg_fl: [-.3, .5, -.5], leg_fr: [.3, .5, -.5], leg_bl: [-.3, .5, .6], leg_br: [.3, .5, .6] } as Record<string, [number, number, number]>;
-  const kit = new KitLibrary(['creatures.glb'], fakeKit({ croc: CROC, boar: BOAR }, scene => {
-    for (const id of ['croc', 'boar']) scene.getObjectByName(id)!.traverse(o => { if (o instanceof T.Mesh) (o.material as T.Material).name = o.name.endsWith('_body') ? 'Creature croc' : 'Creature claw'; });
-    const belly = new T.Mesh(new T.BoxGeometry(.1, .1, .1), new T.MeshStandardMaterial({ color: '#00ff00', name: 'Creature croc belly' })); belly.name = 'croc_body_1'; belly.position.set(0, .6, .1); scene.getObjectByName('croc')!.add(belly);
-  }));
-  await kit.load();
-  const colours = (model: T.Object3D, part: string) => { const c = (model.getObjectByName(part) as T.Mesh).geometry.getAttribute('color'), seen = new Set<string>(); for (let i = 0; i < c.count; i++) seen.add('#' + new T.Color(c.getX(i), c.getY(i), c.getZ(i)).getHexString()); return [...seen].sort(); };
-  const paint = PALETTE.paint.croc, croc = creatureArt('croc', kit)!, boar = creatureArt('boar', kit)!;
-  assert.deepEqual(colours(croc, 'creature-body'), [paint['Creature croc'], paint['Creature croc belly']].sort(), 'body and belly wear the paint');
-  assert.deepEqual(colours(croc.getObjectByName('leg0')!, 'creature-leg_bl'), ['#0000ff'], 'claws keep the colour of the file');
-  assert.deepEqual(colours(boar, 'creature-body'), ['#ff0000'], 'a creature without paint keeps the colours of its file, whatever its materials are called');
+test('the colours of a file are screen colours, turned into light once', async () => {
+  await loadBodies(); const fresh = new KitLibrary(['creatures.glb'], creatureScene); await fresh.load(); const g = fresh.parts('frog')![0].geometry, before = g.getAttribute('color').getX(0);
+  creatureArt('frog', fresh); const once = g.getAttribute('color').getX(0); creatureArt('frog', fresh); assert.equal(g.getAttribute('color').getX(0), once);
+  assert.ok(Math.abs(once - new T.Color().setRGB(before, 0, 0, T.SRGBColorSpace).r) < .005);
+});
+
+test('the sculpting scripts list the same creatures the game asks for', () => {
+  const src = ['creatures_home.py', 'creatures_away.py'].map(f => readFileSync(new URL('../art/blender/kit/' + f, import.meta.url), 'utf8')).join('\n');
+  for (const id of WILD) assert.ok(src.includes(`Creature('${id}'`) || src.includes(`'${id}'`), id);
 });

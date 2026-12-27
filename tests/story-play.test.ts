@@ -11,16 +11,17 @@ import { freshStart, SOUP_PLANTS, TUTORIAL_GROW_MS, tutorialFightStep } from '..
 import { rescue } from '../src/friends.ts';
 import { mainHarness } from './support/main-harness.mjs';
 import { readFileSync } from 'node:fs';
-import type { Mesh } from 'three';
-import { createGltfLoader, KitLibrary } from '../src/assets.ts';
-import { creatureArt } from '../src/creature-art.ts';
+import { Matrix4, Vector3, type BufferAttribute } from 'three';
+import { creatureArt, moverOf } from '../src/creature-art.ts';
+import type { Cue } from '../src/creatures/bodies.ts';
+import { realCreatures } from './support/creature-kit.ts';
 import type { World, Enemy } from '../src/world.ts';
 registerHooks({ load(url, context, next) { return url.endsWith('.css') ? { format: 'module', source: '', shortCircuit: true } : next(url, context); } });
 const { findSpot } = await import('../src/story/talk-bar.ts');
 const { Guardians } = await import('../src/story/calm.ts');
 const { feastSpot } = await import('../src/story/feast.ts');
-const { calmShape } = await import('../src/story/calm-face.ts');
 
+const M4 = new Matrix4();
 const host: D.TaleHost = { gainXp: (s, n) => M.gainXp(s, n), xpNeeded: M.xpNeeded, give: (s, id, n) => M.stowItem(s, id, n) };
 const box = (left: number, top: number, right: number, bottom: number) => ({ left, top, right, bottom });
 const clear = (a: { left: number; top: number; right: number; bottom: number }, list: { left: number; top: number; right: number; bottom: number }[]) => list.every(b => a.left >= b.right || a.right <= b.left || a.top >= b.bottom || a.bottom <= b.top);
@@ -67,7 +68,7 @@ test('the creatures at the fence come with their deed, and with the old step whe
 });
 
 function stage(save = M.newGame()) {
-  const root = {}, make = (type: string, x: number, z: number, hp: number, boss = true) => ({ id: type, kind: 'enemy', type, name: type, icon: '👑', boss, x, z, homeX: x, homeZ: z, radius: 1.4, hp, maxHp: hp, baseMaxHp: hp, phase: 'idle', statuses: {}, mesh: { parent: root, visible: true, traverse: () => {}, position: { y: 0 }, scale: { x: 1, y: 1, z: 1 }, rotation: { x: 0, z: 0 } } }) as unknown as Enemy;
+  const root = {}, make = (type: string, x: number, z: number, hp: number, boss = true) => ({ id: type, kind: 'enemy', type, name: type, icon: '👑', boss, x, z, homeX: x, homeZ: z, radius: 1.4, hp, maxHp: hp, baseMaxHp: hp, phase: 'idle', statuses: {}, mesh: { userData: {}, parent: root, visible: true, traverse: () => {}, position: { y: 0 }, scale: { x: 1, y: 1, z: 1 }, rotation: { x: 0, z: 0 } } }) as unknown as Enemy;
   let drawn = 0;
   const w = { root, planet: 'home', time: 0, interior: null, position: { x: 0, y: 0, z: 0 }, obstacles: [] as object[], selected: null, ring: { visible: false }, route: [], destination: null, lastHit: null, enemies: [] as Enemy[], entities: [] as unknown[], restyled: 0, resolveOverlap() {}, updateEnemyVisual() { drawn++; }, restyleCreatures() { this.restyled = this.enemies.length; } };
   const build = () => { w.enemies = [make('treant', -98, 9, 3640), make('bear', 107, -46, 10816), make('mushroom', 5, 5, 100, false)]; w.entities = [...w.enemies]; w.obstacles = []; };
@@ -84,7 +85,7 @@ test('a cold guardian starts with what the soup and the last try left it, and is
 test('a beaten guardian leaves the enemies, kneels as a thing to visit, and is whole again for a friendly match', () => {
   const { g, save, treant, w, build, drawn } = stage(); const e = treant(); e.hp = 0; save.bosses = ['home:treant']; w.position.x = -98; w.position.z = 12; g.sync();
   assert.ok(!w.enemies.includes(e)); assert.equal(e.kind, 'guardian'); assert.equal(e.hp, 3640); assert.equal(w.obstacles.length, 1); assert.equal(g.of(e), e);
-  for (let i = 0; i < 40; i++) g.frame(.05); assert.equal(g.calm.get(e), 1); assert.ok(drawn() >= 40); assert.ok(e.mesh.position.y < 0);
+  for (let i = 0; i < 40; i++) g.frame(.05); assert.equal(g.calm.get(e), 1); assert.ok(drawn() >= 40); assert.equal(e.mesh.userData.calm, 1, 'lying down');
   w.restyleCreatures(); assert.equal(w.restyled, 3, 'late models dress it too'); assert.equal(w.enemies.length, 2);
   assert.ok(g.ready(e, 5)); g.rematch(e); assert.ok(w.enemies.includes(e)); assert.equal(e.kind, 'enemy'); assert.equal(w.obstacles.length, 0); g.sync(); assert.ok(w.enemies.includes(e), 'the match goes on'); assert.equal(g.fell(), false, 'a friendly match leaves no wounds');
   e.hp = 0; assert.equal(g.beaten(e, 1000), true); g.sync(); assert.ok(g.of(e)); assert.equal(g.ready(e, 2000), false); assert.equal(g.ready(e, 92_000), true);
@@ -113,13 +114,14 @@ test('every day has its own line, in turn', () => {
   const day = today(new Date(2026, 11, 26, 0, 5)); assert.equal(today(new Date(2026, 11, 26, 23, 55)), day); assert.equal(today(new Date(2026, 11, 27, 0, 5)), day + 1);
   for (const who of ['pepper', 'sprout', 'clover'] as const) { const week = [0, 1, 2, 3, 4, 5, 6].map(i => dayLine(who, day + i)); assert.equal(new Set(week).size, 7, who); }
 });
-test('every guardian model has the eyes and brows the calm face moves, and keeps the rest of its shape', async () => {
-  const data = readFileSync(new URL('../public/assets/models/creatures.glb', import.meta.url)), kit = new KitLibrary(['creatures.glb'], async () => (await createGltfLoader().parseAsync(data.buffer.slice(data.byteOffset, data.byteOffset + data.length) as ArrayBuffer, '')).scene); await kit.load();
-  for (const [type, moved] of [['treant', 7], ['bear', 9], ['croc', 8], ['mushking', 11]] as const) {
-    const body = creatureArt(type, kit)!.getObjectByName('creature-body') as Mesh, awake = body.geometry, asleep = calmShape(awake, type), a = awake.getAttribute('position'), b = asleep.getAttribute('position');
-    assert.notEqual(asleep, awake, type); assert.equal(asleep.userData.awake, awake); assert.equal(calmShape(awake, type), asleep, 'made once');
-    let changed = 0; for (let i = 0; i < a.count; i++) if (Math.abs(a.getX(i) - b.getX(i)) + Math.abs(a.getY(i) - b.getY(i)) + Math.abs(a.getZ(i) - b.getZ(i)) > 1e-4) changed++;
-    assert.ok(changed >= moved * 9 && changed < a.count / 4, `${type}: ${changed} of ${a.count} points`);
+test('a calm guardian shuts its eyes and lies still; an awake one looks at you', async () => {
+  const kit = await realCreatures(), at = new Vector3(), CUE = { dt: 1 / 60, time: 0, seed: 1, windup: 0, strike: 0, charge: false, stun: false, broken: 0, calm: 0, hurt: 0, weak: false, angry: false, aim: 0, away: 5, air: 0, spent: false } as Cue;
+  for (const type of ['treant', 'bear', 'croc', 'mushking']) {
+    const open = (calm: number) => { const root = creatureArt(type, kit)!, rig = moverOf(root)!.rig, eye = rig.shape.names.indexOf('eye_l'), sizes: number[] = []; assert.ok(eye >= 0, type); for (let k = 0; k < 240; k++) { moverOf(root)!.pose(root, 0, 0, { ...CUE, calm, time: k / 60 }); rig.finish(root); if (k > 60) sizes.push(at.setFromMatrixColumn(rig.matrixOf(eye, M4), 1).length()); } return Math.max(...sizes); };
+    // Every corner of the sleeper, by the bone that holds it most: none under the ground, and lower than it stood.
+    const root = creatureArt(type, kit)!, rig = moverOf(root)!.rig, g = kit.parts(type)![0].geometry, p = g.getAttribute('position'), bone = g.getAttribute('skinIndex'), reach = (calm: number) => { for (let k = 0; k < 60; k++) { moverOf(root)!.pose(root, 0, 0, { ...CUE, calm, time: k / 60 }); rig.finish(root); } let low = 9, high = -9; for (let i = 0; i < p.count; i++) { at.fromBufferAttribute(p as BufferAttribute, i).applyMatrix4(rig.matrixOf(bone.getX(i), M4)); low = Math.min(low, at.y); high = Math.max(high, at.y); } return { low, high }; };
+    const up = reach(0), down = reach(1); assert.ok(down.low > -.3, `${type} sinks to ${down.low.toFixed(2)} m`); assert.ok(down.high < up.high - .1, `${type} lies down: ${up.high.toFixed(2)} to ${down.high.toFixed(2)} m`);
+    assert.ok(open(1) < .3 && open(0) > .8, `${type}: ${open(1).toFixed(2)} asleep, ${open(0).toFixed(2)} awake`);
   }
 });
 test('online every guardian is the boss it was', () => {

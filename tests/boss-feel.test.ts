@@ -5,6 +5,7 @@ import {World,type Enemy} from '../src/world.ts';
 import {newGame} from '../src/model.ts';
 import {EnvironmentSimulation,createEnvironmentLayout} from '../src/environments.ts';
 import {ENEMY_TYPES,enemyScale} from '../src/enemy-types.ts';
+import {realCreatures} from './support/creature-kit.ts';
 import {BODY,BOSS_DRAW,BOSS_SHAPES,bodyCircles,bodyGap,bossReach,chargeTouches,frontEdge,hitRadius,pushClear,slideOffBodies} from '../src/boss-body.ts';
 import {STAGGER,adoptStaggerView,newStagger,staggerBroken,staggerDamage,staggerGain,staggerHit,staggerShare,staggerView} from '../src/boss-stagger.ts';
 import {WEAR_STEPS,wearLook,wearStage} from '../src/boss-wear.ts';
@@ -29,17 +30,19 @@ const quietFx=()=>({text(){},burst(){},ring(){},spark(){},shake(){},freeze(){},u
 const step=(w:World,n=1)=>{for(let i=0;i<n;i++)w.update(.025,true,false);};
 const near=(a:number,b:number,e=1e-6)=>Math.abs(a-b)<e;
 
-test('every boss is drawn at 1.48 and its body is fitted to the drawn model (0.85-0.9 of a round one, long ones covered by circles)',()=>{
-  assert.ok(near(BOSS_DRAW,1.48));
+test('every boss is drawn at 1.48 and its circles fit the drawn body: what you see is what blocks you (arms, wings, tusks and the thin end of a tail left out)',async()=>{
+  assert.ok(near(BOSS_DRAW,1.48));const kit=await realCreatures();
   const bosses=Object.entries(ENEMY_TYPES).filter(([,d])=>d.boss&&!d.titan).map(([k])=>k);
   assert.deepEqual(bosses.filter(k=>!BOSS_SHAPES[k]),[],'every boss has a shape');
   for(const k of bosses){
-    const shape=BOSS_SHAPES[k],x=shape.extent.side*BOSS_DRAW,front=shape.extent.front*BOSS_DRAW,back=shape.extent.back*BOSS_DRAW;
     assert.ok(near(enemyScale(k,true),BOSS_DRAW),k);
-    if(shape.circles.length===1){const r=shape.circles[0][2],fit=r/Math.max(x,front,back);assert.ok(fit>=BODY.fit[0]-.01&&fit<=BODY.fit[1]+.005,`${k}: ${fit.toFixed(3)}`);continue;}
-    // A long body: its circles reach 0.83-1.0 of the model ahead, behind and across.
-    const ahead=Math.max(...shape.circles.map(c=>c[1]+c[2])),behind=Math.max(...shape.circles.map(c=>c[2]-c[1])),across=Math.max(...shape.circles.map(c=>Math.abs(c[0])+c[2]));
-    for(const [name,reach,model] of [['front',ahead,front],['back',behind,back],['side',across,x]] as const)assert.ok(reach/model>=.83&&reach/model<=1.01,`${k} ${name}: ${(reach/model).toFixed(2)}`);
+    // The solid body below the explorer's head, from the real file: each corner belongs to the bone that holds it most.
+    const g=kit.parts(k)![0].geometry,p=g.getAttribute('position'),bone=g.getAttribute('skinIndex'),names=(g.userData.body as {bones:[string][]}).bones.map(b=>b[0]),limb=/^(arm|wing|ear|spine4|scarf|key)/;let side=0,front=0,back=0;
+    for(let i=0;i<p.count;i++){const name=names[bone.getX(i)];if(p.getY(i)>(k==='dragon'||k==='leviathan'?9:1.1)||limb.test(name)||ENEMY_TYPES[k].flying&&name.startsWith('tail')&&k!=='dragon')continue;side=Math.max(side,Math.abs(p.getX(i)));front=Math.max(front,p.getZ(i));back=Math.max(back,-p.getZ(i));}
+    side*=BOSS_DRAW;front*=BOSS_DRAW;back*=BOSS_DRAW;const {circles}=BOSS_SHAPES[k];
+    if(circles.length===1){const r=circles[0][2],body=Math.max(side,front,back);assert.ok(body-r<.35&&r-body<.45,`${k}: a circle of ${r} m on a body of ${body.toFixed(2)} m`);continue;}
+    const ahead=Math.max(...circles.map(c=>c[1]+c[2])),behind=Math.max(...circles.map(c=>c[2]-c[1])),across=Math.max(...circles.filter(c=>!c[0]).map(c=>c[2]));
+    for(const [name,reach,model] of [['front',ahead,front],['back',behind,back],['side',across,side]] as const)assert.ok(model-reach<.8&&reach-model<.45,`${k} ${name}: circles to ${reach.toFixed(2)} m, body to ${model.toFixed(2)} m`);
   }
   assert.ok(BOSS_SHAPES.croc.circles.length===3&&BOSS_SHAPES.mammoth.circles.length===2&&BOSS_SHAPES.dragon.circles.length>=3,'long bosses get several circles');
 });

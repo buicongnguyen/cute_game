@@ -10,35 +10,31 @@
  * contact checks, creature-to-creature spacing) stays one number: for a round boss it is its circle, for a long one it
  * reaches far enough that a fist (range 1) touching any part of the body still lands (`hitRadius`).
  *
- * Extents are the models measured at scale 1 (creatures.glb art, and the code shapes of world.ts speciesModel for the
- * rest): half the width across, and how far the model reaches ahead and behind its origin. A flyer's wings pass over the
- * explorer's head, so its extent and circles are its body only; the Ocean Leviathan swims low, so its fins block.
+ * The circles are fitted to the drawn models (creatures-*.glb; tests/boss-feel.test.ts measures the files): the body the
+ * explorer can walk into, so without swinging arms, a flyer's wings (they pass overhead), tusks and the thin end of a tail.
+ * The Ocean Leviathan swims low, so its fins block.
  */
 export type BodyCircle = readonly [side: number, ahead: number, r: number];
-export interface BossShape { extent: { side: number; front: number; back: number }; circles: readonly BodyCircle[] }
+export interface BossShape { circles: readonly BodyCircle[] }
 /** Bosses are drawn at BOSS_DRAW = 1.85 x BOSS_SIZE (creature-sizes.ts gives the same factor to radius and reach first). */
 export const BOSS_SIZE = .8, BOSS_DRAW = 1.85 * BOSS_SIZE;
 /**
- * fit: a single circle is this share of the drawn half-width. explorer: the explorer's own body radius (world.ts
+ * explorer: the explorer's own body radius (world.ts
  * EXPLORER_RADIUS). fistGap: a fist's range (1 m) less the explorer's body, so `hitRadius` lets a fist touching any circle
  * land. swing: how far past the explorer's body a boss's blow still has to reach (`bossReach`). touch: the gap at which a
  * charge counts as touching the explorer (the old rule was radius + 0.6 from the boss's centre). friction: how much of the
  * slide round a body a head-on push loses (slideOffBodies).
  */
-export const BODY = { fit: [.85, .9] as const, explorer: .45, fistGap: .55, swing: .35, touch: .6, friction: .7 };
-const ROUND = (side: number, front: number, back: number, r: number): BossShape => ({ extent: { side, front, back }, circles: [[0, 0, r]] });
-const BIPED = ROUND(.65, .65, .65, .85); // the code-built bipeds, blobs and bears (speciesModel): a 0.65 m ball body
-const OWL: BossShape = { extent: { side: .65, front: .65, back: .65 }, circles: [[0, 0, .85]] };
-const DRAGON: BossShape = { extent: { side: .65, front: 1.48, back: 1.08 }, circles: [[0, 0, .9], [0, 1.35, .75], [0, -1, .6]] };
+export const BODY = { explorer: .45, fistGap: .55, swing: .35, touch: .6, friction: .7 };
+const ROUND = (r: number): BossShape => ({ circles: [[0, 0, r]] }), BIPED = ROUND(.85);
+const DRAGON: BossShape = { circles: [[0, 0, .9], [0, 1.35, .75], [0, -1, .6], [0, -1.55, .5]] };
 export const BOSS_SHAPES: Readonly<Record<string, BossShape>> = {
-  bear: ROUND(.86, .71, .68, 1.1), yeti: ROUND(.86, .71, .63, 1.1), treant: ROUND(1.31, .92, 1.06, 1.65), mushking: ROUND(.96, .93, .96, 1.25),
-  cake: ROUND(.85, .85, .85, 1.1), robot: ROUND(.87, .62, .5, 1.1),
-  gingerbread: BIPED, jellyqueen: BIPED, golem: BIPED, gorilla: BIPED, shadowlord: BIPED,
-  frostowl: OWL, phoenix: OWL, dragon: DRAGON,
+  bear: ROUND(1.1), yeti: ROUND(1.1), treant: ROUND(1.3), mushking: ROUND(1.25), cake: ROUND(1.1), robot: ROUND(1.1),
+  gingerbread: BIPED, jellyqueen: ROUND(1.25), golem: BIPED, gorilla: BIPED, shadowlord: BIPED, frostowl: BIPED, phoenix: BIPED, dragon: DRAGON,
   // Long bodies: head, middle and tail along the facing.
-  croc: { extent: { side: .81, front: 1.77, back: 2.01 }, circles: [[0, 1.5, .95], [0, 0, 1.05], [0, -1.75, .85]] },
-  mammoth: { extent: { side: .64, front: 1.63, back: .8 }, circles: [[0, -.15, .85], [0, 1.3, .8]] },
-  leviathan: { extent: { side: 1.86, front: 1.48, back: 1.08 }, circles: [...DRAGON.circles, [-1.7, -.1, .7], [1.7, -.1, .7]] },
+  croc: { circles: [[0, 1.5, .95], [0, 0, 1.05], [0, -1.75, .85]] },
+  mammoth: { circles: [[0, -.15, .85], [0, 1.3, .8]] },
+  leviathan: { circles: [...DRAGON.circles, [0, -1.95, .45], [-1.7, -.1, .7], [1.7, -.1, .7]] },
 };
 const round2 = (n: number) => Math.round(n * 100) / 100;
 /** How far a circle reaches from the boss's origin. */

@@ -102,7 +102,7 @@ export function zoneInfo(name: string, planet: PlanetId | string): { detail: str
 /** Where a creature's bar sits: just above its own model, measured once per model (and again when Blender art replaces it). */
 const heights = new WeakMap<object, { asset: unknown; h: number }>(), box = new T.Box3();
 export function barHeight(e: Enemy): number {
-  const asset = e.mesh.userData.refinedAsset, known = heights.get(e.mesh);
+  const asset = e.mesh.userData.refinedAsset ?? e.mesh.userData.creatureArt, known = heights.get(e.mesh);
   if (known && known.asset === asset) return e.mesh.position.y + known.h;
   box.setFromObject(e.mesh); const h = Number.isFinite(box.max.y) ? Math.min(7, Math.max(.8, box.max.y - e.mesh.position.y + .15)) : 1.8;
   heights.set(e.mesh, { asset, h }); return e.mesh.position.y + h;
@@ -124,8 +124,8 @@ export function enemyIcon(e: Enemy): string {
 }
 
 type Screen = (x: number, y: number, z: number) => { x: number; y: number; visible: boolean; front: boolean };
-/** The portrait, or null while the creature flashes from a hit (the icon would bake the flash in); the caller retries. */
-const portrait = (e: Enemy) => { if ((e.flash ?? 0) > 0) return null; const url = enemyIcon(e); return url ? `<img src="${url}" alt="" draggable="false">` : '⚔️'; };
+/** The portrait, or null while the creature flashes from a hit (the icon would bake the flash in) or still wears its stand-in; the caller retries. */
+const portrait = (e: Enemy) => { if ((e.flash ?? 0) > 0 || e.mesh.userData.creatureArt === false) return null; const url = enemyIcon(e); return url ? `<img src="${url}" alt="" draggable="false">` : '⚔️'; };
 
 /** An elite's badge on its over-head label: icon, role and (on the selected one, elite.css) the hint. */
 function eliteLabel(el: HTMLElement, e: Enemy) {

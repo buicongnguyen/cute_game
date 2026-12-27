@@ -39,7 +39,8 @@ import { FarmPenView, farmKit, PEN_PROPS, BACK_FENCE, BACK_FENCE_Z } from './far
 import { GuardDogs } from './dog-world.ts';
 import { PetCompanion } from './pet-world.ts';
 import { FLYING_PETS, petFollows } from './pet-pen.ts';
-import { creatureKit, creatureArt, adoptCreatureModel, CREATURE_PARTS } from './creature-art.ts';
+import type { Cue } from './creatures/bodies.ts';import { compileAsyncSafe } from './safe-compile.ts';
+import { creatureKit, creatureArt, creatureFile, loadCreatures, adoptCreatureModel, moverOf, stepperOf } from './creature-art.ts';
 import { lateArtParts, type LateArt } from './late-art.ts';
 import type { RoamArea } from './farm-roam.ts';
 import { STARTING_PLOTS, MAX_EXTRA_PLOTS } from './content.ts';
@@ -144,6 +145,8 @@ type Particle = { mesh: T.Mesh; velocity: T.Vector3; life: number; max: number }
 const UP = new T.Vector3(0, 1, 0);
 /** Scratch pose of a thrown body (updateEnemyVisual): one object for every creature, so a death throw allocates nothing per frame. */
 const FLING_POSE=newFlingPose();
+/** What the mover is told (animateEnemy): one object for every creature. */
+const CUE:Cue={dt:0,time:0,seed:0,windup:0,strike:0,charge:false,stun:false,broken:0,calm:0,air:false,spent:false,hurt:0,weak:false,angry:false,aim:0,away:99};
 const matCache = new Map<string, T.MeshToonMaterial>();
 const ENTITY_ASSETS: Partial<Record<string, RefinedAsset>> = { home: 'cottage', sell: 'market', shop: 'outfitters', upgrade: 'crystal', chest: 'chest', craft: 'workshop', cook: 'kitchen' };
 // A bed's entity holds only this invisible shape, the bed slab plus a column where its crop card stands, so tap raycasts
@@ -357,7 +360,7 @@ export class World {
     if (detail !== this.detail) { this.detail = detail; if (this.scatterGroup) this.refreshScenery(); }
     this.resize();
   }
-  disposeTree(g: T.Object3D) { g.traverse(o => { if (o instanceof T.Mesh) { if (!isShared(o.geometry)) o.geometry.dispose(); for (const material of Array.isArray(o.material) ? o.material : [o.material]) if (!isShared(material) && ![...matCache.values()].includes(material as T.MeshToonMaterial)) { disposeOwnedTextures(material); material.dispose(); } } }); }
+  disposeTree(g: T.Object3D) { g.traverse(o => { if (o instanceof T.Mesh) { if (!isShared(o.geometry)) o.geometry.dispose(); if (o instanceof T.SkinnedMesh) o.skeleton.dispose(); for (const material of Array.isArray(o.material) ? o.material : [o.material]) if (!isShared(material) && ![...matCache.values()].includes(material as T.MeshToonMaterial)) { disposeOwnedTextures(material); material.dispose(); } } }); }
   applyRefinedAssets(assets: RefinedAssetLibrary = refinedAssets) {
     // Indoors the entity list is the interior's: a model that lands then must still dress the outdoor buildings.
     for (const entity of this.outdoorEntities) { this.applyRefinedAsset(entity, assets); if (entity.kind === 'travel') this.dressRocket(entity); }
@@ -956,52 +959,35 @@ export class World {
     const ent=this.addEntity('enemy',name,boss?'👑':'🍃',e,x,z,boss?1.7:.8,index) as Enemy;
     Object.assign(ent,{hp:health,maxHp:health,damage:theme.attack*(boss?2:strong?1.4:1),xp:theme.xp*(boss?7:1),homeX:x,homeZ:z,cooldown:0,respawn:0,boss,stun:0});this.enemies.push(ent);
   }
-  private speciesModel(def:EnemyDefinition){
-    const color=def.color,accent=def.accent,g=new T.Group(),family=def.family;
-    if(['quadruped','turtle','crab','dragon'].includes(family)){
-      const body=ball(color,.8,0,.64);body.scale.set(1,.7,1.35);g.add(body,ball(color,.48,0,.95,1));
-      let leg=0;for(const x of [-.58,.58])for(const z of [-.66,.66]){const hip=new T.Group();hip.name='leg'+leg++;hip.position.set(x,.55,z);hip.add(cyl(accent,.16,.2,.55,0,-.27,0));g.add(hip);}
-      if(family==='crab')for(const x of [-1,1])g.add(ball(accent,.35,x,.95,.85));
-      if(family==='turtle'){const shell=ball('#506353',.84,0,.87);shell.scale.y=.65;shell.name='shell';g.add(shell);}
-      if(family==='dragon')for(const x of [-1,1]){const root=new T.Group();root.name=x<0?'wing-l':'wing-r';root.position.set(x*.45,1.1,-.15);const wing=mesh(new T.ConeGeometry(.7,1.5,3),accent,x*.45,0,0);wing.rotation.z=x*.8;root.add(wing);g.add(root);}
-    }else if(family==='flower'||family==='cactus'||family==='lollipop'){
-      g.add(cyl(color,.15,.3,1.2,0,.6),ball(color,.55,0,1.45));
-      for(let i=0;i<6;i++){const a=i*Math.PI/3;g.add(ball(accent,.25,Math.cos(a)*.48,1.45+Math.sin(a)*.48,.06));}
-    }else if(family==='volcano')g.add(cyl(color,.5,1.1,1.1,0,.55),ball('#ffb338',.35,0,1.1));
-    else if(family==='robot'||family==='jackbox'){
-      g.add(box(color,1.2,1.1,1.0,0,.65),box(accent,.95,.7,.8,0,1.6));for(const x of [-.72,.72])g.add(box(color,.3,.8,.3,x,.9));
-    }else if(family==='worm'){for(let i=0;i<4;i++)g.add(ball(i%2?color:accent,.36,Math.sin(i)*.17,.3+i*.32));}
-    else{g.add(ball(color,.65,0,.65),ball(color,.45,0,1.2,.15));for(const x of [-.42,.42])g.add(ball(accent,.2,x,.2,.25));}
-    if(family==='mushroom')g.add(cyl(accent,0,.95,.58,0,1.72,0,12),ball(color,.65,0,1.78));
-    if(family==='bunny')for(const x of [-.22,.22]){const ear=ball(accent,.18,x,1.94);ear.scale.y=2.3;g.add(ear);}
-    if(family==='winged')for(const x of [-1,1]){const root=new T.Group();root.name=x<0?'wing-l':'wing-r';root.position.set(x*.3,1.05,0);const wing=ball(accent,.45,x*.36,0,0);wing.scale.set(1.5,.18,.75);root.add(wing);g.add(root);}
-    if(family==='treant'){g.add(cyl(color,.55,.7,1.8,0,.9),ball(accent,.95,0,2.0));for(const x of [-1,1])g.add(box(color,.3,1.3,.3,x*.7,1.1));}
-    if(family==='cake'){g.add(cyl(accent,.85,.85,.3,0,.55),cyl(color,.7,.8,.6,0,1),ball('#f06179',.23,0,1.9));}
-    if(family==='eye')g.add(ball('#fff4de',.43,0,1.25,.4),ball('#db627c',.2,0,1.25,.78));
-    for(const x of [-.18,.18])g.add(ball('#333441',.062,x,1.25,.56));
-    if(def.boss){g.scale.setScalar(1.85);g.add(cyl('#ffda5a',.36,.3,.28,0,2.1,0,5));}
+  /** Until its body has come (creature-art.ts), or when it can not: a round thing in its colours with two eyes. */
+  private standIn(def:EnemyDefinition){
+    const g=new T.Group(),body=ball(def.color,.62,0,.62);g.add(body,ball(def.accent,.4,0,.52,.32),ball(def.color,.3,0,1.2));
+    for(const x of [-.2,.2])g.add(ball('#fffdf2',.14,x,.86,.5),ball('#333441',.075,x,.87,.62));
     return g;
   }
-  /** titans.glb (227 KB) downloads once a titan stands within 45 m of the explorer (or a titan gear piece is worn: kitFor); its code stand-in stands until then. */
-  private wantTitanKit(){
-    if(titanKit.requested||typeof document==='undefined')return;const p=this.position;
-    for(const e of this.enemies)if(Object.hasOwn(TITANS,e.type??'')&&Math.hypot(e.x-p.x,e.z-p.z)<45){void titanKit.load().then(()=>{if(titanKit.ready){this.restyleCreatures();this.refreshAvatars();}});return;}
+  /**
+   * Bodies that wait until one is near: titans.glb (227 KB) once a titan stands within 45 m of the explorer (or a titan
+   * gear piece is worn: kitFor), a guardian of home or a creature of another planet (the Colossus spits them out) within 70.
+   */
+  private wantBodies(){if(typeof document!=='undefined')for(const e of this.enemies)if(e.mesh.userData.creatureArt===false)this.wantBody(e);}
+  /** The same for one creature (the calm guardians of story/calm.ts are no enemies any more). */
+  wantBody(e:Enemy){
+    if(!e.type)return;const far=Math.hypot(e.x-this.position.x,e.z-this.position.z);
+    if(Object.hasOwn(TITANS,e.type)){if(far<45&&!titanKit.requested)void titanKit.load().then(()=>{if(titanKit.ready){this.restyleCreatures();this.refreshAvatars();}});}
+    else if(far<70&&creatureKit.ready&&!creatureKit.has(e.type)){const url=creatureFile(e.type);if(url)this.more(creatureKit,url);}
   }
   private asked=new Set<string>();
   /** A kit's second file (assets.ts also), once: what waits for it is dressed when it is there. */
   private more(kit:KitLibrary,url:string){if(typeof document==='undefined'||this.asked.has(url))return;this.asked.add(url);void kit.also(url).then(()=>this.refreshArt([url]));}
-  /** A creature's drawn model: its creatures.glb art once that has loaded (creature-art.ts), else the procedural shapes. */
+  /** A creature's drawn model: its sculpted body once that is there (creature-art.ts), else a stand-in. */
   private enemyModel(type:string,def:EnemyDefinition){
-    if(!creatureKit.requested&&typeof document!=='undefined')void creatureKit.load().then(()=>{if(creatureKit.ready)this.restyleCreatures();});
-    const titan=Object.hasOwn(TITANS,type); // titans.glb is fetched by wantTitanKit once one is near
-    const art=titan?titanArt(type as TitanId):creatureArt(type);
-    if(!art&&creatureKit.ready&&Object.hasOwn(CREATURE_PARTS,type)&&!creatureKit.has(type))this.more(creatureKit,KIT_FILES.creaturesAway);
-    // Plain body parts become one or two meshes; named parts (legs, wings, shell) keep animating on their own.
-    const model=art??bakeModel(titan?titanFallback(type as TitanId):this.speciesModel(def),{deep:false,keep:o=>!!o.name});
-    deferFlash(model);model.userData.creatureArt=!!art;model.scale.setScalar(enemyScale(type,def.boss));addOutlines(model);showOutlines(model,false);
+    if(!creatureKit.requested&&typeof document!=='undefined')void loadCreatures().then(async()=>{const first=creatureArt('boar');if(first)await compileAsyncSafe(this.renderer,first,this.camera,this.scene);this.restyleCreatures();});
+    const titan=Object.hasOwn(TITANS,type); // titans.glb is fetched by wantBodies once one is near
+    const art=titan?titanArt(type as TitanId):creatureArt(type),model=art??bakeModel(titan?titanFallback(type as TitanId):this.standIn(def),{deep:false});
+    deferFlash(model);model.userData.creatureArt=!!art;model.scale.setScalar(enemyScale(type,def.boss));if(!model.userData.outlines)addOutlines(model);showOutlines(model,false);
     return model;
   }
-  /** Re-dresses creatures that spawned before creatures.glb arrived; each keeps its entity, pose and fight state. */
+  /** Re-dresses creatures that spawned before their file arrived; each keeps its entity, pose and fight state. */
   restyleCreatures(){
     for(const e of this.enemies??[]){
       if(e.mesh.userData.creatureArt||!e.type||!e.definition)continue;
@@ -2055,18 +2041,12 @@ export class World {
     e.knockVX=(e.knockVX??0)+dirX*strength*KNOCK_IMPULSE;e.knockVZ=(e.knockVZ??0)+dirZ*strength*KNOCK_IMPULSE;
   }
   /**
-   * Creature body language: hoppers squash and stretch, walkers trot, flyers flap,
-   * rooted plants sway. Before an attack a creature crouches, leans back and trembles;
-   * it lunges on the strike, leans into a charge, wobbles while stunned, and shouts
-   * "!" when it first notices the explorer.
+   * What a creature shows of what it is about (`ground`: the height it stands on). The rules' side of it is here: the "!"
+   * when it first notices the explorer, the telegraph, the blow's moment, the stars of a stunned one. How the body moves
+   * is its mover's (src/creatures); a stiff one (titans, the vault's, stand-ins) leaps from spot to spot, crouches and leans.
    */
-  private animateEnemy(e:Enemy,dt:number){
-    const m=e.mesh,u=m.userData,def=e.definition;m.rotation.order='YXZ';
-    // Measured on the drawn body, which glides between thinking steps for throttled wanderers.
-    const px=m.position.x,pz=m.position.z,moved=Math.hypot(px-(u.lastX??px),pz-(u.lastZ??pz));u.lastX=px;u.lastZ=pz;
-    const moving=dt>0&&moved>dt*.4;u.moving=moving;
-    u.anim=(u.anim??(e.homeX*3.7%6))+dt*(moving?(e.phase==='charge'?22:10):3);
-    const o=u.anim,s=Math.sin(o),behavior=def?.behavior??'melee';
+  private animateEnemy(e:Enemy,dt:number,ground:number,scale:number){
+    const m=e.mesh,u=m.userData,def=e.definition,mover=moverOf(m);m.rotation.order='YXZ';
     if(u.lastPhase!==e.phase){
       if((u.lastPhase==='idle'||u.lastPhase==='return')&&e.phase==='chase'&&Math.hypot(e.x-this.position.x,e.z-this.position.z)<20){this.fx?.text({x:e.x,y:m.position.y+(e.boss?2.4:1.1),z:e.z},'!','alert');this.onAlert?.(e);if(this.weightOf(e))u.noticeT=HOP.noticeTime;}
       if(e.phase==='windup')this.onTelegraph?.(e,e.phaseTime??0); // here, not in the AI: a guest in a room sees the phase too
@@ -2074,26 +2054,27 @@ export class World {
       if(u.lastPhase==='windup'&&e.phase!=='windup'&&!((this.time??0)-(u.flinchAt??-Infinity)<.5))u.strikeT=.25;
       u.lastPhase=e.phase;
     }
-    u.strikeT=Math.max(0,(u.strikeT??0)-dt);
-    const windup=e.phase==='windup'?Math.min(1,1-(e.phaseTime??0)/Math.max(.05,e.mesh.userData.slam?1.1:def?.windup??.45)):0;
-    let lean=0,roll=0,lift=0,sx=1,sy=1,sz=1,shake=0;
-    if(behavior==='hopper'){if(moving){const h=Math.abs(Math.sin(o*.6));lift=h*.45;sx=sz=1+(1-h)*.12;sy=1-(1-h)*.15+h*.08;}else sy=1+Math.sin(o)*.03;}
-    else if(behavior==='rooted'){roll=Math.sin(this.time*1.5+e.homeX)*.08;lean=Math.sin(this.time*1.1+e.homeZ)*.05;}
-    else if(!def?.flying){if(moving){lift=Math.abs(Math.cos(o))*.07;roll=s*.06;}else sy=1+Math.sin(o)*.02;}
-    const legs=u.legs??=[0,1,2,3].map(i=>m.getObjectByName('leg'+i)).filter(Boolean);
-    legs.forEach((leg:T.Object3D,i:number)=>{leg.rotation.x=moving?(i===1||i===2?s:-s)*.75:0;});
-    const wings=u.wings??=['wing-l','wing-r'].map(n=>m.getObjectByName(n)).filter(Boolean);
-    wings.forEach((wing:T.Object3D,i:number)=>{wing.rotation.z=(i?-1:1)*Math.sin(this.time*(def?.flying?16:6)+e.homeX)*(def?.flying?.55:.2);});
-    if(windup>0){sx*=1+windup*.2;sy*=1-windup*.25;sz*=1+windup*.2;lean=-windup*.2;shake=Math.sin(this.time*60)*.04*windup;}
-    if(u.strikeT>0)lean=(behavior==='rooted'?.55:.4)*(u.strikeT/.25);
-    if(e.phase==='charge')lean=.25;
-    // A small creature's hop of surprise when it first notices an explorer, and a limp when it is badly hurt (creature-weight.ts HURT).
-    if(u.noticeT>0){u.noticeT=Math.max(0,u.noticeT-dt);const k=1-u.noticeT/HOP.noticeTime;lift+=4*k*(1-k)*HOP.notice;}
-    if(moving&&e.hp<e.maxHp*HURT.below&&behavior!=='hopper'&&!def?.flying&&this.weightOf(e)){const limp=Math.sin(o*.5);roll+=limp*.12;lift+=Math.max(0,limp)*.06;}
-    // A broken boss (boss-stagger.ts) drops to its knees: sunk, squashed and sat back on its haunches, swaying; the stars are boss-wear-view.ts's.
-    if(e.boss&&staggerBroken(e.stagger,this.time)){const left=e.stagger!.until-this.time,k=Math.min(1,(STAGGER.time-left)*7,left*3);lift-=.42*k;sy*=1-.22*k;sx*=1+.1*k;sz*=1+.1*k;lean=-.12*k;roll=Math.sin(this.time*6)*.07*k;shake=0;}
-    else if(e.stun>.25&&!e.lift){roll=Math.sin(this.time*20)*.1;if(this.fx&&Math.random()<dt*6)this.fx.burst({x:e.x,y:m.position.y+(e.boss?2.6:1.3),z:e.z},{n:1,color:'#fff27a',glow:true,size:.09,speed:1.5,up:.5,life:.5,gravity:0});}
-    m.position.y+=lift;m.position.x+=shake;m.rotation.x=lean;m.rotation.z=roll;m.scale.x*=sx;m.scale.y*=sy;m.scale.z*=sz;
+    const strike=(u.strikeT=Math.max(0,(u.strikeT??0)-dt))/.25,windup=e.phase==='windup'?Math.min(1,1-(e.phaseTime??0)/Math.max(.05,u.slam?1.1:def?.windup??.45)):0;
+    // A small creature's hop of surprise when it first notices an explorer.
+    let lift=0;if(u.noticeT>0){u.noticeT=Math.max(0,u.noticeT-dt);const k=1-u.noticeT/HOP.noticeTime;lift=4*k*(1-k)*HOP.notice;}
+    // A broken boss (boss-stagger.ts) drops to its knees; the stars are boss-wear-view.ts's.
+    let broken=0;if(e.boss&&staggerBroken(e.stagger,this.time)){const left=e.stagger!.until-this.time;broken=Math.min(1,(STAGGER.time-left)*7,left*3);}
+    const stun=!broken&&e.stun>.25&&!e.lift,charge=e.phase==='charge';
+    if(stun&&this.fx&&Math.random()<dt*6)this.fx.burst({x:e.x,y:m.position.y+(e.boss?2.6:1.3),z:e.z},{n:1,color:'#fff27a',glow:true,size:.09,speed:1.5,up:.5,life:.5,gravity:0});
+    m.position.y+=lift;
+    if(mover){
+      const dx=this.position.x-m.position.x,dz=this.position.z-m.position.z,aim=Math.atan2(dx,dz)-m.rotation.y;mover.rig.ground=ground;mover.rig.scale=scale;
+      CUE.dt=dt;CUE.time=this.time;CUE.seed=(e.homeX*3.7+e.homeZ)%60;CUE.windup=windup;CUE.strike=strike;CUE.charge=charge;CUE.stun=stun;CUE.broken=broken;CUE.calm=Number(u.calm)||0;CUE.air=lift>.04||(e.lift??0)>.05||(e.hopT??0)>0;CUE.spent=e.phase==='recover';
+      CUE.hurt=e.flash??0;CUE.weak=e.hp<e.maxHp*HURT.below;CUE.angry=e.phase==='chase'||!!e.enraged;CUE.aim=Math.atan2(Math.sin(aim),Math.cos(aim));CUE.away=Math.hypot(dx,dz);
+      mover.pose(m,m.position.x,m.position.z,CUE);return;
+    }
+    const rooted=def?.behavior==='rooted';let lean=0,roll=0,sx=1,sy=1,shake=0;
+    if(!def?.flying&&!rooted)stepperOf(m)?.step(m,dt,Math.max(.6,this.modelHeight(e)));
+    if(rooted){roll=Math.sin(this.time*1.5+e.homeX)*.08;lean=Math.sin(this.time*1.1+e.homeZ)*.05;}else sy=1+Math.sin(this.time*2.6+e.homeX)*.015;
+    if(windup>0){sx=1+windup*.2;sy*=1-windup*.25;lean=-windup*.2;shake=Math.sin(this.time*60)*.04*windup;}
+    if(strike>0)lean=(rooted?.55:.4)*strike;if(charge)lean=.25;
+    if(broken){m.position.y-=.42*broken;sy*=1-.22*broken;sx*=1+.1*broken;lean=-.12*broken;roll=Math.sin(this.time*6)*.07*broken;shake=0;}else if(stun)roll=Math.sin(this.time*20)*.1;
+    m.position.x+=shake;m.rotation.x=lean;m.rotation.z=roll;m.scale.x*=sx;m.scale.y*=sy;m.scale.z*=sx;
   }
   /**
    * Knockback slide and launch height: simulation, so it runs for every live creature each step, also far off screen,
@@ -2114,7 +2095,7 @@ export class World {
     if(e.driver)return;
     // Only creatures near the view cast shadows; the shadow box reaches well past the screen,
     // and distant creatures would otherwise double their draw cost for shadows nobody sees.
-    const view=Math.hypot(e.x-this.cameraTarget.x,e.z-this.cameraTarget.z),near=view<(this.shadowNear??16);
+    const view=Math.hypot(e.x-this.cameraTarget.x,e.z-this.cameraTarget.z),near=view<(this.shadowNear??16),mover=moverOf(e.mesh);
     if(e.mesh.userData.castsShadow!==near){e.mesh.userData.castsShadow=near;e.mesh.traverse(o=>{if(o instanceof T.Mesh&&!o.userData.outline)o.castShadow=near;});}
     // Ink outlines, like the reference, only on creatures within 20 m of the view: one extra draw per part.
     showOutlines(e.mesh,view<20);
@@ -2126,8 +2107,8 @@ export class World {
         if(e.flashLit&&!(e.flash=Math.max(0,(e.flash??0)-dt))){e.flashLit=false;for(const m of flashMaterialsSoFar(e.mesh)){m.emissive.setHex(m.userData.baseEmissive??0);m.emissiveIntensity=m.userData.baseGlow??1;}}
         e.mesh.position.set(f.x+f.dx*f.d*(flying?p.along:1),f.ground+(flying?p.up+f.y0*Math.max(0,1-f.t/FLING.fly):0),f.z+f.dz*f.d*(flying?p.along:1));e.mesh.rotation.set(-p.spin,Math.atan2(-f.dx,-f.dz),0);
         if(!f.dust&&f.t>=FLING.fly){f.dust=true;this.dustPuff(e.mesh.position.x,e.mesh.position.z,f.ground,6);}
-        if(flying){e.mesh.scale.set(base*(1+p.squash*.5),base*(1-p.squash),base*(1+p.squash*.5));return;}}
-      const t=1-Math.min(e.dying,FLING.poof)/FLING.poof;e.mesh.scale.setScalar(base*(1+t*.3)*Math.max(.001,1-t));if(!e.dying)e.mesh.visible=false;return;}
+        if(flying){e.mesh.scale.set(base*(1+p.squash*.5),base*(1-p.squash),base*(1+p.squash*.5));mover?.fall(e.mesh);return;}}
+      const t=1-Math.min(e.dying,FLING.poof)/FLING.poof;e.mesh.scale.setScalar(base*(1+t*.3)*Math.max(.001,1-t));mover?.fall(e.mesh);if(!e.dying)e.mesh.visible=false;return;}
     this.drawTelegraphs(e);
     // Gear stats only matter on the shadow planet; adding them up for every creature on every step was a measurable cost.
     const lightRadius=this.planet==='shadow'&&M.activeStats(this.state).light?7.5:3.6;
@@ -2141,17 +2122,17 @@ export class World {
     const view2=this.networkRole==='peer'?(e.smooth??={x:e.x,z:e.z}):undefined;
     if(view2){if(Math.hypot(e.x-view2.x,e.z-view2.z)>7){view2.x=e.x;view2.z=e.z;}else{const k=1-Math.exp(-dt*9);view2.x+=(e.x-view2.x)*k;view2.z+=(e.z-view2.z)*k;}}
     const lod=this.networkRole!=='peer'?e.lod:undefined,glide=lod&&Math.abs(e.x-lod.x)+Math.abs(e.z-lod.z)<.5?Math.min(1,(lod.age+1)/4):1,drawX=lod?lod.x+(e.x-lod.x)*glide:view2?view2.x:e.x,drawZ=lod?lod.z+(e.z-lod.z)*glide:view2?view2.z:e.z;
-    e.mesh.position.set(drawX,ground+(e.lift??0)+(e.titanLift??0)+(e.definition?.flying?1+Math.sin(this.time*4+e.homeX)*.15:Math.sin(this.time*3+e.homeX)*.06),drawZ);
+    e.mesh.position.set(drawX,ground+(e.lift??0)+(e.titanLift??0)+(e.definition?.flying?1+(mover?0:Math.sin(this.time*4+e.homeX)*.15):0),drawZ);
     const scale=enemyScale(e.type,e.boss)*(e.eliteSize??1);e.mesh.scale.setScalar(scale);if(e.elite){const[wx,wy]=jellyWobble(this.time,e.homeX,e.elite),born=e.born?(e.born=Math.max(0,e.born-dt),1-e.born/.35):1;e.mesh.scale.set(scale*wx*born,scale*wy*born,scale*wx*born);}disguiseForm(e.mesh,'sheep',(e.statuses?.sheep??0)>0,this.time,1.2/scale);
     // Hit reaction, after the reference: a white flash (feel-rules.ts HIT_FLASH, emissive on the creature's own material copies,
     // made once when it spawned, never per hit) and a ×1.15 squash.
     if((e.flash??0)>0){e.flash=Math.max(0,e.flash!-dt);const k=e.flash!/.14;e.mesh.scale.x*=1+k*.15;e.mesh.scale.z*=1+k*.15;e.mesh.scale.y*=1+k*.06;}
     const lit=(e.flash??0)>0;if(lit!==!!e.flashLit){e.flashLit=lit;for(const m of lit?flashMaterialsOf(e.mesh):flashMaterialsSoFar(e.mesh)){if(lit){m.userData.baseEmissive??=m.emissive.getHex();m.userData.baseGlow??=m.emissiveIntensity;m.emissive.setRGB(1,1,1);m.emissiveIntensity=enemyFlash(e.flash??0,!!e.definition?.titan)*(this.fx?.flashes??1);}else{m.emissive.setHex(m.userData.baseEmissive??0);m.emissiveIntensity=m.userData.baseGlow??1;}}}
-    this.animateEnemy(e,dt);
+    this.animateEnemy(e,dt,ground,scale);
     if(e.react&&e.react.left>0)applyReaction(e.mesh,e.react,dt);
     // A light body's hop on a big hit, head over heels on a critical (hitFeedback): looks only.
     if(e.hopT){e.hopT=Math.max(0,e.hopT-dt);const s=1-e.hopT/HOP.time;e.mesh.position.y+=4*s*(1-s)*WEIGHT.light.hop;if(e.flipT)e.mesh.rotation.x-=Math.PI*2*s*s*(3-2*s);}
-    const shell=part(e.mesh,'shell');if(shell)shell.rotation.x=e.phase==='recover'?-.95:0;
+    mover?.rig.finish(e.mesh); // last of all: its feet hold their ground whatever the body was given above
   }
   /** Runs at the start of every world step, after main has set this step's movement lock (colossus.ts: the daily boss). */
   onStep?:(dt:number)=>void;
@@ -2217,7 +2198,7 @@ export class World {
     if(simulateWorld&&this.networkRole!=='peer')this.refreshDecoys();
     if(simulateWorld&&this.networkRole!=='peer')for(const enemy of [...this.enemies]){if(!this.enemies.includes(enemy))break;this.updateEnemyAi(enemy,dt);}
     if(this.environment!==environmentForFrame)return;
-    this.wantTitanKit();
+    this.wantBodies();
     // Solid bosses (boss-feel.ts): on every browser for its own explorer, a peer too (it sees the host's bosses move into it). Before the creatures are spaced, so none is left inside the explorer's new place.
     if(active||simulateWorld){const host=this.feel();this.bossFeel!.step(host,dt,active&&!this.interior&&!this.boarded);}
     if(simulateWorld&&this.networkRole!=='peer')this.separateCreatures();

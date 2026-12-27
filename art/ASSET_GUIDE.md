@@ -95,8 +95,7 @@ Only the binary changes: names, pivots, materials and triangle counts stay; posi
 normals become 8-bit octahedral vectors and the game turns them back into floats on load (`createGltfLoader` in
 `src/assets.ts`). Blender cannot import meshopt, so generators that read an installed model use `style.import_glb`,
 which decodes a plain temporary copy first (`node art/compress-models.mjs --decode in.glb out.glb` does the same by hand).
-The same step cuts a file in parts where `SPLITS` says so: `creatures.glb` keeps the creatures of home, those of the
-other planets go to `creatures-away.glb` (fetched on the way there), and models nothing shows are left out. Pictures
+The same step cuts a file in parts where `SPLITS` says so, and leaves out models nothing shows. Pictures
 in `public/assets/icons/` that nothing shows fail `tests/item-icons.test.ts`: some generators still write a few.
 
 - `--install` copies the results into `public/`. Without it, output stays in `art/generated/kit/`, which is not tracked.
@@ -128,6 +127,6 @@ No saved-game format was changed.
 
 ## Forest hunting addition
 
-`forest-birds.glb` adds the Great Forest Hawk used for the six large forest enemies. Its Blender source is `blender/kit/build_forest_birds.py`, adapted from the local `3d_astra` project's procedural `birdGeometry` wing and tail layout. The source hash, four rigid-part pivots, dimensions, 1,452-triangle count and 45,504-byte budget are recorded in `forest-birds-manifest.json`. Runtime scale is 1.45, with two flapping wing hinges and a 0.8 m collision radius around the body. It uses no textures, skin or extra animation file; all six birds share the baked geometry and material.
+The Great Forest Hawk, used for the six large forest enemies, is one of the sculpted creatures in `creatures.glb` (`blender/kit/creatures_home.py`). Its runtime scale is 1.45, with a 0.8 m collision radius around the body.
 
 The Hunting harpoon aliases the already shipped `trident` held model and icon. Its flying fork is the single 84-triangle vertex-colored mesh from `src/harpoon-art.ts`, with no texture or shadow pass. There is no additional weapon model download. The [hunting guide](../docs/hunting.md) records gameplay, Vietnamese instructions, provenance and the existing horizontal combat-plane limitation.

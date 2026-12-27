@@ -121,6 +121,17 @@ A giant tree can get a house, and then somebody lives there. Rules and tables ar
 - **The story** asks for a house (`l.home`) only while a giant tree stands there. Nothing waits for it.
 - **Cost.** The house is part of the tree's piece of scenery: two draws. A neighbour is seven small draws, a blob and a balloon, only within 26 m. `land-homes.glb` (67 KB) loads when a tree is fully grown.
 
+## Living creatures
+
+The 60 creatures of the ten planets are no longer stiff parts pushed over the ground.
+
+- **Shape.** Each is sculpted as one smooth body (`art/blender/kit/sculpt.py`, `creatures_home.py`, `creatures_away.py`): volumes melted together, one mesh, colours in the corners, up to 36 bones. One draw a creature, and one for its ink.
+- **Feet.** `src/creatures/gait.ts` holds every standing foot on its spot in the world and lifts it when the body has gone on; `rig.ts` finds the knees. A standing foot moves less than 4 mm (`tests/creature-gait.test.ts`).
+- **Body language.** `moves.ts`: bites, swipes, rams, pinches and stings with a wind-up that can be read, a limp when hurt, eyes that follow you, sleep for a calm guardian. The rules and numbers of the fights are unchanged: the same dice give the same results as before.
+- **Colour.** Creatures that vanished into their ground were painted anew; `tests/planet-palette.test.ts` keeps the contrast.
+- **Speed.** Posing 26 creatures costs under 0.1 ms. The round also found waste that was older: shared materials whose shader was looked up again 14 to 19 times a frame (`src/draw-kinds.ts`), a river drawn twice, a page searched for dialogs 18 times a frame. A frame now takes less time than before.
+- **Still stiff:** the titans, the Vault's creatures and Rescue Call's raiders. They hop from spot to spot (raiders glide) until their turn comes.
+
 Next, not built: beds and buildings on the land, and new seeds further out when a guardian is calm.
 
 ## Phases
@@ -134,5 +145,6 @@ Next, not built: beds and buildings on the land, and new seeds further out when 
 | 4 | Clean-up: smaller code and download, documents brought up to date |
 | 5 | Your own land: seeds, four kinds of trees, the ground round them, tasty creatures |
 | 6 | Tree houses and four neighbours with a wish a day |
+| 7 | Living creatures: new shapes, feet that hold the ground, body language, faster frames |
 
 Not part of this work, and open: the planets' chapters, the giant's choice, and online play with the story (it runs in solo play only).

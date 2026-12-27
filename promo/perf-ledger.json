@@ -162,6 +162,193 @@
     "layoutCount": 1
    },
    "why": "Not from this change: the released build f84de50 shows the same 43 layouts, one over the 5% allowance."
+  },
+  {
+   "row": "bear/mid/frame/phone-high",
+   "name": "Living creatures",
+   "allow": {
+    "programs": 2,
+    "textures": 3,
+    "geometryBytes": 146989
+   },
+   "why": "Every creature is one smooth body on bones instead of stiff parts. Textures: each creature in view keeps its bones in a table of 12 x 12 texels (2.3 KB, 15 creatures: 35 KB). Shaders: a body, an outline and a shadow that bend. Geometry: the new shapes with their bone weights. Paid back in the same round: a shared material no longer has its shader looked up 14 to 19 times a frame (draw-kinds.ts), the river and road are drawn once instead of twice, and the page is no longer searched for an open dialog every frame. A phone-sized frame on a processor slowed four times took less time than before in all 9 paired runs (the middle one 26 % less; single runs vary by up to 30 %)."
+  },
+  {
+   "row": "canyon-move/late/42/desktop-high",
+   "name": "Living creatures",
+   "allow": {
+    "programs": 1,
+    "textures": 12
+   },
+   "why": "Every creature is one smooth body on bones instead of stiff parts. Textures: each creature in view keeps its bones in a table of 12 x 12 texels (2.3 KB, 15 creatures: 35 KB). Shaders: a body, an outline and a shadow that bend. Geometry: the new shapes with their bone weights. Paid back in the same round: a shared material no longer has its shader looked up 14 to 19 times a frame (draw-kinds.ts), the river and road are drawn once instead of twice, and the page is no longer searched for an open dialog every frame. A phone-sized frame on a processor slowed four times took less time than before in all 9 paired runs (the middle one 26 % less; single runs vary by up to 30 %)."
+  },
+  {
+   "row": "canyon/late/30/desktop-high",
+   "name": "Living creatures",
+   "allow": {
+    "programs": 1,
+    "textures": 28
+   },
+   "why": "Every creature is one smooth body on bones instead of stiff parts. Textures: each creature in view keeps its bones in a table of 12 x 12 texels (2.3 KB, 15 creatures: 35 KB). Shaders: a body, an outline and a shadow that bend. Geometry: the new shapes with their bone weights. Paid back in the same round: a shared material no longer has its shader looked up 14 to 19 times a frame (draw-kinds.ts), the river and road are drawn once instead of twice, and the page is no longer searched for an open dialog every frame. A phone-sized frame on a processor slowed four times took less time than before in all 9 paired runs (the middle one 26 % less; single runs vary by up to 30 %)."
+  },
+  {
+   "row": "canyon/late/42/desktop-high",
+   "name": "Living creatures",
+   "allow": {
+    "programs": 1,
+    "textures": 26
+   },
+   "why": "Every creature is one smooth body on bones instead of stiff parts. Textures: each creature in view keeps its bones in a table of 12 x 12 texels (2.3 KB, 15 creatures: 35 KB). Shaders: a body, an outline and a shadow that bend. Geometry: the new shapes with their bone weights. Paid back in the same round: a shared material no longer has its shader looked up 14 to 19 times a frame (draw-kinds.ts), the river and road are drawn once instead of twice, and the page is no longer searched for an open dialog every frame. A phone-sized frame on a processor slowed four times took less time than before in all 9 paired runs (the middle one 26 % less; single runs vary by up to 30 %)."
+  },
+  {
+   "row": "canyon/late/42/desktop-low",
+   "name": "Living creatures",
+   "allow": {
+    "textures": 8
+   },
+   "why": "Every creature is one smooth body on bones instead of stiff parts. Textures: each creature in view keeps its bones in a table of 12 x 12 texels (2.3 KB, 15 creatures: 35 KB). Shaders: a body, an outline and a shadow that bend. Geometry: the new shapes with their bone weights. Paid back in the same round: a shared material no longer has its shader looked up 14 to 19 times a frame (draw-kinds.ts), the river and road are drawn once instead of twice, and the page is no longer searched for an open dialog every frame. A phone-sized frame on a processor slowed four times took less time than before in all 9 paired runs (the middle one 26 % less; single runs vary by up to 30 %)."
+  },
+  {
+   "row": "canyon/late/42/desktop-medium",
+   "name": "Living creatures",
+   "allow": {
+    "programs": 1,
+    "textures": 8
+   },
+   "why": "Every creature is one smooth body on bones instead of stiff parts. Textures: each creature in view keeps its bones in a table of 12 x 12 texels (2.3 KB, 15 creatures: 35 KB). Shaders: a body, an outline and a shadow that bend. Geometry: the new shapes with their bone weights. Paid back in the same round: a shared material no longer has its shader looked up 14 to 19 times a frame (draw-kinds.ts), the river and road are drawn once instead of twice, and the page is no longer searched for an open dialog every frame. A phone-sized frame on a processor slowed four times took less time than before in all 9 paired runs (the middle one 26 % less; single runs vary by up to 30 %)."
+  },
+  {
+   "row": "canyon/late/42/phone-high",
+   "name": "Living creatures",
+   "allow": {
+    "programs": 1,
+    "textures": 7
+   },
+   "why": "Every creature is one smooth body on bones instead of stiff parts. Textures: each creature in view keeps its bones in a table of 12 x 12 texels (2.3 KB, 15 creatures: 35 KB). Shaders: a body, an outline and a shadow that bend. Geometry: the new shapes with their bone weights. Paid back in the same round: a shared material no longer has its shader looked up 14 to 19 times a frame (draw-kinds.ts), the river and road are drawn once instead of twice, and the page is no longer searched for an open dialog every frame. A phone-sized frame on a processor slowed four times took less time than before in all 9 paired runs (the middle one 26 % less; single runs vary by up to 30 %)."
+  },
+  {
+   "row": "canyon/late/51.5/desktop-high",
+   "name": "Living creatures",
+   "allow": {
+    "programs": 1,
+    "textures": 28
+   },
+   "why": "Every creature is one smooth body on bones instead of stiff parts. Textures: each creature in view keeps its bones in a table of 12 x 12 texels (2.3 KB, 15 creatures: 35 KB). Shaders: a body, an outline and a shadow that bend. Geometry: the new shapes with their bone weights. Paid back in the same round: a shared material no longer has its shader looked up 14 to 19 times a frame (draw-kinds.ts), the river and road are drawn once instead of twice, and the page is no longer searched for an open dialog every frame. A phone-sized frame on a processor slowed four times took less time than before in all 9 paired runs (the middle one 26 % less; single runs vary by up to 30 %)."
+  },
+  {
+   "row": "canyon/new/42/desktop-high",
+   "name": "Living creatures",
+   "allow": {
+    "programs": 2,
+    "textures": 9,
+    "geometryBytes": 171151
+   },
+   "why": "Every creature is one smooth body on bones instead of stiff parts. Textures: each creature in view keeps its bones in a table of 12 x 12 texels (2.3 KB, 15 creatures: 35 KB). Shaders: a body, an outline and a shadow that bend. Geometry: the new shapes with their bone weights. Paid back in the same round: a shared material no longer has its shader looked up 14 to 19 times a frame (draw-kinds.ts), the river and road are drawn once instead of twice, and the page is no longer searched for an open dialog every frame. A phone-sized frame on a processor slowed four times took less time than before in all 9 paired runs (the middle one 26 % less; single runs vary by up to 30 %)."
+  },
+  {
+   "row": "treant/mid/frame/phone-high",
+   "name": "Living creatures",
+   "allow": {
+    "programs": 2,
+    "textures": 7,
+    "geometryBytes": 140416
+   },
+   "why": "Every creature is one smooth body on bones instead of stiff parts. Textures: each creature in view keeps its bones in a table of 12 x 12 texels (2.3 KB, 15 creatures: 35 KB). Shaders: a body, an outline and a shadow that bend. Geometry: the new shapes with their bone weights. Paid back in the same round: a shared material no longer has its shader looked up 14 to 19 times a frame (draw-kinds.ts), the river and road are drawn once instead of twice, and the page is no longer searched for an open dialog every frame. A phone-sized frame on a processor slowed four times took less time than before in all 9 paired runs (the middle one 26 % less; single runs vary by up to 30 %)."
+  },
+  {
+   "row": "village/late/30/desktop-high",
+   "name": "Living creatures",
+   "allow": {
+    "textures": 9
+   },
+   "why": "Every creature is one smooth body on bones instead of stiff parts. Textures: each creature in view keeps its bones in a table of 12 x 12 texels (2.3 KB, 15 creatures: 35 KB). Shaders: a body, an outline and a shadow that bend. Geometry: the new shapes with their bone weights. Paid back in the same round: a shared material no longer has its shader looked up 14 to 19 times a frame (draw-kinds.ts), the river and road are drawn once instead of twice, and the page is no longer searched for an open dialog every frame. A phone-sized frame on a processor slowed four times took less time than before in all 9 paired runs (the middle one 26 % less; single runs vary by up to 30 %)."
+  },
+  {
+   "row": "village/late/51.5/desktop-high",
+   "name": "Living creatures",
+   "allow": {
+    "textures": 9
+   },
+   "why": "Every creature is one smooth body on bones instead of stiff parts. Textures: each creature in view keeps its bones in a table of 12 x 12 texels (2.3 KB, 15 creatures: 35 KB). Shaders: a body, an outline and a shadow that bend. Geometry: the new shapes with their bone weights. Paid back in the same round: a shared material no longer has its shader looked up 14 to 19 times a frame (draw-kinds.ts), the river and road are drawn once instead of twice, and the page is no longer searched for an open dialog every frame. A phone-sized frame on a processor slowed four times took less time than before in all 9 paired runs (the middle one 26 % less; single runs vary by up to 30 %)."
+  },
+  {
+   "row": "wild-move/late/42/desktop-high",
+   "name": "Living creatures",
+   "allow": {
+    "programs": 2,
+    "textures": 8
+   },
+   "why": "Every creature is one smooth body on bones instead of stiff parts. Textures: each creature in view keeps its bones in a table of 12 x 12 texels (2.3 KB, 15 creatures: 35 KB). Shaders: a body, an outline and a shadow that bend. Geometry: the new shapes with their bone weights. Paid back in the same round: a shared material no longer has its shader looked up 14 to 19 times a frame (draw-kinds.ts), the river and road are drawn once instead of twice, and the page is no longer searched for an open dialog every frame. A phone-sized frame on a processor slowed four times took less time than before in all 9 paired runs (the middle one 26 % less; single runs vary by up to 30 %)."
+  },
+  {
+   "row": "wild/late/30/desktop-high",
+   "name": "Living creatures",
+   "allow": {
+    "programs": 1,
+    "textures": 22
+   },
+   "why": "Every creature is one smooth body on bones instead of stiff parts. Textures: each creature in view keeps its bones in a table of 12 x 12 texels (2.3 KB, 15 creatures: 35 KB). Shaders: a body, an outline and a shadow that bend. Geometry: the new shapes with their bone weights. Paid back in the same round: a shared material no longer has its shader looked up 14 to 19 times a frame (draw-kinds.ts), the river and road are drawn once instead of twice, and the page is no longer searched for an open dialog every frame. A phone-sized frame on a processor slowed four times took less time than before in all 9 paired runs (the middle one 26 % less; single runs vary by up to 30 %)."
+  },
+  {
+   "row": "wild/late/42/desktop-high",
+   "name": "Living creatures",
+   "allow": {
+    "programs": 1,
+    "textures": 13
+   },
+   "why": "Every creature is one smooth body on bones instead of stiff parts. Textures: each creature in view keeps its bones in a table of 12 x 12 texels (2.3 KB, 15 creatures: 35 KB). Shaders: a body, an outline and a shadow that bend. Geometry: the new shapes with their bone weights. Paid back in the same round: a shared material no longer has its shader looked up 14 to 19 times a frame (draw-kinds.ts), the river and road are drawn once instead of twice, and the page is no longer searched for an open dialog every frame. A phone-sized frame on a processor slowed four times took less time than before in all 9 paired runs (the middle one 26 % less; single runs vary by up to 30 %)."
+  },
+  {
+   "row": "wild/late/42/desktop-low",
+   "name": "Living creatures",
+   "allow": {
+    "textures": 4
+   },
+   "why": "Every creature is one smooth body on bones instead of stiff parts. Textures: each creature in view keeps its bones in a table of 12 x 12 texels (2.3 KB, 15 creatures: 35 KB). Shaders: a body, an outline and a shadow that bend. Geometry: the new shapes with their bone weights. Paid back in the same round: a shared material no longer has its shader looked up 14 to 19 times a frame (draw-kinds.ts), the river and road are drawn once instead of twice, and the page is no longer searched for an open dialog every frame. A phone-sized frame on a processor slowed four times took less time than before in all 9 paired runs (the middle one 26 % less; single runs vary by up to 30 %)."
+  },
+  {
+   "row": "wild/late/42/desktop-medium",
+   "name": "Living creatures",
+   "allow": {
+    "programs": 1,
+    "textures": 4
+   },
+   "why": "Every creature is one smooth body on bones instead of stiff parts. Textures: each creature in view keeps its bones in a table of 12 x 12 texels (2.3 KB, 15 creatures: 35 KB). Shaders: a body, an outline and a shadow that bend. Geometry: the new shapes with their bone weights. Paid back in the same round: a shared material no longer has its shader looked up 14 to 19 times a frame (draw-kinds.ts), the river and road are drawn once instead of twice, and the page is no longer searched for an open dialog every frame. A phone-sized frame on a processor slowed four times took less time than before in all 9 paired runs (the middle one 26 % less; single runs vary by up to 30 %)."
+  },
+  {
+   "row": "wild/late/42/phone-high",
+   "name": "Living creatures",
+   "allow": {
+    "programs": 1,
+    "textures": 4
+   },
+   "why": "Every creature is one smooth body on bones instead of stiff parts. Textures: each creature in view keeps its bones in a table of 12 x 12 texels (2.3 KB, 15 creatures: 35 KB). Shaders: a body, an outline and a shadow that bend. Geometry: the new shapes with their bone weights. Paid back in the same round: a shared material no longer has its shader looked up 14 to 19 times a frame (draw-kinds.ts), the river and road are drawn once instead of twice, and the page is no longer searched for an open dialog every frame. A phone-sized frame on a processor slowed four times took less time than before in all 9 paired runs (the middle one 26 % less; single runs vary by up to 30 %)."
+  },
+  {
+   "row": "wild/late/51.5/desktop-high",
+   "name": "Living creatures",
+   "allow": {
+    "textures": 22
+   },
+   "why": "Every creature is one smooth body on bones instead of stiff parts. Textures: each creature in view keeps its bones in a table of 12 x 12 texels (2.3 KB, 15 creatures: 35 KB). Shaders: a body, an outline and a shadow that bend. Geometry: the new shapes with their bone weights. Paid back in the same round: a shared material no longer has its shader looked up 14 to 19 times a frame (draw-kinds.ts), the river and road are drawn once instead of twice, and the page is no longer searched for an open dialog every frame. A phone-sized frame on a processor slowed four times took less time than before in all 9 paired runs (the middle one 26 % less; single runs vary by up to 30 %)."
+  },
+  {
+   "row": "wild/new/42/desktop-high",
+   "name": "Living creatures",
+   "allow": {
+    "programs": 2,
+    "textures": 4,
+    "geometryBytes": 171294
+   },
+   "why": "Every creature is one smooth body on bones instead of stiff parts. Textures: each creature in view keeps its bones in a table of 12 x 12 texels (2.3 KB, 15 creatures: 35 KB). Shaders: a body, an outline and a shadow that bend. Geometry: the new shapes with their bone weights. Paid back in the same round: a shared material no longer has its shader looked up 14 to 19 times a frame (draw-kinds.ts), the river and road are drawn once instead of twice, and the page is no longer searched for an open dialog every frame. A phone-sized frame on a processor slowed four times took less time than before in all 9 paired runs (the middle one 26 % less; single runs vary by up to 30 %)."
+  },
+  {
+   "row": "idle/late/layout/desktop-high",
+   "name": "Living creatures",
+   "allow": {
+    "layoutCount": 1
+   },
+   "why": "44 layouts in 240 frames against 43 before, the same in three paired runs: the drop view and the floating numbers no longer force a layout by asking for the size of the window, so the browser lays out where it chooses."
   }
  ]
 }

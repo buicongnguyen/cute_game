@@ -46,9 +46,6 @@ export const KIT_FILES = {
   worldsHarsh: modelUrl('worlds-harsh.glb'),
   worldsDressing: modelUrl('worlds-dressing.glb'),
   farm: modelUrl('farm.glb'),
-  creatures: modelUrl('creatures.glb'),
-  creaturesAway: modelUrl('creatures-away.glb'),
-  forestBirds: modelUrl('forest-birds.glb'),
   helper: modelUrl('helper.glb'),
   cage: modelUrl('cage.glb'),
   places: modelUrl('places-west.glb'), placesLand: modelUrl('places-land.glb'),
@@ -278,7 +275,7 @@ export class KitLibrary {
         const marker = MARKERS.find(m => object.name.startsWith(m));
         if (marker && !(object instanceof T.Mesh)) markers.push({ name: marker, matrix: inverse.clone().multiply(object.matrixWorld), tag: partTag(object, node) });
         if (!(object instanceof T.Mesh) || Array.isArray(object.material)) return;
-        object.geometry.userData.sharedKit = true;
+        object.geometry.userData.sharedKit = true; if (object.userData.bones) object.geometry.userData.body = object.userData; // creatures/rig.ts
         // Kit models draw with the toon ramp like everything else (RC-05).
         object.material = toToon(object.material);
         object.material.userData.sharedKit = true;

@@ -1,6 +1,31 @@
 {
   "news": [
     {
+      "id": "2026-12-28-creatures",
+      "date": "2026-12-28",
+      "icon": "🐾",
+      "title": {
+        "en": "Living creatures",
+        "vi": "Quái vật sống động"
+      },
+      "items": {
+        "en": [
+          "🐾 Every wild creature has a new body: all 60, from the Grumpy Mushroom to the Shadow Lord.",
+          "🦶 They really walk now. Feet stay where they stand, tails swing, wings beat, snakes slither, snowballs roll.",
+          "👀 They watch you, blink, crouch before a blow and limp when they are hurt.",
+          "🎂 New colours, so you see them at once: an orange jelly, a chocolate Cake King, a brown seal on blue ice.",
+          "😴 Calm guardians rest like themselves. Look for King Bear, asleep with his crown on."
+        ],
+        "vi": [
+          "🐾 Mọi quái vật hoang dã đều có thân hình mới: đủ 60 con, từ Nấm Cáu Kỉnh đến Chúa Tể Bóng Tối.",
+          "🦶 Giờ chúng bước đi thật sự. Chân đứng yên tại chỗ, đuôi đung đưa, cánh vỗ, rắn trườn, cầu tuyết lăn.",
+          "👀 Chúng nhìn theo bạn, chớp mắt, khom mình trước khi đánh và đi khập khiễng khi bị thương.",
+          "🎂 Màu mới để bạn thấy chúng ngay: thạch cam, Vua Bánh Kem sô-cô-la, hải cẩu nâu trên băng xanh.",
+          "😴 Các hộ vệ đã bình yên nghỉ theo cách riêng. Hãy tìm Gấu Vua đang ngủ, vương miện vẫn trên đầu."
+        ]
+      }
+    },
+    {
       "id": "2026-12-26-homes",
       "date": "2026-12-26",
       "icon": "🏡",

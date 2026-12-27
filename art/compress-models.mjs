@@ -350,11 +350,13 @@ export async function plainGlb(input, keep = () => true) {
   json.bufferViews = views; json.buffers = [{ byteLength: body }]; const merged = Buffer.alloc(body); for (const { at, data } of chunks) merged.set(data, at);
   return writeGlb(json, merged);
 }
-/** Files cut in parts: the models named here go to a file of their own ('': nothing in the game shows them, they go nowhere). Creatures no one meets at home wait for a flight (src/creature-art.ts), crops from level 5 on for their first seed (world.ts syncCrops). */
-export const SPLITS = { 'creatures.glb': { 'creatures-away.glb': ['gummy', 'jelly', 'snowball', 'penguin', 'icebloom', 'magmaslime', 'minislime', 'firelizard', 'magmacrab', 'chameleon', 'flytrap', 'cloudsheep', 'yeti', 'mammoth'] },
+/** Files cut in parts: the models named here go to a file of their own ('': nothing in the game shows them, they go nowhere). Crops from level 5 on wait for their first seed (world.ts syncCrops). */
+export const SPLITS = {
   'crops.glb': { 'crops-later.glb': ['bean', 'star', 'berry', 'coffee', 'moonflower', 'magnetmelon', 'melon', 'clover', 'glowshroom', 'iceberry', 'goldcorn', 'dragonfruit', 'rainbowrose'].map(id => `crop_${id}`) }, 'farm.glb': { '': ['egg_basket'] }, 'fish.glb': { '': ['lily_pad'] } };
 
 const kb = n => `${(n / 1024).toFixed(1)} KB`;
+/** Creatures are 1-3 m of soft skin, drawn small: half a millimetre is enough for them (their bones move them anyway). */
+export const positionBitsOf = file => path.basename(file).startsWith('creatures') ? 12 : POSITION_BITS;
 async function main(args) {
   if (args[0] === '--decode') { writeFileSync(args[2], await decodeGlb(readFileSync(args[1]))); return; }
   const all = readdirSync(MODELS).filter(n => n.endsWith('.glb')).sort().map(n => path.join(MODELS, n));
@@ -374,7 +376,7 @@ async function main(args) {
       const whole = input; if (part) writeFileSync(path.join(path.dirname(file), part), await compressGlb(await plainGlb(whole, name => names.includes(name)), { reorder: !packed })); input = await plainGlb(whole, name => !names.includes(name)); console.log(`${path.basename(file)}: ${names.length} models ${part ? `moved to ${part}` : 'left out'}`);
     }
     // Packed before: its triangles are in their best order already.
-    const output = await compressGlb(isCompressed(readGlb(input).json) ? await plainGlb(input) : input, { reorder: !packed }), gz = [gzipSync(input).length, gzipSync(output).length];
+    const output = await compressGlb(isCompressed(readGlb(input).json) ? await plainGlb(input) : input, { reorder: !packed, positionBits: positionBitsOf(file) }), gz = [gzipSync(input).length, gzipSync(output).length];
     writeFileSync(file, output);
     before += input.length; after += output.length; gzBefore += gz[0]; gzAfter += gz[1];
     console.log(`${path.basename(file).padEnd(24)} ${kb(input.length).padStart(10)} -> ${kb(output.length).padStart(10)}   gzip ${kb(gz[0]).padStart(10)} -> ${kb(gz[1]).padStart(10)}`);
