@@ -104,7 +104,8 @@ test('the chunk rules: features.ts names its chunk, the phrase tables are pinned
   assert.equal(chunkName({ isEntry: false, name: 'features', moduleIds: ['/game/src/game-services.ts', 'C:\\game\\src\\features.ts'] }), 'features');
   assert.equal(chunkName({ isEntry: false, name: 'hud', moduleIds: ['/game/src/features/hud.ts'] }), 'hud', 'a feature module alone does not name a chunk');
   assert.equal(chunkName({ isEntry: true, name: 'index', moduleIds: ['/game/src/features.ts'] }), 'index', 'an entry keeps its name');
-  assert.deepEqual(LAZY_HOMES.map(([name]) => name), ['features-vi', 'features-audio', 'features-stage', 'features-story', 'features-land', 'features']);
+  assert.deepEqual(LAZY_HOMES.map(([name]) => name), ['features-vi', 'features-audio', 'features-stage', 'features-story', 'features-land', 'features-looks', 'features']);
+  assert.equal(chunkName({ isEntry: false, name: 'skill-visuals', moduleIds: ['/game/src/own-looks.ts', '/game/src/skill-visuals.ts'] }), 'features-looks', 'the looks of the costume skills are a lazy chunk of their own');
   // The story: a lazy chunk of its own, named after src/story/play.ts.
   assert.equal(chunkName({ isEntry: false, name: 'play', moduleIds: ['/game/src/story/scenes.ts', '/game/src/story/play.ts'] }), 'features-story');
   assert.equal(chunkName({ isEntry: false, name: 'stage', moduleIds: ['/game/src/story/films.ts', '/game/src/story/stage.ts'] }), 'features-stage', 'its cast, book and films are another');

@@ -349,6 +349,150 @@
     "layoutCount": 1
    },
    "why": "44 layouts in 240 frames against 43 before, the same in three paired runs: the drop view and the floating numbers no longer force a layout by asking for the size of the window, so the browser lays out where it chooses."
+  },
+  {
+   "row": "wild/late/42/desktop-high",
+   "name": "Glowing skill effects",
+   "allow": {
+    "geometryBytes": 42562
+   },
+   "why": "Skill effects are cards in one stream buffer (glow-cards.ts: 80 KB in three batches, counted here) and eight solid shapes. The thirteen instanced shapes they replace held 889 KB, the eight hold 365 KB; this row's counter leaves instance buffers out, so the real total fell by about 0.4 MB while the counted part grew."
+  },
+  {
+   "row": "wild/late/30/desktop-high",
+   "name": "Glowing skill effects",
+   "allow": {
+    "geometryBytes": 42562
+   },
+   "why": "Skill effects are cards in one stream buffer (glow-cards.ts: 80 KB in three batches, counted here) and eight solid shapes. The thirteen instanced shapes they replace held 889 KB, the eight hold 365 KB; this row's counter leaves instance buffers out, so the real total fell by about 0.4 MB while the counted part grew."
+  },
+  {
+   "row": "wild/late/51.5/desktop-high",
+   "name": "Glowing skill effects",
+   "allow": {
+    "geometryBytes": 42562
+   },
+   "why": "Skill effects are cards in one stream buffer (glow-cards.ts: 80 KB in three batches, counted here) and eight solid shapes. The thirteen instanced shapes they replace held 889 KB, the eight hold 365 KB; this row's counter leaves instance buffers out, so the real total fell by about 0.4 MB while the counted part grew."
+  },
+  {
+   "row": "canyon/late/42/desktop-high",
+   "name": "Glowing skill effects",
+   "allow": {
+    "geometryBytes": 42562
+   },
+   "why": "Skill effects are cards in one stream buffer (glow-cards.ts: 80 KB in three batches, counted here) and eight solid shapes. The thirteen instanced shapes they replace held 889 KB, the eight hold 365 KB; this row's counter leaves instance buffers out, so the real total fell by about 0.4 MB while the counted part grew."
+  },
+  {
+   "row": "canyon/late/30/desktop-high",
+   "name": "Glowing skill effects",
+   "allow": {
+    "geometryBytes": 42323
+   },
+   "why": "Skill effects are cards in one stream buffer (glow-cards.ts: 80 KB in three batches, counted here) and eight solid shapes. The thirteen instanced shapes they replace held 889 KB, the eight hold 365 KB; this row's counter leaves instance buffers out, so the real total fell by about 0.4 MB while the counted part grew."
+  },
+  {
+   "row": "canyon/late/51.5/desktop-high",
+   "name": "Glowing skill effects",
+   "allow": {
+    "geometryBytes": 38521
+   },
+   "why": "Skill effects are cards in one stream buffer (glow-cards.ts: 80 KB in three batches, counted here) and eight solid shapes. The thirteen instanced shapes they replace held 889 KB, the eight hold 365 KB; this row's counter leaves instance buffers out, so the real total fell by about 0.4 MB while the counted part grew."
+  },
+  {
+   "row": "wild-move/late/42/desktop-high",
+   "name": "Glowing skill effects",
+   "allow": {
+    "geometryBytes": 42562
+   },
+   "why": "Skill effects are cards in one stream buffer (glow-cards.ts: 80 KB in three batches, counted here) and eight solid shapes. The thirteen instanced shapes they replace held 889 KB, the eight hold 365 KB; this row's counter leaves instance buffers out, so the real total fell by about 0.4 MB while the counted part grew."
+  },
+  {
+   "row": "canyon-move/late/42/desktop-high",
+   "name": "Glowing skill effects",
+   "allow": {
+    "geometryBytes": 42562
+   },
+   "why": "Skill effects are cards in one stream buffer (glow-cards.ts: 80 KB in three batches, counted here) and eight solid shapes. The thirteen instanced shapes they replace held 889 KB, the eight hold 365 KB; this row's counter leaves instance buffers out, so the real total fell by about 0.4 MB while the counted part grew."
+  },
+  {
+   "row": "wild/late/42/phone-high",
+   "name": "Glowing skill effects",
+   "allow": {
+    "geometryBytes": 54008
+   },
+   "why": "Skill effects are cards in one stream buffer (glow-cards.ts: 80 KB in three batches, counted here) and eight solid shapes. The thirteen instanced shapes they replace held 889 KB, the eight hold 365 KB; this row's counter leaves instance buffers out, so the real total fell by about 0.4 MB while the counted part grew."
+  },
+  {
+   "row": "canyon/late/42/phone-high",
+   "name": "Glowing skill effects",
+   "allow": {
+    "geometryBytes": 54008
+   },
+   "why": "Skill effects are cards in one stream buffer (glow-cards.ts: 80 KB in three batches, counted here) and eight solid shapes. The thirteen instanced shapes they replace held 889 KB, the eight hold 365 KB; this row's counter leaves instance buffers out, so the real total fell by about 0.4 MB while the counted part grew."
+  },
+  {
+   "row": "bear/mid/frame/phone-high",
+   "name": "Glowing skill effects",
+   "allow": {
+    "geometryBytes": 51740
+   },
+   "why": "Skill effects are cards in one stream buffer (glow-cards.ts: 80 KB in three batches, counted here) and eight solid shapes. The thirteen instanced shapes they replace held 889 KB, the eight hold 365 KB; this row's counter leaves instance buffers out, so the real total fell by about 0.4 MB while the counted part grew."
+  },
+  {
+   "row": "treant/mid/frame/phone-high",
+   "name": "Glowing skill effects",
+   "allow": {
+    "geometryBytes": 54328
+   },
+   "why": "Skill effects are cards in one stream buffer (glow-cards.ts: 80 KB in three batches, counted here) and eight solid shapes. The thirteen instanced shapes they replace held 889 KB, the eight hold 365 KB; this row's counter leaves instance buffers out, so the real total fell by about 0.4 MB while the counted part grew."
+  },
+  {
+   "row": "wild/late/42/desktop-medium",
+   "name": "Glowing skill effects",
+   "allow": {
+    "geometryBytes": 42562
+   },
+   "why": "Skill effects are cards in one stream buffer (glow-cards.ts: 80 KB in three batches, counted here) and eight solid shapes. The thirteen instanced shapes they replace held 889 KB, the eight hold 365 KB; this row's counter leaves instance buffers out, so the real total fell by about 0.4 MB while the counted part grew."
+  },
+  {
+   "row": "canyon/late/42/desktop-medium",
+   "name": "Glowing skill effects",
+   "allow": {
+    "geometryBytes": 42562
+   },
+   "why": "Skill effects are cards in one stream buffer (glow-cards.ts: 80 KB in three batches, counted here) and eight solid shapes. The thirteen instanced shapes they replace held 889 KB, the eight hold 365 KB; this row's counter leaves instance buffers out, so the real total fell by about 0.4 MB while the counted part grew."
+  },
+  {
+   "row": "wild/late/42/desktop-low",
+   "name": "Glowing skill effects",
+   "allow": {
+    "geometryBytes": 45504
+   },
+   "why": "Skill effects are cards in one stream buffer (glow-cards.ts: 80 KB in three batches, counted here) and eight solid shapes. The thirteen instanced shapes they replace held 889 KB, the eight hold 365 KB; this row's counter leaves instance buffers out, so the real total fell by about 0.4 MB while the counted part grew."
+  },
+  {
+   "row": "canyon/late/42/desktop-low",
+   "name": "Glowing skill effects",
+   "allow": {
+    "geometryBytes": 45504
+   },
+   "why": "Skill effects are cards in one stream buffer (glow-cards.ts: 80 KB in three batches, counted here) and eight solid shapes. The thirteen instanced shapes they replace held 889 KB, the eight hold 365 KB; this row's counter leaves instance buffers out, so the real total fell by about 0.4 MB while the counted part grew."
+  },
+  {
+   "row": "wild/new/42/desktop-high",
+   "name": "Glowing skill effects",
+   "allow": {
+    "geometryBytes": 47972
+   },
+   "why": "Skill effects are cards in one stream buffer (glow-cards.ts: 80 KB in three batches, counted here) and eight solid shapes. The thirteen instanced shapes they replace held 889 KB, the eight hold 365 KB; this row's counter leaves instance buffers out, so the real total fell by about 0.4 MB while the counted part grew."
+  },
+  {
+   "row": "canyon/new/42/desktop-high",
+   "name": "Glowing skill effects",
+   "allow": {
+    "geometryBytes": 47972
+   },
+   "why": "Skill effects are cards in one stream buffer (glow-cards.ts: 80 KB in three batches, counted here) and eight solid shapes. The thirteen instanced shapes they replace held 889 KB, the eight hold 365 KB; this row's counter leaves instance buffers out, so the real total fell by about 0.4 MB while the counted part grew."
   }
  ]
 }

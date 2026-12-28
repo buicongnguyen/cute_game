@@ -23,7 +23,7 @@ test('every new effect is bounded, renders finite transforms, expires and reuses
  for(const look of DISGUISE_LOOKS){assert.equal(fx.play({look,kind:'cast',x:2,z:3,radius:4,color:'#bbaaee',duration:2}),true);fx.update(.35);}
  assert.equal(fx.root.children.length,9,'eight solid shapes and one batch of cards');assert.ok(fx.busy);
  for(const child of fx.root.children){if(!(child instanceof T.InstancedMesh))continue;const b=child;assert.ok(b.count<=1024);for(const value of b.instanceMatrix.array.slice(0,b.count*16))assert.ok(Number.isFinite(value));}
- assert.ok(fx.cards.count>0&&fx.cards.count<=1400);for(const value of fx.cards.data.slice(0,fx.cards.count*17))assert.ok(Number.isFinite(value));
+ assert.ok(fx.cards.count>0&&fx.cards.count<=fx.cards.max);for(const value of fx.cards.data.slice(0,fx.cards.count*17))assert.ok(Number.isFinite(value));
  for(let i=0;i<200;i++)fx.play({look:'garden',kind:'cast',x:i,z:0,radius:4,color:'#ffffff',duration:8});assert.equal(fx.count,48);
  const geometries=fx.root.children.map(c=>(c as T.Mesh).geometry);fx.update(0);assert.equal(fx.count,48);fx.update(9);assert.equal(fx.count,0);assert.ok(fx.root.children.every(c=>!c.visible));fx.clear();assert.deepEqual(fx.root.children.map(c=>(c as T.Mesh).geometry),geometries);
 });

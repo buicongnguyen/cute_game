@@ -16,6 +16,7 @@ function saveAt(deed, name = 'late') {
   save.tale = { v: 1, done, notes, seen: ['theft', ...SCENES.filter(x => done.includes(x.deed)).map(x => x.id)], choices: { sorry: 'yes' }, settled: [], hurt: {} };
   save.planet = DEEDS[at].planet ?? 'home'; save.level = 60; return save;
 }
+const wearing = (save, disguise) => { save.gear = { ...save.gear, disguise }; save.bag = { ...save.bag, [disguise]: 1 }; return save; };
 const PC = { width: 1280, height: 720 }, TITLE = 'Zoo Garden', LINE = 'Who took the night-light?';
 /** name: [size, save, what to do, title on it?] */
 const PICTURES = {
@@ -25,9 +26,9 @@ const PICTURES = {
   morning: [PC, saveAt('m.light'), p => film(p, 'morning', 3)],
   giant: [PC, saveAt('w1.page'), async p => { await p.evaluate(() => { __zoo.world.position.x = 9; __zoo.world.position.z = -11; __zoo.state.hp = 1e6; }); await p.waitForTimeout(1600); }],
   village: [PC, saveAt('s.croc'), async p => { await p.evaluate(() => { __zoo.world.position.x = -5; __zoo.world.position.z = 2.5; __zoo.world.facing = 0; __zoo.state.hp = 1e6; document.querySelector('#talk-bar .talk-skip')?.click(); }); await p.waitForTimeout(2500); }],
-  fight: [PC, saveAt('t1.robot'), async p => {
+  fight: [PC, wearing(saveAt('t1.robot'), 'dz_mecha'), async p => { // the wind-up robot's train goes round it
     await p.evaluate(() => { const w = __zoo.world, e = w.enemies.find(x => x.type === 'robot'); w.position.x = e.x + 3; w.position.z = e.z + 4; w.facing = Math.atan2(-3, -4); __zoo.state.hp = 1e6; }); await p.waitForTimeout(2200);
-    await p.evaluate(() => { __zoo.skill(0); }); await p.waitForTimeout(260);
+    await p.evaluate(() => { __zoo.skill(3); }); await p.waitForTimeout(1300);
   }],
 };
 async function film(p, id, shot, bare = false) {

@@ -35,7 +35,8 @@ function toyMaterial() {
 /** Every cast is painted into shared instanced batches: one draw for all its soft pieces and one per solid shape in use. */
 export class DisguiseFx implements Painter {
   readonly root = new T.Group();
-  readonly cards = new CardBatch(1400);
+  /** Room for eight big casts at once (a big one paints about 90 cards); what is over that is left out. */
+  readonly cards = new CardBatch(768);
   private casts: Cast[] = [];
   private solids: Record<Solid, T.InstancedMesh>; private solidList: T.InstancedMesh[] = [];
   /** Parsed colours by hex string: put() runs hundreds of times a frame and parsing is not free. */
