@@ -129,14 +129,15 @@ test('a tap that picks a creature colours the walk marker red',()=>{
   w.select(e);assert.equal((w.marker.material as T.MeshBasicMaterial).color.getHexString(),'ff5a5a');
 });
 
-test('hit effects are pooled: the second hit reuses the first hit\'s materials',()=>{
+test('hit effects are pooled: the next hit reuses the records of the first, and all of them are one draw',()=>{
   const fx=new Effects(new T.Scene(),new T.PerspectiveCamera());
-  fx.ring({x:0,z:0});fx.spark({x:0,z:0});fx.flash({x:0,z:0});fx.slash({x:0,z:0},0);
+  fx.ring({x:0,z:0});fx.spark({x:0,z:0});fx.flash({x:0,z:0});fx.slash({x:0,z:0},0);assert.equal(fx.activeCount,4);
+  fx.update(1/60);assert.ok(fx.cards.mesh instanceof T.Mesh,'one mesh paints them all');
   for(let i=0;i<60;i++)fx.update(1/60);
   assert.equal(fx.activeCount,0);assert.equal(fx.pooledCount,4);
-  const materials=new Set<T.Material>();(fx as unknown as {free:Record<string,{material:T.Material}[]>}).free.ring.forEach(r=>materials.add(r.material));
+  const free=(fx as unknown as {free:object[]}).free,records=new Set(free);
   fx.ring({x:1,z:1},{color:'#ffe14d'});assert.equal(fx.pooledCount,3,'taken from the pool, not created');
-  const active=(fx as unknown as {transients:{material:T.Material}[]}).transients[0];assert.ok(materials.has(active.material));
+  assert.ok(records.has((fx as unknown as {transients:object[]}).transients[0]));
   fx.clear();assert.equal(fx.pooledCount,4);
 });
 

@@ -68,17 +68,17 @@ export type AiSkillKind = 'blast' | 'nova' | 'line' | 'dash' | 'single' | 'buff'
 export interface AiSkill {
   kind: AiSkillKind; cd: number; range?: number; r?: number; len?: number; width?: number; power?: number; delay?: number;
   stun?: number; slow?: number; heal?: number; pull?: boolean; dur?: number;
-  buff?: { speed?: number; shield?: number; wisp?: number; giant?: number; evade?: number; time: number };
+  buff?: { speed?: number; shield?: number; wisp?: number; evade?: number; time: number };
 }
 export interface HeroDef { id: string; role: string; hp: number; hpL: number; atk: number; atkL: number; def: number; defL: number; as: number; range: number; ms: number; lifesteal?: number; ai: [AiSkill, AiSkill, AiSkill, AiSkill] }
 /** The ten heroes: the shared disguises (names, looks and the explorer's kit come from content.ts / combat.ts). */
 export const HEROES: Record<string, HeroDef> = {
   dz_knight: { id: 'dz_knight', role: 'Guardian', hp: 760, hpL: 92, atk: 52, atkL: 3.6, def: 32, defL: 3, as: .72, range: 2.3, ms: 5.9, ai: [
-    { kind: 'buff', cd: 10, buff: { shield: 220, time: 3 } }, { kind: 'dash', cd: 9, range: 9, r: 3, power: 1.4, stun: .6 },
-    { kind: 'nova', cd: 12, r: 6, power: .5, stun: .8 }, { kind: 'blast', cd: 45, range: 12, r: 3.5, power: 2.8, delay: .6, stun: .8 }] },
+    { kind: 'line', cd: 9, len: 9, width: 1.8, power: 1.4 }, { kind: 'dash', cd: 9, range: 8, r: 3, power: 1.4, stun: .6 },
+    { kind: 'buff', cd: 11, buff: { shield: 260, time: 4 } }, { kind: 'nova', cd: 45, r: 6, power: 2.2, delay: .5, stun: .8 }] },
   dz_ninja: { id: 'dz_ninja', role: 'Assassin', hp: 580, hpL: 78, atk: 62, atkL: 4.6, def: 18, defL: 2.4, as: .86, range: 2, ms: 6.3, ai: [
-    { kind: 'nova', cd: 12, r: 3.2, power: .9 }, { kind: 'buff', cd: 13, buff: { wisp: 2.5, speed: .3, time: 2.5 } },
-    { kind: 'dash', cd: 7, range: 10, r: 1.8, power: 2.2 }, { kind: 'nova', cd: 45, r: 5, power: 1.4, slow: 2 }] },
+    { kind: 'single', cd: 7, range: 10, power: 1.2 }, { kind: 'buff', cd: 13, buff: { wisp: 2.5, speed: .3, time: 2.5 } },
+    { kind: 'single', cd: 9, range: 9, power: 1.3, stun: .8 }, { kind: 'nova', cd: 45, r: 5.5, power: 1.9 }] },
   dz_mage: { id: 'dz_mage', role: 'Mage', hp: 540, hpL: 74, atk: 50, atkL: 3.4, def: 15, defL: 2, as: .66, range: 7, ms: 5.9, ai: [
     { kind: 'blast', cd: 6, range: 12, r: 3, power: 1.6, delay: .45 }, { kind: 'blink', cd: 10, range: 8 },
     { kind: 'single', cd: 13, range: 10, power: .3, stun: 1.5 }, { kind: 'blast', cd: 45, range: 12, r: 5, power: 2.4, delay: .7, stun: 1, pull: true }] },
@@ -87,13 +87,13 @@ export const HEROES: Record<string, HeroDef> = {
     { kind: 'blast', cd: 7, range: 13, r: 2.5, power: 1.5, delay: .5 }, { kind: 'buff', cd: 45, heal: .3, buff: { shield: 300, time: 4 } }] },
   dz_dino: { id: 'dz_dino', role: 'Brawler', hp: 720, hpL: 90, atk: 60, atkL: 4.2, def: 26, defL: 2.8, as: .7, range: 2.5, ms: 6, ai: [
     { kind: 'single', cd: 9, range: 3.2, power: 2, heal: .15 }, { kind: 'nova', cd: 6, r: 3.6, power: 1.4 },
-    { kind: 'nova', cd: 12, r: 8, power: .3, slow: 2.5 }, { kind: 'buff', cd: 45, buff: { giant: 8, time: 8 } }] },
+    { kind: 'nova', cd: 12, r: 8, power: .3, slow: 2.5 }, { kind: 'line', cd: 45, len: 13, width: 5, power: 2.6, slow: 1.5 }] },
   dz_fairy: { id: 'dz_fairy', role: 'Support', hp: 540, hpL: 76, atk: 46, atkL: 3.2, def: 16, defL: 2.2, as: .7, range: 6.5, ms: 6.1, ai: [
     { kind: 'heal', cd: 12, r: 7, heal: .22 }, { kind: 'buff', cd: 10, buff: { speed: .3, time: 4 } },
     { kind: 'single', cd: 14, range: 10, power: .3, stun: 1.4 }, { kind: 'blast', cd: 45, range: 12, r: 5, power: 1.3, delay: .6, stun: 1.5 }] },
   dz_pirate: { id: 'dz_pirate', role: 'Marksman', hp: 570, hpL: 80, atk: 58, atkL: 4.3, def: 17, defL: 2.3, as: .82, range: 7.5, ms: 6, ai: [
-    { kind: 'line', cd: 9, len: 12, width: 1.4, power: 1.5 }, { kind: 'single', cd: 8, range: 12, power: 1, pull: true, slow: 1.5 },
-    { kind: 'single', cd: 10, range: 9, power: 1.1 }, { kind: 'blast', cd: 45, range: 14, r: 5, power: 2.4, delay: .7 }] },
+    { kind: 'blast', cd: 8, range: 11, r: 2.6, power: 1.5, delay: .5 }, { kind: 'dash', cd: 9, range: 9, r: 2.6, power: 1.2, slow: 1.5 },
+    { kind: 'blast', cd: 12, range: 11, r: 4, power: .9, delay: .5, pull: true }, { kind: 'blast', cd: 45, range: 14, r: 5, power: 2.4, delay: .7 }] },
   dz_superhero: { id: 'dz_superhero', role: 'Fighter', hp: 650, hpL: 84, atk: 58, atkL: 4, def: 22, defL: 2.5, as: .76, range: 2.3, ms: 6.2, ai: [
     { kind: 'buff', cd: 12, buff: { speed: .5, evade: 1.2, time: 2.5 } }, { kind: 'dash', cd: 9, range: 8, r: 3.2, power: 1.3, stun: .6 },
     { kind: 'line', cd: 8, len: 9, width: 1.4, power: 1.2 }, { kind: 'blast', cd: 45, range: 13, r: 3.6, power: 2.6, delay: .6, stun: 1 }] },

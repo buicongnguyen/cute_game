@@ -40,9 +40,9 @@ test('automatic combat gear uses the owned sword when the saved hand holds a fis
  const f=await fixture(t,{profile:p=>{p.bag.rod_basic=1;p.bag.sword_wood=1;p.gear.weapon='rod_basic';}}),enemy=f.spawn('mushroom');
  const engine=f.authority.engineFor(f.peer);f.authority.basic(f.peer,enemy.id);assert.ok(enemy.hp<enemy.maxHp);assert.equal(f.account.profile.gear.weapon,'rod_basic');assert.equal(engine.sim.projectiles.length,0);
 });
-test('boss crowd control resists charm and hard stun, while launch still interrupts',async t=>{
+test('boss crowd control resists sleep and hard stun, while launch still interrupts',async t=>{
  const f=await fixture(t,{profile:p=>{p.gear.disguise='dz_fairy';p.bag.dz_fairy=1;}}),boss=f.spawn('treant');const engine=f.authority.engineFor(f.peer);
- engine.sim.disguise('dz_fairy',2);assert.equal(boss.statuses.charm,undefined);assert.equal(boss.statuses.slow,4.8);
+ engine.sim.disguise('dz_fairy',2);assert.equal(boss.stun||0,0);assert.equal(boss.statuses.slow,4);
  boss.phase='windup';engine.sim.skill(2);engine.sim.update(.43);assert.ok(boss.liftVelocity>0);assert.equal(boss.phase,'chase');assert.ok(boss.stun>=.8);assert.ok(boss.statuses.slow>=.48);
 });
 test('magma turtle shell and recovery modifiers apply on the authoritative damage path',async t=>{
@@ -175,26 +175,19 @@ test('a lost health commit reply retries the same receipt instead of applying da
  assert.equal(f.account.profile.hp,initialHp-damage,'receipt replay refreshes the connected account');assert.ok(f.messages.some(m=>m.type==='profile'&&m.profile.hp===initialHp-damage));
 });
 
-test('environmental damage shares hit invulnerability and the knight armor defense bonus',async t=>{
+test('environmental damage shares hit invulnerability and the armor bonus (sun banner, wind-up key, toy blocks)',async t=>{
  t.mock.timers.enable({apis:['Date','setInterval'],now:1800000000000});
  const f=await fixture(t),engine=f.authority.engineFor(f.peer);engine.hpAt=Date.now()+100000;engine.sim.statuses.armor=6;
  engine.environment.step=()=>({damage:20,heal:0});
- t.mock.timers.tick(50);assert.equal(engine.healthEvents.length,1);assert.equal(engine.healthEvents[0].amount,-9);
+ t.mock.timers.tick(50);assert.equal(engine.healthEvents.length,1);assert.equal(engine.healthEvents[0].amount,-10);
  t.mock.timers.tick(500);assert.equal(engine.healthEvents.length,1,'successive hazard ticks respect the 550 ms hit window');
- t.mock.timers.tick(50);assert.equal(engine.healthEvents.length,2);assert.equal(engine.healthEvents[1].amount,-9);
+ t.mock.timers.tick(50);assert.equal(engine.healthEvents.length,2);assert.equal(engine.healthEvents[1].amount,-10);
 });
 
 test('an explorer inside the safe zone takes no creature or hazard damage online',async t=>{
  const f=await fixture(t),enemy=f.spawn('mushroom'),engine=f.authority.engineFor(f.peer);engine.hpAt=Date.now()+100000;
  f.peer.pose={x:-5,z:0,facing:0,moving:false};f.authority.damage(f.peer,enemy.id,'shot');assert.equal(engine.healthEvents.length,0,'a shot reported inside the fence is ignored');
  f.peer.pose={x:-25,z:0,facing:0,moving:false};f.authority.damage(f.peer,enemy.id,'shot');assert.equal(engine.healthEvents.length,1,'outside the fence it hurts');assert.ok(engine.healthEvents[0].amount<0);
-});
-
-test('validated dinosaur execution ignores an armored turtle shell and heals only after one durable kill',async t=>{
- const f=await fixture(t,{planet:'lava',profile:p=>{p.level=50;p.bag.dz_dino=1;p.gear.disguise='dz_dino';p.hp=20;}}),enemy=f.spawn('magmaturtle');enemy.hp=enemy.maxHp*.39;enemy.phase='idle';
- f.authority.skill(f.peer,0);assert.equal(f.account.profile.hp,20);assert.equal(enemy.pending,true);
- f.authority.skill(f.peer,0);await f.next(m=>m.type==='executeResult'&&m.ok,0);
- assert.equal(enemy.hp,0);assert.equal(f.account.profile.hp,20+Game.maxHp(f.account.profile)*.25);assert.equal(f.account.profile.counters.kills,1);
 });
 
 test('boss warnings use the authoritative damaging marks, including Titan safe rings and stagger indices',async t=>{
@@ -239,37 +232,29 @@ test('Hard difficulty: the room host save gives server creatures +25% health and
  assert.equal(h.maxHp,Math.round(roster.baseMaxHp*1.25));assert.equal(h.hp,h.maxHp);assert.ok(Math.abs(h.damage-roster.baseDamage*1.2)<1e-9);
  const easy=await fixture(t),e=easy.spawn('mushroom');assert.equal(e.maxHp,roster.baseMaxHp);assert.equal(e.damage,roster.baseDamage);
 });
-test('disguise freezes reach the server and the knight shield blocks only blows from in front',async t=>{
+test('disguise stuns reach the server, and the whirling cape keeps every blow off while it turns',async t=>{
  const f=await fixture(t,{profile:p=>{p.gear.disguise='dz_navy';p.bag.dz_navy=1;}}),enemy=f.spawn('mushroom',-30,4),boss=f.spawn('treant',-28,3);const engine=f.authority.engineFor(f.peer);
  // The bosun's whistle stuns everything within 8 m, bosses too; clients hear it as a 'stun' status.
  const from=f.messages.length;assert.equal(engine.sim.disguise('dz_navy',2),true);assert.equal(enemy.stun,2.5);assert.equal(boss.stun,2.5);assert.ok(f.messages.slice(from).some(m=>m.type==='status'&&m.kind==='stun'&&m.id===enemy.id));
- f.account.profile.gear.disguise='dz_knight';f.account.profile.bag.dz_knight=1;f.peer.pose.facing=0;assert.equal(engine.sim.disguise('dz_knight',0),true);
- engine.healthEvents=[];engine.damageAt=0;f.authority.damage(f.peer,enemy.id);assert.equal(engine.healthEvents.length,0,'blocked from the front');
- f.peer.pose.facing=Math.PI;engine.damageAt=0;f.authority.damage(f.peer,enemy.id);assert.ok(engine.healthEvents.some(e=>e.amount<0),'hurt from behind');
+ f.account.profile.gear.disguise='dz_superhero';f.account.profile.bag.dz_superhero=1;assert.equal(engine.sim.disguise('dz_superhero',0),true);
+ engine.healthEvents=[];engine.damageAt=0;f.authority.damage(f.peer,enemy.id);assert.equal(engine.healthEvents.length,0,'safe while the cape whirls');
+ for(let i=0;i<32;i++)engine.sim.update(.05);engine.healthEvents=[];engine.damageAt=0;f.authority.damage(f.peer,enemy.id);assert.ok(engine.healthEvents.some(e=>e.amount<0),'hurt again after it');
 });
-test('online summons: the server shares checked decoys, a reported blow hurts the clone (never the explorer) and its health goes home',async t=>{
+test('online summons: the server shares checked decoys, a reported blow hurts the doll (never the explorer) and its health goes home',async t=>{
  const f=await fixture(t,{profile:p=>{p.gear.disguise='dz_ninja';p.bag.dz_ninja=1;}}),enemy=f.spawn('mushroom',-30,4);const engine=f.authority.engineFor(f.peer);
- f.peer.pose.facing=0;assert.equal(engine.sim.disguise('dz_ninja',0),true);
- const shared=f.authority.decoys(f.peer);assert.equal(shared.length,4);assert.ok(shared.every(d=>d.kind==='clone'&&d.taunt&&Math.hypot(d.x-f.peer.pose.x,d.z-f.peer.pose.z)<=6));
- const clone=engine.sim.allies[0],full=clone.hp;engine.healthEvents=[];engine.damageAt=0;const from=f.messages.length;
- f.authority.damage(f.peer,enemy.id,'melee',clone.id);
- assert.equal(engine.healthEvents.length,0,'the explorer is not hurt');assert.ok(clone.hp<full,'the clone is');
- const sent=f.messages.slice(from).find(m=>m.type==='decoyHp');assert.equal(sent?.id,clone.id);assert.equal(sent.hp,clone.hp);
- // A stale id lands on the nearest live clone the creature can reach; with none in reach nothing is hurt.
+ f.peer.pose.facing=0;assert.equal(engine.sim.disguise('dz_ninja',1),true);engine.sim.statuses.stealth=0;
+ const shared=f.authority.decoys(f.peer);assert.equal(shared.length,1);assert.ok(shared.every(d=>d.kind==='doll'&&d.taunt));
+ const doll=engine.sim.allies[0],full=doll.hp;engine.healthEvents=[];engine.damageAt=0;const from=f.messages.length;
+ f.authority.damage(f.peer,enemy.id,'melee',doll.id);
+ assert.equal(engine.healthEvents.length,0,'the explorer is not hurt');assert.ok(doll.hp<full,'the doll is');
+ const sent=f.messages.slice(from).find(m=>m.type==='decoyHp');assert.equal(sent?.id,doll.id);assert.equal(sent.hp,doll.hp);
+ // A stale id lands on the nearest live summon the creature can reach; with none in reach nothing is hurt.
  f.authority.damage(f.peer,enemy.id,'melee',999);assert.equal(engine.healthEvents.length,0);
- for(const a of engine.sim.allies){a.x=-60;a.z=40;}const hps=engine.sim.allies.map(a=>a.hp);f.authority.damage(f.peer,enemy.id,'melee',engine.sim.allies[1].id);
+ for(const a of engine.sim.allies){a.x=-60;a.z=40;}const hps=engine.sim.allies.map(a=>a.hp);f.authority.damage(f.peer,enemy.id,'melee',doll.id);
  assert.deepEqual(engine.sim.allies.map(a=>a.hp),hps,'a summon far beyond the creature\'s reach is not hurt');assert.equal(engine.healthEvents.length,0);
  // Out of the lifetime, nothing is shared.
  engine.sim.update(9);assert.deepEqual(f.authority.decoys(f.peer),[]);
 });
-test("online knight: a shot reported against the raised shield hits the shooter back, not the explorer",async t=>{
- const f=await fixture(t,{profile:p=>{p.gear.disguise='dz_knight';p.bag.dz_knight=1;}}),enemy=f.spawn('mushroom',-30,6);const engine=f.authority.engineFor(f.peer);
- f.peer.pose.facing=0;assert.equal(engine.sim.disguise('dz_knight',0),true);const hp=enemy.hp;engine.healthEvents=[];engine.damageAt=0;
- f.authority.damage(f.peer,enemy.id,'shot');assert.equal(engine.healthEvents.length,0,'blocked');
- engine.sim.update(.5);assert.ok(enemy.hp<hp,'the shooter is hit by its own shot');
- f.peer.pose.facing=Math.PI;const after=enemy.hp;engine.damageAt=0;f.authority.damage(f.peer,enemy.id,'shot');engine.sim.update(.5);assert.equal(enemy.hp,after,'from behind nothing bounces');assert.ok(engine.healthEvents.some(e=>e.amount<0));
-});
-
 // Elite roles (src/elite-roles.ts): the server decides the barrier and the split exactly as the browser does.
 const eliteEntry=(planet,role)=>enemyRoster(planet).find(e=>e.elite===role);
 const spawnEntry=(f,entry,x=31.5,z=1)=>{f.authority.acceptSnapshots(f.room,[{id:entry.id,type:entry.type,x,z,hp:1}]);return f.authority.state(f.room).enemies.get(entry.id);};

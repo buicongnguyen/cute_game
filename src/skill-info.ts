@@ -6,7 +6,7 @@
  */
 import { t } from './i18n.ts';
 import { skillTuning, levelledCooldown } from './skill-upgrades.ts';
-import { DZ, GAZE, BOULDER, SUMMON_HP, DECOY, LIFESTEAL_CAP_PER_SECOND } from './combat.ts';
+import { DZ, SUMMON_HP, DECOY } from './combat.ts';
 import { MOVES, AIR_MOVES, moveAt, skyQuakePower } from './moves.ts';
 import { JUMP, MAX_HEIGHT } from './jump-rules.ts';
 import { chainKind, chainPower } from './five-rules.ts';
@@ -44,55 +44,55 @@ export const SPECIAL_INFO: Record<string, { damage: number; text: string; radius
 };
 
 /**
- * Disguise skills (fixed kits, never levelled), by disguise and slot. Every number is read from combat.ts (DZ, GAZE,
- * BOULDER), so a tooltip cannot drift from the hit; locales/vi-skills.ts holds the same sentences in Vietnamese.
+ * Disguise skills (fixed kits, never levelled), by disguise and slot. Every number is read from combat.ts (DZ), so a tooltip cannot drift from the hit; locales/vi-skills.ts holds the same sentences in Vietnamese.
  */
 const pct = (n: number) => fix(n * 100);
 const fanAngle = Math.round(2 * Math.acos(DZ.fan.cone) * 180 / Math.PI), lassoAngle = Math.round(2 * Math.acos(DZ.lasso.cone) * 180 / Math.PI);
-const snowMax = Math.min(2.6, .5 + DZ.snowball.grow * DZ.snowball.time);
+/** How far a dash carries you (m). */
+const far = (k: { speed: number; time: number }) => fix(k.speed * k.time);
 /** A summon's hit points as a share of yours (combat.ts SUMMON_HP). */
 const hp = (kind: string) => pct(SUMMON_HP[kind].hp);
 export const DISGUISE_INFO: Record<string, readonly string[]> = {
-  dz_superhero: [`Fly for ${DZ.flight.time} s, ${pct(DZ.flight.speed)}% faster (press again to land): melee attacks miss you, only shots can reach you.`,
-    `Dive ${DZ.dive.ahead} m ahead and crash down: ×${DZ.dive.power} damage within ${DZ.dive.radius} m, ×${DZ.dive.flying} if you were flying, enemies thrown up.`,
-    `Twin eye lasers sweep a ${GAZE.length} m line, ${GAZE.width} m wide, across the front for ${GAZE.time} s: ×1 damage per touch, leaving scorch marks.`,
-    `Lob a giant rock at the nearest enemy within ${BOULDER.range} m (${BOULDER.fallback} m ahead if none): lands in ${BOULDER.time} s for ×${BOULDER.power} damage in a ${BOULDER.radius} m blast, launching enemies upward.`],
-  dz_ninja: [`Four shadow clones fight beside you for ${DZ.clones.life} s, each hit ×${DZ.clones.power} damage. Creatures within ${DECOY.lure} m of a clone attack it instead of you; each has ${hp('clone')}% of your health and vanishes in a puff when it runs out.`,
-    `Vanish for ${DZ.stealth.time} s, ${pct(DZ.stealth.speed)}% faster: enemies lose you, and your next hit does triple damage.`,
-    `Blink behind the nearest enemy within ${DZ.backstab.range} m and strike: ×${DZ.backstab.power} damage, a critical blow.`,
-    `A smoke cloud lasts ${DZ.smoke.time} s within ${DZ.smoke.radius} m: enemies inside are blinded and you stay hidden while inside.`],
-  dz_mage: [`Charge ${DZ.fireball.charge} s, then hurl a great fireball at the nearest enemy within ${DZ.fireball.range} m: ×${DZ.fireball.power} damage in a ${DZ.fireball.radius} m blast, enemies thrown up.`,
-    `Blink ${DZ.teleport.distance} m ahead.`,
-    `Turn the nearest enemy within ${DZ.sheep.range} m, and up to ${DZ.sheep.count - 1} more within ${DZ.sheep.around} m of it, into sheep for ${DZ.sheep.time} s: tiny, slow and harmless (a boss is only slowed).`,
-    `A black hole at your target pulls enemies within ${DZ.blackhole.pull} m for ${DZ.blackhole.time} s, then bursts: ×${DZ.blackhole.power} damage within ${DZ.blackhole.radius} m.`],
-  dz_knight: [`Raise your shield for ${DZ.block.time} s: every blow from in front of you is blocked, and shots that hit it fly back at their shooter for ×${DZ.block.reflect} damage.`,
-    `Charge ${fix(DZ.knightcharge.speed * DZ.knightcharge.time)} m forward, untouchable, carrying enemies along, then a mighty blow: ×${DZ.knightcharge.power} damage to each of them.`,
-    `Challenge every enemy within ${DZ.taunt.radius} m for ${DZ.taunt.time} s; you gain +${DZ.taunt.defence} defence.`,
-    `A giant sword falls on your target after ${DZ.holy.delay} s: ×${DZ.holy.power} damage within ${DZ.holy.radius} m.`],
-  dz_mecha: [`Tank mode for ${DZ.tank.time} s: ${pct(DZ.tank.speed)}% faster, +${DZ.tank.defence} defence, and you ram every enemy you touch with an electric shockwave (×${DZ.tank.power} damage, once every ${DZ.tank.rehit} s each).`,
-    `Drop a tesla turret that fires shock bolts for ${DZ.turret.life} s, ×${DZ.turret.power} damage each. Creatures may attack it (${hp('turret')}% of your health).`,
-    `${DZ.missiles.count} shock missiles home in on up to ${DZ.missiles.count} enemies within ${DZ.missiles.range} m: ×${DZ.missiles.power} damage each in a ${DZ.missiles.radius} m electric burst.`,
-    `Energy shield: no damage for ${DZ.energyshield.time} s and ${pct(DZ.energyshield.heal)}% health back.`],
-  dz_dino: [`Bite an enemy within ${DZ.devour.reach} m: a weak one (under ${pct(DZ.devour.below)}% health) is swallowed whole and heals you ${pct(DZ.devour.heal)}%; otherwise ×${DZ.devour.power} damage (a boss is never swallowed).`,
-    `A tail sweep all around: ×${DZ.tail.power} damage within ${DZ.tail.radius} m and a big knock-back.`,
-    `Roar: enemies within ${DZ.roar.radius} m flee in fear for ${DZ.roar.time} s (a boss is only slowed).`,
-    `Giant form for ${DZ.giant.time} s: twice as big, +60% damage, +${DZ.giant.defence} defence, and your steps shake the ground.`],
-  dz_fairy: [`A healing flower ring for ${DZ.heal.time} s: stay within ${DZ.heal.radius} m to heal ${pct(DZ.heal.perTick / DZ.heal.tick)}% of your health every second.`,
-    `Float for ${DZ.hover.time} s, ${pct(DZ.hover.speed)}% faster: melee attacks miss you.`,
-    `Charm the nearest enemy within ${DZ.charm.range} m for ${DZ.charm.time} s: it fights the other creatures (a boss is only slowed).`,
-    `A binding tree grows ${DZ.tree.ahead} m ahead for ${DZ.tree.life} s: its roots hold every enemy within ${DZ.tree.radius} m for ${DZ.tree.root} s, and it lashes one every ${DZ.tree.cd} s for ×${DZ.tree.power} damage. Creatures may attack it (${hp('tree')}% of your health).`],
-  dz_pirate: [`Set a deck cannon that fires exploding shells for ${DZ.cannon.life} s, ×${DZ.cannon.power} damage each. Creatures may attack it (${hp('cannon')}% of your health).`,
-    `Hook the nearest enemy within ${DZ.hook.range} m and reel it in: ×${DZ.hook.power} damage and slowed for ${DZ.hook.slow} s.`,
-    `A scout parrot flies out for ${DZ.parrot.life} s, pecking enemies (×${DZ.parrot.power} damage) and marking them for ${DZ.parrot.mark} s: marked enemies take +50% damage.`,
-    `A pirate ship's broadside: ${DZ.broadside.count} cannonballs land around your target, ×${DZ.broadside.power} damage within ${DZ.broadside.radius} m each.`],
-  dz_vampire: [`Drain the nearest enemy within ${DZ.drain.range} m: ${DZ.drain.ticks} bites of ×${DZ.drain.power} damage in ${fix(DZ.drain.ticks * DZ.drain.tick)} s, and you heal ${pct(DZ.drain.heal)}% of the damage dealt (stolen life: at most ${pct(LIFESTEAL_CAP_PER_SECOND)}% of your health per second).`,
-    `Become bats for ${DZ.bats.time} s: untouchable and twice as fast.`,
-    `Five bats circle you for ${DZ.batcircle.life} s, biting enemies (×${DZ.batcircle.power} damage) and healing you ${pct(DZ.batcircle.heal)}% per bite.`,
-    `Blood moon for ${DZ.bloodnova.time} s: enemies within ${DZ.bloodnova.radius} m take ×${DZ.bloodnova.power} damage every ${DZ.bloodnova.tick} s; your hits heal you for ${pct(DZ.bloodnova.lifesteal)}% of the damage dealt (stolen life: at most ${pct(LIFESTEAL_CAP_PER_SECOND)}% of your health per second).`],
-  dz_snowman: [`Roll a growing snowball ${fix(DZ.snowball.speed * DZ.snowball.time)} m: it hits everything it passes for ×1.5 to ×${fix(1 + snowMax)} damage (more as it grows), slowing them ${DZ.snowball.slow} s.`,
-    `A snow decoy stands ${DZ.decoy.ahead} m ahead for ${DZ.decoy.life} s with ${hp('snowman')}% of your health: creatures within ${DECOY.lure} m attack it instead of you. When it melts or breaks it bursts for ×${DZ.decoy.power} damage within ${DZ.decoy.radius} m and freezes them ${DZ.decoy.freeze} s.`,
-    `An ${DZ.icefloor.time} s ice rink ${DZ.icefloor.radius} m around you: enemies on it are slowed, and you skate ${pct(DZ.icefloor.speed)}% faster.`,
-    `Freeze every enemy within ${DZ.iceage.radius} m for ${DZ.iceage.freeze} s, then shatter them for ×${DZ.iceage.power} damage.`],
+  dz_superhero: [`Whirl your cape round you for ${DZ.capewhirl.time} s: ${DZ.capewhirl.hits} hits of ×${DZ.capewhirl.power} damage within ${DZ.capewhirl.radius} m, and nothing can hurt you meanwhile. You can keep walking.`,
+    `Ride a paper plane ${far(DZ.paperplane)} m forward, untouchable: ×${DZ.paperplane.power} damage to every enemy on the way.`,
+    `A comic-book punch flies ${DZ.comicpow.length} m ahead: ×${DZ.comicpow.power} damage to everything in the line, knocked far back.`,
+    `${DZ.blocktower.count} giant toy blocks drop in a row ahead of you, one after another: ×${DZ.blocktower.power} damage within ${DZ.blocktower.radius} m of each, stunned for ${DZ.blocktower.stun} s. Behind your blocks you have +${DZ.sunbanner.defence} defence for ${DZ.blocktower.guard} s.`],
+  dz_ninja: [`Fold ${DZ.papercranes.count} paper cranes: they fly at the nearest enemies within ${DZ.papercranes.range} m, ×${DZ.papercranes.power} damage each.`,
+    `Slip ${far(DZ.shadowswap)} m ahead and leave a paper doll behind (${hp('doll')}% of your health, ${DZ.shadowswap.life} s): creatures within ${DECOY.lure} m attack it. You stay hidden for ${DZ.shadowswap.hide} s and your next hit does ×${DZ.shadowswap.bonus} damage.`,
+    `Tie up to ${DZ.moonthread.count} enemies within ${DZ.moonthread.range} m with threads of moonlight: ×${DZ.moonthread.power} damage, held for ${DZ.moonthread.stun} s.`,
+    `Untouchable, you cut ${DZ.crescentdance.hits} crescents among the enemies within ${DZ.crescentdance.radius} m: ×${DZ.crescentdance.power} damage each, at most ${DZ.crescentdance.each} on one enemy.`],
+  dz_mage: [`${DZ.orbitstars.count} stars circle you for ${DZ.orbitstars.time} s: ×${DZ.orbitstars.power} damage to every enemy they touch.`,
+    `Turn a page: you appear ${DZ.pageturn.distance} m ahead, and the page you left bursts into ink for ×${DZ.pageturn.power} damage within ${DZ.pageturn.radius} m, enemies slowed ${DZ.pageturn.slow} s.`,
+    `Everything within ${DZ.upsidedown.radius} m of your target floats up and hangs there for ${DZ.upsidedown.time} s, then falls for ×${DZ.upsidedown.power} damage.`,
+    `Draw a constellation round your target: after ${DZ.constellation.delay} s it shines for ×${DZ.constellation.power} damage within ${DZ.constellation.radius} m, enemies stunned ${DZ.constellation.stun} s.`],
+  dz_knight: [`A lance of sunlight ${DZ.sunlance.length} m long: ×${DZ.sunlance.power} damage to everything in the line.`,
+    `Leap ${far(DZ.sunleap)} m forward, untouchable, and land like the sun: ×${DZ.sunleap.power} damage within ${DZ.sunleap.radius} m, enemies thrown up and stunned for ${DZ.sunleap.stun} s.`,
+    `Plant a sun banner for ${DZ.sunbanner.time} s: within ${DZ.sunbanner.radius} m of it you get +${DZ.sunbanner.defence} defence and ${pct(DZ.sunbanner.heal)}% health every second, and enemies take ×${DZ.sunbanner.burn} damage every second.`,
+    `The sun rises over you: ${DZ.sunrise.rings} waves of light, each ×${DZ.sunrise.power} damage within ${DZ.sunrise.radius} m and ${pct(DZ.sunrise.heal)}% health for you; enemies are dazzled for ${DZ.sunrise.blind} s.`],
+  dz_mecha: [`Throw ${DZ.flyinggears.count} gears in a fan, ${DZ.flyinggears.range} m far: they come back to you and hit on both ways, ×${DZ.flyinggears.power} damage each time.`,
+    `Two big magnets pull every enemy in a wide cone ${DZ.magnethands.range} m ahead right up to you: ×${DZ.magnethands.power} damage, stunned for ${DZ.magnethands.stun} s.`,
+    `Wind yourself up for ${DZ.windup.time} s: ${pct(DZ.windup.haste)}% faster, +${pct(DZ.torch.bonus)}% damage, +${DZ.sunbanner.defence} defence, and sparks jump to the nearest enemy within ${DZ.windup.range} m every ${DZ.windup.zap} s (×${DZ.windup.power} damage).`,
+    `A toy train of ${DZ.toytrain.cars} cars drives round you for ${DZ.toytrain.time} s and heals you ${pct(DZ.toytrain.heal)}% at the start: ×${DZ.toytrain.power} damage to every enemy it bumps, pushed away.`],
+  dz_dino: [`Throw a big bone ${DZ.bonerang.range} m ahead: it comes back and hits on both ways, ×${DZ.bonerang.power} damage each time.`,
+    `Bounce ${far(DZ.tailspring)} m forward on your tail, untouchable: you land for ×${DZ.tailspring.power} damage within ${DZ.tailspring.radius} m and knock enemies away.`,
+    `${DZ.bigstomps.count} big stomps: ×${DZ.bigstomps.power} damage each within ${DZ.bigstomps.radius} m; the last one stuns for ${DZ.bigstomps.stun} s. You can walk between them, and you heal ${pct(DZ.bigstomps.heal)}%.`,
+    `${DZ.stampede.rows} rows of baby dinos run ${DZ.stampede.length} m straight ahead in a ${DZ.stampede.width} m wide lane: ×${DZ.stampede.power} damage from each row, enemies pushed along.`],
+  dz_fairy: [`A cloud of pollen stays for ${DZ.pollen.time} s within ${DZ.pollen.radius} m: enemies in it are slowed and take ×${DZ.pollen.power} damage every ${DZ.pollen.tick} s; you heal ${pct(DZ.pollen.heal)}% each time while you stand in it.`,
+    `Hop ${far(DZ.tuliphop)} m forward, untouchable. A giant tulip opens where you start and where you land: ×${DZ.tuliphop.power} damage within ${DZ.tuliphop.radius} m, enemies thrown up.`,
+    `Little bells ring: every enemy within ${DZ.lullaby.radius} m falls asleep for ${DZ.lullaby.sleep} s (a boss is only slowed), and you heal ${pct(DZ.lullaby.heal)}%.`,
+    `A garden grows round you for ${DZ.secretgarden.time} s: you heal ${pct(DZ.secretgarden.heal)}% every ${DZ.secretgarden.tick} s inside its ${DZ.secretgarden.radius} m, and its sunflowers shoot seeds at enemies within ${DZ.secretgarden.range} m, ×${DZ.secretgarden.power} damage each.`],
+  dz_pirate: [`Throw a treasure chest at the nearest enemy within ${DZ.treasure.range} m: it bursts into coins for ×${DZ.treasure.power} damage within ${DZ.treasure.radius} m, and enemies there take +50% damage for ${DZ.treasure.mark} s.`,
+    `Ride a bathtub ${far(DZ.bathtub)} m forward, untouchable: ×${DZ.bathtub.power} damage on the way, then a splash for ×${DZ.bathtub.splash} within ${DZ.bathtub.radius} m that slows enemies ${DZ.bathtub.slow} s.`,
+    `A whirlpool turns at your target for ${DZ.whirlpool.time} s: it pulls in every enemy within ${DZ.whirlpool.radius} m, slows them and deals ×${DZ.whirlpool.power} damage every ${DZ.whirlpool.tick} s.`,
+    `${DZ.kraken.count} arms of a friendly kraken rise round your target and slap down: ×${DZ.kraken.power} damage within ${DZ.kraken.radius} m of each, stunned for ${DZ.kraken.stun} s.`],
+  dz_vampire: [`Throw ${DZ.tomato.count} juicy tomatoes at enemies within ${DZ.tomato.range} m: ×${DZ.tomato.power} damage in a ${DZ.tomato.radius} m splat; each one that hits heals you ${pct(DZ.tomato.heal)}%.`,
+    `Wrap yourself in your cape: no damage for ${DZ.capecocoon.time} s and ${pct(DZ.capecocoon.heal)}% health back, then it opens in a storm of roses for ×${DZ.capecocoon.power} damage within ${DZ.capecocoon.radius} m.`,
+    `Walk ${pct(DZ.eveningmist.haste)}% faster for ${DZ.eveningmist.time} s and leave evening mist behind you: enemies in it are slowed and take ×${DZ.eveningmist.power} damage every ${DZ.eveningmist.tick} s.`,
+    `A candlelit waltz of ${DZ.midnightwaltz.beats} beats: each deals ×${DZ.midnightwaltz.power} damage within ${DZ.midnightwaltz.radius} m and heals you ${pct(DZ.midnightwaltz.heal)}% while you stay inside.`],
+  dz_snowman: [`Throw ${DZ.carrots.count} sharp carrots ${DZ.carrots.range} m far, through everything in their way: ×${DZ.carrots.power} damage each.`,
+    `Ride a sled ${far(DZ.sled)} m forward, untouchable, ×${DZ.sled.power} damage on the way. The icy track stays for ${DZ.sled.trail} s and slows enemies on it.`,
+    `Fall back and make a snow angel: every enemy within ${DZ.snowangel.radius} m takes ×${DZ.snowangel.power} damage and is frozen for ${DZ.snowangel.freeze} s, and you heal ${pct(DZ.snowangel.heal)}%.`,
+    `Shake a giant snow globe for ${DZ.snowglobe.time} s: enemies within ${DZ.snowglobe.radius} m are slowed and take ×${DZ.snowglobe.power} damage every ${DZ.snowglobe.tick} s; then it bursts for ×${DZ.snowglobe.finale} damage and stuns them ${DZ.snowglobe.stun} s.`],
   // The six uniforms
   dz_army: [`Pop ${DZ.popgun.count} toy corks in a fan, ${DZ.popgun.range} m ahead: ×${DZ.popgun.power} damage each.`,
     `Stack a sandbag wall round you for ${DZ.sandbag.time} s: +${DZ.sandbag.defence} defence while you stand inside its ${DZ.sandbag.radius} m ring; enemies inside are pushed out (×${DZ.sandbag.power} damage). The wall has ${hp('sandbag')}% of your health and creatures may attack it.`,
@@ -168,12 +168,11 @@ export function skillTip(skill: SkillView, index: number, options: { special?: s
 /** Player buff chips for combat statuses: icon and name (combat.statuses keys). */
 export const BUFF_CHIPS: Record<string, { icon: string; name: string }> = {
   flight: { icon: '🕊️', name: 'Flying' }, shield: { icon: '🛡️', name: 'Shielded' }, stealth: { icon: '👻', name: 'Hidden' },
-  giant: { icon: '🦖', name: 'Giant' }, tank: { icon: '🤖', name: 'Tank mode' }, armor: { icon: '🪖', name: 'Armoured' },
-  lifesteal: { icon: '🩸', name: 'Blood drain' }, bats: { icon: '🦇', name: 'Bat form' },
-  swift: { icon: '💨', name: 'Swift' }, block: { icon: '🛡️', name: 'Blocking' }, cover: { icon: '🧱', name: 'Sandbag cover' }, rally: { icon: '🔥', name: 'Inspired' }, invuln: { icon: '✨', name: 'Untouchable' }, cheer: { icon: '🌟', name: 'Pets cheered on' },
+  armor: { icon: '🪖', name: 'Armoured' },
+  swift: { icon: '💨', name: 'Swift' }, cover: { icon: '🧱', name: 'Sandbag cover' }, rally: { icon: '🔥', name: 'Inspired' }, invuln: { icon: '✨', name: 'Untouchable' }, cheer: { icon: '🌟', name: 'Pets cheered on' },
 };
 /** Enemy status marks over their HP bar, in priority order (the first two that apply are shown). */
-export const STATUS_MARKS: readonly [key: string, icon: string][] = [['stun', '💫'], ['shock', '⚡'], ['sheep', '🐑'], ['charm', '💗'], ['fear', '😱'], ['blind', '🌫️'], ['taunt', '💢'], ['slow', '🐌'], ['mark', '🎯']];
+export const STATUS_MARKS: readonly [key: string, icon: string][] = [['stun', '💫'], ['shock', '⚡'], ['blind', '🕶️'], ['slow', '🐌'], ['mark', '🎯']];
 /** The marks a creature shows now: stun first, then ⚡ (an electric hit, skill-fx.ts), then statuses; at most two so the bar stays small. */
 export function statusMarks(e: { stun?: number; shock?: number; statuses?: Record<string, number> }, marked = false): string {
   let out = '', n = 0;

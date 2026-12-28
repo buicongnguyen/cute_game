@@ -149,7 +149,7 @@ test('the bed panel says who plants next, and the same switch sits in Bolt\'s an
   // A bed waiting for its own crop says why.
   const wait = garden({ sprout: false }); wait.level = 20; wait.bag.seed_ice = 1; act(wait, 'plant', { index: 0, id: 'iceberry' }); ripe(wait, 0); H.helperHarvest(wait, 0, T0);
   assert.equal(bedPlan(wait, 0).text, 'This bed waits for you, because no Ice berry seeds are left.'.replace('Ice berry', M.CROPS.iceberry.name));
-  wait.level = 5; assert.match(bedPlan(wait, 0).text, /needs level 12\.$/);
+  wait.level = 5; assert.match(bedPlan(wait, 0).text, /needs level 11\.$/);
   // Bolt's chosen seed and the player's own beds: the panel counts them and offers to hand them over.
   H.setHelperSeed(s, 'carrot'); assert.match(helperPanel(s, ui), /1 bed keeps the crop you planted there yourself\..*data-action="helper-all-beds">Plant Carrot there too/);
   act(s, 'plantAll', { id: 'pumpkin' }); assert.match(helperPanel(s, ui), /9 beds keep the crop you planted there yourself\./);

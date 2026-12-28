@@ -7,7 +7,7 @@ import * as M from '../src/model.ts';
 
 const source=await readFile(new URL('../src/main.ts',import.meta.url),'utf8');
 const ast=ts.createSourceFile('main.ts',source,ts.ScriptTarget.Latest,true);
-const functions=['launch','openBench','arrive','executeEnemy','farmHelperContext'].map(name=>ast.statements.find(node=>ts.isFunctionDeclaration(node)&&node.name?.text===name).getText(ast));
+const functions=['launch','openBench','arrive','farmHelperContext'].map(name=>ast.statements.find(node=>ts.isFunctionDeclaration(node)&&node.name?.text===name).getText(ast));
 const click=ast.statements.find(node=>ts.isExpressionStatement(node)&&node.expression.getText(ast).startsWith("app.addEventListener('click',async"));
 const actionSwitch=click.expression.arguments[1].body.statements.find(ts.isSwitchStatement);
 const cases=actionSwitch.caseBlock.clauses.filter(node=>['plant','fertilize','fertilize-manure','feed-all'].includes(node.expression?.text)).map(node=>node.getText(ast));
@@ -106,17 +106,4 @@ test('feed-all feedback tolerates an animal collected as meat before the reply a
   const f=fixture(),now=Date.now(),farm=M.farmOf(f.state);farm.animals=[{uid:1,kind:'chicken',bornAt:now,acquiredAt:now,cycleAt:now+60000},{uid:2,kind:'chicken',bornAt:now,acquiredAt:now,cycleAt:now+60000}];
   const pending=f.ctx.act('feed-all');farm.animals.shift();farm.animals[0].fedYoung=true;f.reply(1);await pending;
   assert.deepEqual(f.animations,[2]);assert.deepEqual(f.panels,['pen']);
-});
-
-test('offline devour bypasses a defensive shell and heals only after the creature is defeated',()=>{
-  const f=fixture(),enemy={hp:39,maxHp:100,boss:false,x:2,z:0,radius:1};f.state.hp=10;f.ctx.executeEnemy(enemy,.25);
-  assert.equal(enemy.hp,0);assert.deepEqual(f.calls,[['hit',40,true]]);assert.equal(f.state.hp,10+M.maxHp(f.state)*.25);
-  const g=fixture();g.state.hp=10;g.ctx.hit=()=>{};g.ctx.executeEnemy({...enemy,hp:39},.25);assert.equal(g.state.hp,10);
-});
-
-test('devour never locally executes a boss, healthy creature, distant target, or online target',()=>{
-  for(const overrides of [{boss:true},{hp:40},{x:8},{online:true}]){
-    const f=fixture(),enemy={hp:39,maxHp:100,boss:false,x:2,z:0,radius:1,...overrides};if(overrides.online)f.ctx.actionHandler=()=>{};
-    f.ctx.executeEnemy(enemy,.25);assert.deepEqual(f.calls,[]);
-  }
-});
+});

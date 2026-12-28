@@ -11,7 +11,7 @@ import { AIR_MOVES } from '../src/moves.ts';
 import { DISGUISES, ITEMS } from '../src/content.ts';
 import { shotLift } from '../src/combat-view.ts';
 import { DisguiseFx } from '../src/disguise-fx.ts';
-import { LOOKS, type Shape } from '../src/skill-visuals.ts';
+import * as VISUALS from '../src/skill-visuals.ts';
 
 const read = (file: string) => readFileSync(new URL(`../src/${file}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 /** A fight on a flat field. `height`: how high the explorer is (undefined = a host without jumping: the server, the game with the switch off). */
@@ -36,26 +36,26 @@ test('every disguise skill has an air class: 17 disguises x 4, no skill without 
   for (const [effect, rule] of Object.entries(AIR_CAST)) {
     assert.ok(['air', 'plunge', 'move'].includes(rule.cls), effect);
     if (rule.cls === 'air') { assert.ok(rule.at === 'body' || rule.at === 'ground' || rule.at === 'far', `${effect}: an air cast says where it begins`); assert.equal(rule.how, undefined); }
-    if (rule.cls === 'move') assert.ok(['glide', 'blink', 'land', 'flight'].includes(rule.how!), `${effect}: a movement skill says how it takes the jump over`);
-    if (rule.cls === 'plunge') { assert.equal(rule.at, undefined); assert.ok(rule.how === undefined || rule.how === 'leap'); }
+    if (rule.cls === 'move') assert.ok(['glide', 'blink', 'flight'].includes(rule.how!), `${effect}: a movement skill says how it takes the jump over`);
+    if (rule.cls === 'plunge') { assert.equal(rule.at, undefined); assert.equal(rule.how, undefined); }
   }
   const count = (cls: string) => Object.values(AIR_CAST).filter(r => r.cls === cls).length;
-  assert.deepEqual([count('air'), count('plunge'), count('move')], [43, 17, 8]);
+  assert.deepEqual([count('air'), count('plunge'), count('move')], [46, 14, 8]);
   // The classes the owner named: flights, a ground charge, a ground ring, a shot, a shield.
-  assert.deepEqual(['flight', 'hover', 'kite'].map(e => AIR_CAST[e].how), ['flight', 'flight', 'flight']);
-  for (const e of ['knightcharge', 'surfride', 'giant', 'tank', 'iceage', 'icefloor', 'sandbag', 'smoke', 'drum', 'ink', 'tail', 'anchor']) assert.equal(AIR_CAST[e].cls, 'plunge', e);
-  for (const e of ['fireball', 'popgun', 'missiles', 'sweep', 'block', 'energyshield', 'hook', 'drain', 'lotus']) assert.deepEqual(AIR_CAST[e], { cls: 'air', at: 'body' }, e);
+  assert.deepEqual(Object.keys(AIR_CAST).filter(e => AIR_CAST[e].how === 'flight'), ['kite']);
+  for (const e of ['sunleap', 'surfride', 'tailspring', 'bigstomps', 'bathtub', 'sled', 'snowangel', 'snowglobe', 'sandbag', 'drum', 'ink', 'anchor']) assert.equal(AIR_CAST[e].cls, 'plunge', e);
+  for (const e of ['comicpow', 'papercranes', 'popgun', 'sunlance', 'flyinggears', 'bonerang', 'tomato', 'carrots', 'starshield', 'capecocoon', 'lotus']) assert.deepEqual(AIR_CAST[e], { cls: 'air', at: 'body' }, e);
   assert.equal(airCastRule(undefined), undefined); assert.equal(airCastRule('nothing'), undefined);
 });
 
 test('a press: on the ground the ordinary cast, in the air window its class, too late in the fall or mid-dive it is kept for the landing', () => {
-  assert.equal(airCastPlan('iceage', 'ground'), 'ground'); assert.equal(airCastPlan('iceage', 'buffer'), 'buffer'); assert.equal(airCastPlan('flight', 'buffer'), 'buffer');
-  assert.deepEqual(airCastPlan('iceage', 'air'), { cls: 'plunge' }); assert.deepEqual(airCastPlan('ribbon', 'air'), { cls: 'move', how: 'glide' });
+  assert.equal(airCastPlan('snowangel', 'ground'), 'ground'); assert.equal(airCastPlan('snowangel', 'buffer'), 'buffer'); assert.equal(airCastPlan('kite', 'buffer'), 'buffer');
+  assert.deepEqual(airCastPlan('snowangel', 'air'), { cls: 'plunge' }); assert.deepEqual(airCastPlan('ribbon', 'air'), { cls: 'move', how: 'glide' });
   assert.equal(airCastPlan('unknown', 'air'), 'ground', 'a skill without a class is cast as on the ground, never dropped');
   // The window itself is jump-rules.ts pressKind: every class is reached from the rise, none from a dive or the last 0.35 m.
   const j = new J.JumpState(); j.jump(); j.step(.1); assert.equal(J.pressKind(j), 'air');
-  j.dive(); assert.equal(J.pressKind(j), 'buffer'); assert.equal(airCastPlan('fireball', J.pressKind(j)), 'buffer');
-  const low = { airborne: true, diving: false, velocity: -5, height: .2 }; assert.equal(airCastPlan('fireball', J.pressKind(low)), 'buffer');
+  j.dive(); assert.equal(J.pressKind(j), 'buffer'); assert.equal(airCastPlan('papercranes', J.pressKind(j)), 'buffer');
+  const low = { airborne: true, diving: false, velocity: -5, height: .2 }; assert.equal(airCastPlan('papercranes', J.pressKind(low)), 'buffer');
   // The kept press waits for the feet and for free hands (a plunge that lands as a knight's charge finishes first), so it is cast, not lost.
   const main = read('main.ts');
   assert.match(main, /function firePending\(\)\{const p=pendingPress;if\(!p\|\|pendingLeft<=0\|\|world\.jump\.airborne\|\|combat\.locksMovement\)return;pendingPress=null;/);
@@ -76,60 +76,52 @@ test('a cast from the air begins at the height of the explorer: body casts and s
   assert.ok(a.effects.length > 0); assert.equal(a.sim.projectiles.length, DZ.popgun.count);
   for (const shot of a.sim.projectiles) { assert.equal(shot.y, 2); assert.equal(shot.reach, DZ.popgun.range); }
   const shot = a.sim.projectiles[0]; assert.equal(shotLift(shot), 2); assert.ok(Math.abs(shotLift({ ...shot, remaining: shot.reach! / 2 }) - 1) < 1e-9); assert.equal(shotLift({ ...shot, remaining: 0 }), 0); assert.equal(shotLift({ remaining: 5 }), 0);
-  // Body: the vanish puff is at the explorer; the life drain's thread starts up there on every tick while the jump lasts.
-  const b = arena([{ x: 0, z: 4 }], { height: 1.5 }); b.sim.disguise(...kitOf('stealth'), {}); assert.equal(b.effects[0].y, 1.5);
-  const c = arena([{ x: 0, z: 4 }], { height: 1.5 }); c.sim.disguise(...kitOf('drain'), {}); c.run(.1); assert.equal(c.effects.find(e => e.look === 'drain')!.y, 1.5);
-  c.state.height = 0; c.effects.length = 0; c.run(.4); assert.equal(c.effects.find(e => e.look === 'drain')!.y, undefined, 'back on the ground the thread is level again');
-  // Ground: a shout's ring, a summon and the rolling snowball begin on the ground under the explorer.
-  for (const effect of ['taunt', 'roar', 'whistle', 'heal', 'turret', 'cannon', 'decoy', 'clones', 'tree', 'lighthouse', 'lanterns', 'snowball']) {
+  // Body: the stars circle at the explorer; the crescents of the night dance flash up there while the jump lasts.
+  const b = arena([{ x: 0, z: 2 }], { height: 1.5 }); b.sim.disguise(...kitOf('orbitstars'), {}); assert.equal(b.effects[0].y, 1.5);
+  const c = arena([{ x: 0, z: 4 }], { height: 1.5 }); c.sim.disguise(...kitOf('crescentdance'), {}); assert.equal(c.effects.find(e => e.look === 'paperswap')!.y, 1.5);
+  // Ground: a shout's ring, a summon, a garden and the falling blocks begin on the ground under the explorer.
+  for (const effect of ['blocktower', 'sunbanner', 'sunrise', 'toytrain', 'stampede', 'pollen', 'secretgarden', 'eveningmist', 'midnightwaltz', 'whistle', 'lighthouse', 'lanterns', 'starshower']) {
     assert.equal(AIR_CAST[effect].at, 'ground', effect);
     const g = arena([{ x: 0, z: 4 }], { height: 2 }); assert.equal(g.sim.disguise(...kitOf(effect), { grounded: true }), true, effect);
     g.run(.5); for (const e of g.effects) assert.equal(e.y, undefined, `${effect}: ${e.look ?? e.kind} stays on the ground`);
     for (const s of g.sim.projectiles) assert.equal(s.y, undefined, `${effect}: its shot starts on the ground`);
   }
   // Far: a strike called down on the creature is where the creature is.
-  for (const effect of ['holy', 'blackhole', 'flare', 'bigstar', 'broadside', 'airdrop', 'fireworks', 'sheep', 'charm']) {
+  for (const effect of ['upsidedown', 'constellation', 'treasure', 'whirlpool', 'kraken', 'flare', 'bigstar', 'airdrop', 'fireworks']) {
     assert.equal(AIR_CAST[effect].at, 'far', effect);
     const f = arena([{ x: 0, z: 6 }], { height: 2 }); assert.equal(f.sim.disguise(...kitOf(effect), { grounded: true }), true, effect); f.run(.3);
     for (const e of f.effects) assert.equal(e.y, undefined, `${effect}: ${e.look ?? e.kind}`);
   }
-  // The fireball charges 0.8 s: still in the air it leaves from there; a turret's own shots never do.
-  const d = arena([{ x: 0, z: 8 }], { height: 2.5 }); d.sim.disguise(...kitOf('fireball'), {}); d.run(.85); assert.equal(d.sim.projectiles[0].y, 2.5);
-  const e = arena([{ x: 0, z: 10 }], { height: 2 }); e.sim.disguise(...kitOf('turret'), { grounded: true }); e.run(.1); assert.ok(e.sim.projectiles.length > 0); for (const s of e.sim.projectiles) assert.equal(s.y, undefined);
+  // The third tomato is thrown a moment later: still in the air it leaves from there; the garden's own seeds never do.
+  const d = arena([{ x: 0, z: 9 }], { height: 2.5 }); d.sim.disguise(...kitOf('tomato'), {}); d.run(.35); assert.equal(d.sim.projectiles.length, DZ.tomato.count); assert.equal(d.sim.projectiles.at(-1)!.y, 2.5);
+  const e = arena([{ x: 0, z: 8 }], { height: 2 }); e.sim.disguise(...kitOf('secretgarden'), { grounded: true }); e.run(.45); assert.ok(e.sim.projectiles.length > 0); for (const s of e.sim.projectiles) assert.equal(s.y, undefined);
 });
 
-test('the looks are painted where the cast began: lifted by its height, a hook and a drain slant down to their target', () => {
-  const batchY = (fx: DisguiseFx, shape: Shape) => { const b = fx.root.children.find(c => c.name === shape) as T.InstancedMesh; assert.ok(b.count > 0, shape); return b.instanceMatrix.array[13]; };
-  const fx = new DisguiseFx({ ground: () => 1, explorerAt: () => null });
-  fx.play({ x: 0, z: 0, kind: 'cast', look: 'lift', radius: 2, color: '#fff', duration: 1 }); const low = batchY(fx, 'gring'); fx.clear();
-  fx.play({ x: 0, z: 0, kind: 'cast', look: 'lift', radius: 2, color: '#fff', duration: 1, y: 2 }); assert.ok(Math.abs(batchY(fx, 'gring') - low - 2) < 1e-6, 'two metres up, the ring is two metres higher');
-  // A hook thrown from 2 m: its first link is near the hand, its last near the creature on the ground.
-  const ys: number[] = []; const painter = { put: (_k: Shape, _c: string, _x: number, y: number) => { ys.push(y); } };
-  LOOKS.hook(painter, { x: 0, y: 0, z: 0, r: 6, t: .45, a: .1, f: 0, color: '#fff', n: 1, life: .25, lift: 2 });
-  assert.ok(ys[0] > 2.5 && Math.min(...ys.slice(0, 12)) < ys[0] - 1, 'the chain comes down'); const flat: number[] = [];
-  LOOKS.hook({ put: (_k: Shape, _c: string, _x: number, y: number) => { flat.push(y); } }, { x: 0, y: 0, z: 0, r: 6, t: .45, a: .1, f: 0, color: '#fff', n: 1, life: .25 });
-  assert.ok(Math.max(...flat.slice(0, 12)) - Math.min(...flat.slice(0, 12)) < .2, 'from the ground it is level, as before');
+test('the looks are painted where the cast began: lifted by its height', () => {
+  const lowest = (fx: DisguiseFx) => { assert.ok(fx.cards.count > 0); let y = Infinity; for (let i = 0; i < fx.cards.count; i++) y = Math.min(y, fx.cards.data[i * 17 + 1]); return y; };
+  const fx = new DisguiseFx({ ground: () => 1, explorerAt: () => null }, VISUALS);
+  fx.play({ x: 0, z: 0, kind: 'cast', look: 'poof', radius: 2, color: '#fff', duration: 1 }); const low = lowest(fx); fx.clear();
+  fx.play({ x: 0, z: 0, kind: 'cast', look: 'poof', radius: 2, color: '#fff', duration: 1, y: 2 }); assert.ok(Math.abs(lowest(fx) - low - 2) < 1e-6, 'two metres up, the puff is two metres higher');
 });
 
 test('a plunge is the ground cast with the height bonus on every hit, at once and delayed, and never more than its cap on a boss', () => {
-  const plain = arena([{ x: 0, z: 2 }]); plain.sim.disguise(...kitOf('tail')); const base = plain.hits[0].h.amount; assert.equal(base, Math.round(100 * DZ.tail.power));
-  const high = arena([{ x: 0, z: 2 }], { height: 0 }); assert.equal(high.sim.disguise(...kitOf('tail'), { power: 1.2, landed: true }), true); assert.equal(high.hits[0].h.amount, Math.round(base * 1.2));
+  const plain = arena([{ x: 0, z: 2 }]); plain.sim.disguise(...kitOf('snowangel')); const base = plain.hits[0].h.amount; assert.equal(base, Math.round(100 * DZ.snowangel.power));
+  const high = arena([{ x: 0, z: 2 }], { height: 0 }); assert.equal(high.sim.disguise(...kitOf('snowangel'), { power: 1.2, landed: true }), true); assert.equal(high.hits[0].h.amount, Math.round(base * 1.2));
   for (const e of high.effects) assert.equal(e.y, undefined, 'it is cast on the ground');
-  // Ice age deals its damage three seconds later: the bonus is still on it, and no later cast inherits it.
-  const ice = arena([{ x: 0, z: 3 }], { height: 0 }); ice.sim.disguise(...kitOf('iceage'), { power: 1.3, landed: true }); ice.run(DZ.iceage.freeze + .1); assert.equal(ice.hits[0].h.amount, Math.round(100 * DZ.iceage.power * 1.3));
-  const next = arena([{ x: 0, z: 2 }]); next.sim.disguise(...kitOf('tail'), { power: 1.3, landed: true }); next.hits.length = 0; next.sim.disguise(...kitOf('tail')); assert.equal(next.hits[0].h.amount, base, 'the bonus ends with its cast');
+  // The snow globe bursts four seconds later: the bonus is still on it, and no later cast inherits it.
+  const globe = arena([{ x: 0, z: 3 }], { height: 0 }); globe.sim.disguise(...kitOf('snowglobe'), { power: 1.3, landed: true }); globe.run(DZ.snowglobe.time + .1); assert.equal(globe.hits.at(-1)!.h.amount, Math.round(100 * DZ.snowglobe.finale * 1.3));
+  const next = arena([{ x: 0, z: 2 }]); next.sim.disguise(...kitOf('snowangel'), { power: 1.3, landed: true }); next.hits.length = 0; next.sim.disguise(...kitOf('snowangel')); assert.equal(next.hits[0].h.amount, base, 'the bonus ends with its cast');
   // The cap is the dive's own (jump-rules.ts diveCap): a fifth of a boss's health a hit; ordinary creatures take it all.
-  const boss = arena([{ x: 0, z: 2, boss: true, hp: 400, radius: 1 }, { x: 1, z: 2, hp: 400 }], { height: 0 }); boss.sim.disguise(...kitOf('tail'), { power: 1.3, cap: J.diveCap, landed: true });
+  const boss = arena([{ x: 0, z: 2, boss: true, hp: 400, radius: 1 }, { x: 1, z: 2, hp: 400 }], { height: 0 }); boss.sim.disguise(...kitOf('snowangel'), { power: 1.3, cap: J.diveCap, landed: true });
   assert.equal(boss.hits.find(h => h.id === 't0')!.h.amount, Math.round(400 * J.DIVE.bossCap)); assert.equal(boss.hits.find(h => h.id === 't1')!.h.amount, Math.round(base * 1.3));
-  // The meteor dive leaps ahead while it falls (main.ts drift): landed, it strikes where it is, at once.
-  const meteor = arena([{ x: 0, z: 1 }], { height: 0 }); meteor.sim.disguise(...kitOf('dive'), { power: 1.1, landed: true }); meteor.run(.03);
-  assert.deepEqual([meteor.p.x, meteor.p.z], [0, 0], 'no second leap'); assert.equal(meteor.hits[0].h.amount, Math.round(100 * DZ.dive.power * 1.1));
-  const ground = arena([{ x: 0, z: 5 }]); ground.sim.disguise(...kitOf('dive')); assert.ok(Math.abs(ground.p.z - DZ.dive.ahead) < 1e-9, 'on the ground it leaps as ever');
-  // A plunge that finds nothing to bite returns false: main.ts starts no cooldown, so it costs nothing.
-  assert.equal(arena([], { height: 0 }).sim.disguise(...kitOf('devour'), { power: 1.2, landed: true }), false);
+  // The bathtub is a ground ride: after the drop it slides on from where the explorer landed, bonus and all.
+  const tub = arena([{ x: 0, z: 5 }], { height: 0 }); tub.sim.disguise(...kitOf('bathtub'), { power: 1.1, landed: true }); tub.run(.5);
+  assert.ok(Math.abs(tub.p.z - DZ.bathtub.speed * DZ.bathtub.time) < .01); assert.equal(tub.hits[0].h.amount, Math.round(100 * DZ.bathtub.power * 1.1));
+  // A cast that finds nobody returns false: main.ts starts no cooldown, so it costs nothing.
+  for (const effect of ['moonthread', 'crescentdance']) assert.equal(arena([], { height: 0 }).sim.disguise(...kitOf(effect), {}), false);
 });
 
-test('a movement skill takes the jump over: a glide holds its height, a blink reports its arrival once, a flight carries the height in', () => {
+test('a movement skill takes the jump over: a glide holds its height, a page turn reports its arrival once, a flight carries the height in', () => {
   // Glide: the ribbon dashes 0.35 s; holding the jump for the dash keeps the height, then it falls.
   const a = arena([], { height: 1.5 }); assert.equal(a.sim.disguise(...kitOf('ribbon'), {}), true); assert.ok(Math.abs(a.sim.dashLeft - DZ.ribbon.time) < 1e-9);
   const j = new J.JumpState(); j.jump(); j.step(.1); const h = j.height; j.hold(a.sim.dashLeft + AIR_CASTING.glideAfter);
@@ -137,16 +129,15 @@ test('a movement skill takes the jump over: a glide holds its height, a blink re
   assert.ok(Math.abs(a.p.z - DZ.ribbon.speed * DZ.ribbon.time) < .7, 'moved once, by the dash only'); assert.equal(a.sim.dashLeft, 0);
   for (let t = 0; t < 1; t += .025) j.step(.025); assert.equal(j.airborne, false, 'then it comes down');
   assert.ok(a.effects.filter(e => e.kind === 'trail').every(e => e.y === 1.5), 'the trail is at its height');
-  // Blink: `arrive` fires once, after the move. The shadow strike uses it to land behind its target.
-  for (const effect of ['teleport', 'backstab']) { let arrived = 0; const b = arena([{ x: 0, z: 6 }], { height: 1.2 }); const before = { ...b.p };
-    assert.equal(b.sim.disguise(...kitOf(effect), { arrive: () => { arrived++; assert.notDeepEqual({ ...b.p }, before, 'already moved'); b.state.height = 0; } }), true); assert.equal(arrived, 1, effect); }
-  const s = arena([{ x: 0, z: 6 }], { height: 1.2 }); s.sim.disguise(...kitOf('backstab'), { arrive: () => { s.state.height = 0; } });
-  const portals = s.effects.filter(e => e.look === 'portal'); assert.equal(portals[0].y, 1.2, 'it vanishes where it was, in the air'); assert.equal(portals[1].y, undefined, 'and appears on the ground');
-  assert.deepEqual(AIR_CAST.backstab, { cls: 'move', how: 'land' }); assert.deepEqual(AIR_CAST.teleport, { cls: 'move', how: 'blink' });
+  // Blink: `arrive` fires once, after the move; it closes where it was, in the air, and opens where it arrives.
+  let arrived = 0; const b = arena([{ x: 0, z: 6 }], { height: 1.2 }); const before = { ...b.p };
+  assert.equal(b.sim.disguise(...kitOf('pageturn'), { arrive: () => { arrived++; assert.notDeepEqual({ ...b.p }, before, 'already moved'); b.state.height = 0; } }), true); assert.equal(arrived, 1);
+  const pages = b.effects.filter(e => e.look === 'page'); assert.equal(pages[0].y, 1.2); assert.equal(pages[1].y, undefined, 'the arrival is on the ground here');
+  assert.deepEqual(AIR_CAST.pageturn, { cls: 'move', how: 'blink' });
   // Flight: the jump's height is handed to the flight (1.7 m) and blends in; neither a pop up nor a drop.
   assert.ok(Math.abs(flightCarry(1.7)) < 1e-9); assert.ok(Math.abs(flightCarry(.5) + 1.2) < 1e-9); assert.ok(Math.abs(flightCarry(3.3) - 1.6) < 1e-9); assert.ok(Math.abs(flightCarry(NaN) + AIR_CASTING.flightHeight) < 1e-9);
   for (const start of [flightCarry(.5), flightCarry(4)]) { let c = start, t = 0; while (c !== 0 && t < 2) { const n = carryStep(c, 1 / 60); assert.ok(Math.abs(n) < Math.abs(c) && Math.sign(n) * Math.sign(c) >= 0, 'it only closes'); c = n; t += 1 / 60; } assert.ok(t < .6, 'within about half a second'); }
-  assert.equal(carryStep(0, .1), 0); const f = arena([], { height: 1 }); f.sim.disguise(...kitOf('flight'), {}); assert.ok(f.sim.statuses.flight > 0);
+  assert.equal(carryStep(0, .1), 0); const f = arena([], { height: 1 }); f.sim.disguise(...kitOf('kite'), {}); assert.ok(f.sim.statuses.flight > 0);
   const jump = new J.JumpState(); jump.jump(); jump.step(.1); jump.cancel(); assert.equal(jump.airborne, false); assert.equal(jump.ready, true, 'cancelled without a landing lag');
 });
 

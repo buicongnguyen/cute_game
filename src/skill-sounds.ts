@@ -7,10 +7,10 @@ const SPECIAL: Record<string, Sound> = {
   volley: 'pop', anchor: 'swing', lotus: 'magic', dragon: 'swing', eagle: 'swing', goldstar: 'magic',
 };
 const DISGUISE: Record<string, readonly Sound[]> = {
-  dz_superhero: ['magic', 'boom', 'zap', 'boom'], dz_ninja: ['poof', 'poof', 'swing', 'poof'], dz_mage: ['cast', 'magic', 'magic', 'magic'],
-  dz_knight: ['hit', 'swing', 'alert', 'magic'], dz_mecha: ['shock', 'zap', 'zap', 'magic'], dz_dino: ['crit', 'swing', 'alert', 'boom'],
-  dz_fairy: ['magic', 'magic', 'magic', 'harvest'], dz_pirate: ['boom', 'snap', 'alert', 'boom'], dz_vampire: ['magic', 'poof', 'poof', 'magic'],
-  dz_snowman: ['freeze', 'poof', 'freeze', 'freeze'], dz_dawnstar: ['swing', 'magic', 'swing', 'success'],
+  dz_superhero: ['swing', 'cast', 'boom', 'hit'], dz_ninja: ['poof', 'poof', 'snap', 'swing'], dz_mage: ['magic', 'cast', 'poof', 'success'],
+  dz_knight: ['crit', 'swing', 'alert', 'success'], dz_mecha: ['swing', 'shock', 'snap', 'alert'], dz_dino: ['swing', 'pop', 'boom', 'boom'],
+  dz_fairy: ['magic', 'pop', 'success', 'harvest'], dz_pirate: ['coin', 'splash', 'splash', 'splash'], dz_vampire: ['pop', 'poof', 'magic', 'success'],
+  dz_snowman: ['shoot', 'swing', 'freeze', 'freeze'], dz_dawnstar: ['swing', 'magic', 'swing', 'success'],
   // The uniforms: a cork pop, a sandbag thud, a flare whoosh, crates landing; anchor, splash, whistle, the lighthouse beam's zap; a fan, a kite's cast, an ink puff, the dragon dance's drum; ...
   dz_army: ['pop', 'hit', 'shoot', 'boom'], dz_navy: ['swing', 'splash', 'alert', 'zap'], dz_aodai: ['magic', 'swing', 'swing', 'success'],
   dz_aodai_man: ['swing', 'cast', 'poof', 'boom'], dz_usa: ['swing', 'hit', 'magic', 'boom'], dz_vietnam: ['magic', 'swing', 'boom', 'crit'],

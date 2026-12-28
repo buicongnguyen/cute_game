@@ -138,7 +138,7 @@ function chooseCast(m: CtfMatch, me: CtfPlayer, target: CtfPlayer | undefined, r
         const b = s.buff!;
         if ((b.shield || b.evade) && (target || foesNear(8)) && me.hp < me.maxHp * .75) at = me;
         else if (b.speed && !b.shield && (role === 'carry' || role === 'chase' || role === 'return')) at = me;
-        else if ((b.giant || b.wisp) && target && dist(target, me) < 8) at = me;
+        else if (b.wisp && target && dist(target, me) < 8) at = me;
         else if (s.heal && me.hp < me.maxHp * .5) at = me;
         break;
       }

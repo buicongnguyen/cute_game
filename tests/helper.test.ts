@@ -96,7 +96,7 @@ test('the hold before a helper harvests is a quarter of the growing time, betwee
 
 test('helpers let a fully grown bed stand for a quarter of its growing time before harvesting it', () => {
   const s = owned(); s.plots[0].crop = 'pumpkin'; s.plots[0].plantedAt = T0 - M.CROPS.pumpkin.duration - 1;
-  const hold = H.growHold(M.CROPS.pumpkin.duration); assert.equal(hold, 75_000);
+  const hold = H.growHold(M.CROPS.pumpkin.duration); assert.equal(hold, 105_000);
   assert.equal(H.nextTask(s, { x: 0, z: 0 }, T0)?.kind === 'harvest', false);
   assert.equal(H.helperHarvest(s, 0, T0), null); assert.equal(H.catchUp(s, T0).harvested.length, 0);
   assert.equal(H.nextTask(s, { x: 0, z: 0 }, T0 + hold)?.kind, 'harvest');

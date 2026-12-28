@@ -76,14 +76,12 @@ test('whirlwind: one thin swelling ring about the hero\'s size, its hit ticks dr
   assert.ok(targets[0].hp < 1e6, 'quiet ticks still hit');
 });
 
-test('ninja clones: four small puffs behind the clones, no big cloud over them', () => {
+test('the paper doll swap: a flutter of paper where you stood, the doll on the cast frame, no cloud over it', () => {
   const p = { x: 0, z: 0 }, effects: CombatEffect[] = [];
   const sim = new CombatSimulation({ position: () => p, facing: () => 0, face: () => {}, targets: () => [], weapon: () => ({ kind: 'fist' }), stats: () => ({ attack: 10, critChance: 0, maxHp: 100 }),
-    move: () => {}, hit: () => 0, effect: e => effects.push(e) }, () => .5);
-  assert.ok(sim.disguise('dz_ninja', 0)); assert.equal(sim.allies.filter(a => a.kind === 'clone').length, 4, 'the clones exist on the cast frame');
-  const puffs = effects.filter(e => e.look === 'poof');
-  assert.equal(puffs.length, 4); for (const e of puffs) { assert.ok(e.radius <= .5 && (e.duration ?? 1) <= .35); }
-  for (const clone of sim.allies) { const nearest = Math.min(...puffs.map(e => Math.hypot(e.x - clone.x, e.z - clone.z))); assert.ok(nearest < .5 && Math.hypot(clone.x - p.x, clone.z - p.z) > Math.hypot(puffs[0].x - p.x, puffs[0].z - p.z) - 1e-9, 'puff sits just behind the clone'); }
+    move: (x, z) => { p.x += x; p.z += z; }, hit: () => 0, effect: e => effects.push(e) }, () => .5);
+  assert.ok(sim.disguise('dz_ninja', 1)); assert.deepEqual(sim.allies.map(a => [a.kind, a.x, a.z]), [['doll', 0, 0]], 'the doll exists on the cast frame');
+  const paper = effects.filter(e => e.look === 'paperswap'); assert.equal(paper.length, 1); assert.ok(paper[0].radius <= 1.5 && (paper[0].duration ?? 1) <= .7); assert.equal(effects.filter(e => e.look === 'poof').length, 0);
 });
 
 test('ripe crops are big characters, growing stages smaller; fruit trees keep their sizes', () => {

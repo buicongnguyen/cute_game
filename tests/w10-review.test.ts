@@ -67,7 +67,7 @@ test('2. cook tasks wait for the kitchen on Normal and Hard, in the rolls and in
 test('3. raw and roasted fruit sell for the same on every difficulty', () => {
   for (const d of ['easy', 'normal', 'hard'] as const) for (const id of ['apple', 'cooked_apple', 'cooked_carrot']) assert.equal(M.sellPrice(game(d), id), M.ITEMS[id].sell, d + ' ' + id);
   const s = game('normal'); s.bag = { apple: 2, carrot: 3, cooked_apple: 1 }; const lots = produceLots(s);
-  assert.equal(lots.total, 2 * 600 + 3 * M.ITEMS.carrot.sell); const before = s.energy; act(s, 'sell', { id: 'cooked_apple', count: 1 }); assert.equal(s.energy - before, M.ITEMS.cooked_apple.sell);
+  assert.equal(lots.total, 2 * M.ITEMS.apple.sell + 3 * M.ITEMS.carrot.sell); const before = s.energy; act(s, 'sell', { id: 'cooked_apple', count: 1 }); assert.equal(s.energy - before, M.ITEMS.cooked_apple.sell);
 });
 
 // 4. MED: difficulty switching.
@@ -84,11 +84,11 @@ test('4. raising is free; lowering works once per 24 h; growing crops keep their
   assert.equal(M.parseSave(JSON.stringify(g))!.plots[0].difficulty, 'easy');
   act(g, 'settings', { settings: { difficulty: 'normal' } }); const xp = g.xp, level = g.level, energy = g.energy;
   assert.equal(M.harvest(g, 0, T0 + M.CROPS.apple.duration), 'apple');
-  assert.ok(g.level > level || g.xp - xp === 400, 'Easy XP'); assert.equal(g.energy - energy, 0, 'no top-up: the price is the same anyway');
+  assert.ok(g.level > level || g.xp - xp === M.CROPS.apple.xp, 'Easy XP'); assert.equal(g.energy - energy, 0, 'no top-up: the price is the same anyway');
   assert.equal(g.plots[0].difficulty, undefined);
   // Planted on Normal, harvested on Easy: the Normal XP.
   const h = game('normal', 10); M.plant(h, 0, 'apple', T0); h.settings.difficulty = 'easy'; const hx = h.xp; assert.equal(M.harvest(h, 0, T0 + M.CROPS.apple.duration), null, 'the Normal grow time stays');
-  M.harvest(h, 0, T0 + 2 * M.CROPS.apple.duration); assert.equal(h.xp - hx, 120);
+  M.harvest(h, 0, T0 + 2 * M.CROPS.apple.duration); assert.equal(h.xp - hx, 123);
 });
 test('4. co-op: the settings note shows the host difficulty (source contract) and Vietnamese has it', () => {
   const main = readFileSync(new URL('../src/main.ts', import.meta.url), 'utf8');

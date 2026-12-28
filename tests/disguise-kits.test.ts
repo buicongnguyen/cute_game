@@ -1,10 +1,9 @@
-// The seventeen disguise kits: the ten the reference (Zoo Pet) also has keep its four skills (concept, order, cooldown, range,
-// damage factor, duration, effect); the six uniforms have kits that fit the outfit, and the dawn star dancer is our own
-// (tests/dawnstar.test.ts). Every effect runs and has a look that
-// DisguiseFx draws, and the tooltips state the numbers the simulation uses.
+// The seventeen disguise kits, all of our own design: the ten story costumes play with toys, paper, food and the sky; the six
+// uniforms have kits that fit the outfit; the dawn star dancer has its own file (tests/dawnstar.test.ts). Every effect runs
+// and has a look that DisguiseFx draws, and the tooltips state the numbers the simulation uses.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { CombatSimulation, DISGUISE_KITS, DISGUISE_LOOKS, DZ, LIFESTEAL_CAP_PER_SECOND, type CombatEffect, type CombatTarget } from '../src/combat.ts';
+import { CombatSimulation, DISGUISE_KITS, DISGUISE_LOOKS, DZ, orbit, type CombatEffect, type CombatTarget } from '../src/combat.ts';
 import { DISGUISES } from '../src/content.ts';
 import { DISGUISE_INFO, skillDescription } from '../src/skill-info.ts';
 import { skillSound } from '../src/skill-sounds.ts';
@@ -14,16 +13,18 @@ import { makeSummon } from '../src/summon-art.ts';
 import { lookOf } from '../src/shot-art.ts';
 import { setLanguage, t } from '../src/i18n.ts';
 
-/** Reference cooldowns, slot 1-4 (bundle index-CgCMMPRt.js, skill table `Hh` @770872; see facts-combat.md §2b). */
-const REFERENCE_CD: Record<string, number[]> = {
-  dz_superhero: [3, 6, 7, 10], dz_ninja: [14, 12, 6, 12], dz_mage: [5, 5, 12, 13], dz_knight: [8, 7, 12, 12], dz_mecha: [12, 14, 7, 16],
-  dz_dino: [9, 5, 12, 18], dz_fairy: [12, 10, 14, 14], dz_pirate: [12, 6, 10, 14], dz_vampire: [7, 9, 12, 15], dz_snowman: [7, 12, 12, 16],
-};
-/** Reference icons, slot 1-4 (same table). */
-const REFERENCE_ICON: Record<string, string[]> = {
-  dz_superhero: ['🦸', '☄️', '👀', '🪨'], dz_ninja: ['👥', '👤', '⚡', '💨'], dz_mage: ['🔥', '✨', '🐑', '🌀'], dz_knight: ['🛡️', '🐎', '📯', '🗡️'],
-  dz_mecha: ['🚜', '🗼', '🚀', '🔰'], dz_dino: ['😋', '🌪️', '📢', '🦕'], dz_fairy: ['💖', '🦋', '💘', '🌳'], dz_pirate: ['💣', '🪝', '🦜', '🏴‍☠️'],
-  dz_vampire: ['🩸', '🦇', '🌑', '🌕'], dz_snowman: ['⚪', '⛄', '🧊', '❄️'],
+/** The ten story costumes: [skill, icon, cooldown] in slots 1-4. */
+const STORY: Record<string, [string, string, number][]> = {
+  dz_superhero: [['Cape whirl', '🧣', 6], ['Paper plane', '✈️', 5], ['Comic pow', '💥', 7], ['Toy block tower', '🏗️', 12]],
+  dz_ninja: [['Paper cranes', '🦢', 7], ['Paper doll swap', '🎎', 9], ['Moon thread', '🧵', 8], ['Crescent dance', '🌒', 14]],
+  dz_mage: [['Star orbit', '🪐', 10], ['Turn the page', '📖', 6], ['Upside down', '🙃', 10], ['Constellation', '🌌', 14]],
+  dz_knight: [['Sun lance', '🔆', 6], ['Sun leap', '🌞', 7], ['Sun banner', '🚩', 14], ['Sunrise', '🌄', 15]],
+  dz_mecha: [['Flying gears', '⚙️', 6], ['Magnet hands', '🧲', 8], ['Wind-up', '🔑', 10], ['Choo-choo train', '🚂', 15]],
+  dz_dino: [['Bone boomerang', '🦴', 6], ['Tail spring', '🦘', 8], ['Big stomps', '👣', 10], ['Baby stampede', '🦖', 17]],
+  dz_fairy: [['Pollen cloud', '🌼', 10], ['Tulip hop', '🌷', 8], ['Lullaby bells', '🔔', 14], ['Secret garden', '🌻', 17]],
+  dz_pirate: [['Treasure toss', '💰', 8], ['Bathtub boat', '🛁', 7], ['Whirlpool', '🌀', 12], ["Kraken's hug", '🐙', 16]],
+  dz_vampire: [['Tomato toss', '🍅', 6], ['Cape cocoon', '🧥', 11], ['Evening mist', '🌫️', 10], ['Midnight waltz', '🕯️', 16]],
+  dz_snowman: [['Carrot darts', '🥕', 6], ['Sled ride', '🛷', 7], ['Snow angel', '👼', 11], ['Snow globe', '🔮', 16]],
 };
 const UNIFORMS = ['dz_army', 'dz_navy', 'dz_aodai', 'dz_aodai_man', 'dz_usa', 'dz_vietnam'];
 
@@ -47,52 +48,21 @@ test('all 17 disguises have exactly four skills, a kit entry, a description, a s
   }
 });
 
-test('the ten reference disguises keep its cooldowns and icons, slot by slot', () => {
-  for (const [id, cds] of Object.entries(REFERENCE_CD)) {
-    assert.deepEqual(DISGUISES[id].skills.map(s => s.cd), cds, id);
-    assert.deepEqual(DISGUISES[id].skills.map(s => s.icon), REFERENCE_ICON[id], id);
+test('the ten story costumes: names, icons and cooldowns, slot by slot, and a big fourth skill', () => {
+  for (const [id, rows] of Object.entries(STORY)) {
+    assert.deepEqual(DISGUISES[id].skills.map(s => [s.name, s.icon, s.cd]), rows, id);
+    const cds = rows.map(r => r[2]); assert.ok(cds.every(cd => cd >= 5 && cd <= 18) && cds[3] >= 12 && cds[3] === Math.max(...cds), `${id} cooldowns ${cds}`);
   }
+  const all = Object.values(DISGUISE_KITS).flat(); assert.equal(new Set(all).size, all.length, 'no two costumes share a skill');
+  // Everything these ten do is a toy, a party trick or a bedtime thing.
+  for (const id of Object.keys(STORY)) for (const text of [...DISGUISE_INFO[id], ...DISGUISES[id].skills.map(s => s.name)]) assert.doesNotMatch(text, /\b(blood|missile|rocket|bomb|devour|kill|gun|laser|sheep)/i, text);
 });
 
-test('reference mechanics: ranges, damage factors and durations match its skill code', () => {
-  // [value in DZ, reference value] — offsets are the run() of each skill in the reference bundle.
-  const pairs: [number, number, string][] = [
-    [DZ.flight.time, 12, 'flight 12 s @770980'], [DZ.flight.speed, .35, 'flight +35% @770980'], [DZ.dive.radius, 5, 'dive r5 @771466'], [DZ.dive.power, 2, 'dive ×2'], [DZ.dive.flying, 4, 'dive ×4 flying'],
-    [DZ.clones.count, 4, 'clones: the reference makes 2 (@773811); ours make 4 that draw attacks (summon-decoys.test.ts)'], [DZ.clones.life, 8, 'clones 8 s'], [DZ.clones.power, .5, 'clones ×0.5'], [DZ.stealth.time, 5, 'stealth 5 s @774233'], [DZ.stealth.speed, .3, 'stealth +30%'],
-    [DZ.backstab.range, 12, 'backstab 12 m @774556'], [DZ.backstab.power, 3.2, 'backstab ×3.2'], [DZ.smoke.radius, 5, 'smoke r5 @775194'], [DZ.smoke.time, 5, 'smoke 5 s'], [DZ.smoke.blind, 1.2, 'blind 1.2 s'],
-    [DZ.fireball.charge, .8, 'fireball .8 s @776020'], [DZ.fireball.range, 14, 'fireball 14 m'], [DZ.fireball.radius, 5, 'fireball r5'], [DZ.fireball.power, 3.5, 'fireball ×3.5'], [DZ.teleport.distance, 8, 'blink 8 m @776913'],
-    [DZ.sheep.range, 12, 'sheep 12 m @777344'], [DZ.sheep.around, 3, 'sheep +3 m'], [DZ.sheep.count, 3, 'sheep 1+2'], [DZ.sheep.time, 6, 'sheep 6 s'],
-    [DZ.blackhole.pull, 8, 'black hole pull 8 m @777765'], [DZ.blackhole.time, 3, 'black hole 3 s'], [DZ.blackhole.radius, 5, 'black hole r5'], [DZ.blackhole.power, 3, 'black hole ×3'],
-    [DZ.block.time, 4, 'shield 4 s @778818'], [DZ.knightcharge.speed * DZ.knightcharge.time, 11, 'charge 22×0.5 @779253'], [DZ.knightcharge.power, 2.5, 'charge ×2.5'], [DZ.taunt.radius, 12, 'taunt 12 m @779744'], [DZ.taunt.defence, 80, 'taunt +80 def'],
-    [DZ.holy.range, 14, 'sky sword 14 m @780086'], [DZ.holy.radius, 3.5, 'sky sword r3.5'], [DZ.holy.power, 4.5, 'sky sword ×4.5'],
-    [DZ.tank.time, 6, 'tank 6 s @780648'], [DZ.tank.speed, .8, 'tank +80%'], [DZ.tank.defence, 30, 'tank +30 def'], [DZ.tank.reach, 1.6, 'ram 1.6 m'], [DZ.tank.power, 1.6, 'ram ×1.6'], [DZ.tank.rehit, .6, 'ram every .6 s'],
-    [DZ.turret.life, 12, 'turret 12 s @781249'], [DZ.turret.power, .55, 'turret ×0.55'], [DZ.missiles.count, 6, '6 missiles @781544'], [DZ.missiles.range, 15, 'missiles 15 m'], [DZ.missiles.radius, 2, 'missile r2'], [DZ.missiles.power, 1.4, 'missile ×1.4'],
-    [DZ.energyshield.time, 4, 'energy shield 4 s @782418'], [DZ.energyshield.heal, .2, 'energy shield 20%'],
-    [DZ.devour.reach, 3.2, 'devour 3.2 m @783064'], [DZ.devour.below, .4, 'devour <40%'], [DZ.devour.heal, .25, 'devour heal 25%'], [DZ.devour.power, 3, 'devour ×3'],
-    [DZ.tail.radius, 3.6, 'tail r3.6 @783561'], [DZ.tail.power, 1.8, 'tail ×1.8'], [DZ.tail.knock, 6, 'tail knock 6'], [DZ.roar.radius, 9, 'roar 9 m @783817'], [DZ.roar.time, 4, 'fear 4 s'],
-    [DZ.giant.time, 10, 'giant 10 s @784154'], [DZ.giant.defence, 20, 'giant +20 def'], [DZ.giant.radius, 2.5, 'step r2.5'], [DZ.giant.power, .7, 'step ×0.7'],
-    [DZ.heal.time, 8, 'flower ring 8 s @784752'], [DZ.heal.radius, 4, 'flower ring r4'], [DZ.heal.perTick / DZ.heal.tick, .06, '6%/s'], [DZ.hover.time, 8, 'float 8 s @785323'], [DZ.hover.speed, .25, 'float +25%'],
-    [DZ.charm.range, 12, 'charm 12 m @785647'], [DZ.charm.time, 8, 'charm 8 s'], [DZ.tree.life, 6, 'tree 6 s @785987'], [DZ.tree.root, 4, 'root 4 s'], [DZ.tree.radius, 5, 'root r5'], [DZ.tree.power, .8, 'tree ×0.8'], [DZ.tree.ahead, 3, 'tree 3 m ahead'],
-    [DZ.cannon.life, 10, 'cannon 10 s @786651'], [DZ.cannon.power, 1.4, 'cannon ×1.4'], [DZ.cannon.cd, 1.3, 'cannon every 1.3 s'], [DZ.hook.range, 14, 'hook 14 m @786952'], [DZ.hook.power, 1.2, 'hook ×1.2'], [DZ.hook.slow, 2, 'hook slow 2 s'],
-    [DZ.parrot.life, 8, 'parrot 8 s @787504'], [DZ.parrot.power, .4, 'parrot ×0.4'], [DZ.parrot.mark, 8, 'mark 8 s'],
-    [DZ.broadside.count, 12, '12 cannonballs @787880'], [DZ.broadside.range, 15, 'broadside 15 m'], [DZ.broadside.radius, 1.8, 'ball r1.8'], [DZ.broadside.power, 1.4, 'ball ×1.4'],
-    [DZ.drain.range, 11, 'drain 11 m @788531'], [DZ.drain.power, .7, 'drain ×0.7'], [DZ.drain.tick, .35, 'drain tick .35 s'], [DZ.drain.heal, .3, 'drain heals 30% (2026-10-07 patch)'],
-    [DZ.bats.time, 2.5, 'bat form 2.5 s @789463'], [DZ.bats.speed, 1, 'bat form +100%'], [DZ.batcircle.count, 5, '5 bats @790040'], [DZ.batcircle.life, 8, 'bats 8 s'], [DZ.batcircle.power, .35, 'bat ×0.35'], [DZ.batcircle.heal, .0015, 'bat bite heals 0.15% @792690'], [DISGUISES.dz_vampire.lifesteal, .04, 'vampire lifesteal 4% @790689'],
-    [DZ.bloodnova.radius, 7, 'blood moon 7 m @790531'], [DZ.bloodnova.time, 6, 'bleed 6 s'], [DZ.bloodnova.power / DZ.bloodnova.tick, .6, 'bleed atk×0.6/s'], [DZ.bloodnova.lifesteal, .12, 'lifesteal 12% @793163'], [LIFESTEAL_CAP_PER_SECOND, .06, 'lifesteal cap 6%/s @892473'],
-    [DZ.snowball.time, 2.4, 'snowball 2.4 s @791134'], [DZ.snowball.speed, 9, 'snowball 9 m/s'], [DZ.snowball.slow, 3, 'snowball slow 3 s'],
-    [DZ.decoy.life, 6, 'decoy 6 s @791968'], [DZ.decoy.radius, 4, 'decoy burst r4'], [DZ.decoy.power, 2.5, 'decoy ×2.5'], [DZ.decoy.freeze, 2, 'decoy freeze 2 s'],
-    [DZ.icefloor.time, 8, 'ice rink 8 s @792466'], [DZ.icefloor.radius, 6, 'ice rink r6'], [DZ.icefloor.speed, .5, 'ice rink +50%'], [DZ.iceage.radius, 8, 'ice age 8 m @792933'], [DZ.iceage.freeze, 3, 'freeze 3 s'], [DZ.iceage.power, 2.8, 'shatter ×2.8'],
-  ];
-  for (const [ours, ref, what] of pairs) assert.ok(Math.abs(ours - ref) < 1e-9, `${what}: ${ours} != ${ref}`);
-});
-
-test('the six uniforms have their own kits, shaped like the reference kits', () => {
-  const borrowed = new Set(Object.keys(REFERENCE_CD).flatMap(id => DISGUISE_KITS[id]));
+test('the six uniforms have their own kits', () => {
   for (const id of UNIFORMS) {
     const cds = DISGUISES[id].skills.map(s => s.cd);
     assert.ok(cds.every(cd => cd >= 5 && cd <= 18), `${id} cooldowns ${cds}`);
     assert.ok(cds[3] >= 14 && cds[3] === Math.max(...cds), `${id}: slot 4 is the big one`);
-    assert.ok(DISGUISE_KITS[id].every(e => !borrowed.has(e)), `${id} does not borrow a reference kit skill`);
   }
   // No real-weapon wording on the toy soldier.
   for (const text of [...DISGUISE_INFO.dz_army, ...DISGUISES.dz_army.skills.map(s => s.name)]) assert.doesNotMatch(text, /rifle|gun turret|rocket|grenade|missile|bullet/i, text);
@@ -106,12 +76,12 @@ test('every kit skill runs, resets cleanly, and each look it emits is drawn', ()
     for (const e of a.effects) { assert.ok(Number.isFinite(e.x) && Number.isFinite(e.z) && Number.isFinite(e.radius), `${id} ${effect}`); if (e.look) seen.add(e.look); }
     a.sim.reset(); assert.equal(a.sim.projectiles.length, 0); assert.equal(a.sim.allies.length, 0); assert.deepEqual(a.sim.statuses, {});
   });
-  for (const look of seen) if (!['eyes', 'burn', 'shock', 'boulder'].includes(look)) { assert.ok(LOOKS[look], look); assert.equal(fx.play({ look: look as CombatEffect['look'], kind: 'cast', x: 0, z: 0, radius: 3, color: '#ffffff' }), true, look); }
+  for (const look of seen) if (look !== 'shock') { assert.ok(LOOKS[look], look); assert.equal(fx.play({ look: look as CombatEffect['look'], kind: 'cast', x: 0, z: 0, radius: 3, color: '#ffffff' }), true, look); }
   for (const look of ['flare', 'parachute', 'whistle', 'ribbon', 'fan', 'lantern', 'kite', 'ink', 'dragondance', 'starshield', 'torch', 'firework', 'bamboo', 'drum', 'bigstar']) {
     assert.ok((DISGUISE_LOOKS as readonly string[]).includes(look)); assert.ok(seen.has(look), `${look} is emitted by its skill`);
   }
-  // The sandbag wall is a summon now (it has hit points), drawn by its model instead of a timed look.
-  for (const kind of ['parrot', 'tree', 'lighthouse', 'sandbag'] as const) { const model = makeSummon(kind); assert.equal(model.name, 'summon-' + kind); }
+  // The summons have hit points and are drawn by their models.
+  for (const kind of ['doll', 'lighthouse', 'sandbag'] as const) { const model = makeSummon(kind); assert.equal(model.name, 'summon-' + kind); }
   assert.equal(lookOf('cork'), 'cork');
 });
 
@@ -130,25 +100,82 @@ test('tooltip numbers match the simulation: each "×N damage within R m" hits fo
   assert.ok(checked >= 17, `checked ${checked}`);
 });
 
-test('reference behaviours: frozen, rooted, blocked, rammed, carried, drained', () => {
-  // Ice age freezes (a 3 s hold), then shatters for ×2.8.
-  const ice = arena(); ice.sim.disguise('dz_snowman', 3); assert.ok(ice.statuses.filter(s => s.kind === 'stun' && s.d === 3).length >= 2); assert.equal(ice.hits.length, 0); ice.run(3.1); assert.ok(ice.hits.some(h => h.amount === 28));
-  // The binding tree roots for 4 s and lashes ×0.8 once a second.
-  const tree = arena(); tree.sim.disguise('dz_fairy', 3); assert.ok(tree.statuses.some(s => s.kind === 'stun' && s.d === 4)); tree.run(6.2); assert.ok(tree.hits.filter(h => h.amount === 8).length >= 5);
-  // The knight's shield blocks only blows from in front.
-  const knight = arena(); knight.sim.disguise('dz_knight', 0); assert.equal(knight.sim.blocks({ x: 0, z: 3 }), true); assert.equal(knight.sim.blocks({ x: 0, z: -3 }), false); knight.run(4.1); assert.equal(knight.sim.blocks({ x: 0, z: 3 }), false);
-  // The knight's charge carries a creature along and strikes once at the end for ×2.5.
-  const charge = arena(); const before = charge.targets[0].z; charge.sim.disguise('dz_knight', 1); charge.run(.3); assert.equal(charge.hits.length, 0); assert.ok(charge.targets[0].z > before); charge.run(.4); assert.ok(charge.hits.some(h => h.id === 'a' && h.amount === 25));
-  // Tank mode: +30 defence, 80% faster.
-  const tank = arena(); tank.sim.disguise('dz_mecha', 0); assert.equal(tank.sim.defenseBonus, 30); assert.equal(tank.sim.speedBonus, .8);
-  // Ninja strike: ×3.2, shown as a critical blow.
-  const ninja = arena(); ninja.sim.disguise('dz_ninja', 2); assert.equal(ninja.hits[0].amount, 32); assert.equal(ninja.hits[0].critical, true);
-  // Life drain: 8 bites of ×0.7, healing 30% of the damage (2.1 HP a bite), at most 6 HP in any one second: 6 + 6 + 4.2.
-  const drain = arena(); drain.sim.disguise('dz_vampire', 0); drain.run(3); assert.equal(drain.hits.length, 8); assert.ok(Math.abs(drain.healed() - .162) < 1e-9, `healed ${drain.healed()}`);
-  // Bat swarm: each bite heals 0.15% of max HP.
-  const bats = arena(); bats.sim.disguise('dz_vampire', 2); bats.run(2); assert.ok(bats.hits.length > 0); assert.ok(Math.abs(bats.healed() - bats.hits.length * .0015) < 1e-9);
-  // Sheep: the nearest and at most two around it.
-  const sheep = arena([{ x: .5, z: 3.5 }, { x: -.5, z: 3.5 }, { x: 0, z: 4.5 }]); sheep.sim.disguise('dz_mage', 2); assert.equal(sheep.statuses.filter(s => s.kind === 'sheep').length, 3);
+/** Hits of `a` that were `n` × attack 10, rounded. */
+const blows = (a: ReturnType<typeof arena>, power: number, id?: string) => a.hits.filter(h => h.amount === Math.round(10 * power) && (!id || h.id === id)).length;
+const cast = (id: string, slot: number, extra?: Partial<CombatTarget>[]) => { const a = arena(extra); assert.equal(a.sim.disguise(id, slot), true, `${id} ${slot}`); return a; };
+
+test('superhero: the cape shields while it whirls, the plane carries, the punch flies in a line, the blocks fall one behind the other', () => {
+  const whirl = cast('dz_superhero', 0); assert.equal(whirl.sim.statuses.invuln, 1.5); whirl.run(1.6); assert.equal(blows(whirl, .65, 'a'), 5); assert.equal(blows(whirl, .65, 'c'), 0, 'eight metres away');
+  const plane = cast('dz_superhero', 1); plane.run(.8); assert.ok(Math.abs(plane.p.z - 14) < .01, `flew ${plane.p.z}`); assert.equal(blows(plane, 1.3, 'a'), 1);
+  const pow = cast('dz_superhero', 2); assert.equal(pow.hits.length, 0, 'a short wind-up'); pow.run(.3); assert.deepEqual(pow.hits.map(h => [h.id, h.amount, h.stun]), [['a', 30, .8], ['b', 30, .8]]);
+  const tower = cast('dz_superhero', 3); assert.equal(tower.sim.defenseBonus, 60); tower.run(2); assert.equal(tower.effects.filter(e => e.look === 'toyblock').length, 5); assert.ok(blows(tower, 2, 'c') >= 1, 'the fourth block reaches eight metres'); tower.run(4.1); assert.equal(tower.sim.defenseBonus, 0);
+});
+
+test('shadow ninja: cranes find their creature, the paper doll stays behind, the thread ties, the crescents share themselves out', () => {
+  const cranes = cast('dz_ninja', 0); assert.equal(cranes.sim.projectiles.length, 6); cranes.run(2); assert.equal(blows(cranes, 1), 6, 'every crane arrives');
+  const swap = cast('dz_ninja', 1); assert.equal(swap.sim.allies[0].kind, 'doll'); assert.deepEqual([swap.sim.allies[0].x, swap.sim.allies[0].z], [0, 0]); assert.equal(swap.sim.speedBonus, .3); swap.run(.3); assert.ok(Math.abs(swap.p.z - 7) < .01); assert.ok(swap.sim.statuses.stealth > 3, 'hidden');
+  swap.sim.disguise('dz_ninja', 2); swap.run(.3); assert.equal(swap.hits[0].amount, Math.round(10 * 1.8 * 2.5), 'the first blow from hiding'); assert.equal(swap.hits[1].amount, 18, 'only the first');
+  const thread = cast('dz_ninja', 2); thread.run(.3); assert.deepEqual(thread.hits.map(h => [h.amount, h.stun]), [[18, 1.8], [18, 1.8], [18, 1.8]]);
+  const moon = cast('dz_ninja', 3); assert.ok(moon.sim.statuses.invuln > 1); moon.run(1.5); assert.equal(blows(moon, 1.7), 8);
+  const empty = arena(); empty.targets.length = 0; assert.equal(empty.sim.disguise('dz_ninja', 2), false, 'nobody near: nothing is spent'); assert.equal(empty.sim.disguise('dz_ninja', 3), false);
+});
+
+test('archmage: stars circle, the page leaves ink behind, a creature hangs upside down, the constellation comes down last', () => {
+  const stars = cast('dz_mage', 0); stars.run(6.1); assert.ok(blows(stars, .8, 'a') >= 4, `${blows(stars, .8, 'a')} hits`); assert.equal(blows(stars, .8, 'c'), 0);
+  const s = orbit(0, 3, .5, DZ.orbitstars.spin, 2.8); assert.ok(Math.abs(Math.hypot(s.x, s.z) - 2.8) < 1e-9, 'the picture and the hit use one circle');
+  const page = arena([{ x: 1, z: 0 }]); page.sim.disguise('dz_mage', 1); assert.ok(Math.abs(Math.hypot(page.p.x, page.p.z) - 8) < .01); assert.ok(page.sim.statuses.invuln >= .6); page.run(.7); assert.equal(blows(page, 1.2, 'x0'), 1, 'the ink lands where the page was turned'); assert.ok(page.statuses.some(t => t.id === 'x0' && t.kind === 'slow' && t.d === 3));
+  const up = cast('dz_mage', 2); assert.ok(up.statuses.filter(t => t.kind === 'stun' && t.d === 2.5).length >= 2); assert.equal(blows(up, 2), 0); up.run(2.6); assert.ok(blows(up, 2) >= 2, 'they come down');
+  const sky = cast('dz_mage', 3); sky.run(.9); assert.equal(sky.hits.length, 0); sky.run(.2); assert.equal(blows(sky, 4), 3); assert.equal(sky.hits[0].stun, 1.2);
+});
+
+test('sun knight: lance, leap, a banner to stand under, a sunrise that dazzles and heals', () => {
+  const lance = cast('dz_knight', 0); lance.run(.2); assert.ok(blows(lance, 2.8, 'a') === 1 && blows(lance, 2.8, 'b') === 0, 'a narrow beam');
+  const leap = cast('dz_knight', 1); leap.run(.6); assert.ok(Math.abs(leap.p.z - 8) < .01); assert.equal(blows(leap, 2.2, 'c'), 1); assert.equal(blows(leap, 2.2, 'a'), 0, 'only where it lands');
+  const banner = cast('dz_knight', 2); banner.run(.1); assert.equal(banner.sim.defenseBonus, 60); banner.run(8); assert.ok(Math.abs(banner.healed() - 8 * .03) < 1e-9, `healed ${banner.healed()}`); assert.equal(banner.sim.defenseBonus, 0);
+  const away = cast('dz_knight', 2); away.run(.1); away.p.z = 9; away.run(3); assert.ok(away.healed() < .07, 'only under the banner');
+  const rise = cast('dz_knight', 3); rise.run(1.5); assert.equal(blows(rise, 1.3, 'a'), 4); assert.ok(rise.statuses.some(t => t.kind === 'blind' && t.d === 2.5)); assert.ok(Math.abs(rise.healed() - .12) < 1e-9);
+});
+
+test('battle robot: gears come back, magnets pull, the key winds up, the train circles', () => {
+  const gears = cast('dz_mecha', 0); gears.run(2.5); assert.equal(blows(gears, 1.2, 'a'), 6, 'all three pass so near, out and home again'); assert.equal(gears.sim.projectiles.length, 0, 'caught');
+  const magnet = cast('dz_mecha', 1); magnet.run(.3); assert.ok(Math.abs(Math.hypot(magnet.targets[0].x, magnet.targets[0].z) - 2.3) < .01, 'pulled close'); assert.equal(blows(magnet, 2.4), 3); assert.equal(magnet.hits[0].stun, 1.2);
+  const key = cast('dz_mecha', 2); assert.equal(key.sim.speedBonus, .35); assert.equal(key.sim.defenseBonus, 60); key.run(1); assert.equal(key.hits[0].amount, Math.round(10 * .55 * 1.3), 'sparks, 30% stronger while wound up');
+  const train = cast('dz_mecha', 3, [{ x: 4.2, z: 0 }]); assert.ok(Math.abs(train.healed() - .3) < 1e-9); train.run(6.1); assert.ok(blows(train, 1.3, 'x0') >= 2, 'met at every round');
+});
+
+test('tyrannosaur: bone, tail spring, three stomps, a stampede of little ones', () => {
+  const bone = cast('dz_dino', 0); bone.run(2.5); assert.equal(blows(bone, 1.8, 'a'), 2);
+  const tail = cast('dz_dino', 1); tail.run(.6); assert.ok(Math.abs(tail.p.z - 9) < .01); assert.equal(blows(tail, 1.8, 'c'), 1);
+  const stomp = cast('dz_dino', 2); assert.ok(Math.abs(stomp.healed() - .12) < 1e-9); stomp.run(1.1); assert.deepEqual(stomp.hits.filter(h => h.id === 'a').map(h => [h.amount, h.stun]), [[10, 0], [10, 0], [10, 1.8]]);
+  const herd = cast('dz_dino', 3); herd.run(3.6); assert.equal(blows(herd, 1.2, 'a'), 6); assert.equal(blows(herd, 1.2, 'c'), 6);
+});
+
+test('flower fairy: pollen, a tulip at each end of the hop, bells that put to sleep, a garden with sunflowers', () => {
+  const pollen = cast('dz_fairy', 0); pollen.run(5.1); assert.equal(blows(pollen, .4, 'a'), 10); assert.ok(Math.abs(pollen.healed() - .3) < 1e-9, `healed ${pollen.healed()}`);
+  const hop = cast('dz_fairy', 1, [{ x: 0, z: 1.5 }, { x: 1, z: 9 }]); hop.run(.6); assert.ok(blows(hop, 1.3, 'x0') === 1 && blows(hop, 1.3, 'x1') === 1);
+  const bells = cast('dz_fairy', 2, [{ x: 2, z: 2, boss: true }]); assert.ok(bells.statuses.some(t => t.id === 'a' && t.kind === 'stun' && t.d === 4)); assert.ok(bells.statuses.some(t => t.id === 'x0' && t.kind === 'slow'), 'a boss is only drowsy'); assert.equal(bells.hits.length, 0, 'nobody is hurt'); assert.ok(Math.abs(bells.healed() - .15) < 1e-9);
+  const garden = cast('dz_fairy', 3); garden.run(9); assert.ok(blows(garden, .5) >= 12, 'the sunflowers shoot by themselves'); assert.ok(Math.abs(garden.healed() - 16 * .045) < 1e-9, `healed ${garden.healed()}`);
+});
+
+test('pirate captain: treasure marks, the bathtub splashes, the whirlpool gathers, the kraken hugs', () => {
+  const chest = cast('dz_pirate', 0); chest.run(.6); assert.equal(blows(chest, 2.5, 'a'), 1); assert.ok(chest.sim.marked.has('a')); chest.sim.disguise('dz_knight', 0); chest.run(.2); assert.equal(chest.hits.at(-1)!.amount >= 28, true); assert.ok(chest.hits.some(h => h.amount === 42), 'marked creatures take half as much again');
+  const tub = cast('dz_pirate', 1); tub.run(.6); assert.equal(blows(tub, 1.8, 'a'), 1); assert.ok(tub.statuses.some(t => t.id === 'c' && t.kind === 'slow' && t.d === 2));
+  const pool = cast('dz_pirate', 2); pool.run(3.8); assert.ok(pool.targets.slice(0, 2).every(t => Math.hypot(t.x, t.z - 3) < .6), 'gathered in the middle'); assert.equal(blows(pool, .5, 'a'), 7);
+  const kraken = cast('dz_pirate', 3); kraken.run(2); assert.equal(kraken.effects.filter(e => e.look === 'tentacle').length, 6); assert.ok(blows(kraken, 1.5, 'a') >= 3); assert.ok(kraken.hits.every(h => h.stun === .8));
+});
+
+test('vampire count: tomatoes mend, the cape cocoon opens in roses, mist follows the walk, a waltz of eight beats', () => {
+  const tomato = cast('dz_vampire', 0); tomato.run(1.2); assert.ok(blows(tomato, 1.7) >= 3); assert.ok(Math.abs(tomato.healed() - .06) < .0401 && tomato.healed() > .05, `healed ${tomato.healed()}: never more than 6% in one second`);
+  const cape = cast('dz_vampire', 1); assert.equal(cape.sim.statuses.invuln, 1.6); assert.ok(Math.abs(cape.healed() - .2) < 1e-9); cape.run(1.7); assert.equal(blows(cape, 3, 'a'), 1);
+  const mist = cast('dz_vampire', 2); assert.equal(mist.sim.speedBonus, .45); for (let i = 0; i < 40; i++) { mist.p.z = i * .12; mist.sim.update(.1); } assert.ok(mist.effects.filter(e => e.look === 'mist').length >= 9); assert.ok(blows(mist, .6, 'a') >= 3, 'the trail stings'); assert.ok(blows(mist, .6, 'a') <= 9, 'clouds that overlap do not add up');
+  const waltz = cast('dz_vampire', 3); waltz.run(6.2); assert.equal(blows(waltz, 1, 'a'), 8); assert.ok(Math.abs(waltz.healed() - .24) < 1e-9);
+});
+
+test('snowman: carrots, a sled that leaves ice, a snow angel, a globe that bursts at the end', () => {
+  const carrots = cast('dz_snowman', 0); assert.equal(carrots.sim.projectiles.length, 3); carrots.run(1); assert.equal(blows(carrots, 1.5, 'a'), 3, 'all three so near');
+  const sled = arena([{ x: .5, z: 6 }]); sled.sim.disguise('dz_snowman', 1); sled.run(.6); assert.ok(Math.abs(sled.p.z - 11) < .01); sled.run(1); assert.ok(sled.statuses.some(t => t.id === 'x0' && t.kind === 'slow' && t.d === 1), 'the ice stays');
+  const angel = cast('dz_snowman', 2); assert.equal(blows(angel, 1.4, 'a'), 1); assert.ok(angel.statuses.some(t => t.id === 'a' && t.kind === 'stun' && t.d === 2.5)); assert.ok(Math.abs(angel.healed() - .15) < 1e-9);
+  const globe = cast('dz_snowman', 3); globe.run(3.9); assert.equal(blows(globe, 3), 0); globe.run(.2); assert.ok(blows(globe, 3, 'a') === 1 && blows(globe, .45, 'a') === 8);
 });
 
 test('uniform behaviours: cover, whistle, lighthouse, torch, flare', () => {

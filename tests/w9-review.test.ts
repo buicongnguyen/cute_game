@@ -19,9 +19,9 @@ test('giveGear replaces what the helper wore without touching the bag', () => {
   assert.equal(F.giveGear(s, 'sprout', 'hat_cowboy'), true); assert.deepEqual(s.bag, bag); assert.equal(f.gear.hat, 'hat_cowboy');
 });
 
-test('feed crops are only cheap quick ones: radish, carrot, pumpkin, mint; never fruit trees or seed crops', () => {
+test('feed crops are only cheap quick ones: radish, carrot, mint, chili; never fruit trees or seed crops', () => {
   const feed = Object.keys(M.CROPS).filter(M.isFeedCrop).sort();
-  assert.deepEqual(feed, ['carrot', 'mint', 'pumpkin', 'radish']);
+  assert.deepEqual(feed, ['carrot', 'chili', 'mint', 'radish']);
   const s = home(); s.bag = { apple: 3, iceberry: 2, melon: 4 };
   assert.equal(M.feedCrop(s), null, 'no automatic feed from valuable crops');
   assert.equal(M.playerFeedCrop(s), null, 'the Feed buttons never default to a valuable crop (the player may still pick one)');
@@ -33,9 +33,10 @@ test('auto-feed skips young animals and animals whose time saved is worth less t
   const pig = M.buyAnimal(s, 'pig', T0)!, chicken = M.buyAnimal(s, 'chicken', T0)!;
   assert.equal(M.autoFeedCrop(s, pig, T0), null, 'young');
   const adult = M.adultAt(pig);
-  assert.equal(M.autoFeedCrop(s, pig, adult), 'carrot', 'truffle 80 x half a cycle = 40 >= carrot 9');
-  assert.equal(M.autoFeedCrop(s, chicken, adult), null, 'egg 6 x half = 3 < carrot 9');
-  s.bag = { pumpkin: 3 }; assert.equal(M.autoFeedCrop(s, pig, adult), 'pumpkin');
+  assert.equal(M.autoFeedCrop(s, pig, adult), 'carrot', 'truffle 80 x half a cycle = 40 >= carrot 8');
+  assert.equal(M.autoFeedCrop(s, chicken, adult), null, 'egg 6 x half = 3 < carrot 8');
+  s.bag = { pumpkin: 3 }; assert.equal(M.autoFeedCrop(s, pig, adult), null, 'a pumpkin (48) is worth more than the time it saves');
+  s.bag.chili = 1; assert.equal(M.autoFeedCrop(s, pig, adult), 'chili');
   // The player can still feed the chicken any crop by hand.
   assert.equal(M.feedAnimal(s, chicken.uid, adult, 'pumpkin'), 'pumpkin');
 });

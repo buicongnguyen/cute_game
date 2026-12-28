@@ -95,7 +95,7 @@ test('strength: a crowd controller in the middle of the table, and nobody else m
   assert.ok(rank >= 6 && rank <= 12, `rank ${rank} of ${all.length}`);
   // It is the best at nothing, so the 100 of every axis (and with it every other disguise's score and price) is what it was.
   for (const axis of AXES) { assert.ok(p.raw[axis] < axisBest()[axis], axis); assert.ok(p.scores[axis] < 100, axis); assert.ok(p.raw[axis] > 0, `${axis}: it does a little of everything`); }
-  assert.deepEqual(Object.fromEntries(all.filter(x => x.id !== ID).map(x => [x.id, ITEMS[x.id].price])), { dz_superhero: 600, dz_ninja: 550, dz_mage: 410, dz_knight: 480, dz_mecha: 530, dz_dino: 300, dz_fairy: 480, dz_army: 380, dz_navy: 400, dz_aodai: 420, dz_aodai_man: 310, dz_usa: 510, dz_vietnam: 320, dz_pirate: 300, dz_vampire: 440, dz_snowman: 530 });
+  assert.deepEqual(Object.fromEntries(all.filter(x => x.id !== ID).map(x => [x.id, ITEMS[x.id].price])), { dz_superhero: 580, dz_ninja: 540, dz_mage: 420, dz_knight: 440, dz_mecha: 510, dz_dino: 350, dz_fairy: 540, dz_army: 420, dz_navy: 430, dz_aodai: 440, dz_aodai_man: 340, dz_usa: 540, dz_vietnam: 340, dz_pirate: 480, dz_vampire: 500, dz_snowman: 500 });
   assert.equal(ITEMS[ID].price, Math.round(p.total / 6) * 10); assert.equal(ITEMS[ID].sell, Math.round(ITEMS[ID].price! * .55 / 10) * 10);
 });
 

@@ -34,20 +34,20 @@ test('the audit: which moves swing, thrust, sweep, spin, slam or dash, and which
   const table: Record<string, WindClass[]> = {};
   for (const { id, slot } of moves) (table[id] ??= []).push(windClass(id, slot, DISGUISES[id].weapon.kind)!);
   assert.deepEqual(table, {
-    dz_superhero: ['thrust', 'none', 'slam', 'none', 'none'], dz_ninja: ['swing', 'none', 'none', 'thrust', 'none'], dz_mage: ['none', 'none', 'none', 'none', 'none'],
-    dz_knight: ['swing', 'none', 'dash', 'none', 'slam'], dz_mecha: ['none', 'none', 'none', 'none', 'none'], dz_dino: ['swing', 'thrust', 'sweep', 'none', 'none'],
-    dz_fairy: ['none', 'none', 'none', 'none', 'none'], dz_army: ['none', 'none', 'none', 'none', 'none'], dz_navy: ['swing', 'spin', 'dash', 'none', 'none'],
+    dz_superhero: ['thrust', 'spin', 'dash', 'thrust', 'none'], dz_ninja: ['swing', 'none', 'dash', 'none', 'spin'], dz_mage: ['none', 'none', 'none', 'none', 'none'],
+    dz_knight: ['swing', 'thrust', 'dash', 'none', 'none'], dz_mecha: ['none', 'none', 'none', 'none', 'none'], dz_dino: ['swing', 'none', 'dash', 'slam', 'none'],
+    dz_fairy: ['none', 'none', 'dash', 'none', 'none'], dz_army: ['none', 'none', 'none', 'none', 'none'], dz_navy: ['swing', 'spin', 'dash', 'none', 'none'],
     dz_aodai: ['none', 'none', 'dash', 'sweep', 'none'], dz_aodai_man: ['swing', 'swing', 'none', 'spin', 'none'], dz_usa: ['none', 'dash', 'none', 'none', 'none'],
-    dz_vietnam: ['none', 'none', 'dash', 'slam', 'none'], dz_pirate: ['none', 'none', 'thrust', 'none', 'none'], dz_vampire: ['swing', 'none', 'none', 'none', 'none'],
-    dz_snowman: ['none', 'none', 'none', 'none', 'none'], dz_dawnstar: ['none', 'sweep', 'none', 'dash', 'none'],
+    dz_vietnam: ['none', 'none', 'dash', 'slam', 'none'], dz_pirate: ['none', 'none', 'dash', 'none', 'none'], dz_vampire: ['swing', 'none', 'none', 'none', 'none'],
+    dz_snowman: ['none', 'none', 'dash', 'none', 'none'], dz_dawnstar: ['none', 'sweep', 'none', 'dash', 'none'],
   });
   const windy = moves.filter(m => windClass(m.id, m.slot, DISGUISES[m.id].weapon.kind) !== 'none');
-  assert.equal(windy.length, 25, '7 basic attacks and 18 skills'); assert.equal(windy.filter(m => m.slot).length, 18);
+  assert.equal(windy.length, 30, '7 basic attacks and 23 skills'); assert.equal(windy.filter(m => m.slot).length, 23);
 });
 
 test('the size rule: no wind is drawn past what its move hits (within 15%), and each lines up with its skill\'s own numbers', () => {
   for (const [effect, rule] of Object.entries(SKILL_WIND)) {
-    if (rule.cls === 'none') { assert.ok(['spell', 'shot', 'summon', 'buff', 'shout', 'form'].includes(rule.why), effect); continue; }
+    if (rule.cls === 'none') { assert.ok(['spell', 'shot', 'summon', 'buff', 'shout'].includes(rule.why), effect); continue; }
     assert.match(rule.color, /^#[0-9a-f]{6}$/, effect); assert.ok(rule.hit > 0 && rule.reach > 0 && rule.at >= 0, effect);
     assert.ok(rule.reach <= rule.hit * 1.15 + 1e-9, `${effect}: drawn to ${rule.reach} m, hits ${rule.hit} m`);
     assert.ok(rule.arm === 'blade' || rule.arm === 'fists', effect);
@@ -58,14 +58,15 @@ test('the size rule: no wind is drawn past what its move hits (within 15%), and 
   }
   const R = SKILL_WIND as Record<string, WindRule & { hit: number; reach: number; at: number }>;
   // The radius, the reach and the moment of each are the skill's own (combat.ts DZ, the effect's cast in CombatSimulation).
-  assert.equal(R.dive.hit, DZ.dive.radius); assert.equal(R.dive.at, DZ.dive.delay);
-  assert.equal(R.knightcharge.hit, DZ.knightcharge.speed * DZ.knightcharge.time); assert.equal(R.holy.hit, DZ.holy.radius); assert.equal(R.holy.at, DZ.holy.delay);
-  assert.equal(R.tail.hit, DZ.tail.radius); assert.equal(R.devour.hit, DZ.devour.reach); assert.equal(R.hook.hit, DZ.hook.range); assert.equal(R.anchor.hit, 4.4); assert.equal(R.anchor.at, .15);
+  assert.equal(R.capewhirl.hit, DZ.capewhirl.radius); assert.equal(R.comicpow.hit, DZ.comicpow.length); assert.equal(R.comicpow.at, DZ.comicpow.delay); assert.equal(R.sunlance.hit, DZ.sunlance.length); assert.equal(R.sunlance.at, DZ.sunlance.delay);
+  for (const e of ['paperplane', 'shadowswap', 'sunleap', 'tailspring', 'tuliphop', 'bathtub', 'sled'] as const) assert.equal(R[e].hit, DZ[e].speed * DZ[e].time, e);
+  assert.equal(R.sunleap.at, DZ.sunleap.time); assert.equal(R.bigstomps.hit, DZ.bigstomps.radius); assert.equal(R.anchor.hit, 4.4); assert.equal(R.anchor.at, .15);
   assert.equal(R.surfride.hit, DZ.surfride.speed * DZ.surfride.time); assert.equal(R.ribbon.hit, DZ.ribbon.speed * DZ.ribbon.time); assert.equal(R.fan.hit, DZ.fan.radius);
   assert.equal(R.ink.hit, DZ.ink.radius); assert.equal(R.eagle.hit, 9); assert.equal(R.bamboo.hit, DZ.bamboo.speed * DZ.bamboo.time); assert.equal(R.drum.hit, DZ.drum.radius);
   const fan = SKILL_WIND.fan as WindRule & { span: number }; assert.ok(fan.span <= 2 * Math.acos(DZ.fan.cone), 'the fan\'s gust stays inside the cone it hits');
   const drum = SKILL_WIND.drum as WindRule & { beats: number[] }; assert.deepEqual(drum.beats.map(b => +b.toFixed(2)), [0, .35, .7], 'one pound for each beat of the drum');
-  const dashes = Object.entries(SKILL_WIND).filter(([, r]) => r.cls === 'dash').map(([e]) => e).sort(); assert.deepEqual(dashes, ['bamboo', 'eagle', 'knightcharge', 'ribbon', 'sparklestep', 'surfride']);
+  const stomps = SKILL_WIND.bigstomps as WindRule & { beats: number[] }; assert.equal(stomps.beats.length, DZ.bigstomps.count, 'one pound for each stomp');
+  const dashes = Object.entries(SKILL_WIND).filter(([, r]) => r.cls === 'dash').map(([e]) => e).sort(); assert.deepEqual(dashes, ['bamboo', 'bathtub', 'eagle', 'paperplane', 'ribbon', 'shadowswap', 'sled', 'sparklestep', 'sunleap', 'surfride', 'tailspring', 'tuliphop']);
   assert.equal(R.lasso.hit, DZ.lasso.radius); assert.equal(R.sparklestep.hit, DZ.sparklestep.speed * DZ.sparklestep.time);
   const lasso = SKILL_WIND.lasso as WindRule & { span: number }; assert.ok(lasso.span <= 2 * Math.acos(DZ.lasso.cone), 'the ribbon stays inside the cone it catches');
   // A burst thrown by a stab or a bite: the punch's own wind, never further from the explorer than the rule says.
@@ -73,9 +74,9 @@ test('the size rule: no wind is drawn past what its move hits (within 15%), and 
 });
 
 test('gameplay numbers are untouched: the skill tables, the swing and the punch are what they were', () => {
-  assert.deepEqual(DZ.dive, { ahead: 4, radius: 5, power: 2, flying: 4, lift: 2.2, delay: .18, guard: .5 }); assert.deepEqual(DZ.backstab, { range: 12, power: 3.2 });
-  assert.deepEqual(DZ.knightcharge, { speed: 22, time: .5, grab: 2, radius: 3, power: 2.5, knock: 4, lift: 1.5 }); assert.deepEqual(DZ.holy, { range: 14, fallback: 6, delay: .6, radius: 3.5, power: 4.5, lift: 1.25 });
-  assert.deepEqual(DZ.devour, { reach: 3.2, below: .4, heal: .25, power: 3 }); assert.deepEqual(DZ.tail, { radius: 3.6, power: 1.8, knock: 6 }); assert.deepEqual(DZ.hook, { range: 14, power: 1.2, slow: 2, gap: 1.5 });
+  assert.deepEqual(DZ.capewhirl, { time: 1.5, hits: 5, radius: 3.4, power: .65, knock: 1.2 }); assert.deepEqual(DZ.comicpow, { length: 7, width: 2, delay: .2, power: 3, stun: .8, knock: 5 });
+  assert.deepEqual(DZ.sunlance, { length: 9, width: 1.8, delay: .12, power: 2.8 }); assert.deepEqual(DZ.sunleap, { speed: 16, time: .5, radius: 3.2, power: 2.2, stun: .8, knock: 3, lift: 1 });
+  assert.deepEqual(DZ.tailspring, { speed: 18, time: .5, radius: 3.2, power: 1.8, knock: 4 }); assert.deepEqual(DZ.bigstomps, { count: 3, gap: .4, radius: 3.6, power: 1, stun: 1.8, heal: .12 });
   assert.deepEqual(DZ.surfride, { speed: 26, time: .35, power: 1.4 }); assert.deepEqual(DZ.ribbon, { speed: 24, time: .35, boost: .3, boostTime: 3 }); assert.deepEqual(DZ.fan, { radius: 7, cone: .64, power: 1.2, knock: 5, slow: 3 });
   assert.deepEqual(DZ.ink, { radius: 5, stun: 3, power: .8 }); assert.deepEqual(DZ.bamboo, { speed: 16, time: .5, radius: 3, power: 1.4, knock: 2 }); assert.deepEqual(DZ.drum, { beats: 3, gap: .35, radius: 7, power: .6, knock: 2.5, stun: 1.5 });
   assert.equal(SWING.time, .25); assert.equal(SWING.contact, .07); assert.equal(PUNCH.contact, .07); assert.equal(TRAIL.life, .16); assert.equal(WIND.life, .28); assert.equal(SPIN.hold, 1.45); assert.equal(CUTS.length, 3);

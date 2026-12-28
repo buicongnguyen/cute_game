@@ -6,8 +6,8 @@
  * (jump-rules.ts pressKind 'air'):
  *
  *   'air'     It is cast where the explorer is. The explorer hangs AIR_CASTING.hang s in a casting pose and goes on with
- *             the jump. `at` says where the cast begins: 'body' = at the explorer's own height (shots, beams, hooks,
- *             shields and puffs start up there and shots fly down to their target); 'ground' = on the ground under the
+ *             the jump. `at` says where the cast begins: 'body' = at the explorer's own height (shots, punches, shields
+ *             and puffs start up there and shots fly down to their target); 'ground' = on the ground under the
  *             explorer (a summon set down, a shout's ring, a flower ring); 'far' = on a spot away from the explorer
  *             (a strike called down on the enemy), which is on the ground wherever it is cast from.
  *   'plunge'  A ground skill (a slam, a ring, a wall, a rink, a ground charge, a ground form). The explorer drops at
@@ -15,8 +15,7 @@
  *             the higher the press was. No dive strike is added on top, each hit obeys the dive's cap on a boss, and
  *             the cooldown starts when the skill is cast (a plunge that finds no target costs nothing).
  *   'move'    A movement skill takes the jump over, so the hero is never moved twice: a 'glide' holds the height for
- *             the dash and then falls; a 'blink' arrives at the same height and hangs a moment; a blink that 'lands'
- *             arrives on the ground behind its target; a 'flight' ends the jump and carries the height into the flight.
+ *             the dash and then falls; a 'blink' arrives at the same height and hangs a moment; a 'flight' ends the jump and carries the height into the flight.
  *
  * A press too late in the fall, or during a dive, is kept and becomes the ordinary ground cast on landing (main.ts
  * bufferPress), so nothing is lost. With the 'Jump and air combat' switch off, or online, nobody is in the air and none
@@ -25,31 +24,31 @@
 import { DIVE, JUMP, MAX_HEIGHT } from './jump-rules.ts';
 
 export type AirCastClass = 'air' | 'plunge' | 'move';
-export interface AirCastRule { cls: AirCastClass; at?: 'body' | 'ground' | 'far'; how?: 'glide' | 'blink' | 'land' | 'flight' | 'leap' }
+export interface AirCastRule { cls: AirCastClass; at?: 'body' | 'ground' | 'far'; how?: 'glide' | 'blink' | 'flight' }
 const body: AirCastRule = { cls: 'air', at: 'body' }, ground: AirCastRule = { cls: 'air', at: 'ground' }, far: AirCastRule = { cls: 'air', at: 'far' }, plunge: AirCastRule = { cls: 'plunge' };
 const move = (how: NonNullable<AirCastRule['how']>): AirCastRule => ({ cls: 'move', how });
 /** The class of every disguise skill, by its effect id (combat.ts DISGUISE_KITS). A skill without a row fails tests/air-cast.test.ts. */
 export const AIR_CAST: Readonly<Record<string, AirCastRule>> = {
-  // Superhero: flight takes the jump over; the meteor dive is a real dive that still leaps ahead; the gaze and the throw start up there
-  flight: move('flight'), dive: { cls: 'plunge', how: 'leap' }, sweep: body, boulder: body,
+  // Superhero: the plane holds its height; the punch and the whirling cape start up there; the blocks fall along the ground
+  capewhirl: body, paperplane: move('glide'), comicpow: body, blocktower: ground,
   // Shadow ninja
-  clones: ground, stealth: body, backstab: move('land'), smoke: plunge,
+  papercranes: body, shadowswap: move('glide'), moonthread: body, crescentdance: body,
   // Archmage
-  fireball: body, teleport: move('blink'), sheep: far, blackhole: far,
+  orbitstars: body, pageturn: move('blink'), upsidedown: far, constellation: far,
   // Sun knight
-  block: body, knightcharge: plunge, taunt: ground, holy: far,
+  sunlance: body, sunleap: plunge, sunbanner: ground, sunrise: ground,
   // Battle robot
-  tank: plunge, turret: ground, missiles: body, energyshield: body,
+  flyinggears: body, magnethands: body, windup: body, toytrain: ground,
   // Tyrannosaur
-  devour: plunge, tail: plunge, roar: ground, giant: plunge,
+  bonerang: body, tailspring: plunge, bigstomps: plunge, stampede: ground,
   // Flower fairy
-  heal: ground, hover: move('flight'), charm: far, tree: ground,
+  pollen: ground, tuliphop: move('glide'), lullaby: body, secretgarden: ground,
   // Pirate captain
-  cannon: ground, hook: body, parrot: body, broadside: far,
+  treasure: far, bathtub: plunge, whirlpool: far, kraken: far,
   // Vampire count
-  drain: body, bats: body, batcircle: body, bloodnova: plunge,
+  tomato: body, capecocoon: body, eveningmist: ground, midnightwaltz: ground,
   // Snowman
-  snowball: ground, decoy: ground, icefloor: plunge, iceage: plunge,
+  carrots: body, sled: plunge, snowangel: plunge, snowglobe: plunge,
   // Army soldier
   popgun: body, sandbag: plunge, flare: far, airdrop: far,
   // Navy sailor

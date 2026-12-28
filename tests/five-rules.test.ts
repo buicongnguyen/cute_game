@@ -158,10 +158,10 @@ test('main.ts: the streak counts the explorer\'s own counted hits (never a pet\'
   assert.ok(note.indexOf('if(!comboMeter.hit(kind))return;') < note.indexOf('streak.hit()'), 'one swing through a crowd counts once, like the chain');
   assert.match(note, /const mile=streak\.hit\(\);if\(mile\)\{const text=t\('UNTOUCHED ×\{n\}!',\{n:mile\}\);/);
   assert.match(main, /combat\.edge\.bonus=actionHandler\?1:streak\.bonus;/); assert.doesNotMatch(main, /comboMeter\.bonus|v\.bonus/, 'the ramp of the timed chain is gone, so the two cannot stack');
-  // onDamage: a dodge, a block, a shield and the moment after a hit all return before the streak is touched.
+  // onDamage: a dodge, a shield and the moment after a hit all return before the streak is touched.
   const hurt = main.slice(main.indexOf('world.onDamage=('), main.indexOf('world.onHazardEnemy='));
   const at = hurt.indexOf('if(airOn())streak.hurt(damage);'); assert.ok(at > 0);
-  for (const earlier of ['dodges(cls,world.jump.height)', 'if(!(amount>0))return;', 'combatTimers.invulnerable>0||combat.invulnerable', 'combat.blocks(from)']) assert.ok(hurt.indexOf(earlier) >= 0 && hurt.indexOf(earlier) < at, earlier);
+  for (const earlier of ['dodges(cls,world.jump.height)', 'if(!(amount>0))return;', 'combatTimers.invulnerable>0||combat.invulnerable']) assert.ok(hurt.indexOf(earlier) >= 0 && hurt.indexOf(earlier) < at, earlier);
   assert.match(hurt, /state\.hp=Math\.max\(0,state\.hp-damage\);[^\n]*comboMeter\.break\(\);if\(airOn\(\)\)streak\.hurt\(damage\);/, 'the timed chain ends too, and is summed up');
   // Knock-out, a reset fight and the switch going off drop it; the counter shows it with the bonus it gives.
   assert.match(main, /function clearPower\(\)\{powerCharge\.clear\(\);streak\.clear\(\);/); assert.match(main, /comboMeter\.reset\(\);streak\.clear\(\);attackHold\.clear\(\);/); assert.match(main, /powerCharge\.step\(dt\);streak\.step\(dt\);/);

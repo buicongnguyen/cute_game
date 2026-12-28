@@ -173,13 +173,6 @@ test('follow-up damage cannot shorten an active crowd-control stun',()=>{
   const w=world();const enemy=w.spawnSpecies('mushroom',3,0,0)!;w.damageEnemy(enemy,1,3);w.damageEnemy(enemy,1,0);assert.equal(enemy.stun,3);
 });
 
-test('charmed ranged creatures shoot other enemies without hurting their explorer',()=>{
-  const w=world();w.planet='candy';w.environment=new EnvironmentSimulation(createEnvironmentLayout('candy'));w.position.set(2,0,0);const shooter=w.spawnSpecies('lollipop',0,0,0)!,target=w.spawnSpecies('jelly',5,0,1)!;
-  target.stun=999;w.statusEnemy(shooter,'charm',10);let playerDamage=0;w.onDamage=()=>playerDamage++;
-  for(let i=0;i<120&&target.hp===target.maxHp;i++)w.update(.025,true,false);
-  assert.ok(target.hp<target.maxHp);assert.equal(playerDamage,0);
-});
-
 test('boss slam warns before damaging everyone inside its area beyond melee reach',()=>{
   const w=world();w.environment=new EnvironmentSimulation(createEnvironmentLayout('home'));w.position.set(32,0,0);const e=w.spawnSpecies('bear',30,0,0)!;e.attackCount=1;let damage=0,remoteDamage=0;
   w.onDamage=n=>{damage+=n;};w.addRemotePlayer('friend',{x:34.4,z:0,hp:100});w.onRemoteDamage=()=>remoteDamage++;

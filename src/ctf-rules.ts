@@ -221,7 +221,6 @@ export function castAi(m: CtfMatch, id: string, index: number, tx: number, tz: n
       if (b.speed) { p.buffs.speed = b.speed; p.buffs.speedTime = Math.max(p.buffs.speedTime, b.time); }
       if (b.wisp && p.carrying === null) p.buffs.wisp = Math.max(p.buffs.wisp, b.wisp);
       if (b.evade) p.buffs.evade = Math.max(p.buffs.evade, b.evade);
-      if (b.giant) p.buffs.bigcap = Math.max(p.buffs.bigcap, b.giant);
       if (skill.heal) heal(m, id, p.maxHp * skill.heal, out);
       break;
     }

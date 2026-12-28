@@ -1,4 +1,3 @@
-import {disguiseForm} from './disguise-form.ts';
 import { t } from './i18n.ts';
 import {interactGap} from './interact-pick.ts';
 import {TITAN_BY_PLANET} from './titan-content.ts';
@@ -20,7 +19,7 @@ import { inSafeZone, keepsOff, onOwnGround } from './safe-zone.ts';
 import { buildPond } from './pond-view.ts';
 import { circlesAt, holdsHero, ignoreRetarget, nearRay, pickCircle, pickScale, RAYCAST_ONLY, type PickCircle } from './picking.ts';
 import * as T from 'three';
-import {superheroFlightPose,clearSuperheroFlightPose} from './flight-pose.ts';
+import {planePose,clearPlanePose} from './flight-pose.ts';
 import { manageSceneMatrices, updateSceneMatrices, freezeStaticTree } from './scene-matrices.ts';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { disposeOwnedTextures, keepAlive } from './dispose-tree.ts';
@@ -45,14 +44,14 @@ import { lateArtParts, type LateArt } from './late-art.ts';
 import type { RoamArea } from './farm-roam.ts';
 import { STARTING_PLOTS, MAX_EXTRA_PLOTS } from './content.ts';
 import { approach, blocked, clearSegment, findRoute, nearbyObstacles, someObstacleNear, WORLD_BOUNDS, type Point, type NavigationOptions } from './navigation.ts';
-import { attackRange, decoyPoint, DECOY, DZ, type DecoyPose } from './combat.ts';
+import { attackRange, decoyPoint, DECOY, type DecoyPose } from './combat.ts';
 import { type SaveState, type PlanetId, PLANETS, cropProgress, giftAvailable, maxHp } from './model.ts';
 import * as M from './model.ts';
 import { isGun } from './weapon-pair.ts';
 import {EnvironmentSimulation,createEnvironmentLayout,environmentWalkable,inWater,terrainHeight,zoneAt,type EnvironmentStatus,type EnvironmentEvent,type LightningState} from './environments.ts';
 import {EnvironmentView} from './environment-art.ts';
 import {buildDecoration} from './decorations-art.ts';
-import {bossCalloutText,bossPhase,bossSkill,bossTelegraphs,BOSS_WINDUPS,BOSS_TELEGRAPH_COLORS,CALLOUT_RANGE,CREATURE_TELEGRAPHS,telegraphProgress,hitControl,liftHeight,keepsChasing,BOSS_RESISTED,RESIST_SLOW,KNOCK_IMPULSE,BOSS_KNOCK,BOSS_REACH,BOSS_SKILLS,LEASH,type BossSkill} from './boss-patterns.ts';
+import {bossCalloutText,bossPhase,bossSkill,bossTelegraphs,BOSS_WINDUPS,BOSS_TELEGRAPH_COLORS,CALLOUT_RANGE,CREATURE_TELEGRAPHS,telegraphProgress,hitControl,liftHeight,keepsChasing,KNOCK_IMPULSE,BOSS_KNOCK,BOSS_REACH,BOSS_SKILLS,LEASH,type BossSkill} from './boss-patterns.ts';
 import {addOutlines,setOutlinesEnabled,showOutlines} from './outline.ts';
 import {viewWidth,viewHeight} from './viewport.ts';
 import {deferFlash,flashMaterialsOf,flashMaterialsSoFar} from './flash-materials.ts';
@@ -112,7 +111,7 @@ export interface Enemy { /** Its recoil from the last blow (hit-react.ts): looks
 /** A boss attacks faster as it weakens, like the reference (bundle @837714): ×0.7 below half health, ×0.6 once enraged.
  * Applies to its skills and its basic attacks and charges alike. */
 export const bossCooldownScale=(e:{boss:boolean;hp:number;maxHp:number;enraged?:boolean})=>e.boss?(e.hp<e.maxHp*.5?.7:1)*(e.enraged?.6:1):1;
-export interface AvatarVisual {size:number;stealth:boolean;shield:boolean;flight:number;bat:boolean}
+export interface AvatarVisual {size:number;stealth:boolean;shield:boolean;flight:number}
 export interface Enemy {titanAttacks?:TitanAttack[];titanLift?:number;/** The part of its full health a story guardian starts with (story/guardians.ts): `maxHp` is already that much smaller. */part?:number}
 /** A creature of the first fight (first-run.ts), and the ring its wind-up shows instead of its kind's own mark ('around': round itself, no ripple). */
 export interface Enemy {/** `tutorial` creatures go for the explorer inside the village's safe zone too (enemyTarget); no blow of theirs lands there but the lesson's. */tutorial?:boolean;warn?:{r:number;at:'self'|'front'|'target'|'around';color:string}}
@@ -179,8 +178,6 @@ export {DEFAULT_PIVOTS};
 // Creature AI level of detail, as in the reference: calm creatures farther than this from every explorer do not think.
 const AI_REST_RANGE=48,EXPLORER_RADIUS=.45,DIVE_RING=2.4;
 /** The AI numbers of a creature without its own definition, made once rather than per creature per step. */
-/** Disguises that show the flying pose while airborne (the fairy hovers upright-ish, the superhero glides). */
-const FLIGHT_POSE_DISGUISES:readonly string[]=['dz_superhero','dz_fairy'];
 const DEFAULT_AI={speed:2.4,reach:1.8,sight:6,behavior:'melee',cooldown:1.3,windup:.35,flying:false,titan:false} as const,DEFAULT_BOSS_AI={...DEFAULT_AI,sight:11} as const;
 /** A* steps for a creature walking home (about a 35 m square of 1 m cells): enough around fences and ponds, never a long stall. */
 /** Path steps a creature may spend at home: enough to round a hedge, not to search half the map when the river lies between (it waits on its bank). */
@@ -219,18 +216,16 @@ export class World {
   /** A creature or boss was seen to start a wind-up that ends in a blow `seconds` later (main.ts tells it as the telegraph event). */
   onTelegraph?: (e: Enemy, seconds: number) => void;
   joystickInput:Point|null=null;onRemotePlayerClick?:(id:string)=>void;
-  playerSizeScale=1;playerShield=false;playerBat=false;
+  playerShield=false;
   authoritativeAction?:(intent:{type:string;payload?:Record<string,unknown>})=>Promise<unknown>;
   private progressPending=new Set<string>();private titanView?:TitanAttackView;
-  environment!:EnvironmentSimulation;environmentView!:EnvironmentView;movementLocked=false;/** In the village or the cottage and hurt: home-care.ts heals 4x, the HUD shows a chip. */ homeRecovering=false;playerFlying=false;playerStealth=false;/** Extra move speed from a skill (combat.speedBonus): flight, vanish, tank mode, bat form, the ice rink. */ playerSpeedBonus=0;
+  environment!:EnvironmentSimulation;environmentView!:EnvironmentView;movementLocked=false;/** In the village or the cottage and hurt: home-care.ts heals 4x, the HUD shows a chip. */ homeRecovering=false;playerFlying=false;playerStealth=false;/** Extra move speed from a skill (combat.speedBonus): the paper plane, the mist, the sled's ice. */ playerSpeedBonus=0;
   networkRole:'host'|'peer'|null=null;remotePlayers=new Map<string,{mesh:T.Group;pose:RemotePose}>();/** Friends' account ids (online.ts keeps it current): their nameplates get a heart. */friendIds=new Set<string>();remoteRoot=new T.Group();
   onRemoteDamage:(id:string,amount:number,source?:'melee'|'shot'|'hazard',enemyId?:string)=>void=()=>{};
   /** This explorer's hittable summons (combat.decoys): creatures may go for them instead (combat.ts SUMMON_HP). */
   localDecoys?:()=>DecoyPose[];
   /** A creature's blow, shot or area reached a summon: `owner` null for this explorer's, else the remote explorer's id. */
   onDecoyDamage?:(owner:string|null,id:number,amount:number,source:'melee'|'shot'|'hazard',enemyId?:string)=>void;
-  /** The knight's raised shield faces `from` (combat.blocks): a shot from there bounces back at its shooter. */
-  playerBlocks?:(from:Point)=>boolean;
   /** Every hittable summon creatures can see this step, this explorer's and the others' (refreshDecoys). */
   private decoyList:Array<DecoyPose&{owner:string|null}>=[];
   onEnvironmentEvent:(event:EnvironmentEvent)=>void=()=>{};
@@ -1095,11 +1090,9 @@ export class World {
   }
   groundPoint(clientX:number,clientY:number){this.raycaster.setFromCamera(new T.Vector2(clientX/innerWidth*2-1,1-clientY/innerHeight*2),this.camera);const p=this.raycaster.ray.intersectPlane(new T.Plane(UP,0),new T.Vector3());return p?{x:p.x,z:p.z}:null;}
   knockUpEnemy(e:Enemy,height=2,duration=.8){e.liftVelocity=Math.max(e.liftVelocity??0,Math.sqrt(Math.max(0,liftHeight(e.boss,height))*24));e.stun=Math.max(e.stun,duration);}
-  statusEnemy(e:Enemy,kind:'fear'|'charm'|'slow'|'blind'|'sheep'|'taunt'|'stun',duration:number){e.statuses??={};
-    // A freeze or a root (ice age, binding tree, ink circle, whistle): held in place, bosses too, as the reference does.
+  statusEnemy(e:Enemy,kind:'slow'|'blind'|'stun',duration:number){e.statuses??={};
+    // A freeze or a root (snow angel, moon thread, ink circle, whistle): held in place, bosses too.
     if(kind==='stun'){e.stun=Math.max(e.stun,duration);return;}
-    // Bosses shrug off sheep, charm and fear (the reference's 'Kháng!'): they are only slowed for 60% of it.
-    if(e.boss&&(BOSS_RESISTED as readonly string[]).includes(kind)){e.statuses.slow=Math.max(e.statuses.slow??0,duration*RESIST_SLOW);this.resistFeedback(e);return;}
     e.statuses[kind]=Math.max(e.statuses[kind]??0,duration);}
   setNetworkRole(role:'host'|'peer'|null){this.networkRole=role;}
   /** The room host's difficulty when someone else hosts (online.ts); null = solo or hosting, use the own save's. */
@@ -1145,16 +1138,13 @@ export class World {
       let dist=last?Math.hypot(p.x-last.x,p.z-last.z):0;if(dist>3)dist=0;if(last)last.copy(p);else u.lastPos=p.clone(); // a teleport is not a step
       u.speed=(u.speed??0)+((dt>0?dist/dt:0)-(u.speed??0))*(1-Math.exp(-dt*6));
       const moving=remote.pose.moving??u.speed>.3,leg=hipOf(m)*m.scale.x,l=limbsOf(m);
-      const flying=FLIGHT_POSE_DISGUISES.includes(remote.pose.gear?.disguise??'')&&(remote.pose.visual?.flight??0)>0;
-      if(!flying)clearSuperheroFlightPose(m);
       stepGait(g,moving?Math.max(u.speed,1.5)*dt:0,dt,leg);
       if(l.legL)l.legL.rotation.x=0;if(l.legR)l.legR.rotation.x=0;if(l.armL)l.armL.rotation.x=0;if(l.armR)l.armR.rotation.x=0;
       const bob=applyGait(l,g,gaitSwing(u.speed,leg)),body=m.children[0];if(body)body.position.y=bob;
-      if(flying){superheroFlightPose(m,moving&&remote.pose.gear?.disguise==='dz_superhero');if(body)body.position.y=0;g.blend=0;}
       // A Flag Rush hero the explorer hit (hitFeedback) recoils: its body inside the avatar, so the avatar's own glide is left alone.
       const react=u.react as Reaction|undefined;
       if(react&&body){
-        if(react.left>0&&!flying){reactionPose(react,dt,m.rotation.y,REACT_POSE);const sin=Math.sin(m.rotation.y),cos=Math.cos(m.rotation.y),k=1/(m.scale.x||1),q=REACT_POSE.squash;body.position.x=(REACT_POSE.x*cos-REACT_POSE.z*sin)*k;body.position.z=(REACT_POSE.x*sin+REACT_POSE.z*cos)*k;body.rotation.x=REACT_POSE.lean;body.rotation.z=REACT_POSE.roll;body.scale.set(1+q*.5,1-q,1+q*.5);}
+        if(react.left>0){reactionPose(react,dt,m.rotation.y,REACT_POSE);const sin=Math.sin(m.rotation.y),cos=Math.cos(m.rotation.y),k=1/(m.scale.x||1),q=REACT_POSE.squash;body.position.x=(REACT_POSE.x*cos-REACT_POSE.z*sin)*k;body.position.z=(REACT_POSE.x*sin+REACT_POSE.z*cos)*k;body.rotation.x=REACT_POSE.lean;body.rotation.z=REACT_POSE.roll;body.scale.set(1+q*.5,1-q,1+q*.5);}
         else{body.position.x=body.position.z=0;body.rotation.x=body.rotation.z=0;body.scale.set(1,1,1);u.react=undefined;}
       }
       // Their pet waits at their own pen while they are in the safe village (pet-pen.ts): it is drawn beside them only away from it.
@@ -1173,7 +1163,7 @@ export class World {
       {const air=indoor||!this.environment?0:poseAir(ty,terrainHeight(this.environment.layout,current),current.visual?.flight?1.7:0),now=this.time??0;if(air>0){u.airSince??=now;u.air=now-u.airSince<=MAX_AIR_SECONDS?air:0;}else{u.airSince=undefined;u.air=0;}}
       if(!u.placed||Math.hypot(p.x-current.x,p.z-current.z)>8||Math.abs(p.y-ty)>3){p.set(current.x,ty,current.z);remote.mesh.rotation.y=u.target.f;u.placed=true;}}
     this.applyAvatarVisual(remote.mesh,current.visual);remote.mesh.scale.setScalar(HERO_SCALE*Math.max(.2,Math.min(4,current.visual?.size??1))*lookTrim(remote.mesh.userData.look));remote.mesh.visible=(!current.planet||current.planet===this.planet)&&indoor===!!this.interior;}
-  visualSnapshot():AvatarVisual{return {size:this.playerSizeScale>1?this.playerSizeScale:M.activeStats(this.state).sizeScale,stealth:this.playerStealth,shield:this.playerShield,flight:this.playerFlying?1.7:0,bat:this.playerBat};}
+  visualSnapshot():AvatarVisual{return {size:M.activeStats(this.state).sizeScale,stealth:this.playerStealth,shield:this.playerShield,flight:this.playerFlying?1.7:0};}
   private applyAvatarVisual(mesh:T.Group,visual?:Partial<AvatarVisual>){
     // Nothing to change until stealth first fades the explorer: a new avatar starts fully opaque, so it is never copied for opacity 1
     // (the copy used to replace the flash materials and the ink outlines' push-out shader, which Material.clone does not carry).
@@ -1183,8 +1173,7 @@ export class World {
       if(!o.userData.statusMaterials){o.material=Array.isArray(o.material)?o.material.map(m=>m.clone()):o.material.clone();o.userData.statusMaterials=true;}
       for(const m of Array.isArray(o.material)?o.material:[o.material]){m.userData.normalOpacity??=m.opacity;m.opacity=m.userData.normalOpacity*opacity;m.transparent=opacity<1||m.userData.normalOpacity<1;m.needsUpdate=true;}
     });}
-    let shield=mesh.getObjectByName('status-shield');if(visual?.shield&&!shield){shield=new T.Mesh(new T.SphereGeometry(1.15,16,10),new T.MeshBasicMaterial({color:'#a1f5ef',transparent:true,opacity:.2,depthWrite:false}));shield.name='status-shield';shield.position.y=1.1;mesh.add(shield);}if(shield)shield.visible=!!visual?.shield&&!visual?.bat;
-    disguiseForm(mesh,'bat',!!visual?.bat,this.time??0);
+    let shield=mesh.getObjectByName('status-shield');if(visual?.shield&&!shield){shield=new T.Mesh(new T.SphereGeometry(1.15,16,10),new T.MeshBasicMaterial({color:'#a1f5ef',transparent:true,opacity:.2,depthWrite:false}));shield.name='status-shield';shield.position.y=1.1;mesh.add(shield);}if(shield)shield.visible=!!visual?.shield;
   }
   updateRemotePlayers(players:Array<RemotePose&{id:string}>){const ids=new Set(players.map(p=>p.id));for(const id of this.remotePlayers?.keys()??[])if(!ids.has(id))this.removeRemotePlayer(id);for(const pose of players)this.updateRemotePlayer(pose.id,pose);}
   removeRemotePlayer(id:string){const remote=this.remotePlayers?.get(id);if(!remote)return;this.remoteRoot.remove(remote.mesh);this.disposeTree(remote.mesh);this.remotePlayers.delete(id);}
@@ -1210,7 +1199,7 @@ export class World {
     if(this.plotMeshes.length<this.state.plots.length){for(let i=this.plotMeshes.length;i<this.state.plots.length;i++)this.makePlot(i);this.syncBeds();}else this.syncBeds();// level pips (signature-checked)
     const cards=this.cardsReady();
     this.state.plots.forEach((p,i)=>{
-      if(p.crop&&(M.isTreeCrop(p.crop)||M.CROPS[p.crop].level>=5))this.more(cropKit,M.isTreeCrop(p.crop)?KIT_FILES.fruitCrops:KIT_FILES.laterCrops);
+      if(p.crop&&(M.isTreeCrop(p.crop)||M.isLaterCrop(p.crop)))this.more(cropKit,M.isTreeCrop(p.crop)?KIT_FILES.fruitCrops:KIT_FILES.laterCrops);
       // One crop per bed with the reference's stages (G2D-2); the cards draw it when they are baked, else a 3D model does.
       const stage=cropStage(p.crop,cropProgress(p)),modelled=!!p.crop&&cropKit.has('crop_'+p.crop),carded=cards&&(!p.crop||!stage||this.cropCards!.has(stage===1?'sprout':p.crop)),signature=carded?'cards':p.crop+':'+stage+(modelled?':kit':'');
       if(this.cropSignatures[i]===signature)return;this.cropSignatures[i]=signature;const g=this.plotMeshes[i];this.disposeTree(g);g.clear();
@@ -1741,16 +1730,15 @@ export class World {
     const share=bumpShare(this.weightOf(to),speed);if(!share)return;
     to.knockVX=(to.knockVX??0)+vx*share;to.knockVZ=(to.knockVZ??0)+vz*share;from.knockVX=vx*BUMP.keep;from.knockVZ=vz*BUMP.keep;
   }
-  /** The nearest explorer outside the safe village (or, charmed, the nearest other creature). Runs for every creature every step, so it
+  /** The nearest explorer outside the safe village . Runs for every creature every step, so it
    *  keeps the nearest as it goes instead of building and sorting a list: one small object per call, for the winner only. */
   private enemyTarget(e:Enemy):(Point&{id?:string;enemy?:Enemy;decoy?:{owner:string|null;id:number}})|undefined{
-    if((e.statuses?.charm??0)>0){let best:Enemy|undefined,bestD=Infinity;for(const other of this.enemies){if(other===e||other.hp<=0)continue;const d=Math.hypot(other.x-e.x,other.z-e.z);if(d<bestD){bestD=d;best=other;}}return best?{x:best.x,z:best.z,enemy:best}:undefined;}
     const safe=this.planet==='home'?18:11;let bx=0,bz=0,bid:string|undefined,bestD=Infinity;
     if(!this.playerStealth&&(e.tutorial||!this.playerSafe())){bx=this.position.x;bz=this.position.z;bestD=Math.hypot(bx-e.x,bz-e.z);}
     if(this.remotePlayers)for(const [id,remote] of this.remotePlayers)if(remote.mesh.visible&&!remote.pose.visual?.stealth&&(remote.pose.hp??1)>0&&Math.hypot(remote.pose.x,remote.pose.z)>=safe){const d=Math.hypot(remote.pose.x-e.x,remote.pose.z-e.z);if(d<bestD){bestD=d;bx=remote.pose.x;bz=remote.pose.z;bid=id;}}
     // Summons creatures can fight (combat.ts SUMMON_HP): a decoy within DECOY.lure m wins over every explorer, any other
-    // summon is attacked when it is the nearest target. The knight's challenge (taunt) keeps a creature on the knight.
-    if(this.decoyList?.length&&!((e.statuses?.taunt??0)>0)){let pick:(DecoyPose&{owner:string|null})|undefined,lured=false,pickD=Infinity;
+    // summon is attacked when it is the nearest target.
+    if(this.decoyList?.length){let pick:(DecoyPose&{owner:string|null})|undefined,lured=false,pickD=Infinity;
       for(const d of this.decoyList){const at=d.ring?decoyPoint(d,e):d,dd=Math.hypot(at.x-e.x,at.z-e.z);
         if(d.taunt&&dd<=DECOY.lure){if(!lured||dd<pickD){pick=d;pickD=dd;lured=true;}}else if(!lured&&dd<bestD&&dd<pickD){pick=d;pickD=dd;}}
       if(pick&&(lured||pickD<bestD)){const at=pick.ring?decoyPoint(pick,e):pick;return {x:at.x,z:at.z,decoy:{owner:pick.owner,id:pick.id}};}
@@ -1773,19 +1761,12 @@ export class World {
   private remoteDodges(id:string,cls:AttackClass){if(cls!=='ground'||!this.jumpRules)return false;const u=this.remotePlayers?.get(id)?.mesh.userData;return !!u&&dodges(cls,u.air??0);}
   /** Inside the safe zone (18 m at home, 11 m elsewhere) no creature can hurt the explorer, whoever it was aiming at: shots and area attacks aimed at a neighbour or a friend near the gate stop at the fence. */
   private playerSafe(){return inSafeZone(this.position,this.planet);}
-  /** A shot bounced off the knight's shield: it turns round and flies back at its shooter (DZ.block.speed m/s). */
-  private reflectShot(shot:World['enemyShots'][number],owner:Enemy){
-    const p=shot.mesh.position,d=Math.max(.01,Math.hypot(owner.x-p.x,owner.z-p.z)),speed=DZ.block.speed;
-    shot.vx=(owner.x-p.x)/d*speed;shot.vz=(owner.z-p.z)/d*speed;shot.life=d/speed+.2;shot.targetEnemyId=owner.id;shot.reflected=true;
-    this.fx?.burst({x:p.x,z:p.z},{n:10,color:['#fff3c4','#ffe066','#ffffff'],glow:true,size:.14,speed:4,up:2,y:1,life:.35});
-  }
   private shootEnemy(e:Enemy,target:Point&{id?:string;enemy?:Enemy}){
     const electric=e.type==='robot',distance=Math.max(.01,Math.hypot(target.x-e.x,target.z-e.z)),shot=ball(electric?'#e8fbff':e.definition?.accent??'#f5b576',.17,e.x,1.0,e.z,0);this.scene.add(shot);
     this.enemyShots.push({id:e.id+':shot:'+Math.random().toString(36).slice(2,10),ownerId:e.id,mesh:shot,vx:(target.x-e.x)/distance*13,vz:(target.z-e.z)/distance*13,life:1.4,damage:e.damage,...(electric?{electric}:{}),targetId:target.id,targetEnemyId:target.enemy?.id});
   }
   private areaDamage(e:Enemy,x:number,z:number,radius:number,multiplier:number,inner=0,cls:AttackClass='body'){
     const hit=(p:Point)=>{const d=Math.hypot(p.x-x,p.z-z);return d<radius&&d>=inner;};
-    if((e.statuses?.charm??0)>0){for(const target of this.enemies)if(target!==e&&target.hp>0&&hit(target))(this.onHazardEnemy??((v,d)=>this.damageEnemy(v,d)))(target,e.damage*multiplier);return;}
     const environmentAtStart=this.environment,source=e.skill==='rain'||e.skill==='eclipse'?'shot':'melee';if(hit(this.position))this.hitEnemyTarget(this.position,e.damage*multiplier,source,e.id,cls);
     if(this.environment!==environmentAtStart)return;
     for(const [id,remote] of this.remotePlayers??[])if(remote.mesh.visible&&(remote.pose.hp??1)>0&&hit(remote.pose)&&!this.remoteDodges(id,cls))this.onRemoteDamage?.(id,e.damage*multiplier,source,e.id);
@@ -1793,8 +1774,6 @@ export class World {
     for(const d of this.decoyList??[])if(hit(d.ring?decoyPoint(d,{x,z}):d))this.onDecoyDamage?.(d.owner,d.id,e.damage*multiplier,source,e.id);
   }
   localPlayerId='local';
-  /** The laser gaze's world angle while it sweeps (main.ts from skill-fx.ts), else null. */
-  gazeAngle:number|null=null;
   private titanTargets():TitanTarget[]{
     const safe=this.planet==='home'?18:11,targets:TitanTarget[]=[];
     if(this.state.hp>0&&!this.playerSafe())targets.push({id:this.localPlayerId??'local',x:this.position.x,z:this.position.z,airborne:this.playerFlying||this.environment.airborne});
@@ -1824,7 +1803,7 @@ export class World {
     if(!e.skill){e.telegraphs=[];return false;}
     e.skillCount=(e.skillCount??0)+1;e.phaseTime=BOSS_WINDUPS[e.skill]*(e.hp<e.maxHp*.3?.8:1);
     const phase=e.hp<e.maxHp*.5?Math.max(2,e.bossStage??1):e.bossStage??1;e.telegraphs=bossTelegraphs(e.skill,e,target,phase,e.attackCount);
-    if(e.skill==='rain'&&!(e.statuses?.charm)){const additional=[this.position,...[...this.remotePlayers?.values()??[]].filter(r=>r.mesh.visible&&(r.pose.hp??1)>0).map(r=>r.pose)].filter(p=>Math.hypot(p.x-e.x,p.z-e.z)<=22&&Math.hypot(p.x-target.x,p.z-target.z)>.05);for(const p of additional)e.telegraphs.push(...bossTelegraphs(e.skill,e,p,phase,e.attackCount+e.telegraphs.length));}
+    if(e.skill==='rain'){const additional=[this.position,...[...this.remotePlayers?.values()??[]].filter(r=>r.mesh.visible&&(r.pose.hp??1)>0).map(r=>r.pose)].filter(p=>Math.hypot(p.x-e.x,p.z-e.z)<=22&&Math.hypot(p.x-target.x,p.z-target.z)>.05);for(const p of additional)e.telegraphs.push(...bossTelegraphs(e.skill,e,p,phase,e.attackCount+e.telegraphs.length));}
     if(!this.authoritativeAction&&e.type==='dragon'&&(e.bossStage??1)>=2&&(e.skill==='slam'||e.skill==='rain')){
       const random=seeded(e.attackCount*9127),targets=[this.position,...[...this.remotePlayers?.values()??[]].filter(r=>r.mesh.visible&&(r.pose.hp??1)>0).map(r=>r.pose)].filter(p=>Math.hypot(p.x-e.x,p.z-e.z)<=25);
       targets.forEach((p,index)=>{for(let i=0;i<((e.bossStage??1)>=3?5:3);i++){const angle=random()*Math.PI*2,r=random()*4;this.environment.addFireRain({x:p.x+Math.cos(angle)*r,z:p.z+Math.sin(angle)*r},`dragon:${e.attackCount}:${index}:${i}`);}});
@@ -1960,7 +1939,7 @@ export class World {
     // A timid creature (creature-weight.ts TIMID) badly hurt for the first time runs for it for FLEE.time s: it neither attacks nor winds up meanwhile.
     if(e.hp<e.maxHp*FLEE.below&&startsFleeing(e.type,this.weightOf(e),e.hp,e.maxHp,!!e.fled)){e.fled=true;e.fleeT=FLEE.time;if(e.phase==='windup'||e.phase==='charge')e.phase='chase';e.telegraphs=[];}
     const fleeing=(e.fleeT??0)>0;
-    const statuses=e.statuses??{},noAttack=(statuses.blind??0)>0||(statuses.sheep??0)>0||(statuses.fear??0)>0||fleeing;
+    const statuses=e.statuses??{},noAttack=(statuses.blind??0)>0||fleeing;
     if(e.boss&&!e.enraged&&e.hp<e.maxHp*.3&&e.phase!=='idle'&&e.phase!=='return')this.enrageBoss(e);
     if(e.stun>0){e.phase='chase';e.telegraphs=[];return;}
     if(e.flinchT)return; // staggered by an earned flinch (flinchEnemy): its wind-up was cancelled and starts over afterwards
@@ -1995,13 +1974,13 @@ export class World {
     const homeDistance=Math.hypot(e.x-e.homeX,e.z-e.homeZ),leash=e.type==='dragon'?75:30,wasChasing=e.phase==='chase'||e.hp<e.maxHp&&e.phase!=='return';
     // The reference's leash: past 1.6x sight or 30 m from home a chaser gives up, unless it was hit in the last 4 s
     // (so kiting a boss out of its range does not reset it mid-fight); a hit also turns a returning creature round.
-    const sinceHit=(this.time??0)-(e.lastHitAt??-Infinity),taunted=(statuses.taunt??0)>0;
-    const chasing=!!target&&(sinceHit<LEASH.hitGrace||(e.phase==='return'?(distance<def.sight||taunted)&&homeDistance<20:wasChasing?keepsChasing(taunted?0:distance,def.sight,homeDistance,sinceHit,leash):(distance<def.sight||taunted)&&homeDistance<leash));
+    const sinceHit=(this.time??0)-(e.lastHitAt??-Infinity);
+    const chasing=!!target&&(sinceHit<LEASH.hitGrace||(e.phase==='return'?distance<def.sight&&homeDistance<20:wasChasing?keepsChasing(distance,def.sight,homeDistance,sinceHit,leash):distance<def.sight&&homeDistance<leash));
     if(e.boss&&chasing&&!e.enraged&&e.hp<e.maxHp*.3)this.enrageBoss(e);
     let returning=!chasing&&(wasChasing||e.phase==='return');
     if(returning){e.phase='return';if(!this.authoritativeAction)e.hp=Math.min(e.maxHp,e.hp+e.maxHp*.3*dt);if(homeDistance<.8||def.speed===0){if(!this.authoritativeAction)e.hp=e.maxHp;e.phase='idle';returning=false;e.enraged=false;e.scaled=false;}}
     let goal:Point=chasing?target!:returning?{x:e.homeX,z:e.homeZ}:{x:e.homeX+Math.sin(this.time*.25+e.homeZ)*2,z:e.homeZ+Math.cos(this.time*.25+e.homeX)*2};
-    if(((statuses.fear??0)>0||fleeing)&&target)goal={x:e.x+(e.x-target.x),z:e.z+(e.z-target.z)};
+    if(fleeing&&target)goal={x:e.x+(e.x-target.x),z:e.z+(e.z-target.z)};
     const canWindup=!!def.titan&&distance<24||distance<(e.type==='lavaworm'?1.2:def.reach+(e.boss?BOSS_REACH.windup:0))||(e.type==='boar'||['firebat','thunderbird','jellyzap','wisp'].includes(e.type??''))&&distance<8;
     if(chasing&&canWindup&&!e.cooldown&&!noAttack){
       e.phase='windup';e.phaseTime=this.jumpRules?warningTime(def.windup):def.windup;e.targetX=target!.x;e.targetZ=target!.z;e.mesh.userData.attackCount=(e.mesh.userData.attackCount??0)+1;e.mesh.userData.slam=e.boss&&!BOSS_SKILLS[e.type??'']&&e.mesh.userData.attackCount%3===0;
@@ -2027,7 +2006,7 @@ export class World {
       if(!e.routeTime){e.routeTime=.7;const endpoint=approach(e,goal,0,obstacles,chasing?Math.max(.7,def.reach*.7):.3,options);e.route=endpoint?findRoute(e,endpoint,obstacles,chasing?options:{...options,maxIterations:ROUTE_BUDGET}):[];}
       if(e.route?.length){if(Math.hypot(e.route[0].x-e.x,e.route[0].z-e.z)<.12)e.route.shift();if(e.route.length)goal=e.route[0];}
     }else e.route=[];
-    const dx=goal.x-e.x,dz=goal.z-e.z,d=Math.hypot(dx,dz),speed=(chasing?def.speed:returning?def.speed*1.2:.6)*creatureTravelPace(e.type,e.boss)*(e.boss&&e.hp<e.maxHp*.5?1.35:1)*(e.boss&&e.hp<e.maxHp*.3?1.25:1)*((e.bossStage??1)>=3?1.2:1)*((statuses.slow??0)>0?.45:1)*((statuses.sheep??0)>0?.45:1)*(e.hp<e.maxHp*HURT.below?hurtSpeed(this.weightOf(e),e.hp,e.maxHp):1); // badly hurt small creatures limp along (creature-weight.ts HURT)
+    const dx=goal.x-e.x,dz=goal.z-e.z,d=Math.hypot(dx,dz),speed=(chasing?def.speed:returning?def.speed*1.2:.6)*creatureTravelPace(e.type,e.boss)*(e.boss&&e.hp<e.maxHp*.5?1.35:1)*(e.boss&&e.hp<e.maxHp*.3?1.25:1)*((e.bossStage??1)>=3?1.2:1)*((statuses.slow??0)>0?.45:1)*(e.hp<e.maxHp*HURT.below?hurtSpeed(this.weightOf(e),e.hp,e.maxHp):1); // badly hurt small creatures limp along (creature-weight.ts HURT)
     if(d>.05){const step=Math.min(d,speed*dt);this.moveCreature(e,dx/d*step,dz/d*step);e.mesh.rotation.y=Math.atan2(dx,dz);e.phase=chasing?'chase':returning?'return':'idle';}
   }
   /** Push a creature back; it slides and slows like the reference's knockback, blocked by scenery. */
@@ -2121,7 +2100,7 @@ export class World {
     if(view2){if(Math.hypot(e.x-view2.x,e.z-view2.z)>7){view2.x=e.x;view2.z=e.z;}else{const k=1-Math.exp(-dt*9);view2.x+=(e.x-view2.x)*k;view2.z+=(e.z-view2.z)*k;}}
     const lod=this.networkRole!=='peer'?e.lod:undefined,glide=lod&&Math.abs(e.x-lod.x)+Math.abs(e.z-lod.z)<.5?Math.min(1,(lod.age+1)/4):1,drawX=lod?lod.x+(e.x-lod.x)*glide:view2?view2.x:e.x,drawZ=lod?lod.z+(e.z-lod.z)*glide:view2?view2.z:e.z;
     e.mesh.position.set(drawX,ground+(e.lift??0)+(e.titanLift??0)+(e.definition?.flying?1+(mover?0:Math.sin(this.time*4+e.homeX)*.15):0),drawZ);
-    const scale=enemyScale(e.type,e.boss)*(e.eliteSize??1);e.mesh.scale.setScalar(scale);if(e.elite){const[wx,wy]=jellyWobble(this.time,e.homeX,e.elite),born=e.born?(e.born=Math.max(0,e.born-dt),1-e.born/.35):1;e.mesh.scale.set(scale*wx*born,scale*wy*born,scale*wx*born);}disguiseForm(e.mesh,'sheep',(e.statuses?.sheep??0)>0,this.time,1.2/scale);
+    const scale=enemyScale(e.type,e.boss)*(e.eliteSize??1);e.mesh.scale.setScalar(scale);if(e.elite){const[wx,wy]=jellyWobble(this.time,e.homeX,e.elite),born=e.born?(e.born=Math.max(0,e.born-dt),1-e.born/.35):1;e.mesh.scale.set(scale*wx*born,scale*wy*born,scale*wx*born);}
     // Hit reaction, after the reference: a white flash (feel-rules.ts HIT_FLASH, emissive on the creature's own material copies,
     // made once when it spawned, never per hit) and a ×1.15 squash.
     if((e.flash??0)>0){e.flash=Math.max(0,e.flash!-dt);const k=e.flash!/.14;e.mesh.scale.x*=1+k*.15;e.mesh.scale.z*=1+k*.15;e.mesh.scale.y*=1+k*.06;}
@@ -2210,17 +2189,15 @@ export class World {
     if(simulateWorld)for(let i=this.enemyShots.length-1;i>=0;i--){
       const shot=this.enemyShots[i],from={x:shot.mesh.position.x,z:shot.mesh.position.z};shot.mesh.position.x+=shot.vx*dt;shot.mesh.position.z+=shot.vz*dt;shot.life-=dt;
       if(!shot.targetEnemyId&&(Math.hypot(shot.mesh.position.x,shot.mesh.position.z)<(this.planet==='home'?18:11)-.3||onOwnGround(shot.mesh.position.x,shot.mesh.position.z,-.3)))shot.life=0; // shots aimed at players die at the safe zone's edge
-      if(this.onPlayerShot&&!shot.targetEnemyId&&!shot.reflected&&!shot.guarded&&shot.life>0)this.onPlayerShot(shot);
+      if(this.onPlayerShot&&!shot.targetEnemyId&&!shot.guarded&&shot.life>0)this.onPlayerShot(shot);
       if(this.networkRole!=='peer'){
       if(!clearSegment(from,shot.mesh.position,this.shotObstacles(),{bounds:WORLD_BOUNDS,clearance:.1}))shot.life=0;
-      if(shot.targetEnemyId){const enemy=this.enemies.find(e=>e.id===shot.targetEnemyId);if(enemy&&enemy.hp>0&&shot.life>0&&Math.hypot(shot.mesh.position.x-enemy.x,shot.mesh.position.z-enemy.z)<enemy.radius+.2){if(shot.reflected)this.burst(enemy.x,enemy.z,'#fff3c4',10);else (this.onHazardEnemy??((e,d)=>this.damageEnemy(e,d)))(enemy,shot.damage);shot.life=0;}}
+      if(shot.targetEnemyId){const enemy=this.enemies.find(e=>e.id===shot.targetEnemyId);if(enemy&&enemy.hp>0&&shot.life>0&&Math.hypot(shot.mesh.position.x-enemy.x,shot.mesh.position.z-enemy.z)<enemy.radius+.2){(this.onHazardEnemy??((e,d)=>this.damageEnemy(e,d)))(enemy,shot.damage);shot.life=0;}}
       else{
         // A summon in the way takes the shot (decoys, clones, the wall, combat.ts SUMMON_HP).
         const sp=shot.mesh.position;for(const d of this.decoyList??[]){if(shot.life<=0)break;const at=d.ring?decoyPoint(d,sp):d;if(Math.hypot(sp.x-at.x,sp.z-at.z)<.4+d.r){this.onDecoyDamage?.(d.owner,d.id,shot.damage,'shot',shot.ownerId);shot.life=0;}}
-        // The knight's raised shield sends a shot from in front back at its shooter: the host's rules deal the damage
-        // (onDamage: combat.reflect offline, the server online); here the ball only flies home.
-        if(shot.life>0&&Math.hypot(sp.x-this.position.x,sp.z-this.position.z)<.65){const owner=this.enemies.find(e=>e.id===shot.ownerId);this.onDamage(shot.damage,'shot',shot.ownerId);if(owner&&owner.hp>0&&this.playerBlocks?.(owner))this.reflectShot(shot,owner);else shot.life=0;}
-        for(const [id,remote] of this.remotePlayers??[])if(shot.life>0&&!shot.reflected&&remote.mesh.visible&&Math.hypot(sp.x-remote.pose.x,sp.z-remote.pose.z)<.65){this.onRemoteDamage?.(id,shot.damage,'shot',shot.ownerId);const owner=this.enemies.find(e=>e.id===shot.ownerId),f=remote.pose.facing??0;if(owner&&owner.hp>0&&remote.pose.block&&(owner.x-remote.pose.x)*Math.sin(f)+(owner.z-remote.pose.z)*Math.cos(f)>0)this.reflectShot(shot,owner);else shot.life=0;}
+        if(shot.life>0&&Math.hypot(sp.x-this.position.x,sp.z-this.position.z)<.65){this.onDamage(shot.damage,'shot',shot.ownerId);shot.life=0;}
+        for(const [id,remote] of this.remotePlayers??[])if(shot.life>0&&remote.mesh.visible&&Math.hypot(sp.x-remote.pose.x,sp.z-remote.pose.z)<.65){this.onRemoteDamage?.(id,shot.damage,'shot',shot.ownerId);shot.life=0;}
       }
       }
       if(shot.electric){const p=shot.mesh.position;if(shot.life>0)this.onElectricShot?.(p.x,p.y,p.z,shot.vx/13,shot.vz/13);else this.onElectricPop?.(p.x,p.z);}
@@ -2233,7 +2210,7 @@ export class World {
     if(this.airCarry)this.airCarry=this.playerFlying?carryStep(this.airCarry,dt):0;
     // Transparent pieces need their original per-mesh sorting. Rebuild only the explorer at a stealth transition.
     if(perfFlags.mergeLocalAvatar&&this.player.userData.localBatchOpaque!==undefined&&this.player.userData.localBatchOpaque===this.playerStealth)this.refreshPlayer(true);
-    this.player.position.copy(this.position);this.player.position.y+=(this.playerLift??0)+this.jump.height+(this.airCarry||0);this.player.rotation.y=this.facing;this.player.scale.setScalar((this.playerSizeScale>1?this.playerSizeScale:stats.sizeScale)*HERO_SCALE*lookTrim(this.player.userData.look));this.applyAvatarVisual(this.player,this.visualSnapshot());
+    this.player.position.copy(this.position);this.player.position.y+=(this.playerLift??0)+this.jump.height+(this.airCarry||0);this.player.rotation.y=this.facing;this.player.scale.setScalar(stats.sizeScale*HERO_SCALE*lookTrim(this.player.userData.look));this.applyAvatarVisual(this.player,this.visualSnapshot());
     // The companion waits by the pen at home and trails behind and to one side away from it; flyers hover and flap, walkers hop.
     (this.petPen??=new PetCompanion()).update(this,dt);(this.petPen2??=new PetCompanion(1)).update(this,dt);
     this.animatePlayer(dt);this.animateRemotes(dt);this.afterAnimate?.(dt);
@@ -2441,8 +2418,8 @@ export class World {
     const stride=strideOf(hipOf(this.player),was.v,this.player.scale?.y||HERO_SCALE),arm=armSwing(armOf(this.player));/* longer arms swing less and hang closer (walk-cycle.ts armSwing) */
     this.walkClock=(this.walkClock||0)+dt*(this.moving?11*stride.rate:3);
     const p=this.player;
-    const flying=this.playerFlying&&FLIGHT_POSE_DISGUISES.includes(this.state.gear.disguise??'');
-    if(!flying)clearSuperheroFlightPose(p);
+    const plane=this.pose?.kind==='dash'&&this.state.gear.disguise==='dz_superhero';// the paper plane
+    if(!plane)clearPlanePose(p);
     const armL=part(p,'arm-left'),armR=part(p,'arm-right'),legL=part(p,'leg-left'),legR=part(p,'leg-right'),head=part(p,'head');
     const kind=this.swingAs??this.weaponKind??'fist',pose=this.pose,jump=this.jump,air=jump?.airborne?jump:null;
     // An arm a punch stretched is its own length again once the punch is over.
@@ -2523,8 +2500,6 @@ export class World {
         else{armL?.rotation.set(0,0,-.3-(SPIN.hold-.3)*k);if(armR){if(sp.blade)this.poseBlade(armR,hand,SPIN_AXIS,SPIN.hold,k,null);else armR.rotation.set(0,0,.3+(SPIN.hold-.3)*k);}if(head)head.rotation.x=.15*k;}
       }
     }
-    // Laser gaze (skill-fx.ts): the head turns with the sweep, so the beams leave the eyes along the line they hit.
-    const gaze=this.gazeAngle;if(head&&gaze!=null){const turn=Math.atan2(Math.sin(gaze-this.facing),Math.cos(gaze-this.facing));head.rotation.set(-.06,Math.max(-1.2,Math.min(1.2,turn)),0);}
     // Fishing: the cast swings the rod overhead and forward; reeling leans back against the line.
     if(this.fishing&&this.fishing!=='idle'&&armR){
       armR.rotation.set(-.75,0,.1);armL?.rotation.set(-.8,0,.5);
@@ -2538,7 +2513,7 @@ export class World {
     p.rotation.x=lean;p.position.y+=lift;if(step){p.position.x+=Math.sin(this.facing)*step;p.position.z+=Math.cos(this.facing)*step;} // a punch steps in (the drawn body only)
     p.scale.x*=sx;p.scale.y*=sy;p.scale.z*=sz;
     if(this.hurtReact&&this.hurtReact.left>0){p.rotation.z=0;applyReaction(p,this.hurtReact,dt);}
-    if(flying){p.position.y-=lift;p.scale.y/=sy;superheroFlightPose(p,this.moving&&this.state.gear.disguise==='dz_superhero');if(head&&gaze!=null){const turn=Math.atan2(Math.sin(gaze-this.facing),Math.cos(gaze-this.facing));head.rotation.y=Math.max(-1.2,Math.min(1.2,turn));}}
+    if(plane){p.position.y+=.45-lift;p.scale.y/=sy;planePose(p);}
     if(this.spinT>0&&this.fx&&Math.random()<dt*12)this.fx.burst(this.position,{n:1,color:['#ffffff','#d4f1ff'],glow:true,size:.08,speed:4,up:1,life:.3,y:.6,gravity:0});
     if(pose?.kind==='dash'&&this.fx)this.fx.burst(this.position,{n:2,color:['#ffffff','#bfe9ff'],size:.13,speed:1,up:1,life:.4,y:.3});
     // Hurt flashes red; invulnerability after a hit blinks white.

@@ -57,12 +57,12 @@ test('Vietnamese covers all basic, weapon and disguise skill labels', () => {
   }
 });
 
-test('reference terms and all generated cooked names stay consistent with their raw ingredients', () => {
+test('fixed terms and all generated cooked names stay consistent with their raw ingredients', () => {
   assert.equal(VI_CATALOG[C.ITEMS.carrot.name], 'Cà Rốt Tốc Hành');
   assert.equal(VI_CATALOG[C.ITEMS.sword_wood.name], 'Kiếm Gỗ');
   assert.equal(VI_CATALOG[ENEMY_TYPES.mushroom.name], 'Nấm Cáu Kỉnh');
   assert.equal(VI_CATALOG[C.PLANETS.home.name], 'Hành Tinh Mầm Xanh');
-  assert.equal(VI_CATALOG[C.DISGUISES.dz_superhero.skills[0].name], 'Cất Cánh Bay Cao');
+  assert.equal(VI_CATALOG[C.DISGUISES.dz_superhero.skills[0].name], 'Áo Choàng Xoáy');
   for (const item of Object.values(C.ITEMS).filter(item => item.cooked)) {
     assert.ok(item.base);
     assert.equal(VI_CATALOG[item.name], `${VI_CATALOG[C.ITEMS[item.base!].name]} · Nướng`);

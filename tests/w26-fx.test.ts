@@ -1,4 +1,4 @@
-// Round 26 (fx builder): the superhero's laser gaze drawn where it hits, the battle robot's electric attacks, ponds that
+// Round 26 (fx builder): a beam drawn along its hit line, the battle robot's electric attacks, ponds that
 // refill in seconds with twice the fish, an 18 s harpoon restock, and line-break chances per rod (60/30/10 %) that the
 // server's fishing proof check rolls exactly like the browser.
 import test from 'node:test';
@@ -8,9 +8,9 @@ import os from 'node:os';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import * as T from 'three';
-import { CombatSimulation, GAZE, ELECTRIC_SHOTS, ELECTRIC_COLOR, EFFECT_LOOKS, DISGUISE_LOOKS, distanceToSegment, type CombatEffect, type CombatTarget, type WeaponProfile } from '../src/combat.ts';
+import { CombatSimulation, DZ, ELECTRIC_SHOTS, ELECTRIC_COLOR, EFFECT_LOOKS, DISGUISE_LOOKS, distanceToSegment, type CombatEffect, type CombatTarget, type WeaponProfile } from '../src/combat.ts';
 import { CombatView } from '../src/combat-view.ts';
-import { SkillFx, gazeEnds, eyePoints, GAZE_BEAM, SHOCK_MARK, type ShockTarget } from '../src/skill-fx.ts';
+import { SkillFx, SHOCK_MARK, type ShockTarget } from '../src/skill-fx.ts';
 import { DISGUISE_INFO, statusMarks } from '../src/skill-info.ts';
 import { skillSound } from '../src/skill-sounds.ts';
 import { t, setLanguage } from '../src/i18n.ts';
@@ -40,108 +40,42 @@ const inBeam = (e: CombatEffect, p: { x: number; z: number }, r: number) => {
   return along > 0 && along < e.radius && across < r + e.width! / 2;
 };
 
-// ---- 1. Laser gaze: the drawn line is the hit line ------------------------------------------------------------------
-test('laser gaze: every beam drawn is the GAZE line, and exactly the creatures inside a drawn line are hit', () => {
-  const targets = [at(0, 4, 'ahead'), at(.5, 8, 'swept'), at(.3, 13.8, 'beyond'), at(Math.PI, 3, 'behind'), at(1.4, 4, 'wide'), at(-.85, 12.4, 'edge', .3)];
-  const g = rig(targets); assert.equal(g.sim.disguise('dz_superhero', 2), true); run(g.sim, GAZE.time + .3);
-  const beams = g.effects.filter(e => e.kind === 'beam');
-  assert.equal(beams.length, Math.round(GAZE.time / GAZE.step) + 1);
-  for (const b of beams) { assert.equal(b.look, 'eyes'); assert.equal(b.radius, GAZE.length); assert.equal(b.width, GAZE.width); }
-  // The sweep covers GAZE.arc, centred on the aim (the nearest creature, straight ahead).
-  assert.ok(Math.abs(beams[0].facing! + GAZE.arc / 2) < 1e-9 && Math.abs(beams.at(-1)!.facing! - GAZE.arc / 2) < 1e-9);
-  const hit = new Set(g.hits.map(h => h.id));
-  for (const target of targets) assert.equal(hit.has(target.id), beams.some(b => inBeam(b, target, target.radius)), target.id);
-  assert.deepEqual([...hit].sort(), ['ahead', 'edge', 'swept']);
-  // Each hit leaves a scorch ('burn') on the beam's centre line, where it touched the creature.
-  const burns = g.effects.filter(e => e.look === 'burn');
-  assert.equal(burns.length, g.hits.length);
-  for (const burn of burns) {
-    const b = beams.find(x => x.facing === burn.facing)!, end = { x: b.x + Math.sin(b.facing!) * GAZE.length, z: b.z + Math.cos(b.facing!) * GAZE.length };
-    assert.ok(distanceToSegment(burn, b, end) < 1e-9);
-  }
-});
-
+// ---- 1. A beam: the drawn line is the hit line ---------------------------------------------------------------------
 test('a beam plane lies along its facing at every angle (it was mirrored across z on diagonals)', () => {
   const scene = new T.Scene(), view = new CombatView(scene);
   for (const facing of [0, .7, -2.3, Math.PI / 2, 2.9]) {
     view.effect({ x: 1, z: 2, kind: 'beam', radius: 10, facing, width: 1.4, color: '#ffffff' });
-    const mesh = scene.children.at(-1)!; mesh.updateMatrixWorld(true);
-    const a = new T.Vector3(0, 5, 0).applyMatrix4(mesh.matrixWorld), b = new T.Vector3(0, -5, 0).applyMatrix4(mesh.matrixWorld);
+    const d = view.cards.data; // one card: its middle, half its length, half its width
+    const a = new T.Vector3(d[0] + d[3], d[1] + d[4], d[2] + d[5]), b = new T.Vector3(d[0] - d[3], d[1] - d[4], d[2] - d[5]);
     const far = { x: 1 + Math.sin(facing) * 10, z: 2 + Math.cos(facing) * 10 };
-    const ends = [[a, b], [b, a]].find(([p, q]) => Math.hypot(p.x - 1, p.z - 2) < 1e-6 && Math.hypot(q.x - far.x, q.z - far.z) < 1e-6);
+    const ends = [[a, b], [b, a]].find(([p, q]) => Math.hypot(p.x - 1, p.z - 2) < 1e-5 && Math.hypot(q.x - far.x, q.z - far.z) < 1e-5);
     assert.ok(ends, `facing ${facing}: ${a.x.toFixed(2)},${a.z.toFixed(2)} → ${b.x.toFixed(2)},${b.z.toFixed(2)}`);
-    const edge = new T.Vector3(.7, 0, 0).applyMatrix4(mesh.matrixWorld);
-    assert.ok(Math.abs(distanceToSegment(edge, { x: 1, z: 2 }, far) - .7) < 1e-6, 'drawn as wide as the hit line');
+    assert.ok(Math.abs(d[6] - .7) < 1e-6, 'drawn as wide as the hit line'); view.clear();
   }
-});
-
-test('the eye beams leave the eyes at head height and end inside the hit line, together as wide as it', () => {
-  for (const angle of [0, .9, -1.7, 3]) {
-    const ends = gazeEnds({ x: 2, z: 3 }, angle, [0, 0, 0, 0]), fx = Math.sin(angle), fz = Math.cos(angle);
-    for (const k of [0, 1]) {
-      const dx = ends[k * 2] - 2, dz = ends[k * 2 + 1] - 3, along = dx * fx + dz * fz, across = dx * fz - dz * fx;
-      assert.ok(Math.abs(along - GAZE.length) < 1e-9);
-      assert.ok(Math.abs(Math.abs(across) + GAZE_BEAM.end / 2 - GAZE.width / 2) < 1e-9, 'the outer beam edges meet the line edges');
-    }
-    // An explorer facing elsewhere, head turned to the gaze (world.ts animatePlayer): both eyes sit over the hit line.
-    const model = new T.Group(), head = new T.Group(); head.name = 'head'; head.position.set(0, 1.12, 0); model.add(head);
-    model.position.set(2, 0, 3); model.rotation.y = angle - .8; head.rotation.y = .8; model.scale.setScalar(.84);
-    const l = new T.Vector3(), r = new T.Vector3(); eyePoints(model, l, r);
-    for (const eye of [l, r]) {
-      const dx = eye.x - 2, dz = eye.z - 3;
-      assert.ok(dx * fx + dz * fz > .3 && Math.abs(dx * fz - dz * fx) < GAZE.width / 2, `eye over the line at ${angle}`);
-      assert.ok(Math.abs(eye.y - .84 * (1.12 + .465)) < 1e-6, 'eye height');
-    }
-  }
-});
-
-test('the gaze view draws twin beams from the eyes to the line end, a ground band, sparks and scorches', () => {
-  const scene = new T.Scene(), model = new T.Group(), head = new T.Group(); head.name = 'head'; head.position.set(0, 1.12, 0); model.add(head); scene.add(model);
-  const sounds: string[] = [], fx = new SkillFx(scene, null, { explorerAt: () => model, ground: () => 0, targets: () => [], sound: k => { sounds.push(k); } });
-  fx.gaze({ x: 0, z: 0, kind: 'beam', radius: GAZE.length, width: GAZE.width, facing: 0, duration: .075, color: '#ff3b30', look: 'eyes' });
-  fx.update(.016);
-  assert.deepEqual(sounds, ['zap']); assert.equal(fx.gazeAngle(model), 0);
-  const start = (fx.glow as unknown as { start: Float32Array; end: Float32Array }), l = new T.Vector3(), r = new T.Vector3(); eyePoints(model, l, r);
-  const ends = gazeEnds({ x: 0, z: 0 }, 0, [0, 0, 0, 0]);
-  assert.ok(Math.hypot(start.start[0] - l.x, start.start[1] - l.y, start.start[2] - l.z) < 1e-5, 'a beam starts at the left eye');
-  assert.ok(Math.hypot(start.end[0] - ends[0], start.end[2] - ends[1]) < 1e-5, 'and ends at its end of the line');
-  assert.ok(fx.glow.count >= 6 && fx.core.count >= 4);
-  const band = scene.getObjectByName('gaze-band')!; band.updateMatrixWorld(true);
-  const far = new T.Vector3(.5, 0, 1).applyMatrix4(band.matrixWorld);
-  assert.ok(band.visible && Math.abs(far.x - GAZE.width / 2) < 1e-6 && Math.abs(far.z - GAZE.length) < 1e-6, 'the ground band is the hit line');
-  assert.ok(fx.liveDecals >= 1, 'the end of the line scorches the ground');
-  for (let i = 0; i < 30; i++) fx.update(.016);
-  assert.equal(band.visible, false, 'the gaze ends with its effects'); assert.equal(fx.gazeAngle(model), null);
 });
 
 // ---- 2. The battle robot is electric ------------------------------------------------------------------------------
-test('the battle robot fires electricity: volt bolts, a tesla turret, shock missiles and an electric tank wave', () => {
+test('the battle robot is a wound-up toy with electricity in it: volt bolts, sparks from the key, magnet shocks', () => {
   assert.equal(M.DISGUISES.dz_mecha.weapon!.shot, 'volt'); assert.equal(M.ITEMS.pet_robot.pet!.shot, 'volt');
-  assert.ok(ELECTRIC_SHOTS.has('volt') && ELECTRIC_SHOTS.has('missile')); assert.deepEqual([...EFFECT_LOOKS].sort(), ['boulder', 'burn', 'eyes', 'shock', ...DISGUISE_LOOKS].sort());
+  assert.deepEqual([...ELECTRIC_SHOTS], ['volt']); assert.deepEqual([...EFFECT_LOOKS].sort(), ['shock', ...DISGUISE_LOOKS].sort());
   const ring = () => [at(0, 3, 'a'), at(1, 4, 'b'), at(-1, 5, 'c')];
-  // Missiles: every impact and blast is an electric burst; no stun added (they never stunned).
-  const m = rig(ring()); m.sim.disguise('dz_mecha', 2); run(m.sim, 2);
-  const shocks = m.effects.filter(e => e.look === 'shock');
-  assert.ok(shocks.some(e => e.kind === 'impact') && shocks.some(e => e.kind === 'ring' && e.radius === 2));
-  assert.ok(shocks.every(e => e.color === ELECTRIC_COLOR)); assert.ok(m.hits.length > 0 && m.hits.every(h => h.stun === 0));
-  // Tank mode: rams what it touches (the reference's 1.6 m, ×1.6, knock 5) with an electric shockwave.
-  const k = rig([at(0, 1.5, 'near')]); k.sim.disguise('dz_mecha', 0); run(k.sim, .6);
-  assert.ok(k.effects.filter(e => e.kind === 'ring').every(e => e.look === 'shock' && e.radius === 1.6)); assert.ok(k.hits.every(h => h.stun === 0) && k.hits.length === 1, 'rammed once in 0.6 s');
-  // The turret and the robot's own gun shoot volt bolts.
-  const tr = rig(ring()); tr.sim.disguise('dz_mecha', 1); run(tr.sim, 1 / 60); assert.ok(tr.sim.projectiles.length && tr.sim.projectiles.every(p => p.kind === 'volt'));
+  // The key: a spark every half second jumps to the nearest creature, as a bolt that ends in an electric burst; no stun.
+  const k = rig(ring()); k.sim.disguise('dz_mecha', 2); run(k.sim, 1.1);
+  const bolts = k.effects.filter(e => e.look === 'bolt'), shocks = k.effects.filter(e => e.look === 'shock');
+  assert.equal(bolts.length, 2); assert.equal(shocks.length, 2); assert.ok([...bolts, ...shocks].every(e => e.color === ELECTRIC_COLOR)); assert.ok(k.hits.every(h => h.id === 'a' && h.stun === 0));
+  // The magnets: everybody in front is shocked and held for a moment.
+  const m = rig(ring()); m.sim.disguise('dz_mecha', 1); run(m.sim, .4);
+  assert.equal(m.effects.filter(e => e.look === 'shock' && e.kind === 'impact').length, m.hits.length); assert.ok(m.hits.length > 0 && m.hits.every(h => h.stun === DZ.magnethands.stun));
+  // The robot's own gun shoots volt bolts.
   const gun = rig(ring(), M.weaponStats({ ...M.newGame(), gear: { disguise: 'dz_mecha' } } as M.SaveState) as WeaponProfile);
   assert.equal(gun.sim.basic(), true); assert.equal(gun.sim.projectiles[0].kind, 'volt'); run(gun.sim, .5);
   assert.ok(gun.effects.some(e => e.kind === 'impact' && e.look === 'shock'));
-  assert.deepEqual([0, 1, 2, 3].map(i => skillSound(i, 'dz_mecha')), ['shock', 'zap', 'zap', 'magic']);
+  for (const i of [0, 1, 2, 3]) assert.ok(skillSound(i, 'dz_mecha'));
 });
 
 test('electric descriptions in English and Vietnamese; the ⚡ mark shows after a shock, next to a stun', () => {
-  const [tank, turret, missiles] = DISGUISE_INFO.dz_mecha;
-  assert.match(tank, /electric shockwave/); assert.match(turret, /tesla turret.*shock bolts/); assert.match(missiles, /shock missiles.*electric burst/);
-  assert.match(DISGUISE_INFO.dz_superhero[2], /Twin eye lasers.*13 m.*1 m wide/);
-  setLanguage('vi');
-  try { for (const text of [tank, turret, missiles]) { assert.notEqual(t(text), text); assert.match(t(text), /điện|sét/); } assert.match(t(DISGUISE_INFO.dz_superhero[2]), /laser từ mắt/); }
-  finally { setLanguage('en'); }
+  const windup = DISGUISE_INFO.dz_mecha[2]; assert.match(windup, /spark/);
+  setLanguage('vi'); try { assert.notEqual(t(windup), windup); assert.match(t(windup), /điện/); } finally { setLanguage('en'); }
   assert.equal(statusMarks({ shock: 1 }), '⚡'); assert.equal(statusMarks({ stun: 1, shock: 1, statuses: { slow: 1 } }), '💫⚡'); assert.equal(statusMarks({ shock: 0 }), '');
 });
 
@@ -297,9 +231,9 @@ test('server parity: the fishing ticket seeds the strain rolls; the proof check 
   assert.ok(refused && accepted && simulated >= 3, `refused ${refused}, accepted ${accepted}, simulated ${simulated}`);
 });
 
-test('combat parity: the browser and the server run one simulation, so the gaze and the shocks match hit for hit', () => {
+test('combat parity: the browser and the server run one simulation, so the comic page and the shocks match hit for hit', () => {
   const play = () => { const r = rig([at(0, 4, 'a'), at(.5, 8, 'b'), at(-.4, 3, 'c', .6)]); r.sim.disguise('dz_superhero', 2); run(r.sim, 1.6); r.sim.disguise('dz_mecha', 2); run(r.sim, 2); return r; };
   const client = play(), server = play();
   assert.deepEqual(server.hits, client.hits); assert.deepEqual(server.effects, client.effects);
-  assert.ok(client.effects.some(e => e.look === 'eyes') && client.effects.some(e => e.look === 'shock'));
+  assert.ok(client.effects.some(e => e.look === 'comicpow') && client.effects.some(e => e.look === 'shock'));
 });

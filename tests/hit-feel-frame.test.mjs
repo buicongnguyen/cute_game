@@ -4,7 +4,6 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { GraphicsGovernor } from '../src/graphics.ts';
 import * as M from '../src/model.ts';
-import { BoulderFx } from '../src/boulder-fx.ts';
 import { DisguiseFx } from '../src/disguise-fx.ts';
 import { CombatTimers } from '../src/gameplay-controls.ts';
 import { DIVE } from '../src/jump-rules.ts';
@@ -24,7 +23,7 @@ function frameFixture({ role = null, hitstop = 0, posed = true } = {}) {
     combatTimers: { advance: dt => log.timers.push(dt) }, stepFight: dt => log.fight.push(dt),
     combat: { update: noop, statuses: {}, airborne: 0, projectiles: [], allies: [], pose: 'idle' },
     combatView: { update: noop }, fishingView: { update: noop, active: false }, pondSplash: { update: noop }, villageFun: { update: noop }, breakables: { update: noop }, rodTip: {},
-    skillFx: { disguises: new DisguiseFx({ ground: () => 0, explorerAt: () => null }), boulders: new BoulderFx({ ground: () => 0, explorerAt: () => null }), update: noop, gazeAngle: () => null },
+    skillFx: { disguises: new DisguiseFx({ ground: () => 0, explorerAt: () => null }), update: noop },
     uiBlocked: () => false,
     world: {
       time: 0, player: { position: { y: 0 } }, position: { x: 0, z: 0 },

@@ -2,7 +2,6 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { GraphicsGovernor } from '../src/graphics.ts';
 import * as M from '../src/model.ts';
-import { BoulderFx } from '../src/boulder-fx.ts';
 import {DisguiseFx} from '../src/disguise-fx.ts';
 import { mainHarness } from './support/main-harness.mjs';
 
@@ -12,7 +11,6 @@ const main = await mainHarness({ functions: ['frame'] });
 assert.ok(main.fn('frame'), 'main.ts must provide the actual frame controller');
 
 function fixture() {
-  const boulders=new BoulderFx({ground:()=>0,explorerAt:()=>null});
   const graphics = new GraphicsGovernor({ mobile: false, devicePixelRatio: 2 });
   const events = [], samples = [], changes = [];
   let now = 0, painted = false, renders = 0, scheduled = 0;
@@ -27,7 +25,7 @@ function fixture() {
     innerWidth: 1280, innerHeight: 720, network: { role: null },
     ship: { update: noop }, gestures: { update: noop }, joystick:{update:noop},combatTimers: { advance: noop }, stepFight: noop,
     combat: { update: noop, statuses: {}, airborne: 0, projectiles: [], allies: [], pose: 'idle' },
-    combatView: { update: noop }, fishingView: { update: noop, active: false }, pondSplash: { update: noop }, villageFun: { update: noop }, breakables: { update: noop }, rodTip: {}, skillFx: { disguises: new DisguiseFx({ground:()=>0,explorerAt:()=>null}), boulders, update: noop, gazeAngle: () => null },
+    combatView: { update: noop }, fishingView: { update: noop, active: false }, pondSplash: { update: noop }, villageFun: { update: noop }, breakables: { update: noop }, rodTip: {}, skillFx: { disguises: new DisguiseFx({ground:()=>0,explorerAt:()=>null}), update: noop },
     uiBlocked: () => context.blocked,
     world: {
       time: 0, player: { position: { y: 0 } }, position: { x: 0, z: 0 },
@@ -91,12 +89,4 @@ test('a manual quality setting remains fixed during slow rendered frames', () =>
   assert.equal(f.graphics.ratio, 1.25); assert.ok(f.samples.every(Boolean));
 });
 
-test('a boulder pauses with solo combat and resumes on the same simulation clock',()=>{
-  const f=fixture(),b=f.ctx.skillFx.boulders;
-  b.throw({kind:'cast',look:'boulder',x:0,z:0,radius:8,facing:0,duration:.6,color:'#c96a3a'});
-  f.run(60,.2);const rock=b.root.children[0],at=rock.position.clone();assert.ok(at.z>0&&at.z<8);
-  f.ctx.blocked=true;f.run(60,2);assert.deepEqual(rock.position,at);assert.equal(b.busy,true);
-  f.ctx.blocked=false;f.run(60,.5);assert.equal(b.busy,false);assert.equal(rock.visible,false);
-});
-
-test('persistent disguise fields pause with solo combat and reset',()=>{const f=fixture(),fx=f.ctx.skillFx.disguises;fx.play({kind:'cast',look:'heal',x:0,z:0,radius:4,color:'#ffffff',duration:1});f.run(60,.2);f.ctx.blocked=true;f.run(60,2);assert.equal(fx.busy,true);f.ctx.blocked=false;f.run(60,1);assert.equal(fx.busy,false);});
+test('persistent disguise fields pause with solo combat and reset',()=>{const f=fixture(),fx=f.ctx.skillFx.disguises;fx.play({kind:'cast',look:'garden',x:0,z:0,radius:4,color:'#ffffff',duration:1});f.run(60,.2);f.ctx.blocked=true;f.run(60,2);assert.equal(fx.busy,true);f.ctx.blocked=false;f.run(60,1);assert.equal(fx.busy,false);});

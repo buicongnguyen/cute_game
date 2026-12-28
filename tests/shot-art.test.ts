@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import * as T from 'three';
 import { makeShot, poseShot, lookOf } from '../src/shot-art.ts';
 
-const KINDS = ['pea', 'star', 'wave', 'ice', 'spike', 'fire', 'fireball', 'bubble', 'bigbubble', 'arrow', 'rainbow', 'missile', 'boulder', 'snowball', 'unknown'];
+const KINDS = ['pea', 'star', 'wave', 'ice', 'spike', 'fire', 'fireball', 'bubble', 'bigbubble', 'arrow', 'rainbow', 'crane', 'gear', 'bone', 'seed', 'tomato', 'carrot', 'cork', 'unknown'];
 
 test('every shot kind has a cheap look made from shared geometry and materials', () => {
   const geometries = new Set<string>(), materials = new Set<T.Material>();

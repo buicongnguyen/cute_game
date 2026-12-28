@@ -36,7 +36,7 @@ import { pruneBags, bagId, parseDeathBags, MAX_DEATH_BAGS, type DeathBag } from 
 export * from './storage-slots.ts';
 export * from './death-bags.ts';
 export { gearLevel, gearWorld, levelAllows } from './level-gates.ts';
-export { isTreeCrop, TREE_CROP_MS } from './tree-crops.ts';
+export { isLaterCrop, isTreeCrop, TREE_CROP_MS } from './tree-crops.ts';
 export * from './weapon-forge.ts';
 // Purchase-list order and item level tags (main.ts renders them as M.*, which the panel tests already provide).
 export { sortByPower, powerChip, levelTag, ownedScore, gearProgressHtml } from './item-power.ts';

@@ -4,16 +4,25 @@ import * as M from '../src/model.ts';
 
 const reload=(s:M.SaveState)=>M.parseSave(JSON.stringify(s))!;
 const now=Date.now();
-test('updated crop catalog retains nineteen unlocks with tenfold timers and triple XP/value plus eight fruits',()=>{
-  const facts=[['radish',1,15,6,4],['carrot',1,10,4,3],['pumpkin',2,30,14,10],['mint',3,35,14,9],['chili',4,40,18,12],['candy',4,50,26,18],['bean',5,60,24,16],['star',6,80,45,32],['berry',6,70,30,20],['coffee',7,60,28,18],['moonflower',8,90,40,26],['magnetmelon',9,100,44,30],['melon',9,120,80,60],['clover',10,110,50,34],['glowshroom',11,100,48,30],['iceberry',12,120,60,40],['goldcorn',13,150,70,110],['dragonfruit',15,160,90,70],['rainbowrose',18,200,120,90]] as const;
+test('our own garden table: nineteen field crops and eight fruit trees, and what makes each worth a bed',()=>{
+  // id, level, seconds to grow, XP and energy for one harvest.
+  const facts=[['carrot',1,80,10,8],['radish',1,180,24,18],['mint',2,240,30,20],['pumpkin',2,420,63,48],['chili',3,300,40,28],['candy',4,360,56,42],['bean',4,540,80,56],['berry',5,480,78,40],['coffee',6,420,60,42],['star',6,900,156,114],['moonflower',7,780,108,75],['melon',8,1500,310,235],['magnetmelon',9,660,90,64],['clover',9,1080,156,108],['glowshroom',10,840,126,80],['iceberry',11,1020,160,108],['goldcorn',12,1800,260,405],['dragonfruit',14,1320,236,180],['rainbowrose',17,2400,440,330]] as const;
   assert.equal(Object.keys(M.CROPS).length,27);
-  for(const[id,level,time,xp,sell]of facts){assert.deepEqual([M.CROPS[id].level,M.CROPS[id].duration,M.CROPS[id].xp,M.ITEMS[id].sell],[level,time*10000,xp*3,sell*3]);}
+  for(const[id,level,time,xp,sell]of facts)assert.deepEqual([M.CROPS[id].level,M.CROPS[id].duration,M.CROPS[id].xp,M.ITEMS[id].sell],[level,time*1000,xp,sell],id);
   assert.deepEqual(['iceberry','dragonfruit','rainbowrose'].map(id=>M.CROPS[id].seed),['seed_ice','seed_fire','seed_star']);
+  // Every level up to twelve but one brings something new to plant, and nothing is longer than forty minutes in a field bed.
+  const levels=new Set(Object.values(M.CROPS).map(c=>c.level));for(let level=1;level<=12;level++)assert.ok(levels.has(level),`level ${level}`);
+  const field=facts.map(f=>f[0]),hour=(id:string,n:number)=>n/M.CROPS[id].duration*3600_000;assert.ok(field.every(id=>M.CROPS[id].duration<=2400_000));
+  // Golden corn is the crop to sell, melon and rainbow rose the ones to learn from; food with an effect pays less than plain food.
+  assert.equal([...field].sort((a,b)=>hour(b,M.ITEMS[b].sell)-hour(a,M.ITEMS[a].sell))[0],'goldcorn');
+  assert.deepEqual([...field].sort((a,b)=>hour(b,M.CROPS[b].xp)-hour(a,M.CROPS[a].xp)).slice(0,2).sort(),['melon','rainbowrose']);
+  const plain=field.filter(id=>!M.ITEMS[id].buff&&M.CROPS[id].level>1),effect=field.filter(id=>M.ITEMS[id].buff&&!M.CROPS[id].seed&&M.CROPS[id].level>1);
+  assert.ok(Math.min(...plain.map(id=>hour(id,M.ITEMS[id].sell)))>Math.max(...effect.map(id=>hour(id,M.ITEMS[id].sell))));
 });
 test('nine starting beds, exact harvest boundary and no duplicate resources',()=>{
   const s=M.newGame();assert.equal(s.plots.length,9);assert.equal(s.energy,0);
-  assert.equal(M.plant(s,0,'carrot',now),true);assert.equal(M.harvest(s,0,now+99999),null);assert.equal(M.harvest(s,0,now+100000),'carrot');assert.equal(M.harvest(s,0,now+100000),null);
-  assert.equal(s.bag.carrot,1);assert.equal(s.xp,12);assert.equal(M.sell(s,'carrot',-1),0);assert.equal(M.sell(s,'carrot',2),0);assert.equal(M.sell(s,'carrot'),9);
+  assert.equal(M.plant(s,0,'carrot',now),true);assert.equal(M.harvest(s,0,now+79999),null);assert.equal(M.harvest(s,0,now+80000),'carrot');assert.equal(M.harvest(s,0,now+80000),null);
+  assert.equal(s.bag.carrot,1);assert.equal(s.xp,10);assert.equal(M.sell(s,'carrot',-1),0);assert.equal(M.sell(s,'carrot',2),0);assert.equal(M.sell(s,'carrot'),8);
   assert.equal(M.plant(s,0,'berry'),false);assert.equal(M.buy(s,'gun_bubble'),false);assert.equal(M.expandGarden(s),false);
 });
 test('rare seeds are consumed only when a valid empty unlocked bed is planted',()=>{
@@ -30,18 +39,18 @@ test('level formula, carry-over, health restoration and stat upgrade costs match
 });
 test('manure and spore each advance half the original growth timer',()=>{
   const s=M.newGame();M.addItem(s,'manure',2);M.addItem(s,'spore',2);assert.equal(M.fertilize(s,0,now),false);M.plant(s,0,'carrot',now);
-  assert.equal(M.fertilize(s,0,now+2000,'manure'),true);assert.equal(M.cropProgress(s.plots[0],now+2000),.52);assert.equal(s.bag.manure,1);
+  assert.equal(M.fertilize(s,0,now+2000,'manure'),true);assert.equal(M.cropProgress(s.plots[0],now+2000),.525);assert.equal(s.bag.manure,1);
   assert.equal(M.fertilize(s,0,now+2000),true);assert.equal(M.fertilize(s,0,now+2000),false);assert.equal(s.bag.spore,1);assert.equal(M.harvest(s,0,now+2000),'carrot');
 });
 test('food buffs work at full HP, reapplication extends half remaining time, and expiry persists',()=>{
   const s=M.newGame();M.addItem(s,'carrot',3);assert.equal(M.eat(s,'carrot',now),true);assert.equal(M.activeStats(s,now).speed,7.199999999999999);
-  M.eat(s,'carrot',now+10000);assert.equal(M.activeBuffs(s,now+10000)[0].remaining,62.5);const restored=reload(s);assert.equal(M.activeStats(restored,now+72500).speed,6);
-  M.addItem(s,'radish');assert.equal(M.eat(s,'radish',now),false);s.hp=50;assert.equal(M.eat(s,'radish',now),true);assert.equal(s.hp,62);
-  M.addBuff(s,{regen:3,time:60},'mint',now);M.tickEffects(s,.5,now);assert.equal(s.hp,63.5);M.tickEffects(s,1,now+60000);assert.equal(s.hp,63.5);
+  M.eat(s,'carrot',now+10000);assert.equal(M.activeBuffs(s,now+10000)[0].remaining,85);const restored=reload(s);assert.equal(M.activeStats(restored,now+95000).speed,6);
+  M.addItem(s,'radish');assert.equal(M.eat(s,'radish',now),false);s.hp=50;assert.equal(M.eat(s,'radish',now),true);assert.equal(s.hp,66);
+  M.addBuff(s,{regen:3,time:60},'mint',now);M.tickEffects(s,.5,now);assert.equal(s.hp,67.5);M.tickEffects(s,1,now+60000);assert.equal(s.hp,67.5);
 });
 test('cooking improves crop and fish value, healing and precise buff strength',()=>{
   const s=M.newGame();M.addItem(s,'moonflower',2);assert.equal(M.cook(s,'moonflower',2),true);assert.equal(s.bag.moonflower,undefined);assert.equal(s.bag.cooked_moonflower,2);
-  const cooked=M.ITEMS.cooked_moonflower;assert.equal(cooked.sell,Math.round(78*2.2)+2);assert.equal(cooked.heal,68);assert.equal(cooked.buff!.crit,.12*1.35);assert.equal(cooked.buff!.time,180);assert.equal(M.cook(s,'cooked_moonflower'),false);
+  const cooked=M.ITEMS.cooked_moonflower;assert.equal(cooked.sell,Math.round(75*2.2)+2);assert.equal(cooked.heal,68);assert.equal(cooked.buff!.crit,.12*1.35);assert.equal(cooked.buff!.time,240);assert.equal(M.cook(s,'cooked_moonflower'),false);
   s.planet='toy';M.addItem(s,'fish_perch');assert.equal(M.cook(s,'fish_perch'),false);assert.equal(s.bag.fish_perch,1);
 });
 test('material purchases and crafting preserve funds and items on failure',()=>{

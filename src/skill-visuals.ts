@@ -7,11 +7,12 @@
  * what its cast really hits (within 15% of the radius it is cast with), an area is marked by thin rings and never by a
  * filled floor or dome, a flash lasts a quarter second at most, and a cast that hits nothing stays near the explorer.
  */
-export type Shape = 'orb' | 'mist' | 'box' | 'cone' | 'ring' | 'heart' | 'star' | 'petal' | 'rock' | 'gorb' | 'gbox' | 'gring' | 'dome';
-export const SHAPES: readonly Shape[] = ['orb', 'mist', 'box', 'cone', 'ring', 'heart', 'star', 'petal', 'rock', 'gorb', 'gbox', 'gring', 'dome'];
-/** Most instances one cast may paint at full density (tests hold every look to it). */
-export const MAX_PER_CAST = 160;
-export interface Painter { put(kind: Shape, color: string, x: number, y: number, z: number, sx: number, sy?: number, sz?: number, rx?: number, ry?: number, rz?: number): void }
+import type { CardBatch } from './glow-cards.ts';
+import { OWN_FOLLOW, OWN_LIFE, OWN_LOOKS } from './own-looks.ts';
+
+/** `mist`, `gorb`, `gbox`, `gring`, `ring`, `petal`, `star`, `heart` and an orb under 17 cm are drawn as cards (disguise-fx.ts put); the others have a body. */
+export type Shape = 'orb' | 'mist' | 'box' | 'cone' | 'cyl' | 'torus' | 'tri' | 'ring' | 'heart' | 'star' | 'petal' | 'rock' | 'gorb' | 'gbox' | 'gring' | 'dome';
+export interface Painter extends Pick<CardBatch, 'face' | 'flat' | 'turned' | 'line'> { put(kind: Shape, color: string, x: number, y: number, z: number, sx: number, sy?: number, sz?: number, rx?: number, ry?: number, rz?: number, alpha?: number): void }
 export interface LookContext {
   /** Cast centre, ground height + .12. */
   x: number; y: number; z: number; r: number;
@@ -19,8 +20,6 @@ export interface LookContext {
   t: number; a: number; f: number; color: string; n: number;
   /** Beam-like casts: end point. */
   life: number;
-  /** Metres the cast's origin is above `y` (a hook or a drain cast from the air): the line slants from there down to its target. */
-  lift?: number;
 }
 export type Builder = (p: Painter, c: LookContext) => void;
 const S = Math.sin, C = Math.cos, PI = Math.PI, TAU = PI * 2;
@@ -35,76 +34,12 @@ const fadeOut = (c: LookContext, k = 5) => Math.min(1, (1 - c.t) * k);
 const grow = (c: LookContext, k = 6) => Math.min(1, c.t * k);
 const hash = (i: number) => { const s = S(i * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
 
-const smoke: Builder = (p, c) => {
-  const f = fadeOut(c) * grow(c, 8), cols = ['#c9c4d8', '#a7a0bc', '#e0dcea', '#8f88a8'];
-  p.put('gring', '#6d6788', c.x, c.y, c.z, c.r * grow(c), 1, c.r * grow(c));
-  for (let i = 0; i < cnt(c, 20); i++) {
-    const q = i * 2.4 + c.a * (.18 + (i % 3) * .05), rr = c.r * (.1 + (i % 5) * .17) * Math.min(1, .4 + c.t * 3), s = (.42 + .18 * S(c.a * 1.6 + i) + (i % 3) * .1) * f;
-    p.put('mist', cols[i % 4], c.x + S(q) * rr, c.y + .35 + (i % 4) * .22 + .15 * S(c.a * 1.2 + i * 2), c.z + C(q) * rr, s * .62, s * .45, s * .62, 0, q);
-  }
-};
-const heal: Builder = (p, c) => {
-  const b = grow(c, 4) * fadeOut(c, 4), petals = ['#ff8fc8', '#fff0f8', '#ffd35e', '#ff9d6e'];
-  p.put('gring', '#5fe08a', c.x, c.y, c.z, c.r, 1, c.r); p.put('gring', '#caffd0', c.x, c.y + .01, c.z, c.r * (.55 + .05 * S(c.a * 3)), 1, c.r * (.55 + .05 * S(c.a * 3)));
-  for (let i = 0; i < cnt(c, 8); i++) {
-    const q = i * 2.4, rr = c.r * Math.sqrt((i + .5) / 8) * .92, xx = c.x + S(q) * rr, zz = c.z + C(q) * rr, h = (.6 + (i % 3) * .15) * Math.min(1, Math.max(0, c.a * 3 - i * .12)) * b, col = petals[i % 4];
-    p.put('box', '#2fa04a', xx, c.y + h / 2, zz, .08, h, .08);
-    for (let j = 0; j < 6; j++) { const a = j * PI / 3 + i; p.put('petal', col, xx + S(a) * .3 * b, c.y + h + .03, zz + C(a) * .3 * b, .26 * b, .06, .15 * b, 0, a); }
-    p.put('orb', '#ffe45c', xx, c.y + h + .08, zz, .15 * b);
-  }
-  for (let j = 0; j < cnt(c, 8); j++) {
-    const k = (c.a * .55 + j / 8) % 1, q = j * 2.4 + c.a * .5, rr = c.r * (.2 + (j % 4) * .2), px = c.x + S(q) * rr, pz = c.z + C(q) * rr, yy = c.y + .2 + k * 3.2, s = .13 * S(k * PI) * b;
-    p.put('gbox', '#7dff9a', px, yy, pz, s * 2.4, s * .8, s * .8); p.put('gbox', '#7dff9a', px, yy, pz, s * .8, s * 2.4, s * .8);
-    p.put('gorb', '#e8ffd0', px + .3 * S(c.a * 2 + j), yy + .3, pz, .09 * S(k * PI) * b + .02);
-  }
-};
-const hearts: Builder = (p, c) => {
-  const f = fadeOut(c, 3), cols = ['#ff6eb4', '#ff9ad0', '#ff4f9a'];
-  p.put('gring', '#ff80bd', c.x, c.y, c.z, (.5 + .5 * c.t) * c.r * 1.4, 1, (.5 + .5 * c.t) * c.r * 1.4);
-  for (let i = 0; i < cnt(c, 9); i++) {
-    const k = (c.a * .55 + i / 9) % 1, q = i * 1.9 + S(c.a * 2 + i) * .5, rr = .5 + .35 * S(k * PI * 2 + i), s = (.22 + .22 * hash(i)) * S(Math.min(1, k * 1.5) * PI * .6 + .4) * f;
-    p.put('heart', cols[i % 3], c.x + S(q) * rr, c.y + .5 + k * 2.6, c.z + C(q) * rr, s, s, s, 0, 0, S(c.a * 3 + i) * .35);
-  }
-  for (let i = 0; i < cnt(c, 6); i++) p.put('gorb', '#ffd0e8', c.x + S(i * 1.05 + c.a) * .9, c.y + .4 + ((c.a + i * .3) % 1.4) * 1.4, c.z + C(i * 1.05 + c.a) * .9, .07);
-};
-const roots: Builder = (p, c) => {
-  const f = fadeOut(c, 4);
-  p.put('gring', '#8ad45c', c.x, c.y, c.z, c.r * grow(c, 10), 1, c.r * grow(c, 10)); p.put('gring', '#caff9a', c.x, c.y + .01, c.z, c.r * .55 * grow(c, 10), 1, c.r * .55 * grow(c, 10));
-  const total = cnt(c, 16);
-  for (let i = 0; i < total; i++) {
-    const outer = i % 4 !== 3, q = i / total * TAU + (outer ? 0 : .3), rr = c.r * (outer ? .92 : .5), h = Math.min(1, Math.max(0, c.t * 7 - i * .06)) * f * (1 + .25 * hash(i)), xx = c.x + S(q) * rr, zz = c.z + C(q) * rr;
-    if (h <= 0) continue;
-    if (i % 2) { // a bamboo shoot with nodes and leaves
-      p.put('box', '#8fd45a', xx, c.y + h * .9, zz, .14, 1.8 * h, .14);
-      for (let k = 1; k < 4; k++) p.put('box', '#5aa83a', xx, c.y + k * .42 * h, zz, .19, .05, .19);
-      p.put('petal', '#6fcf4a', xx + .22, c.y + 1.7 * h, zz, .3 * h, .04, .1, 0, 0, .5); p.put('petal', '#7fe05a', xx - .2, c.y + 1.5 * h, zz, .26 * h, .04, .09, 0, 0, -.5);
-    } else { // a root writhing out of the ground, leaning inwards
-      const lx = -S(q) * .55, lz = -C(q) * .55;
-      for (let k = 0; k < 4; k++) { const u = (k + .5) / 4 * h, w = .14 * (1 - k * .18), bend = u * u * .6; p.put('box', k % 2 ? '#8a5a34' : '#6f4527', xx + lx * bend + S(c.a * 5 + i + k) * .03, c.y + u * 1.9, zz + lz * bend, w, .5 * h, w, lz * u * .8, 0, -lx * u * .8); }
-      p.put('petal', '#6fcf4a', xx + lx * h * .6, c.y + 1.95 * h, zz + lz * h * .6, .22 * h, .04, .1, 0, q);
-    }
-  }
-};
-const holy: Builder = (p, c) => {
-  const h = 9, w = (.12 + .26 * grow(c, 2.5)) * fadeOut(c, 3), strike = c.t > .85 ? 1 : 0;
-  p.put('ring', '#ffd95e', c.x, c.y, c.z, c.r, 1, c.r); p.put('ring', '#fff3b8', c.x, c.y + .01, c.z, c.r * (1 - grow(c, 1.4) * .6), 1, c.r * (1 - grow(c, 1.4) * .6));
-  p.put('gbox', '#ffcf5a', c.x, c.y + h / 2, c.z, w * 1.6, h, w * 1.6); p.put('gbox', '#fff6c8', c.x, c.y + h / 2, c.z, w * .7, h, w * .7, 0, c.a * 2);
-  for (let i = 0; i < cnt(c, 10); i++) { const k = (c.a * 1.6 + i / 10) % 1; p.put('gorb', '#fff1a8', c.x + S(i * 2.4 + c.a) * w * .9, c.y + k * h, c.z + C(i * 2.4 + c.a) * w * .9, .1 + .05 * strike); }
-  const s = (1 - c.t) * 3 + .6; p.put('box', '#fff0a0', c.x, c.y + 1 + (1 - c.t) * 6, c.z, .12, 1.4 * s * .5, .12); p.put('box', '#fff0a0', c.x, c.y + 1.6 + (1 - c.t) * 6, c.z, .55 * s * .5, .12, .12);
-  if (strike) for (let i = 0; i < cnt(c, 8); i++) p.put('star', '#fff6c8', c.x + S(i * .79) * c.r * .7, c.y + .6, c.z + C(i * .79) * c.r * .7, .3, .3, .3, -PI / 2);
-};
 const shield: Builder = (p, c) => {
   // The bubble hugs the explorer (0.8 of the cast radius): it shields one hero, not the creatures next to it.
   const k = grow(c, 8) * fadeOut(c, 6), r = c.r * .8 * k, pulse = 1 + .03 * S(c.a * 6);
   p.put('dome', c.color, c.x, c.y - .1, c.z, r * pulse, r * pulse * 1.05, r * pulse);
   p.put('gring', c.color, c.x, c.y, c.z, r, 1, r);
   for (let i = 0; i < cnt(c, 6); i++) { const q = i * PI / 3 + c.a * 1.6; p.put('gorb', '#ffffff', c.x + S(q) * r, c.y + .3 + (r * .8) * (.5 + .5 * S(c.a * 2 + i)), c.z + C(q) * r, .1); }
-};
-const roar: Builder = (p, c) => {
-  for (let i = 0; i < 2; i++) { const k = Math.max(0, c.t * 1.6 - i * .3), s = Math.min(1, k) * c.r; if (k <= 0 || k >= 1) continue; p.put('ring', i ? '#ffd35e' : c.color, c.x, c.y + .05, c.z, s, 1, s); }
-  const s = Math.min(1, c.t * 2) * c.r * .85;
-  for (let i = 0; i < cnt(c, 16); i++) { const q = i * TAU / 16; p.put('gbox', '#fff1b8', c.x + S(q) * s, c.y + .7, c.z + C(q) * s, .04, .04, .45 * fadeOut(c, 3), 0, q); }
-  for (let i = 0; i < cnt(c, 8); i++) { const q = i * TAU / 8 + .2, d = s * .95; p.put('mist', '#d8cfae', c.x + S(q) * d, c.y + .2 + c.t * .5, c.z + C(q) * d, .28 * fadeOut(c, 3)); }
 };
 const rush: Builder = (p, c) => {
   const f = fadeOut(c, 3), bx = -S(c.f), bz = -C(c.f), px = C(c.f), pz = -S(c.f);
@@ -124,7 +59,7 @@ const bolt: Builder = (p, c) => {
     p.put('gbox', '#7fdcff', mx, my, mz, .22 * f, .22 * f, l, pitch, yaw); p.put('gbox', '#ffffff', mx, my, mz, .08, .08, l * 1.02, pitch, yaw);
     ox = nx; oy = ny; oz = nz;
   }
-  const ex = c.x + dx * len, ez = c.z + dz * len; p.put('gring', '#a6f8ff', ex, c.y, ez, .5 + c.t * 1.6, 1, .5 + c.t * 1.6); p.put('gorb', '#ffffff', ex, c.y + .5, ez, .5 * f);
+  const ex = c.x + dx * len, ez = c.z + dz * len; p.put('gring', '#a6f8ff', ex, c.y, ez, .5 + c.t * .8, 1, .5 + c.t * .8); p.put('gorb', '#ffffff', ex, c.y + .5, ez, .5 * f);
   for (let i = 0; i < cnt(c, 4); i++) p.put('gorb', '#c8f6ff', ex + (hash(seed + i) - .5) * 1.6, c.y + .3 + hash(seed + i + 4), ez + (hash(seed + i + 8) - .5) * 1.6, .08);
 };
 const rainbow: Builder = (p, c) => {
@@ -134,48 +69,6 @@ const rainbow: Builder = (p, c) => {
   for (let i = 0; i < cnt(c, 8); i++) { const k = ((c.a * 3 + i / 8) % 1) * c.r; p.put('star', cols[i % 7], c.x + dx * k, c.y + 1 + (hash(i) - .5) * .8, c.z + dz * k, .22, .22, .22, 0, c.a * 6 + i); }
   p.put('gorb', '#ffffff', c.x + dx * 1, c.y + 1, c.z + dz * 1, .45 * f);
 };
-const moon: Builder = (p, c) => {
-  const f = fadeOut(c, 3) * grow(c, 5) * .55, h = 9, pulse = 1 + .04 * S(c.a * 3), ring = fadeOut(c, 3) * grow(c, 5);
-  p.put('gring', '#e0305a', c.x, c.y, c.z, c.r * ring, 1, c.r * ring); p.put('gring', '#ff6b8a', c.x, c.y + .01, c.z, c.r * ring * (.6 + .05 * S(c.a * 2)), 1, c.r * ring * (.6 + .05 * S(c.a * 2)));
-  p.put('gorb', '#ff3d6a', c.x, c.y + h, c.z, 1.7 * f); p.put('orb', '#d62a56', c.x, c.y + h, c.z, 1.1 * f * pulse); p.put('orb', '#ff5a82', c.x - .1, c.y + h + .08, c.z + .07, .95 * f * pulse);
-  for (let i = 0; i < 5; i++) p.put('orb', '#9c1840', c.x + S(i * 2.1) * .46, c.y + h + C(i * 1.7) * .42, c.z + .75, .14 * f, .14 * f, .04);
-  for (let i = 0; i < cnt(c, 14); i++) { const k = (c.a * .5 + i / 14) % 1, q = i * 2.4 + c.a * .6, rr = c.r * (1 - k) * .9; p.put('gorb', '#ff5f86', c.x + S(q) * rr, c.y + .3 + k * (h - .3), c.z + C(q) * rr, .1 * S(k * PI) + .02); }
-};
-const bats: Builder = (p, c) => {
-  const f = fadeOut(c, 5) * grow(c, 8);
-  p.put('mist', '#5b3a86', c.x, c.y + 1, c.z, 1.7 * f, 1.2 * f, 1.7 * f);
-  for (let i = 0; i < cnt(c, 8); i++) {
-    const q = i * TAU / 8 + c.a * 4 * (i % 2 ? 1 : -1), rr = (.95 + (i % 3) * .42) * (1.3 - .3 * f), yy = c.y + .8 + (i % 4) * .45 + .15 * S(c.a * 6 + i), bx = c.x + S(q) * rr, bz = c.z + C(q) * rr, flap = S(c.a * 22 + i) * .7;
-    p.put('rock', '#3a2257', bx, yy, bz, .13 * f, .13 * f, .2 * f);
-    for (const s of [-1, 1]) p.put('petal', '#6a3d9a', bx + C(q) * s * .17, yy + .03, bz - S(q) * s * .17, .22 * f, .03, .1 * f, 0, q + PI / 2, s * flap);
-  }
-  p.put('gring', '#8a5ac8', c.x, c.y, c.z, 1.6 * f, 1, 1.6 * f);
-};
-const icefield: Builder = (p, c) => {
-  const open = grow(c, 8), f = fadeOut(c, 6), r = c.r * open;
-  // No filled floor: the rink is its rim, two skating circles and the frost streaks, so the ground and its warnings show through.
-  p.put('gring', '#66d9ff', c.x, c.y, c.z, r, 1, r); p.put('gring', '#bfeeff', c.x, c.y + .01, c.z, r * .66, 1, r * .66); p.put('gring', '#e8fbff', c.x, c.y + .01, c.z, r * .33, 1, r * .33);
-  for (let i = 0; i < cnt(c, 14); i++) { const q = i * TAU / 14, h = (.5 + hash(i) * .7) * open * f, rr = r * (.96 - (i % 2) * .08); p.put('cone', i % 2 ? '#dff9ff' : '#9fe6ff', c.x + S(q) * rr, c.y + h / 2, c.z + C(q) * rr, .16, h, .16, S(q) * .15, 0, C(q) * .15); }
-  for (let i = 0; i < 6; i++) { const q = i * PI / 3 + c.a * .1; p.put('gbox', '#f4feff', c.x + S(q) * r * .4, c.y + .02, c.z + C(q) * r * .4, .05, .02, r * .8, 0, q); }
-  for (let i = 0; i < cnt(c, 16); i++) { const k = (c.a * .4 + hash(i)) % 1, q = i * 2.4, rr = r * Math.sqrt(hash(i + 3)); p.put('gorb', '#ffffff', c.x + S(q) * rr + S(c.a + i) * .2, c.y + 2.6 - k * 2.5, c.z + C(q) * rr, .07 + .04 * hash(i)); }
-  for (let i = 0; i < cnt(c, 5); i++) { const q = i * 2.4 + .7, rr = r * (.3 + hash(i) * .6); p.put('star', '#ffffff', c.x + S(q) * rr, c.y + .06, c.z + C(q) * rr, .22 * (.6 + .4 * S(c.a * 4 + i)), .22, .22, -PI / 2); }
-};
-const iceage: Builder = (p, c) => {
-  const w = Math.min(1, c.t * 3), f = fadeOut(c, 3), r = c.r * w;
-  // A frost wave of thin rings racing out to the hit radius with frost cracks behind it: no filled floor over the fight.
-  p.put('gring', '#d0f7ff', c.x, c.y, c.z, r, 1, r); p.put('gring', '#7fdcff', c.x, c.y + .02, c.z, r * .9, 1, r * .9); p.put('gring', '#e8fbff', c.x, c.y + .02, c.z, r * .55, 1, r * .55);
-  for (let i = 0; i < 8; i++) { const q = i * PI / 4 + .2; p.put('gbox', '#f4feff', c.x + S(q) * r * .5, c.y + .02, c.z + C(q) * r * .5, .06, .02, r * .7 * f, 0, q); }
-  for (let i = 0; i < cnt(c, 16); i++) { const q = i * TAU / 16 + .1, h = (1 + hash(i) * 1.2) * w * f; p.put('cone', i % 2 ? '#ffffff' : '#9fe6ff', c.x + S(q) * r * .94, c.y + h / 2, c.z + C(q) * r * .94, .24, h, .24, S(q) * .2, 0, C(q) * .2); }
-  for (let i = 0; i < cnt(c, 24); i++) { const k = (c.a * .5 + hash(i)) % 1, q = i * 2.4, rr = r * Math.sqrt(hash(i + 3)); p.put('gorb', '#ffffff', c.x + S(q) * rr + S(c.a * 1.5 + i) * .3, c.y + 5 - k * 4.9, c.z + C(q) * rr, .08 + .05 * hash(i + 6)); }
-};
-const blackhole: Builder = (p, c) => {
-  const g = grow(c, 6) * fadeOut(c, 8), core = (1 + .08 * S(c.a * 6)) * g;
-  p.put('petal', '#1b1030', c.x, c.y - .08, c.z, Math.min(1.6, c.r * .22) * g, .01, Math.min(1.6, c.r * .22) * g); p.put('ring', '#9770ff', c.x, c.y, c.z, c.r * g, 1, c.r * g);
-  p.put('gorb', '#7a3dd8', c.x, c.y + 1.5, c.z, 1.1 * g); p.put('orb', '#0a0414', c.x, c.y + 1.5, c.z, .6 * core);
-  const cols = ['#ffb347', '#ff7ad9', '#a58bff'];
-  for (let i = 0; i < 2; i++) { const s = (1 + i * .35) * g; p.put('ring', cols[i], c.x, c.y + 1.5, c.z, s, 1, s, .3 + i * .05, c.a * (1.5 + i * .6), .15); }
-  for (let i = 0; i < cnt(c, 24); i++) { const k = (c.a * .35 + i / 24) % 1, q = i * 2.4 + c.a * 3 + (1 - k) * 4, rr = c.r * (1 - k) + 1, yy = c.y + .3 + (1.2 * (1 - rr / (c.r + 1)) + .2) * (1 - k) * 2; p.put('gorb', i % 3 ? '#d6a8ff' : '#ffc27a', c.x + S(q) * rr, yy, c.z + C(q) * rr, .09 + .06 * k); }
-};
 const crater: Builder = (p, c) => {
   // A thin shockwave ring racing out to the hit radius, a few low dust puffs left on its path (never a cloud over the
   // explorer: they start once the wave is a third of the way out), and pebbles kicked up.
@@ -183,13 +76,6 @@ const crater: Builder = (p, c) => {
   p.put('ring', c.color, c.x, c.y + .02, c.z, r, 1, r);
   if (w > .35) for (let i = 0; i < cnt(c, 10); i++) { const q = i * TAU / 10 + .3, d = r * .85, s = (.18 + hash(i) * .14) * f; p.put('mist', '#cdb994', c.x + S(q) * d, c.y + .15 + c.t * .3, c.z + C(q) * d, s, s * .7, s); }
   for (let i = 0; i < cnt(c, 8); i++) { const q = i * TAU / 8 + hash(i), u = c.t * (1.2 + hash(i + 1)), d = c.r * .2 + u * c.r * .4, hy = Math.max(0, 2.2 * u * (1 - u / 1.4)); p.put('rock', '#8b6a48', c.x + S(q) * d, c.y + hy, c.z + C(q) * d, .12 * f, .1 * f, .12 * f, c.a * 4, c.a * 3); }
-};
-const lift: Builder = (p, c) => {
-  const f = fadeOut(c, 3), w = Math.min(1, c.t * 3);
-  // A take-off hits nothing: the ring stops at the cast radius and the puffs stay small.
-  p.put('gring', '#ffffff', c.x, c.y, c.z, c.r * (.35 + w * .65), 1, c.r * (.35 + w * .65));
-  for (let i = 0; i < cnt(c, 8); i++) { const q = i * TAU / 8, d = c.r * (.25 + w * .6), s = (.3 + hash(i) * .16) * f; p.put('mist', '#ffffff', c.x + S(q) * d, c.y + .3 + c.t, c.z + C(q) * d, s, s * .7, s); }
-  for (let i = 0; i < cnt(c, 8); i++) { const k = (c.a * 1.2 + i / 8) % 1, q = i * 2.4 + k * 3; p.put('petal', i % 2 ? '#ffffff' : '#bfe6ff', c.x + S(q) * (.4 + k * .8), c.y + .2 + k * 3, c.z + C(q) * (.4 + k * .8), .16, .02, .06, k * 3, q, 0); }
 };
 /** The fire pop of a blast: its core is this share of the hit radius (1.3 m at most) and lasts this long (s). */
 export const BLAST_CORE = .32, BLAST_POP = .25;
@@ -201,12 +87,6 @@ const blast: Builder = (p, c) => {
   p.put('gring', c.color, c.x, c.y, c.z, r * (.35 + e * .65), 1, r * (.35 + e * .65)); p.put('ring', '#ff7a2a', c.x, c.y + .05, c.z, r * (.3 + e * .62), 1, r * (.3 + e * .62));
   for (let i = 0; i < cnt(c, 8); i++) { const q = i * TAU / 8 + hash(i), d = r * (.3 + c.t * .45), s = (.35 + hash(i + 2) * .3) * Math.min(r * .35, .8) * f; p.put('mist', i % 2 ? '#4d4a55' : '#7c7886', c.x + S(q) * d, c.y + .3 + c.t * rise * .6 * (.6 + hash(i)), c.z + C(q) * d, s, s, s); }
   for (let i = 0; i < cnt(c, 8); i++) { const q = i * TAU / 8 + .4, u = c.t * 2, d = r * (.25 + .7 * c.t), hy = Math.max(0, 2 * u * (1 - u / 2) * rise * .5); p.put('gorb', i % 2 ? '#ffb040' : '#ff6a30', c.x + S(q) * d, c.y + hy + .2, c.z + C(q) * d, .14 * f + .01); }
-};
-const cannonfall: Builder = (p, c) => {
-  const h = (1 - c.t) ** 1.6 * 9, tgt = c.r * (1 - c.t * .6);
-  p.put('gring', c.color, c.x, c.y, c.z, tgt, 1, tgt); p.put('petal', '#3a2a22', c.x, c.y - .08, c.z, .3 + .3 * c.t, .01, .3 + .3 * c.t);
-  p.put('rock', '#2f3038', c.x, c.y + h, c.z, .4, .4, .4); p.put('gbox', '#ffb040', c.x, c.y + h + 1, c.z, .22, 2, .22); p.put('gorb', '#ffd070', c.x, c.y + h, c.z, .6);
-  p.put('mist', '#7c7886', c.x, c.y + h + 1.7, c.z, .35, .6, .35);
 };
 const meteor: Builder = (p, c) => {
   const h = (1 - c.t) ** 1.4 * 11, tx = .35 * (1 - c.t), tgt = c.r * (1 - c.t * .5);
@@ -296,65 +176,6 @@ const poof: Builder = (p, c) => {
   p.put('gring', col, c.x, c.y, c.z, c.r * w, 1, c.r * w);
   for (let i = 0; i < cnt(c, 8); i++) { const q = i * 2.4; p.put('gorb', '#ffffff', c.x + S(q) * c.r * w * .8, c.y + .5 + hash(i) * 1.4 * c.t + .2, c.z + C(q) * c.r * w * .8, .08 * f + .01); }
 };
-const sheep: Builder = (p, c) => {
-  const w = Math.min(1, c.t * 4), f = fadeOut(c, 2.5);
-  p.put('gring', '#ccbae8', c.x, c.y, c.z, c.r * w, 1, c.r * w);
-  for (let i = 0; i < cnt(c, 8); i++) { const q = i * TAU / 8, d = c.r * .75 * w, s = (.45 + .15 * (i % 2)) * f; p.put('mist', '#ffffff', c.x + S(q) * d, c.y + .5 + c.t, c.z + C(q) * d, s, s * .8, s); }
-  for (let i = 0; i < cnt(c, 8); i++) { const k = (c.a * .8 + i / 8) % 1, q = i * 2.4; p.put('star', '#ff9ad0', c.x + S(q) * c.r * .6, c.y + .4 + k * 2, c.z + C(q) * c.r * .6, .15 * S(k * PI), .15, .15, 0, c.a * 4 + i); }
-};
-const taunt: Builder = (p, c) => {
-  const f = fadeOut(c, 3);
-  // Three rings run out one after another; each is gone a moment after it reaches the edge, so only the last one marks the radius.
-  for (let i = 0; i < 3; i++) { const k = Math.max(0, c.t * 1.8 - i * .2); if (k <= 0 || (i < 2 && k > 1.1)) continue; const s = Math.min(1, k) * c.r; p.put('gring', i % 2 ? '#fff1b8' : c.color, c.x, c.y + .1, c.z, s, 1, s); }
-  const h = c.y + 2.6 + c.t * .8; p.put('box', '#ff4a3a', c.x, h, c.z, .22 * f, .8 * f, .22 * f); p.put('orb', '#ff4a3a', c.x, h - .7 * f, c.z, .15 * f);
-};
-const portal: Builder = (p, c) => {
-  // A ring to step through with a small glowing heart: the explorer shows through it.
-  const s = .25 + S(c.t * PI) * .8 * Math.max(1, c.r), f = fadeOut(c, 3);
-  p.put('gring', '#b88cff', c.x, c.y + 1, c.z, s, 1, s, PI / 2); p.put('gring', '#ffffff', c.x, c.y + 1, c.z, s * .7, 1, s * .7, PI / 2, c.a * 8);
-  for (let i = 0; i < cnt(c, 10); i++) { const q = i * TAU / 10 + c.a * 6; p.put('gorb', '#eee0ff', c.x + C(q) * s, c.y + 1 + S(q) * s, c.z, .11 * f + .02); }
-  p.put('gorb', '#7a4fd0', c.x, c.y + 1, c.z, s * .45);
-};
-const hook: Builder = (p, c) => {
-  const out = Math.min(1, c.t * 2.2), back = Math.max(0, c.t * 2 - 1), reach = c.r * out * (1 - back * .1), dx = S(c.f), dz = C(c.f), links = Math.max(2, Math.min(26, Math.ceil(reach / .45))), up = c.lift ?? 0, r = Math.max(.01, c.r);
-  for (let i = 0; i < links; i++) { const k = (i + .5) / links * reach; p.put('box', i % 2 ? '#c9c2ae' : '#8d8676', c.x + dx * k, c.y + 1 + up * (1 - k / r) + .05 * S(i * 1.5), c.z + dz * k, i % 2 ? .12 : .06, i % 2 ? .06 : .12, .4, 0, c.f); }
-  const tip = c.y + 1 + up * (1 - reach / r);
-  p.put('cone', '#d9d2c0', c.x + dx * (reach + .1), tip, c.z + dz * (reach + .1), .2, .55, .2, PI / 2, c.f); for (const s of [-1, 1]) p.put('cone', '#aaa38f', c.x + dx * reach - dz * .16 * s, tip, c.z + dz * reach + dx * .16 * s, .09, .3, .09, PI / 2, c.f, s * .8);
-  if (c.t > .35) { const k = Math.min(1, (c.t - .35) * 4); p.put('gring', '#ffffff', c.x + dx * c.r, c.y, c.z + dz * c.r, k * 1.1, 1, k * 1.1); p.put('mist', '#ece5cb', c.x + dx * c.r, c.y + .5, c.z + dz * c.r, .45 * (1 - k * .5)); }
-};
-const drain: Builder = (p, c) => {
-  const dx = S(c.f), dz = C(c.f), r = c.r, up = c.lift ?? 0, len = Math.hypot(r, up);
-  // Cast from the air the thread slants from the explorer's height down to the creature it drains.
-  p.put('gbox', '#e24474', c.x + dx * r / 2, c.y + 1 + up / 2, c.z + dz * r / 2, .09, .09, Math.max(.01, len), Math.atan2(up, Math.max(.01, r)), c.f);
-  for (let i = 0; i < cnt(c, 6); i++) { const k = (1 - ((c.t * 1.4 + i / 6) % 1)) * r; p.put('gorb', i % 2 ? '#ff7d94' : '#ffd0da', c.x + dx * k, c.y + 1 + up * (1 - k / Math.max(.01, r)) + .2 * S(i * 3 + c.a * 9), c.z + dz * k, .14); }
-  p.put('gring', '#ea7a9c', c.x + dx * r, c.y, c.z + dz * r, .5 + .5 * c.t, 1, .5 + .5 * c.t);
-};
-const charge: Builder = (p, c) => {
-  // The gathering fire grows to the size of the fireball it becomes (radius 0.6), not past the mage.
-  const s = .12 + .38 * c.t, dx = S(c.f), dz = C(c.f);
-  p.put('gorb', '#ff6a24', c.x + dx, c.y + 1.9, c.z + dz, s); p.put('gorb', '#ffcd55', c.x + dx, c.y + 1.9, c.z + dz, s * 1.5);
-  for (let i = 0; i < cnt(c, 8); i++) { const q = i * TAU / 8 + c.a * 7, rr = (1 - c.t) * .8 + .25; p.put('gorb', '#ffb45a', c.x + dx + S(q) * rr, c.y + 1.9 + C(q) * rr, c.z + dz, .07); }
-};
-const bite: Builder = (p, c) => {
-  for (const side of [-1, 1]) for (let i = 0; i < 5; i++) { const q = c.f + (i - 2) * .3, rr = c.r * .65; p.put('cone', '#fff5ce', c.x + S(q) * rr, c.y + .8 + side * (.12 + .45 * (1 - c.t)), c.z + C(q) * rr, .13, .45, .13, side < 0 ? 0 : PI); }
-  p.put('gring', '#d4e79a', c.x + S(c.f) * c.r * .65, c.y, c.z + C(c.f) * c.r * .65, .4 + .6 * c.t, 1, .4 + .6 * c.t);
-};
-const tail: Builder = (p, c) => {
-  for (let i = 0; i < cnt(c, 12); i++) { const q = c.f + c.t * TAU - i * .14; p.put('gorb', '#8fe08a', c.x + S(q) * c.r * .8, c.y + .5, c.z + C(q) * c.r * .8, .34 * (1 - i / 14)); }
-  p.put('gring', '#5fbf5a', c.x, c.y, c.z, c.r * Math.min(1, c.t * 3), 1, c.r * Math.min(1, c.t * 3));
-  for (let i = 0; i < 5; i++) p.put('mist', '#c6b690', c.x + S(i * 1.26 + c.t * 4) * c.r * .8, c.y + .3, c.z + C(i * 1.26 + c.t * 4) * c.r * .8, .35 * fadeOut(c, 3));
-};
-const freeze: Builder = (p, c) => {
-  const up = Math.min(1, c.t * 8), f = fadeOut(c, 6);
-  for (let i = 0; i < 6; i++) { const q = i * PI / 3, h = (1.2 + (i % 2) * .6) * up * f; p.put('cone', i % 2 ? '#e6fbff' : '#9cdefa', c.x + S(q) * c.r * .8, c.y + h / 2, c.z + C(q) * c.r * .8, .28, h, .28, S(q) * .3, 0, C(q) * .3); }
-  p.put('gorb', '#bdeaff', c.x, c.y + .8, c.z, c.r * 1.1 * up * f); p.put('gring', '#d0f7ff', c.x, c.y, c.z, c.r * 1.3, 1, c.r * 1.3);
-};
-const parrot: Builder = (p, c) => {
-  const q = c.a * 1.5, xx = c.x + S(q) * 2, zz = c.z + C(q) * 2, yy = c.y + 2.6;
-  p.put('orb', '#3dc880', xx, yy, zz, .3, .4, .3); p.put('orb', '#ffcf4a', xx, yy + .38, zz + .1, .22);
-  for (const side of [-1, 1]) p.put('petal', '#3c94e4', xx + side * .45, yy, zz, .42, .04, .2, 0, 0, side * S(c.a * 16) * .5);
-  p.put('gring', '#8ae394', c.x, c.y, c.z, 2 + .1 * S(c.a * 3), 1, 2 + .1 * S(c.a * 3));
-};
 const dust: Builder = (p, c) => {
   const w = Math.min(1, c.t * 5), f = fadeOut(c, 2.2);
   for (let i = 0; i < cnt(c, 8); i++) { const q = i * TAU / 8 + hash(i), d = c.r * (.45 + .4 * hash(i + 2)) * w, s = (.35 + hash(i + 5) * .3) * f; p.put('mist', i % 2 ? '#d8c59a' : '#bfae86', c.x + S(q) * d, c.y + .25 + c.t * .5, c.z + C(q) * d, s, s * .6, s); }
@@ -362,19 +183,6 @@ const dust: Builder = (p, c) => {
   p.put('gring', c.color, c.x, c.y, c.z, c.r * w, 1, c.r * w);
 };
 
-/** Battle robot tank mode: tank treads under the robot, a cannon barrel ahead, blue sparks and a puff of exhaust. Follows the robot. */
-const tank: Builder = (p, c) => {
-  const f = grow(c, 8) * fadeOut(c, 12), fx = S(c.f), fz = C(c.f), sx = C(c.f), sz = -S(c.f), roll = c.a * 6;
-  for (const s of [-1, 1]) {
-    const tx = c.x + sx * .62 * s, tz = c.z + sz * .62 * s;
-    p.put('box', '#2c3440', tx, c.y + .28, tz, .34 * f, .46 * f, 1.7 * f, 0, c.f);
-    for (let w = 0; w < 4; w++) { const u = (w / 3 - .5) * 1.3; p.put('orb', '#8fa3b8', tx + fx * u + sx * .18 * s, c.y + .28, tz + fz * u + sz * .18 * s, .13 * f, .13 * f, .05, roll, c.f + PI / 2); }
-    p.put('box', '#6ff2ff', tx, c.y + .53, tz, .36 * f, .04, 1.72 * f, 0, c.f);
-  }
-  p.put('box', '#4a5868', c.x + fx * 1.05, c.y + 1.05, c.z + fz * 1.05, .2 * f, .2 * f, 1.1 * f, 0, c.f); p.put('box', '#6ff2ff', c.x + fx * 1.6, c.y + 1.05, c.z + fz * 1.6, .26 * f, .26 * f, .1, 0, c.f);
-  for (let i = 0; i < cnt(c, 5); i++) { const k = (c.a * 2 + i / 5) % 1, q = i * 2.4 + c.a * 9; p.put('gorb', i % 2 ? '#bfefff' : '#6ff2ff', c.x + S(q) * .9, c.y + .3 + k * .9, c.z + C(q) * .9, .07 * f); }
-  for (let i = 0; i < cnt(c, 3); i++) { const k = (c.a * 1.5 + i / 3) % 1; p.put('mist', '#c9d3dc', c.x - fx * (1.1 + k), c.y + .5 + k * .5, c.z - fz * (1.1 + k), .25 * (1 - k) * f + .02); }
-};
 // ---- The six uniform kits (combat.ts DISGUISE_KITS): each look draws the thing its skill is named after.
 /** Army: a ring of sandbags with a little toy flag; it stays where it was built. */
 const sandbag: Builder = (p, c) => {
@@ -629,23 +437,11 @@ const petalburst: Builder = (p, c) => {
 
 /** Look id -> builder. Every id in DISGUISE_LOOKS (combat.ts) must be here (tests/skill-visuals.test.ts). */
 export const LOOKS: Record<string, Builder> = {
-  charge, smoke, heal, icefield, blackhole, moon, holy, meteor, cannonfall, hook, drain, hearts, roots, roar, freeze, portal, bite, tail, parrot,
-  shield, rush, bolt, rainbow, bats, iceage, crater, lift, blast, magma, inferno, anchor, lotus, eagle, goldstar, bonk, whirl, surf, poof, sheep, taunt, dust,
-  tank, sandbag, flare, parachute, whistle, ribbon, fan, lantern, kite, ink, dragondance, starshield, torch, firework, bamboo, drum, bigstar,
-  lob, lobmark, petalfall, petalburst,
-  lasso, sparkle, starlet,
+  meteor, shield, rush, bolt, rainbow, crater, blast, magma, inferno, anchor, lotus, eagle, goldstar, bonk, whirl, surf, poof, dust, sandbag, flare, parachute, whistle, ribbon, fan, lantern, kite, ink, dragondance, starshield, torch, firework, bamboo, drum, bigstar, lob, lobmark, petalfall, petalburst, lasso, sparkle, starlet,
+  ...OWN_LOOKS,
 };
+/** Looks that stay with the explorer who cast them. */
+export const FOLLOW: ReadonlySet<string> = new Set(['shield', 'rush', 'whirl', 'ribbon', 'kite', 'dragondance', 'starshield', 'torch', ...OWN_FOLLOW]);
 /** Seconds a look lasts when its effect carries no duration. */
-export const LOOK_LIFE: Record<string, number> = { blast: .8, crater: .8, magma: .8, inferno: .7, anchor: .7, lotus: 1.4, eagle: .8, goldstar: .8, bonk: .7, whirl: .7, iceage: 2.2, bolt: .3, rainbow: .5, surf: .9, poof: .7, dust: .8, sheep: 1, taunt: 1, lift: .9, rush: .45, shield: 4, bats: 2.5,
-  tank: 6, sandbag: 6, flare: 1.4, parachute: 1.2, whistle: 1, ribbon: 1.2, fan: .7, lantern: 1.5, kite: 5, ink: 3, dragondance: 5, starshield: 3, torch: 6, firework: 1.1, bamboo: .7, drum: 1.45, bigstar: 1.2, lob: .6, lobmark: .85, petalfall: .3, petalburst: .5, lasso: .6, sparkle: 5, starlet: .5 };
-
-/** One soft red/gold pulse at the screen edges (roar). A single reused element; skipped for reduced motion. */
-let pulseEl: HTMLElement | null = null;
-export function screenPulse(color = '#ffb03a') {
-  if (typeof document === 'undefined') return;
-  try {
-    if (matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
-    if (!pulseEl) { pulseEl = document.createElement('div'); pulseEl.id = 'skill-pulse'; document.body.append(pulseEl); }
-    pulseEl.style.setProperty('--pulse', color); pulseEl.classList.remove('go'); void pulseEl.offsetWidth; pulseEl.classList.add('go');
-  } catch { /* no DOM */ }
-}
+export const LOOK_LIFE: Record<string, number> = { ...OWN_LIFE, blast: .8, crater: .8, magma: .8, inferno: .7, anchor: .7, lotus: 1.4, eagle: .8, goldstar: .8, bonk: .7, whirl: .7, bolt: .3, rainbow: .5, surf: .9, poof: .7, dust: .8, rush: .45, shield: 4,
+  sandbag: 6, flare: 1.4, parachute: 1.2, whistle: 1, ribbon: 1.2, fan: .7, lantern: 1.5, kite: 5, ink: 3, dragondance: 5, starshield: 3, torch: 6, firework: 1.1, bamboo: .7, drum: 1.45, bigstar: 1.2, lob: .6, lobmark: .85, petalfall: .3, petalburst: .5, lasso: .6, sparkle: 5, starlet: .5 };

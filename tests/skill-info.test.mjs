@@ -47,15 +47,15 @@ test('a swing arc is drawn as wide as the cone it hits; beams are as wide as the
   assert.ok(th.effects.filter(e => e.kind === 'beam').length >= 2, 'thunder draws its chain');
 });
 
-test('statuses reach living creatures only; ice age freezes (3 s stun) instead of a sheep spell', () => {
-  for (const [d, i] of [['dz_snowman', 1], ['dz_snowman', 2], ['dz_snowman', 3], ['dz_pirate', 2]]) {
+test('statuses reach living creatures only; the snow angel freezes, the lullaby puts to sleep', () => {
+  for (const [d, i] of [['dz_snowman', 1], ['dz_snowman', 2], ['dz_snowman', 3], ['dz_pirate', 0], ['dz_fairy', 2]]) {
     const r = rig(); r.sim.disguise(d, i); run(r.sim, 1);
     assert.ok(!r.statuses.some(s => s.id === 'dead'), `${d} ${i} touched a defeated creature`);
     assert.ok(!r.sim.marked.has('dead'));
   }
-  const ice = rig(); ice.sim.disguise('dz_snowman', 3);
-  assert.ok(!ice.statuses.some(s => s.k === 'sheep'));
-  assert.ok(ice.statuses.filter(s => s.k === 'stun' && s.d === 3).length === 2, 'both living creatures frozen');
+  for (const [d, i, time] of [['dz_snowman', 2, 2.5], ['dz_fairy', 2, 4]]) {
+    const r = rig(); r.sim.disguise(d, i); assert.deepEqual(r.statuses.filter(s => s.k === 'stun').map(s => [s.id, s.d]), [['a', time], ['b', time]], d);
+  }
 });
 
 test("a pet's ice shot chills (slows) instead of freezing", () => {
@@ -64,8 +64,8 @@ test("a pet's ice shot chills (slows) instead of freezing", () => {
 });
 
 test('status marks show on the bar: stun first, at most two', () => {
-  assert.equal(statusMarks({ stun: 1, statuses: { slow: 2, fear: 1 } }), '💫😱');
-  assert.equal(statusMarks({ stun: .1, statuses: { sheep: 2 } }), '🐑');
+  assert.equal(statusMarks({ stun: 1, statuses: { slow: 2, blind: 1 } }), '💫🕶️');
+  assert.equal(statusMarks({ stun: .1, statuses: { slow: 2 } }), '🐌');
   assert.equal(statusMarks({ statuses: {} }, true), '🎯');
   assert.equal(statusMarks({}), '');
 });

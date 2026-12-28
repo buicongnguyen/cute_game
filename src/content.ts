@@ -112,203 +112,31 @@ export interface Recipe {
     station: 'shop' | 'craft' | 'forge';
     count?: number;
 }
+/**
+ * Our own garden table: unlock level, seconds to grow, XP and energy for one harvest, and health when eaten. The idea
+ * behind it: every level brings a choice between a quick crop that keeps you busy and a slow one that pays more for one
+ * harvest (melon, golden corn, rainbow rose), and food with an effect pays a little less than plain food.
+ */
 const CROP_FACTS: Record<string, any> = {
-    "radish": {
-        "name": "Radish",
-        "lvl": 1,
-        "time": 15,
-        "exp": 6,
-        "energy": 4
-    },
-    "carrot": {
-        "name": "Carrot",
-        "lvl": 1,
-        "time": 10,
-        "exp": 4,
-        "energy": 3,
-        "buff": {
-            "speed": 0.2,
-            "time": 45
-        }
-    },
-    "pumpkin": {
-        "name": "Pumpkin",
-        "lvl": 2,
-        "time": 30,
-        "exp": 14,
-        "energy": 10
-    },
-    "mint": {
-        "name": "Mint",
-        "lvl": 3,
-        "time": 35,
-        "exp": 14,
-        "energy": 9,
-        "buff": {
-            "regen": 3,
-            "time": 60
-        }
-    },
-    "chili": {
-        "name": "Chili",
-        "lvl": 4,
-        "time": 40,
-        "exp": 18,
-        "energy": 12,
-        "buff": {
-            "atk": 0.2,
-            "time": 60
-        }
-    },
-    "candy": {
-        "name": "Candy bloom",
-        "lvl": 4,
-        "time": 50,
-        "exp": 26,
-        "energy": 18
-    },
-    "bean": {
-        "name": "Shield bean",
-        "lvl": 5,
-        "time": 60,
-        "exp": 24,
-        "energy": 16,
-        "buff": {
-            "def": 15,
-            "time": 90
-        }
-    },
-    "star": {
-        "name": "Star fruit",
-        "lvl": 6,
-        "time": 80,
-        "exp": 45,
-        "energy": 32
-    },
-    "berry": {
-        "name": "Berry",
-        "lvl": 6,
-        "time": 70,
-        "exp": 30,
-        "energy": 20,
-        "buff": {
-            "xp": 0.5,
-            "time": 120
-        }
-    },
-    "coffee": {
-        "name": "Coffee bean",
-        "lvl": 7,
-        "time": 60,
-        "exp": 28,
-        "energy": 18,
-        "buff": {
-            "haste": 0.35,
-            "time": 60
-        }
-    },
-    "moonflower": {
-        "name": "Moonflower",
-        "lvl": 8,
-        "time": 90,
-        "exp": 40,
-        "energy": 26,
-        "buff": {
-            "crit": 0.12,
-            "time": 90
-        }
-    },
-    "magnetmelon": {
-        "name": "Magnet melon",
-        "lvl": 9,
-        "time": 100,
-        "exp": 44,
-        "energy": 30,
-        "buff": {
-            "magnet": 1,
-            "time": 120
-        }
-    },
-    "melon": {
-        "name": "Melon",
-        "lvl": 9,
-        "time": 120,
-        "exp": 80,
-        "energy": 60
-    },
-    "clover": {
-        "name": "Lucky clover",
-        "lvl": 10,
-        "time": 110,
-        "exp": 50,
-        "energy": 34,
-        "buff": {
-            "luck": 0.6,
-            "time": 180
-        }
-    },
-    "glowshroom": {
-        "name": "Glow mushroom",
-        "lvl": 11,
-        "time": 100,
-        "exp": 48,
-        "energy": 30,
-        "buff": {
-            "light": 1,
-            "regen": 2,
-            "time": 240
-        }
-    },
-    "iceberry": {
-        "name": "Ice berry",
-        "lvl": 12,
-        "time": 120,
-        "exp": 60,
-        "energy": 40,
-        "seed": "seed_ice",
-        "buff": {
-            "fireres": 0.6,
-            "time": 120
-        }
-    },
-    "goldcorn": {
-        "name": "Golden corn",
-        "lvl": 13,
-        "time": 150,
-        "exp": 70,
-        "energy": 110
-    },
-    "dragonfruit": {
-        "name": "Dragon fruit",
-        "lvl": 15,
-        "time": 160,
-        "exp": 90,
-        "energy": 70,
-        "seed": "seed_fire",
-        "heal": 9999,
-        "buff": {
-            "atk": 0.3,
-            "regen": 5,
-            "time": 90
-        }
-    },
-    "rainbowrose": {
-        "name": "Rainbow rose",
-        "lvl": 18,
-        "time": 200,
-        "exp": 120,
-        "energy": 90,
-        "seed": "seed_star",
-        "buff": {
-            "atk": 0.15,
-            "def": 12,
-            "haste": 0.15,
-            "regen": 3,
-            "speed": 0.1,
-            "crit": 0.05,
-            "time": 150
-        }
-    }
+    radish: { name: 'Radish', lvl: 1, time: 180, exp: 24, energy: 18, heal: 16 },
+    carrot: { name: 'Carrot', lvl: 1, time: 80, exp: 10, energy: 8, heal: 12, buff: { speed: .2, time: 60 } },
+    pumpkin: { name: 'Pumpkin', lvl: 2, time: 420, exp: 63, energy: 48, heal: 24 },
+    mint: { name: 'Mint', lvl: 2, time: 240, exp: 30, energy: 20, heal: 18, buff: { regen: 3, time: 75 } },
+    chili: { name: 'Chili', lvl: 3, time: 300, exp: 40, energy: 28, heal: 20, buff: { atk: .2, time: 90 } },
+    candy: { name: 'Candy bloom', lvl: 4, time: 360, exp: 56, energy: 42, heal: 28 },
+    bean: { name: 'Shield bean', lvl: 4, time: 540, exp: 80, energy: 56, heal: 26, buff: { def: 15, time: 120 } },
+    star: { name: 'Star fruit', lvl: 6, time: 900, exp: 156, energy: 114, heal: 46 },
+    berry: { name: 'Berry', lvl: 5, time: 480, exp: 78, energy: 40, heal: 30, buff: { xp: .5, time: 150 } },
+    coffee: { name: 'Coffee bean', lvl: 6, time: 420, exp: 60, energy: 42, heal: 26, buff: { haste: .35, time: 75 } },
+    moonflower: { name: 'Moonflower', lvl: 7, time: 780, exp: 108, energy: 75, heal: 34, buff: { crit: .12, time: 120 } },
+    magnetmelon: { name: 'Magnet melon', lvl: 9, time: 660, exp: 90, energy: 64, heal: 38, buff: { magnet: 1, time: 150 } },
+    melon: { name: 'Melon', lvl: 8, time: 1500, exp: 310, energy: 235, heal: 90 },
+    clover: { name: 'Lucky clover', lvl: 9, time: 1080, exp: 156, energy: 108, heal: 44, buff: { luck: .6, time: 240 } },
+    glowshroom: { name: 'Glow mushroom', lvl: 10, time: 840, exp: 126, energy: 80, heal: 40, buff: { light: 1, regen: 2, time: 300 } },
+    iceberry: { name: 'Ice berry', lvl: 11, time: 1020, exp: 160, energy: 108, heal: 50, seed: 'seed_ice', buff: { fireres: .6, time: 180 } },
+    goldcorn: { name: 'Golden corn', lvl: 12, time: 1800, exp: 260, energy: 405, heal: 140 },
+    dragonfruit: { name: 'Dragon fruit', lvl: 14, time: 1320, exp: 236, energy: 180, heal: 9999, seed: 'seed_fire', buff: { atk: .3, regen: 6, time: 110 } },
+    rainbowrose: { name: 'Rainbow rose', lvl: 17, time: 2400, exp: 440, energy: 330, heal: 120, seed: 'seed_star', buff: { atk: .15, def: 14, haste: .15, regen: 3, speed: .12, crit: .06, time: 180 } },
 };
 const ITEM_FACTS: Record<string, any> = {
     "seed_fire": {
@@ -1294,7 +1122,7 @@ const ITEM_FACTS: Record<string, any> = {
     "dz_knight": {
         "name": "Sun knight",
         "type": "disguise",
-        "sell": 260,
+        "sell": 240,
         "rare": true,
         "stats": {
             "def": 25,
@@ -1305,7 +1133,7 @@ const ITEM_FACTS: Record<string, any> = {
     "dz_mecha": {
         "name": "Battle robot",
         "type": "disguise",
-        "sell": 290,
+        "sell": 280,
         "rare": true,
         "stats": {
             "atk": 6,
@@ -1316,7 +1144,7 @@ const ITEM_FACTS: Record<string, any> = {
     "dz_dino": {
         "name": "Tyrannosaur",
         "type": "disguise",
-        "sell": 170,
+        "sell": 190,
         "rare": true,
         "stats": {
             "atk": 14,
@@ -1326,7 +1154,7 @@ const ITEM_FACTS: Record<string, any> = {
     "dz_fairy": {
         "name": "Flower fairy",
         "type": "disguise",
-        "sell": 260,
+        "sell": 300,
         "rare": true,
         "stats": {
             "hp": 40,
@@ -1337,7 +1165,7 @@ const ITEM_FACTS: Record<string, any> = {
     "dz_pirate": {
         "name": "Pirate captain",
         "type": "disguise",
-        "sell": 170,
+        "sell": 260,
         "rare": true,
         "stats": {
             "atk": 10,
@@ -1348,49 +1176,49 @@ const ITEM_FACTS: Record<string, any> = {
     "dz_army": {
         "name": "Army soldier",
         "type": "disguise",
-        "sell": 210,
+        "sell": 230,
         "rare": true,
         "stats": {"atk": 10, "crit": 0.08}
     },
     "dz_navy": {
         "name": "Navy sailor",
         "type": "disguise",
-        "sell": 220,
+        "sell": 240,
         "rare": true,
         "stats": {"atk": 10, "crit": 0.08}
     },
     "dz_aodai": {
         "name": "Ao dai lady",
         "type": "disguise",
-        "sell": 230,
+        "sell": 240,
         "rare": true,
         "stats": {"atk": 10, "crit": 0.08}
     },
     "dz_aodai_man": {
         "name": "Ao dai gentleman",
         "type": "disguise",
-        "sell": 170,
+        "sell": 190,
         "rare": true,
         "stats": {"atk": 10, "crit": 0.08}
     },
     "dz_usa": {
         "name": "Stars and stripes",
         "type": "disguise",
-        "sell": 280,
+        "sell": 300,
         "rare": true,
         "stats": {"atk": 10, "crit": 0.08}
     },
     "dz_vietnam": {
         "name": "Vietnam flag",
         "type": "disguise",
-        "sell": 180,
+        "sell": 190,
         "rare": true,
         "stats": {"atk": 10, "crit": 0.08}
     },
     "dz_superhero": {
         "name": "Superhero",
         "type": "disguise",
-        "sell": 330,
+        "sell": 320,
         "rare": true,
         "stats": {
             "atk": 16,
@@ -1401,7 +1229,7 @@ const ITEM_FACTS: Record<string, any> = {
     "dz_vampire": {
         "name": "Vampire count",
         "type": "disguise",
-        "sell": 240,
+        "sell": 280,
         "rare": true,
         "stats": {
             "atk": 12,
@@ -1411,7 +1239,7 @@ const ITEM_FACTS: Record<string, any> = {
     "dz_snowman": {
         "name": "Snowman",
         "type": "disguise",
-        "sell": 290,
+        "sell": 280,
         "rare": true,
         "stats": {
             "def": 10,
@@ -1421,7 +1249,7 @@ const ITEM_FACTS: Record<string, any> = {
     "dz_dawnstar": {
         "name": "Dawn star dancer",
         "type": "disguise",
-        "sell": 230,
+        "sell": 260,
         "rare": true,
         "stats": {
             "hp": 40,
@@ -2665,7 +2493,7 @@ const SHOP_FACTS: {
         "items": [
             {
                 "id": "dz_snowman",
-                "cost": 530,
+                "cost": 500,
                 "mats": {
                     "icecrystal": 10,
                     "leather": 4
@@ -2673,7 +2501,7 @@ const SHOP_FACTS: {
             },
             {
                 "id": "dz_dawnstar",
-                "cost": 410,
+                "cost": 470,
                 "mats": {
                     "starshard": 2,
                     "feather": 6,
@@ -2682,7 +2510,7 @@ const SHOP_FACTS: {
             },
             {
                 "id": "dz_fairy",
-                "cost": 480,
+                "cost": 540,
                 "mats": {
                     "nectar": 3,
                     "sugar": 8,
@@ -2691,7 +2519,7 @@ const SHOP_FACTS: {
             },
             {
                 "id": "dz_ninja",
-                "cost": 550,
+                "cost": 540,
                 "mats": {
                     "leather": 8,
                     "shadow": 4,
@@ -2700,37 +2528,37 @@ const SHOP_FACTS: {
             },
             {
                 "id": "dz_army",
-                "cost": 380,
-                "mats": {"pearl": 2, "coral": 8, "leather": 6}
-            },
-            {
-                "id": "dz_navy",
-                "cost": 400,
-                "mats": {"pearl": 2, "coral": 8, "leather": 6}
-            },
-            {
-                "id": "dz_aodai",
                 "cost": 420,
                 "mats": {"pearl": 2, "coral": 8, "leather": 6}
             },
             {
+                "id": "dz_navy",
+                "cost": 430,
+                "mats": {"pearl": 2, "coral": 8, "leather": 6}
+            },
+            {
+                "id": "dz_aodai",
+                "cost": 440,
+                "mats": {"pearl": 2, "coral": 8, "leather": 6}
+            },
+            {
                 "id": "dz_aodai_man",
-                "cost": 310,
+                "cost": 340,
                 "mats": {"pearl": 2, "coral": 8, "leather": 6}
             },
             {
                 "id": "dz_usa",
-                "cost": 510,
+                "cost": 540,
                 "mats": {"pearl": 2, "coral": 8, "leather": 6}
             },
             {
                 "id": "dz_vietnam",
-                "cost": 320,
+                "cost": 340,
                 "mats": {"pearl": 2, "coral": 8, "leather": 6}
             },
             {
                 "id": "dz_pirate",
-                "cost": 300,
+                "cost": 480,
                 "mats": {
                     "pearl": 2,
                     "coral": 8,
@@ -2739,7 +2567,7 @@ const SHOP_FACTS: {
             },
             {
                 "id": "dz_mage",
-                "cost": 410,
+                "cost": 420,
                 "mats": {
                     "starshard": 2,
                     "sap": 6,
@@ -2748,7 +2576,7 @@ const SHOP_FACTS: {
             },
             {
                 "id": "dz_knight",
-                "cost": 480,
+                "cost": 440,
                 "mats": {
                     "bone": 12,
                     "obsidian": 6
@@ -2756,7 +2584,7 @@ const SHOP_FACTS: {
             },
             {
                 "id": "dz_dino",
-                "cost": 300,
+                "cost": 350,
                 "mats": {
                     "amber": 3,
                     "vine": 10,
@@ -2765,7 +2593,7 @@ const SHOP_FACTS: {
             },
             {
                 "id": "dz_mecha",
-                "cost": 530,
+                "cost": 510,
                 "mats": {
                     "gear": 14,
                     "battery": 3
@@ -2773,7 +2601,7 @@ const SHOP_FACTS: {
             },
             {
                 "id": "dz_vampire",
-                "cost": 440,
+                "cost": 500,
                 "mats": {
                     "shadow": 10,
                     "moonstone": 1,
@@ -2782,7 +2610,7 @@ const SHOP_FACTS: {
             },
             {
                 "id": "dz_superhero",
-                "cost": 600,
+                "cost": 580,
                 "mats": {
                     "starshard": 3,
                     "thunderstone": 2,
@@ -3220,24 +3048,24 @@ const DISGUISE_FACTS: Record<string, any> = {
         },
         "skills": [
             {
-                "name": "Take flight",
-                "icon": "🦸",
-                "cd": 3
-            },
-            {
-                "name": "Meteor dive",
-                "icon": "☄️",
+                "name": "Cape whirl",
+                "icon": "🧣",
                 "cd": 6
             },
             {
-                "name": "Laser gaze",
-                "icon": "👀",
+                "name": "Paper plane",
+                "icon": "✈️",
+                "cd": 5
+            },
+            {
+                "name": "Comic pow",
+                "icon": "💥",
                 "cd": 7
             },
             {
-                "name": "Boulder throw",
-                "icon": "🪨",
-                "cd": 10
+                "name": "Toy block tower",
+                "icon": "🏗️",
+                "cd": 12
             }
         ]
     },
@@ -3254,24 +3082,24 @@ const DISGUISE_FACTS: Record<string, any> = {
         },
         "skills": [
             {
-                "name": "Shadow clones",
-                "icon": "👥",
+                "name": "Paper cranes",
+                "icon": "🦢",
+                "cd": 7
+            },
+            {
+                "name": "Paper doll swap",
+                "icon": "🎎",
+                "cd": 9
+            },
+            {
+                "name": "Moon thread",
+                "icon": "🧵",
+                "cd": 8
+            },
+            {
+                "name": "Crescent dance",
+                "icon": "🌒",
                 "cd": 14
-            },
-            {
-                "name": "Vanish",
-                "icon": "👤",
-                "cd": 12
-            },
-            {
-                "name": "Shadow strike",
-                "icon": "⚡",
-                "cd": 6
-            },
-            {
-                "name": "Smoke bomb",
-                "icon": "💨",
-                "cd": 12
             }
         ]
     },
@@ -3287,24 +3115,24 @@ const DISGUISE_FACTS: Record<string, any> = {
         },
         "skills": [
             {
-                "name": "Great fireball",
-                "icon": "🔥",
-                "cd": 5
+                "name": "Star orbit",
+                "icon": "🪐",
+                "cd": 10
             },
             {
-                "name": "Blink",
-                "icon": "✨",
-                "cd": 5
+                "name": "Turn the page",
+                "icon": "📖",
+                "cd": 6
             },
             {
-                "name": "Sheep spell",
-                "icon": "🐑",
-                "cd": 12
+                "name": "Upside down",
+                "icon": "🙃",
+                "cd": 10
             },
             {
-                "name": "Black hole",
-                "icon": "🌀",
-                "cd": 13
+                "name": "Constellation",
+                "icon": "🌌",
+                "cd": 14
             }
         ]
     },
@@ -3321,24 +3149,24 @@ const DISGUISE_FACTS: Record<string, any> = {
         },
         "skills": [
             {
-                "name": "Shield block",
-                "icon": "🛡️",
-                "cd": 8
+                "name": "Sun lance",
+                "icon": "🔆",
+                "cd": 6
             },
             {
-                "name": "Knight's charge",
-                "icon": "🐎",
+                "name": "Sun leap",
+                "icon": "🌞",
                 "cd": 7
             },
             {
-                "name": "Challenge",
-                "icon": "📯",
-                "cd": 12
+                "name": "Sun banner",
+                "icon": "🚩",
+                "cd": 14
             },
             {
-                "name": "Sky sword",
-                "icon": "🗡️",
-                "cd": 12
+                "name": "Sunrise",
+                "icon": "🌄",
+                "cd": 15
             }
         ]
     },
@@ -3354,24 +3182,24 @@ const DISGUISE_FACTS: Record<string, any> = {
         },
         "skills": [
             {
-                "name": "Tank mode",
-                "icon": "🚜",
-                "cd": 12
+                "name": "Flying gears",
+                "icon": "⚙️",
+                "cd": 6
             },
             {
-                "name": "Tesla turret",
-                "icon": "🗼",
-                "cd": 14
+                "name": "Magnet hands",
+                "icon": "🧲",
+                "cd": 8
             },
             {
-                "name": "Homing missiles",
-                "icon": "🚀",
-                "cd": 7
+                "name": "Wind-up",
+                "icon": "🔑",
+                "cd": 10
             },
             {
-                "name": "Energy shield",
-                "icon": "🔰",
-                "cd": 16
+                "name": "Choo-choo train",
+                "icon": "🚂",
+                "cd": 15
             }
         ]
     },
@@ -3388,24 +3216,24 @@ const DISGUISE_FACTS: Record<string, any> = {
         },
         "skills": [
             {
-                "name": "Devour",
-                "icon": "😋",
-                "cd": 9
+                "name": "Bone boomerang",
+                "icon": "🦴",
+                "cd": 6
             },
             {
-                "name": "Tail sweep",
-                "icon": "🌪️",
-                "cd": 5
+                "name": "Tail spring",
+                "icon": "🦘",
+                "cd": 8
             },
             {
-                "name": "Terrifying roar",
-                "icon": "📢",
-                "cd": 12
+                "name": "Big stomps",
+                "icon": "👣",
+                "cd": 10
             },
             {
-                "name": "Giant form",
-                "icon": "🦕",
-                "cd": 18
+                "name": "Baby stampede",
+                "icon": "🦖",
+                "cd": 17
             }
         ]
     },
@@ -3421,24 +3249,24 @@ const DISGUISE_FACTS: Record<string, any> = {
         },
         "skills": [
             {
-                "name": "Healing flower ring",
-                "icon": "💖",
-                "cd": 12
-            },
-            {
-                "name": "Butterfly float",
-                "icon": "🦋",
+                "name": "Pollen cloud",
+                "icon": "🌼",
                 "cd": 10
             },
             {
-                "name": "Fairy charm",
-                "icon": "💘",
+                "name": "Tulip hop",
+                "icon": "🌷",
+                "cd": 8
+            },
+            {
+                "name": "Lullaby bells",
+                "icon": "🔔",
                 "cd": 14
             },
             {
-                "name": "Binding tree",
-                "icon": "🌳",
-                "cd": 14
+                "name": "Secret garden",
+                "icon": "🌻",
+                "cd": 17
             }
         ]
     },
@@ -3527,24 +3355,24 @@ const DISGUISE_FACTS: Record<string, any> = {
         },
         "skills": [
             {
-                "name": "Deck cannon",
-                "icon": "💣",
+                "name": "Treasure toss",
+                "icon": "💰",
+                "cd": 8
+            },
+            {
+                "name": "Bathtub boat",
+                "icon": "🛁",
+                "cd": 7
+            },
+            {
+                "name": "Whirlpool",
+                "icon": "🌀",
                 "cd": 12
             },
             {
-                "name": "Grappling hook",
-                "icon": "🪝",
-                "cd": 6
-            },
-            {
-                "name": "Scout parrot",
-                "icon": "🦜",
-                "cd": 10
-            },
-            {
-                "name": "Ship broadside",
-                "icon": "🏴‍☠️",
-                "cd": 14
+                "name": "Kraken's hug",
+                "icon": "🐙",
+                "cd": 16
             }
         ]
     },
@@ -3562,24 +3390,24 @@ const DISGUISE_FACTS: Record<string, any> = {
         "lifesteal": 0.04,
         "skills": [
             {
-                "name": "Life drain",
-                "icon": "🩸",
-                "cd": 7
+                "name": "Tomato toss",
+                "icon": "🍅",
+                "cd": 6
             },
             {
-                "name": "Bat form",
-                "icon": "🦇",
-                "cd": 9
+                "name": "Cape cocoon",
+                "icon": "🧥",
+                "cd": 11
             },
             {
-                "name": "Bat swarm",
-                "icon": "🌑",
-                "cd": 12
+                "name": "Evening mist",
+                "icon": "🌫️",
+                "cd": 10
             },
             {
-                "name": "Blood moon",
-                "icon": "🌕",
-                "cd": 15
+                "name": "Midnight waltz",
+                "icon": "🕯️",
+                "cd": 16
             }
         ]
     },
@@ -3595,23 +3423,23 @@ const DISGUISE_FACTS: Record<string, any> = {
         },
         "skills": [
             {
-                "name": "Rolling snowball",
-                "icon": "⚪",
+                "name": "Carrot darts",
+                "icon": "🥕",
+                "cd": 6
+            },
+            {
+                "name": "Sled ride",
+                "icon": "🛷",
                 "cd": 7
             },
             {
-                "name": "Snow decoy",
-                "icon": "⛄",
-                "cd": 12
+                "name": "Snow angel",
+                "icon": "👼",
+                "cd": 11
             },
             {
-                "name": "Ice rink",
-                "icon": "🧊",
-                "cd": 12
-            },
-            {
-                "name": "Ice age",
-                "icon": "❄️",
+                "name": "Snow globe",
+                "icon": "🔮",
                 "cd": 16
             }
         ]
@@ -3965,18 +3793,17 @@ export const COLLECTIONS: Record<string, {
     emoji: string;
     items: string[];
 }> = { "toy": { "name": "Toybox Planet", "emoji": "🧸", "items": ["deco_teddy", "deco_musicbox", "deco_traincar", "toy_hammer", "pet_robot", "battery"] }, "jungle": { "name": "Wild Jungle", "emoji": "🌿", "items": ["deco_totem", "deco_rafflesia", "deco_fruittree", "armor_leaf", "pet_parrot", "amber"] }, "ocean": { "name": "Ocean Planet", "emoji": "🌊", "items": ["deco_aquarium", "deco_shell", "deco_piratechest", "trident", "pet_turtle", "pearl", "fish_manta"] }, "sky": { "name": "Cloud Islands", "emoji": "☁️", "items": ["deco_cloudsofa", "deco_windchime", "deco_rainbow", "armor_cloud", "pet_sheep", "thunderstone"] }, "dark": { "name": "Night Planet", "emoji": "🌑", "items": ["deco_ghostlantern", "deco_nightcrystal", "deco_owlstatue", "hat_lantern", "pet_firefly", "moonstone"] }, "lava": { "name": "Volcano Planet", "emoji": "🌋", "items": ["deco_volcano", "deco_lamp", "deco_table", "deco_statue", "deco_nest", "deco_trophy", "dragonegg", "pet_dragon", "boots_lava", "armor_wings", "sword_obsidian"] } };
-/** These baseline definitions are scaled once on module load, never on saved inventory or EXP. */
+/** The field crops (the fruit trees below came later): a save from before the timers were ten times longer counts these in the old way (model.ts). */
 export const LEGACY_CROP_IDS = Object.freeze(Object.keys(CROP_FACTS));
-for (const id of LEGACY_CROP_IDS) { const crop = CROP_FACTS[id]; crop.heal ??= 8 + crop.energy; crop.time *= 10; crop.exp *= 3; crop.energy *= 3; }
 const FRUIT_FACTS: Record<string, any> = {
-  apple: { name: 'Magic Red Apple', lvl: 3, time: 8 * 3600, exp: 400, energy: 600, heal: 120 },
-  grape: { name: 'Juicy Purple Grapes', lvl: 5, time: 8 * 3600, exp: 450, energy: 700, buff: { regen: 4, time: 180 } },
-  mango: { name: 'Golden Mango', lvl: 7, time: 8 * 3600, exp: 500, energy: 800, buff: { speed: .25, time: 180 } },
-  pineapple: { name: 'Crown Pineapple', lvl: 9, time: 12 * 3600, exp: 750, energy: 1200, buff: { atk: .25, time: 180 } },
-  coconut: { name: 'Refreshing Coconut', lvl: 11, time: 12 * 3600, exp: 800, energy: 1300, heal: 400, buff: { fireres: .5, time: 180 } },
-  durian: { name: 'Spiky Durian', lvl: 14, time: 12 * 3600, exp: 950, energy: 1500, buff: { def: 25, time: 180 } },
-  lychee: { name: 'Ruby Lychee', lvl: 16, time: 14 * 3600, exp: 1100, energy: 1800, buff: { crit: .15, haste: .2, time: 180 } },
-  peach: { name: 'Immortal Peach', lvl: 18, time: 14 * 3600, exp: 1400, energy: 2200, heal: 9999, buff: { atk: .2, def: 15, regen: 5, xp: .5, time: 300 } },
+  apple: { name: 'Magic Red Apple', lvl: 3, time: 6 * 3600, exp: 410, energy: 620, heal: 150 },
+  grape: { name: 'Juicy Purple Grapes', lvl: 5, time: 7 * 3600, exp: 470, energy: 720, buff: { regen: 4, time: 210 } },
+  mango: { name: 'Golden Mango', lvl: 7, time: 9 * 3600, exp: 580, energy: 930, buff: { speed: .25, time: 240 } },
+  pineapple: { name: 'Crown Pineapple', lvl: 9, time: 10 * 3600, exp: 760, energy: 1220, buff: { atk: .25, time: 210 } },
+  coconut: { name: 'Refreshing Coconut', lvl: 11, time: 11 * 3600, exp: 830, energy: 1320, heal: 420, buff: { fireres: .5, time: 240 } },
+  durian: { name: 'Spiky Durian', lvl: 13, time: 13 * 3600, exp: 1050, energy: 1680, buff: { def: 25, time: 240 } },
+  lychee: { name: 'Ruby Lychee', lvl: 15, time: 15 * 3600, exp: 1220, energy: 1990, buff: { crit: .15, haste: .2, time: 210 } },
+  peach: { name: 'Immortal Peach', lvl: 17, time: 16 * 3600, exp: 1650, energy: 2600, heal: 9999, buff: { atk: .2, def: 15, regen: 5, xp: .5, time: 360 } },
 };
 Object.assign(CROP_FACTS, FRUIT_FACTS);
 const cropIcons: Record<string, string> = { apple: '🍎', grape: '🍇', mango: '🥭', pineapple: '🍍', coconut: '🥥', durian: '🌳', lychee: '🔴', peach: '🍑', radish: '🌱', carrot: '🥕', pumpkin: '🎃', mint: '🌿', chili: '🌶️', candy: '🍭', bean: '🫘', star: '⭐', berry: '🍓', coffee: '☕', moonflower: '🌼', magnetmelon: '🧲', melon: '🍉', clover: '🍀', glowshroom: '🍄', iceberry: '🫐', goldcorn: '🌽', dragonfruit: '🐉', rainbowrose: '🌹' };
@@ -3986,7 +3813,7 @@ export const CROPS: Record<CropId, CropDef> = {};
 export const ITEMS: Record<ItemId, ItemDef> = {};
 for (const [id, fact] of Object.entries(CROP_FACTS)) {
     CROPS[id] = { name: fact.name, icon: cropIcons[id], duration: fact.time * 1000, xp: fact.exp, level: fact.lvl, seed: fact.seed, buff: fact.buff };
-    ITEMS[id] = { name: fact.name, icon: cropIcons[id], type: 'crop', sell: fact.energy, heal: fact.heal ?? 8 + fact.energy, buff: fact.buff, desc: `Grows in ${fact.time}s. Harvest: ${fact.exp} XP. Sell: ${fact.energy} energy.` };
+    ITEMS[id] = { name: fact.name, icon: cropIcons[id], type: 'crop', sell: fact.energy, heal: fact.heal ?? 8 + fact.energy, buff: fact.buff, desc: `Grows in ${fact.time >= 3600 ? fact.time / 3600 + ' hours' : fact.time + 's'}. Harvest: ${fact.exp} XP. Sell: ${fact.energy} energy.` };
 }
 for (const [id, fact] of Object.entries(ITEM_FACTS)) {
     const icon = id.startsWith('seed_') ? '🌰' : id.startsWith('gun_') ? '🔫' : id.startsWith('rod') ? '🎣' : typeIcons[fact.type] || '✨';
@@ -4163,10 +3990,10 @@ for (const [id, planet] of Object.entries(PLANETS)) {
     planet.name = planetLabels[id as PlanetId];
     planet.description = `${planet.name} · Landing from level ${planet.level}.`;
 }
-const skillLabels: Record<string, string[]> = { dz_army: ['Cork popgun', 'Sandbag wall', 'Signal flare', 'Supply drop'], dz_navy: ['Anchor swing', 'Wave ride', "Bosun's whistle", 'Lighthouse beam'], dz_aodai: ['Lotus petals', 'Silk ribbon glide', 'Paper fan breeze', 'Lantern festival'], dz_aodai_man: ['Dragon fan', 'Kite glide', 'Ink circle', 'Dragon dance'], dz_usa: ['Eagle strike', 'Star shield', 'Liberty torch', 'Fireworks finale'], dz_vietnam: ['Golden star burst', 'Bamboo vault', 'Bronze drum', 'Great golden star'], dz_ninja: ['Shadow clones', 'Vanish', 'Shadow strike', 'Smoke bomb'], dz_mage: ['Great fireball', 'Blink', 'Sheep spell', 'Black hole'], dz_knight: ['Shield block', "Knight's charge", 'Challenge', 'Sky sword'], dz_mecha: ['Tank mode', 'Tesla turret', 'Homing missiles', 'Energy shield'], dz_dino: ['Devour', 'Tail sweep', 'Terrifying roar', 'Giant form'], dz_fairy: ['Healing flower ring', 'Butterfly float', 'Fairy charm', 'Binding tree'], dz_pirate: ['Deck cannon', 'Grappling hook', 'Scout parrot', 'Ship broadside'], dz_superhero: ['Take flight', 'Meteor dive', 'Laser gaze', 'Boulder throw'], dz_vampire: ['Life drain', 'Bat form', 'Bat swarm', 'Blood moon'], dz_snowman: ['Rolling snowball', 'Snow decoy', 'Ice rink', 'Ice age'], dz_dawnstar: ['Ribbon lasso', 'Morning glow', 'Sparkle step', 'Star shower'] };
+const skillLabels: Record<string, string[]> = { dz_army: ['Cork popgun', 'Sandbag wall', 'Signal flare', 'Supply drop'], dz_navy: ['Anchor swing', 'Wave ride', "Bosun's whistle", 'Lighthouse beam'], dz_aodai: ['Lotus petals', 'Silk ribbon glide', 'Paper fan breeze', 'Lantern festival'], dz_aodai_man: ['Dragon fan', 'Kite glide', 'Ink circle', 'Dragon dance'], dz_usa: ['Eagle strike', 'Star shield', 'Liberty torch', 'Fireworks finale'], dz_vietnam: ['Golden star burst', 'Bamboo vault', 'Bronze drum', 'Great golden star'], dz_dawnstar: ['Ribbon lasso', 'Morning glow', 'Sparkle step', 'Star shower'] };
 for (const [id, disguise] of Object.entries(DISGUISES)) {
     disguise.name = ITEMS[id].name;
-    disguise.skills.forEach((skill, i) => skill.name = skillLabels[id][i]);
+    disguise.skills.forEach((skill, i) => skill.name = skillLabels[id]?.[i] ?? skill.name);
 }
 for (const [id, collection] of Object.entries(COLLECTIONS))
     collection.name = planetLabels[sourcePlanet(id) as PlanetId];

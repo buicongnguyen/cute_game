@@ -181,7 +181,7 @@ export class CombatHud {
       const pct = Math.round(e.hp / e.maxHp * 100), level = e.level ?? 1, sel = e === selected;
       if (pct !== bar.pct) { bar.fill.style.width = `${pct}%`; bar.pct = pct; }
       if (level !== bar.level) { bar.lv.textContent = String(level); bar.level = level; }
-      // Status marks (stun, sheep, charm, fear, blind, taunt, slow, parrot mark) ride on the bar: written only when they change.
+      // Status marks (stun, sleep, blind, slow, treasure mark) ride on the bar: written only when they change.
       const marks = statusMarks(e, this.isMarked(e.id));
       if (marks !== bar.marks) { bar.mark.textContent = marks; bar.mark.hidden = !marks; bar.marks = marks; }
       if (sel !== bar.sel) { bar.el.classList.toggle('sel', sel); bar.sel = sel; }

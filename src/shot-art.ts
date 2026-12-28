@@ -7,12 +7,12 @@ import { buildExtra, noteAnim, playAnims, type Kit } from './shot-art-extra.ts';
  * finished shots go back to a pool. A pea is a bead, a star spins, a wave is a crescent, a shard or thorn points where
  * it flies, a fireball drags a flame, a bubble is a glassy ball.
  */
-export type ShotLook = 'bead' | 'star' | 'crescent' | 'shard' | 'thorn' | 'fire' | 'fireball' | 'bubble' | 'arrow' | 'rainbow' | 'missile' | 'rock' | 'snow'
-  | 'water' | 'dragon' | 'shuriken' | 'bolt' | 'cannonball' | 'drain' | 'bat' | 'eagle' | 'parrot' | 'anchor' | 'cork';
+export type ShotLook = 'bead' | 'star' | 'crescent' | 'shard' | 'thorn' | 'fire' | 'fireball' | 'bubble' | 'arrow' | 'rainbow' | 'water' | 'dragon' | 'cork'
+  | 'crane' | 'gear' | 'bone' | 'seed' | 'tomato' | 'carrot';
 export const LOOK_OF: Record<string, ShotLook> = {
   pea: 'bead', star: 'star', lotus: 'star', wave: 'water', surf: 'water', ice: 'shard', spike: 'thorn', thornburst: 'thorn', fire: 'fire', fireball: 'fireball', bubble: 'bubble', bigbubble: 'bubble',
-  arrow: 'arrow', rainbow: 'rainbow', missile: 'missile', rocket: 'missile', boulder: 'rock', snowball: 'snow',
-  dragon: 'dragon', shuriken: 'shuriken', thunderbolt: 'bolt', cannonball: 'cannonball', cannon: 'cannonball', drain: 'drain', bat: 'bat', eagle: 'eagle', parrot: 'parrot', anchor: 'anchor', hook: 'anchor', cork: 'cork',
+  arrow: 'arrow', rainbow: 'rainbow', dragon: 'dragon', cork: 'cork',
+  crane: 'crane', gear: 'gear', bone: 'bone', seed: 'seed', tomato: 'tomato', carrot: 'carrot',
 };
 export const lookOf = (kind: string): ShotLook => LOOK_OF[kind] ?? 'bead';
 
@@ -79,27 +79,6 @@ export function makeShot(kind: string, radius: number, color: string): T.Group {
     case 'arrow': { const s2 = Math.max(r, .3); add(shared('shaft', () => new T.CylinderGeometry(.5, .5, 3, 5)), basic('#c79a5a'), [s2 * .25, s2 * .9, s2 * .25], [0, 0, 0], [Math.PI / 2, 0, 0]); add(cone(), basic('#e8eef2'), [s2 * .4, s2 * .4, s2 * .45], [0, 0, s2 * 1.5], [Math.PI / 2, 0, 0]);
       add(shared('fin', () => new T.PlaneGeometry(1, 1)), basic('#e8453c'), [s2 * .5, s2 * .6, 1], [0, 0, -s2 * 1.2], [Math.PI / 2, 0, 0]); add(shared('fin', () => new T.PlaneGeometry(1, 1)), basic('#ffffff'), [s2 * .5, s2 * .6, 1], [0, 0, -s2 * 1.2], [0, Math.PI / 2, 0]); g.userData.yaw = true; haloSize = 2.5; break; }
     case 'rainbow': ['#ff4f4f', '#ff9a2e', '#ffd23e', '#5fd35a', '#4fb8ff', '#a06aff'].forEach((c, i) => { const k2 = r * (1.15 - i * .12), m = add(ball, basic(c), [k2, k2, k2], [0, 0, -i * r * 1.0]); noteAnim(g, m, 'wob', i * .9, r * .5); }); g.userData.yaw = true; haloColor = '#ffffff'; break;
-    case 'missile': {
-      const s2 = Math.max(r, .3) * 1.3, cyl = shared('cyl', () => new T.CylinderGeometry(.6, 1, 1, 6));
-      add(cyl, basic('#eef1f6'), [s2 * .42, s2 * 2, s2 * .42], [0, 0, 0], [Math.PI / 2, 0, 0]); add(cyl, basic('#e8352b'), [s2 * .45, s2 * .4, s2 * .45], [0, 0, -s2 * .2], [Math.PI / 2, 0, 0]);
-      add(cone(), basic('#e8352b'), [s2 * .42, s2 * .42, s2 * .5], [0, 0, s2 * 1.6], [Math.PI / 2, 0, 0]);
-      for (let i = 0; i < 3; i++) { const a = i * Math.PI * 2 / 3; add(shared('box', () => new T.BoxGeometry(1, 1, 1)), basic('#3a7be8'), [s2 * .06, s2 * .6, s2 * .55], [Math.sin(a) * s2 * .5, Math.cos(a) * s2 * .5, -s2 * .8], [0, 0, -a]); }
-      const fl = add(cone(), basic('#ffb02e', .9), [s2 * .4, s2 * .4, s2 * .9], [0, 0, -s2 * 1.9], [-Math.PI / 2, 0, 0]); noteAnim(g, fl, 'flick', s2 * .9, 0); add(cone(), basic('#fff1a8'), [s2 * .22, s2 * .22, s2 * .5], [0, 0, -s2 * 1.5], [-Math.PI / 2, 0, 0]);
-      for (let i = 0; i < 3; i++) { const p = add(lowBall, basic('#d8dde6', .75), [1, 1, 1]); noteAnim(g, p, 'puff', i / 3, s2 * 3.2); }
-      g.userData.yaw = true; haloColor = '#ffb347'; haloSize = 4; break; }
-    case 'rock': {
-      const stone=shared('rock',()=>{
-        const geometry=new T.DodecahedronGeometry(1),positions=geometry.getAttribute('position'),colors=new Float32Array(positions.count*3),c=new T.Color();
-        for(let i=0;i<positions.count;i+=3){let cx=0,cy=0,cz=0;for(let j=0;j<3;j++){cx+=positions.getX(i+j)/3;cy+=positions.getY(i+j)/3;cz+=positions.getZ(i+j)/3;}
-          const crack=Math.abs(cx*.8+cy*.5-cz*.3)<.22||Math.abs(cy*.9-cz*.6+cx*.2)<.16;
-          c.set(crack?'#4a2412':'#c96a3a').multiplyScalar(crack?1:.72+.28*((i/3*7)%11)/10);for(let j=0;j<3;j++)c.toArray(colors,(i+j)*3);}
-        geometry.setAttribute('color',new T.BufferAttribute(colors,3));return geometry;
-      });
-      let material=mats.get('stone');if(!material)mats.set('stone',material=new T.MeshStandardMaterial({vertexColors:true,roughness:1,flatShading:true}));
-      add(stone,material,[r,r*.85,r]);g.userData.spin3=true;haloSize=0;break;
-    }
-    case 'snow': { inked(r); add(ball, basic('#dcecff'), [r, r, r]); add(ball, basic('#ffffff'), [r * .85, r * .85, r * .85], [-r * .15, r * .2, r * .1]); for (let i = 0; i < 4; i++) { const a = i * 1.7; add(lowBall, basic(i % 2 ? '#ffffff' : '#cfe4fa'), [r * .32, r * .32, r * .32], [Math.cos(a) * r * .8, Math.sin(a * 1.3) * r * .7, Math.sin(a) * r * .5]); }
-      kit.sparkle('#ffffff', r * 2.2, [r * .7, r * .8, r * .5], 0); haloColor = '#9fd8ff'; haloSize = 3.2; break; }
     case 'cork': { // a toy popgun cork: a tan stopper, wider at the back, a darker end and a little string tail
       const s2 = Math.max(r, .24), plug = shared('cork', () => new T.CylinderGeometry(.75, 1, 1, 10));
       add(plug, basic('#d9a866'), [s2, s2 * 1.5, s2], [0, 0, 0], [-Math.PI / 2, 0, 0]); add(shared('corkcap', () => new T.CircleGeometry(1, 10)), basic('#a8743e'), [s2 * .98, s2 * .98, 1], [0, 0, -s2 * .76], [0, Math.PI, 0]);
@@ -118,7 +97,6 @@ export function poseShot(g: T.Group, x: number, y: number, z: number, dx: number
   const u = g.userData;
   if (u.yaw || u.yawArc) g.rotation.y = Math.atan2(dx, dz);
   if (u.billboard) { g.rotation.set(-.9, 0, 0); const spin = g.getObjectByName('spin'); if (spin) spin.rotation.z = time * 9; }
-  if (u.spin3) g.rotation.set(time * 7, time * 5, 0);
   const halo = g.getObjectByName('halo'); if (halo && u.haloBase) halo.scale.setScalar(u.haloBase * (1 + .12 * Math.sin(time * 18 + x)));
   if (u.flicker) g.scale.setScalar(1 + .1 * Math.sin(time * 30));
   playAnims(g, time, x * 3 + z);

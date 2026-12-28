@@ -37,8 +37,8 @@ test('the fixture saves score as worked out by hand', () => {
   assert.equal(f.savings.score, 100);       // no energy, nothing affordable
   assert.equal(f.exploring.score, 40);      // the one world open at level 1 is home
   const m = byId(midGame());
-  // garden: 8/12 planted (35%), 12/24 beds (25%), crops: 6 carrots at 324/792 of golden corn and 2 pumpkins at 360/792 (25%), no upgrades
-  assert.equal(m.garden.score, Math.round(35 * 8 / 12 + 25 * 12 / 24 + 25 * ((6 * 324 / 792 + 2 * 360 / 792) / 8)));
+  // garden: 8/12 planted (35%), 12/24 beds (25%), crops: 6 carrots at 360/810 of golden corn and 2 pumpkins at 411/810 (25%), no upgrades
+  assert.equal(m.garden.score, Math.round(35 * 8 / 12 + 25 * 12 / 24 + 25 * ((6 * 360 / 810 + 2 * 411 / 810) / 8)));
   assert.equal(m.animals.score, Math.round(20 + 40 * 3 / 15 + 20 * 2 / 6)); // built, 3 of 15, 2 of the 6 kinds open at level 14
   assert.equal(m.kitchen.score, Math.round(60 * 12 / 249));                  // 12 meals from 240 crops + 9 fish; all the stock is raw; no cook
   assert.equal(m.workshop.score, Math.round(35 * 2 / 5 + 25 * 5 / 14 + 20 * 4 / 5));
@@ -86,23 +86,23 @@ test('milestone shares follow the journal tiers; standouts never overlap and ski
 // ---- Next steps
 test('next steps on the mid-game save: exact numbers from the real prices and timers, ranked by gain', () => {
   const s = midGame(), steps = nextSteps(s, NOW), find = (id: string) => steps.find(x => x.id === id)!;
-  // Golden corn (level 13): 330 energy per 1500 s = 792 an hour. A carrot bed makes 9 per 100 s = 324, a pumpkin bed 30 per 300 s = 360.
-  assert.equal(cropPerHour(s, 'goldcorn'), 792); assert.equal(cropPerHour(s, 'carrot'), 324); assert.equal(bestCrop(s, false), 'goldcorn');
-  assert.equal(find('plant').gain, 4 * 792); assert.equal(plain(find('plant').text), 'Planting Golden corn on your 4 empty beds would earn about 3168 energy an hour.');
-  assert.equal(find('replant').gain, 6 * (792 - 324) + 2 * (792 - 360));
-  // Cooking: 12 carrots at 22 - 9 and 3 perch at 20 - 9... read from the tables.
+  // Golden corn (level 12): 405 energy per 1800 s = 810 an hour. A carrot bed makes 8 per 80 s = 360, a pumpkin bed 48 per 420 s = 411.
+  assert.equal(cropPerHour(s, 'goldcorn'), 810); assert.equal(cropPerHour(s, 'carrot'), 360); assert.equal(bestCrop(s, false), 'goldcorn');
+  assert.equal(find('plant').gain, 4 * 810); assert.equal(plain(find('plant').text), 'Planting Golden corn on your 4 empty beds would earn about 3240 energy an hour.');
+  assert.equal(find('replant').gain, Math.round(6 * (810 - 360) + 2 * (810 - 48 / 420 * 3600)));
+  // Cooking: 12 carrots at 20 - 8 and 3 perch at 20 - 9... read from the tables.
   const carrot = ITEMS.cooked_carrot.sell - ITEMS.carrot.sell, perch = ITEMS.cooked_fish_perch.sell - ITEMS.fish_perch.sell;
-  assert.equal(carrot, 13); assert.equal(find('cook').gain, 12 * carrot + 3 * perch);
-  assert.equal(plain(find('cook').text), `Cooking your 15 raw crops and fish before selling earns ${12 * carrot + 3 * perch} energy more (Carrot alone: 156).`);
+  assert.equal(carrot, 12); assert.equal(find('cook').gain, 12 * carrot + 3 * perch);
+  assert.equal(plain(find('cook').text), `Cooking your 15 raw crops and fish before selling earns ${12 * carrot + 3 * perch} energy more (Carrot alone: 144).`);
   assert.deepEqual(rawCookable(s).lots.map(l => l.id), ['carrot', 'fish_perch']);
-  // Six ripe carrot beds: 6 x 9.
-  assert.equal(find('harvest').gain, 54); assert.match(plain(find('harvest').text), /^6 beds are ripe/);
+  // Six ripe carrot beds: 6 x 8.
+  assert.equal(find('harvest').gain, 48); assert.match(plain(find('harvest').text), /^6 beds are ripe/);
   // Animals: each has made its 3 products in 30 minutes (2 chickens x 3 eggs x 6, a cow x 3 milk x 14).
   assert.equal(find('collect').gain, 2 * 3 * 6 + 3 * 14); assert.match(plain(find('collect').text), /9 products ready, worth 78 energy/);
   // A pig: a truffle (80) every 6 game hours = 6 minutes: 800 an hour, the best animal 900 energy can buy at level 14.
   assert.equal(animalPerHour(s, 'pig'), 800); assert.equal(find('animal').gain, 800); assert.match(plain(find('animal').text), /A pink pig costs 380 energy and gives garden truffle worth about 800 energy an hour/);
-  // The bed upgrade: the pumpkin bed (360 an hour) beats a carrot bed (324); level 0 costs 120.
-  assert.equal(find('bed-upgrade').gain, 360); assert.match(plain(find('bed-upgrade').text), /Pumpkin costs 120 energy/);
+  // The bed upgrade: the pumpkin bed (411 an hour) beats a carrot bed (360); level 0 costs 120.
+  assert.equal(find('bed-upgrade').gain, 411); assert.match(plain(find('bed-upgrade').text), /Pumpkin costs 120 energy/);
   // No energy figure: the paused robot, the cheapest crystal upgrade, the nearest unvisited world.
   assert.match(plain(find('helper').text), /^Garden robot is on pause/); assert.equal(find('helper').target, null);
   assert.match(plain(find('upgrade').text), /You can afford the Defense upgrade: 14 energy/);
@@ -115,8 +115,8 @@ test('next steps on the mid-game save: exact numbers from the real prices and ti
 
 test('next steps on a new explorer and on the promo save', () => {
   const f = nextSteps(fresh(), NOW);
-  assert.deepEqual(f.map(x => x.id), ['plant']); // carrots: 9 per 100 s on 9 beds
-  assert.equal(f[0].gain, 9 * 324); assert.match(plain(f[0].text), /Planting Carrot on your 9 empty beds would earn about 2916 energy an hour/);
+  assert.deepEqual(f.map(x => x.id), ['plant']); // radish earns as much an hour as carrot (18 per 180 s, 8 per 80 s) with less running
+  assert.equal(f[0].gain, 9 * 360); assert.match(plain(f[0].text), /Planting Radish on your 9 empty beds would earn about 3240 energy an hour/);
   const s = promo(), p = nextSteps(s, NOW), ripe = s.plots.filter(b => b.crop && M.cropProgress(b, NOW) >= 1);
   assert.equal(p[0].id, 'harvest'); assert.equal(p[0].gain, ripe.reduce((n, b) => n + ITEMS[b.crop!].sell, 0)); assert.equal(ripe.length, 24);
   assert.ok(p.some(x => x.id === 'upgrade') && p.some(x => x.id === 'world'));
@@ -161,13 +161,13 @@ test('no orphans: every recipe, dish, roast, crop, animal product and fish is on
 
 test('an item card: where it comes from, how to meet it, and the best use with its numbers', () => {
   const s = midGame();
-  assert.equal(plain(bestUse(s, 'carrot')), 'Roast before selling: 9 becomes 22 energy each, 156 more for your 12.');
+  assert.equal(plain(bestUse(s, 'carrot')), 'Roast before selling: 8 becomes 20 energy each, 144 more for your 12.');
   assert.equal(plain(bestUse(s, 'egg')), 'Cook omelette: it sells for 6 energy more than its ingredients, and it carries a buff.'); // 18 against 2 x 6
   assert.equal(plain(bestUse(s, 'leather')), 'You have enough for bunny hat: 2 needed, 5 in store.');
   assert.equal(plain(bestUse(s, 'sword_wood')), 'You are wearing it. The upgrade bench makes it stronger.');
-  assert.equal(plain(bestUse(s, 'radish')), 'Grow it: one sells for 12 energy, 28 roasted.');
-  s.bag.seed_fire = 2; assert.match(plain(bestUse(s, 'seed_fire')), /^Keep it: at level 15 it grows Dragon fruit, worth 210 energy each/);
-  s.level = 15; assert.match(plain(bestUse(s, 'seed_fire')), /^Plant it: one Dragon fruit sells for 210 energy/);
+  assert.equal(plain(bestUse(s, 'radish')), 'Grow it: one sells for 18 energy, 42 roasted.');
+  s.bag.seed_fire = 2; s.level = 13; assert.match(plain(bestUse(s, 'seed_fire')), /^Keep it: at level 14 it grows Dragon fruit, worth 180 energy each/);
+  s.level = 14; assert.match(plain(bestUse(s, 'seed_fire')), /^Plant it: one Dragon fruit sells for 180 energy/);
   s.bag.boot = 3; assert.equal(plain(bestUse(s, 'boot')), `Nothing needs it right now: your 3 sell for ${3 * ITEMS.boot.sell} energy.`);
   const f = fresh();
   assert.equal(plain(lockOf(f, 'pumpkin')), 'Level 2'); assert.equal(plain(lockOf(f, 'egg')), 'Level 2'); assert.equal(lockOf(f, 'carrot'), null);
@@ -306,7 +306,7 @@ test('the pages render on every fixture save: charts carry text, nodes are butto
     for (const html of [home, trendHtml(u), reportHtml(u)]) assert.ok(!html.includes('undefined') && !html.includes('NaN') && !/\{\w+\}/.test(html));
   }
   const m = ui(midGame()), garden = mapHtml(m, 'garden', { row: 'grow:carrot', id: 'carrot' }, null);
-  assert.match(garden, /class="ins-detail"/); assert.match(garden, /Roast before selling: 9 becomes 22 energy each, 156 more for your 12\./); assert.match(garden, /aria-expanded="true"/);
+  assert.match(garden, /class="ins-detail"/); assert.match(garden, /Roast before selling: 8 becomes 20 energy each, 144 more for your 12\./); assert.match(garden, /aria-expanded="true"/);
   assert.match(garden, /class="ins-node have[^"]*" data-insight="node" data-id="carrot"/); assert.match(garden, /class="ins-node unknown" data-insight="node" data-id="cooked_radish"/);
   assert.match(mapHtml(ui(fresh()), 'garden', null, null), /🔒 Level 2/);
   const withNotes = midGame(); const five = midGame(); five.level = 5; five.progression.totals.sell = 700; withNotes.history = [snapshotOf(five, 'level', NOW - 9000)];

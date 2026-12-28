@@ -438,7 +438,7 @@ test('reactions reach the creatures the world does not pose itself, and a boss s
   assert.match(world, /startReaction\(e\.react\?\?=newReaction\(\),-dx,-dz,reactStrength\(\{critical,big,boss:e\.boss,titan:!!e\.definition\?\.titan\}\),e\.boss\)/);
   assert.doesNotMatch(dungeon, /\.driver\s*=/, 'Vault creatures are drawn by the world like any creature');
   assert.match(world, /if\(e\.driver\)\{const remote=this\.remotePlayers\?\.get\(e\.id\);if\(remote\)remote\.mesh\.userData\.react=e\.react;\}/);
-  assert.match(world, /const react=u\.react as Reaction\|undefined;\s*if\(react&&body\)\{\s*if\(react\.left>0&&!flying\)\{reactionPose\(react,dt,m\.rotation\.y,REACT_POSE\)/);
+  assert.match(world, /const react=u\.react as Reaction\|undefined;\s*if\(react&&body\)\{\s*if\(react\.left>0\)\{reactionPose\(react,dt,m\.rotation\.y,REACT_POSE\)/);
   assert.match(view, /const react = this\.reactOf\?\.\(e\.id\);\s*if \(react && react\.left > 0\) \{/); assert.match(view, /reactCurve\(1 - react\.left \/ REACT\.time\) \* react\.strength/);
   assert.match(rescue, /s\.raiders\.reactOf = id => s\.proxies\.get\(id\)\?\.react;/);
 });

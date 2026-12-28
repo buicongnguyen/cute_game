@@ -8,12 +8,12 @@
  *
  *   'swing'   a cut of the blade (or of what the hand holds: a fan). The arm makes one of the three cuts and the
  *             ribbon is the blade's own path (trail-ribbon.ts).
- *   'thrust'  a stab, a bite or a thrown hook: a burst of wind from the hand (or the jaws) along the blow, as a punch
+ *   'thrust'  a stab or a thrown hook: a burst of wind from the hand (or the jaws) along the blow, as a punch
  *             throws; a tapered streak along the chain for the hook.
  *   'sweep'   a wide low arc at the radius the move really hits (a tail, a fan's gust).
  *   'spin'    a full ring of ribbon that follows the thing swung round (an anchor, a brush).
  *   'slam'    a blow that comes down: the arm chops or both fists pound on the frame the damage lands, with a streak
- *             down the fall where something falls (a meteor dive, a sword from the sky).
+ *             down the fall where something falls (a sun leap, a stack of toy blocks).
  *   'dash'    the body itself goes: a tapered streak along the travel, ending in a blow when the dash ends in one.
  *   'none'    a spell, a shot, a summon, a buff or a shout: no blade wind (`why` says which).
  *
@@ -41,7 +41,7 @@ interface Base {
   arm: Arm;
 }
 export type WindRule =
-  | { cls: 'none'; why: 'spell' | 'shot' | 'summon' | 'buff' | 'shout' | 'form' }
+  | { cls: 'none'; why: 'spell' | 'shot' | 'summon' | 'buff' | 'shout' }
   | Base & { cls: 'swing'; cut: CutIndex }
   | Base & { cls: 'thrust'; /** Where the streak leaves: the hand, the head (a bite). */ from: 'hand' | 'head'; pose: 'stab' | 'lunge' | 'throw'; /** Seconds the head of the streak takes to run its reach, its half width, and the metres of it that show behind the head (0: all of it). */ travel: number; width: number; tail: number; /** The streak runs to the creature the move took (a hook's chain), not a fixed length. */ toTarget?: boolean; /** A stab or a bite throws the punch's own burst of wind (punch-wind.ts), this size, in place of the streak: a gust, its bow and the ring where it lands. */ burst?: number; /** A stab made at arm's length from what it hits has no room ahead of it: its streak starts this many metres behind the hand and ends on the blade's point. */ back?: number }
   | Base & { cls: 'sweep' | 'spin'; /** The body: a full turn with the arm out, a full turn tail first, or one cut of the arm. */ pose: 'spin' | 'tail' | 'cut'; /** Radians swept from the facing (2 pi: a ring), the seconds it takes, the ribbon's height, width and the seconds of its path that show. */ span: number; turn: number; height: number; width: number; keep: number; /** A gust pushed out by a fan: the whole arc at once, growing from this radius to `reach`. */ wave?: number }
@@ -49,12 +49,17 @@ export type WindRule =
   | Base & { cls: 'dash'; /** Seconds of the dash, the streak's half width and the metres of it behind the body. */ time: number; width: number; tail: number; /** The blow the dash ends in, and the radius that blow hits. */ end?: 'pound' | 'chop'; endHit?: number };
 
 const none = (why: (WindRule & { cls: 'none' })['why']): WindRule => ({ cls: 'none', why });
-const spell = none('spell'), shot = none('shot'), summon = none('summon'), buff = none('buff'), shout = none('shout'), form = none('form');
+const spell = none('spell'), shot = none('shot'), summon = none('summon'), buff = none('buff'), shout = none('shout');
 const FAN = Math.acos(DZ.fan.cone), LASSO = Math.acos(DZ.lasso.cone), TAU = Math.PI * 2;
 /** The pound's wind (punch-wind.ts): how far its ring and its gust reach. */
 /** A burst of size 1 (punch-wind.ts): how far its gust and bow run from where it leaves, and the most the hand or the jaws are ahead of the explorer's place when it does. */
 export const BURST = WIND.reach + .16, AHEAD = 1.05;
 const POUND = Math.max(WIND.ring * WIND.pound * 2.3 + .13 * WIND.pound, WIND.reach * WIND.pound + .25);
+/** A skill that is a dash of the body (combat.ts DZ: its speed, its time, and the radius of the blow it may end in). */
+function dash(effect: 'paperplane' | 'shadowswap' | 'sunleap' | 'tailspring' | 'tuliphop' | 'bathtub' | 'sled', color: string, arm: Arm, end?: 'pound' | 'chop'): WindRule {
+  const k = DZ[effect], length = k.speed * k.time;
+  return { cls: 'dash', time: k.time, width: .34, tail: Math.min(3.2, length * .6), color, hit: length, reach: length, at: end ? k.time : 0, arm, ...(end && 'radius' in k ? { end, endHit: k.radius } : {}) };
+}
 
 /**
  * The class of every disguise skill, by its effect id (combat.ts DISGUISE_KITS). A skill without a row fails
@@ -62,28 +67,31 @@ const POUND = Math.max(WIND.ring * WIND.pound * 2.3 + .13 * WIND.pound, WIND.rea
  * DZ) and from its look (skill-visuals.ts: the anchor's turn, the tail's, the brush's).
  */
 export const SKILL_WIND: Readonly<Record<string, WindRule>> = {
-  // Superhero: the meteor dive is the body coming down (a streak down the leap, then both fists on the ground)
-  flight: buff, dive: { cls: 'slam', pose: 'pound', beats: [DZ.dive.delay], fall: 'leap', color: '#5f8bff', hit: DZ.dive.radius, reach: POUND, at: DZ.dive.delay, arm: 'fists' }, sweep: spell, boulder: shot,
-  // Shadow ninja: the shadow strike is a stab from behind
-  clones: summon, stealth: buff, backstab: { cls: 'thrust', from: 'hand', pose: 'stab', back: 1.9, travel: .07, width: .2, tail: 0, color: '#9d8cff', hit: 2.5, reach: AHEAD + .9, at: 0, arm: 'blade' }, smoke: spell,
+  // Superhero: the cape spins round with the body, the plane carries it, the fist throws the comic punch
+  capewhirl: { cls: 'spin', pose: 'spin', span: TAU, turn: .4, height: 1, width: .9, keep: .22, color: '#ff3b4e', hit: DZ.capewhirl.radius, reach: DZ.capewhirl.radius * .9, at: 0, arm: 'fists' },
+  paperplane: dash('paperplane', '#ffffff', 'fists'),
+  comicpow: { cls: 'thrust', from: 'hand', pose: 'stab', burst: 1, travel: WIND.travel, width: WIND.width, tail: 0, color: '#ffd23f', hit: DZ.comicpow.length, reach: DZ.comicpow.length, at: DZ.comicpow.delay, arm: 'fists' }, blocktower: summon,
+  // Shadow ninja: the swap is the body slipping away; the crescents are cut in one turn on the spot
+  papercranes: shot, shadowswap: dash('shadowswap', '#8d6bff', 'blade'), moonthread: spell,
+  crescentdance: { cls: 'spin', pose: 'spin', span: TAU, turn: .35, height: 1, width: .6, keep: .2, color: '#bcd0ff', hit: DZ.crescentdance.radius, reach: 2.4, at: .1, arm: 'blade' },
   // Archmage
-  fireball: shot, teleport: spell, sheep: spell, blackhole: spell,
-  // Sun knight: the charge is the body and ends in a chop; the sky sword is called down with a chop of the knight's own
-  block: buff, knightcharge: { cls: 'dash', time: DZ.knightcharge.time, width: .34, tail: 3.2, end: 'chop', endHit: DZ.knightcharge.radius, color: '#ffe08a', hit: DZ.knightcharge.speed * DZ.knightcharge.time, reach: DZ.knightcharge.speed * DZ.knightcharge.time, at: DZ.knightcharge.time, arm: 'blade' }, taunt: shout,
-  holy: { cls: 'slam', pose: 'chop', beats: [DZ.holy.delay], fall: 'far', far: true, color: '#ffe08a', hit: DZ.holy.radius, reach: .3, at: DZ.holy.delay, arm: 'blade' },
+  orbitstars: spell, pageturn: spell, upsidedown: spell, constellation: spell,
+  // Sun knight: the lance is one long stab of the blade; the leap is the body and ends in a chop
+  sunlance: { cls: 'thrust', from: 'hand', pose: 'stab', travel: DZ.sunlance.delay, width: .3, tail: 3, color: '#ffc12e', hit: DZ.sunlance.length, reach: DZ.sunlance.length, at: DZ.sunlance.delay, arm: 'blade' },
+  sunleap: dash('sunleap', '#ffc12e', 'blade', 'chop'), sunbanner: buff, sunrise: spell,
   // Battle robot
-  tank: form, turret: summon, missiles: shot, energyshield: buff,
-  // Tyrannosaur: the bite lunges with the head, the tail goes all the way round
-  devour: { cls: 'thrust', from: 'head', pose: 'lunge', burst: 1, travel: WIND.travel, width: WIND.width, tail: 0, color: '#3fae3a', hit: DZ.devour.reach, reach: AHEAD + BURST, at: 0, arm: 'fists' },
-  tail: { cls: 'sweep', pose: 'tail', span: TAU, turn: .4, height: .5, width: .75, keep: .2, color: '#5fbf5a', hit: DZ.tail.radius, reach: DZ.tail.radius * .9, at: 0, arm: 'fists' }, roar: shout, giant: form,
+  flyinggears: shot, magnethands: spell, windup: buff, toytrain: summon,
+  // Tyrannosaur: the spring is the body and lands on both fists; every stomp is a pound
+  bonerang: shot, tailspring: dash('tailspring', '#5fcf4a', 'fists', 'pound'),
+  bigstomps: { cls: 'slam', pose: 'pound', beats: Array.from({ length: DZ.bigstomps.count }, (_, i) => .1 + i * DZ.bigstomps.gap), color: '#e08a3a', hit: DZ.bigstomps.radius, reach: POUND, at: .1, arm: 'fists' }, stampede: summon,
   // Flower fairy
-  heal: spell, hover: buff, charm: spell, tree: summon,
-  // Pirate captain: the hook is thrown
-  cannon: summon, hook: { cls: 'thrust', from: 'hand', pose: 'throw', toTarget: true, travel: .25 / 2.2, width: .24, tail: 2.8, color: '#ffc93c', hit: DZ.hook.range, reach: DZ.hook.range, at: .25, arm: 'fists' }, parrot: summon, broadside: shot,
+  pollen: spell, tuliphop: dash('tuliphop', '#ff7ab8', 'fists'), lullaby: shout, secretgarden: summon,
+  // Pirate captain
+  treasure: shot, bathtub: dash('bathtub', '#7fd0ff', 'fists'), whirlpool: spell, kraken: summon,
   // Vampire count
-  drain: spell, bats: form, batcircle: summon, bloodnova: spell,
+  tomato: shot, capecocoon: buff, eveningmist: spell, midnightwaltz: spell,
   // Snowman
-  snowball: shot, decoy: summon, icefloor: spell, iceage: spell,
+  carrots: shot, sled: dash('sled', '#ff4b5c', 'fists'), snowangel: spell, snowglobe: spell,
   // Army soldier
   popgun: shot, sandbag: summon, flare: shot, airdrop: summon,
   // Navy sailor: the anchor is swung all the way round on its chain; the wave ride is the body

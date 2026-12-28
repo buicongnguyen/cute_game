@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DISGUISES, ITEMS } from '../src/content.ts';
 import { newGame } from '../src/model.ts';
-import { DISGUISE_KITS, DZ, BOULDER } from '../src/combat.ts';
+import { DISGUISE_KITS, DZ } from '../src/combat.ts';
 import { SPECIAL_INFO } from '../src/skill-info.ts';
 import { AXES, AXIS_LABEL, AXIS_NOTE, ROLE_LABEL, DISGUISE_IDS, SPECIAL_SHAPE, WINDOW, allProfiles, axisBest, basicAttack, profile, rawProfile, skillFacts } from '../src/disguise-profile.ts';
 import { disguiseChapterHtml, disguiseDetailHtml, disguiseSlotHtml, heldWeapon, type PageUi } from '../src/disguise-ui.ts';
@@ -37,13 +37,12 @@ test('every kit skill is described and adds to at least one axis; every fact is 
 });
 
 test('the facts are the numbers combat.ts uses, not typed-in scores', () => {
-  assert.equal(skillFacts('fireball').damage, DZ.fireball.power);
-  assert.equal(skillFacts('boulder').damage, BOULDER.power);
-  assert.equal(skillFacts('missiles').damage, DZ.missiles.count * DZ.missiles.power);
+  assert.equal(skillFacts('constellation').damage, DZ.constellation.power);
+  assert.ok(Math.abs(skillFacts('capewhirl').damage! - DZ.capewhirl.hits * DZ.capewhirl.power) < 1e-9);
   assert.equal(skillFacts('whistle').hard, DZ.whistle.stun);
-  assert.equal(skillFacts('energyshield').safe, DZ.energyshield.time);
-  assert.equal(skillFacts('energyshield').heal, DZ.energyshield.heal);
-  assert.equal(skillFacts('teleport').move, DZ.teleport.distance);
+  assert.equal(skillFacts('starshield').safe, DZ.starshield.time);
+  assert.equal(skillFacts('capecocoon').heal, DZ.capecocoon.heal);
+  assert.equal(skillFacts('pageturn').move, DZ.pageturn.distance);
   assert.equal(skillFacts('anchor').damage, SPECIAL_INFO.anchor.damage);
   // The sum on an axis is the basic attack plus each skill's part.
   for (const id of DISGUISE_IDS) { const r = rawProfile(id);

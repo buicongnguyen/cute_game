@@ -45,6 +45,6 @@ test('a harpoon basic attack travels, hits once, retains the item and renders a 
   const sim=new CombatSimulation({position:()=>({x:0,z:0}),facing:()=>0,face(){},targets:()=>[target],weapon:()=>M.weaponStats(s),stats:()=>({...M.activeStats(s),critChance:0}),move(){},hit(e,hit){hits.push(hit.amount);e.hp-=hit.amount;return hit.amount;},effect(){}},()=>.5);
   assert.equal(sim.basic(target),true);sim.update(.04,true);assert.ok(sim.projectiles.some(p=>p.kind==='harpoon'));
   const scene=new T.Scene(),view=new CombatView(scene);view.update(.01,sim.projectiles);const mesh=scene.getObjectByName('harpoon-projectile') as T.Mesh;assert.ok(mesh);assert.equal(mesh.rotation.y,0);
-  for(let i=0;i<30;i++)sim.update(.025,true);assert.equal(hits.length,1);assert.equal(s.bag.harpoon,1);view.clear();assert.equal(scene.children.length,0);
+  for(let i=0;i<30;i++)sim.update(.025,true);assert.equal(hits.length,1);assert.equal(s.bag.harpoon,1);view.clear();assert.deepEqual(scene.children,[view.cards.mesh]);assert.equal(view.cards.mesh.visible,false);
   const fork=createHarpoonProjectile();assert.ok(fork.geometry.index!.count/3<=100);assert.ok(!fork.castShadow&&!fork.receiveShadow);assert.equal((fork.material as T.MeshBasicMaterial).map,null);fork.geometry.dispose();(fork.material as T.Material).dispose();
 });

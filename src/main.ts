@@ -70,7 +70,7 @@ import { CALM_UNTIL_LEVEL, freshStart, tutorialPreview, calmHud, applyCalm, tend
 import { foldLists } from './fold-lists.ts';
 import { CombatTimers, FishingInput, MovementControls, gameplayKey, handKey, keyboardBindings, movementKey, skillKeyIndex } from './gameplay-controls.ts';
 import {mountJoystick} from './joystick.ts';
-import { CombatSimulation, attackRange, BASE_SKILLS, SPECIALS, DZ, DISGUISE_KITS, shotColor, type CombatHit, type CombatEffect, type CombatAlly, type DisguiseAir } from './combat.ts';
+import { CombatSimulation, attackRange, BASE_SKILLS, SPECIALS, DISGUISE_KITS, shotColor, type CombatHit, type CombatEffect, type CombatAlly, type DisguiseAir } from './combat.ts';
 import { AIR_CASTING, AIR_WEAPON, airCastBonus, airCastPlan, airSwingFor, diveStrikeFor, flightCarry, type AirCastRule } from './air-cast.ts';
 import { AIR_MOVES, AIR_NAMES, CHAIN_SKILL, MOVE_SKILLS, moveAt } from './moves.ts';
 import { skillTuning } from './skill-upgrades.ts';
@@ -398,7 +398,7 @@ const controls=initControls({hud:$('#hud'),store:(()=>{try{return localStorage;}
   changed:()=>{airApplied=null;measureHud();const k=document.querySelector('#interact-button kbd');if(k)k.textContent=controls.label('interact')||'F';},
   settings:()=>settings(),closeDialog:()=>closeDialog(),openDialog:(type,title,body,kicker,icon)=>openDialog(type,title,body,kicker,icon),toast:(message,icon)=>toast(message,icon),modal:()=>modal||null});
 const combatView=new CombatView(world.scene);
-// Laser gaze beams, electric bolts and bursts, scorch marks and the ⚡ mark (skill-fx.ts), for the explorer and remote players alike.
+// Electric bolts and bursts and the ⚡ mark (skill-fx.ts), for the explorer and remote players alike.
 const skillFx=new SkillFx(world.scene,world.fx??null,{
   explorerAt:(x,z)=>Math.hypot(world.position.x-x,world.position.z-z)<1.5?world.player:[...world.remotePlayers.values()].find(r=>r.mesh.visible&&Math.hypot(r.pose.x-x,r.pose.z-z)<1.5)?.mesh??null,
   ground:(x,z)=>world.interior?0:Math.max(0,terrainHeight(world.environment.layout,{x,z})),targets:()=>world.enemies,sound:kind=>tone(kind),
@@ -426,7 +426,6 @@ const combat=new CombatSimulation({
   clearShot:(from,to)=>clearSegment(from,to,world.shotObstacles(),{bounds:WORLD_BOUNDS,clearance:.05}),
   effect:effect=>{castEffects?.push(effect);showEffect(effect);pondSplash.effect(effect);pokeEffect(effect);breakables.effect(effect);emitAction({kind:'effect',effect});},
   heal:fraction=>{if(!actionHandler)state.hp=Math.min(M.maxHp(state),state.hp+M.maxHp(state)*fraction);},
-  execute:(target,fraction)=>executeEnemy(target as Enemy,fraction),
   status:(target,kind,duration)=>{if(dungeonApi?.owns(target)||ctfApi?.owns(target)||rescueApi?.owns(target)){world.statusEnemy(target as Enemy,kind,duration);return;}if(actionHandler)return;if(!network.status?.(target.id,kind,duration))world.statusEnemy(target as Enemy,kind,duration);},
   moveTarget:(target,x,z)=>{if(dungeonApi?.owns(target)||ctfApi?.owns(target)||rescueApi?.owns(target)){moveEnemy(target as Enemy,x,z);return;}if(actionHandler)return;if(!network.moveTarget?.(target.id,x,z))moveEnemy(target as Enemy,x,z);},
 });
@@ -469,10 +468,6 @@ function showEffect(effect:CombatEffect){
   if(effect.quiet)return; // a repeat tick of a cast already drawn (the whirlwind's hits)
   if(skillFx.disguises.play(effect))return;
   if(effect.kind==='toss'){world.guardDogs?.toss(effect);return;}
-  if(effect.look==='boulder'&&effect.kind==='cast'){skillFx.boulders.throw(effect);return;}
-  if(effect.look==='boulder'&&effect.kind==='ring'&&fx){const y=world.interior?0:Math.max(0,terrainHeight(world.environment.layout,at));fx.burst(at,{n:20,color:['#c96a3a','#f3b27a','#8b5034'],size:.25,speed:8,up:8,y:y+.2,life:.65,gravity:18});fx.ring(at,{color:effect.color,from:.3,to:effect.radius,life:.4,y:y+.12,thick:.25});return;}
-  if(effect.look==='eyes'&&effect.kind==='beam'){skillFx.gaze(effect);return;}
-  if(effect.look==='burn'){skillFx.burn(effect);return;}
   // Electric bursts keep the faint disc and rim at the exact blast radius, then crackle instead of the plain ring.
   if(effect.look==='shock'&&(effect.kind==='ring'||effect.kind==='impact')){if(fx&&effect.kind==='ring'&&effect.radius>=1.5){fx.ring(at,{color:effect.color,from:effect.radius,to:effect.radius,life:.42,y:.1,thick:1,opacity:.18});fx.ring(at,{color:'#d8f4ff',from:effect.radius,to:effect.radius*1.02,life:.42,y:.12,thick:.06,opacity:.9});}skillFx.shock(effect);return;}
   // The explorer's own swing: the blade's trail or the fist's wind shows the blow (weapon-trail.ts), so its arc is drawn
@@ -634,7 +629,7 @@ let featuresAsked=false,startedAt=0,services:GameServices|undefined;
 function loadFeatures(load:()=>Promise<typeof import('./features.ts')>=()=>import('./features.ts')){if(featuresAsked)return;featuresAsked=true;const ask=(again:boolean)=>void load().then(m=>m.mountFeatures(serviceHost,addPhrases)).then(mounted=>{if(services)return;services=mounted;emit('started',{});},error=>{console.error(error);if(again)setTimeout(()=>ask(false),8000);}),once=()=>{frameListeners.delete(once);ask(true);};frameListeners.add(once);} // a fetch that fails is tried once more, 8 s later
 function retryFeatures(load?:Parameters<typeof loadFeatures>[0]){if(!services){featuresAsked=false;loadFeatures(load);}}
 radio.ask=retryFeatures; // and once more when the player asks for something that needs them (the radio); mountFeatures mounts once however often it is asked
-async function start() {setTimeout(()=>void loadInsight().catch(()=>{}),5000);/* the Almanac's chunk, once play is under way: its scores join the save's snapshots and a waiting report card is offered */settle();showTrimNote();await migrateDogStays();const name=$<HTMLInputElement>('#name-input').value.trim().slice(0,20)||state.name;if(name!==state.name)await perform('settings',{name});started=true;startedAt=performance.now();loadFeatures();$('#title-screen').hidden=true;$('#hud').hidden=false;const cards=welcomeCardsDue(state);if(cards)welcomeCards.show();welcomeBack??=initWelcomeBack({state:()=>state,newSave:(pending=>()=>pending)(state.welcome==='pending'),calm:()=>started&&!modal&&!uiBlocked()&&!placement&&!visiting&&!fishGame&&state.hp>0&&!fightNear(world.enemies,world.position.x,world.position.z,16)&&!dungeonApi?.active&&!ctfApi?.active&&!rescueApi?.active,colossusAsleep:()=>colossusLid(state.level)==='asleep',openDialog,closeDialog,modal:()=>modal||null,perform:(type,payload)=>perform(type,payload),toast:(text,icon)=>toast(text,icon),tone:kind=>tone(kind as Parameters<typeof tone>[0]),esc,saveKey:activeKey});world.readyTrail(()=>void compileAsyncSafe(world.renderer,world.scene,world.camera)); // warm the village's shaders off the first walk, and the weapon trail's off the first swing
+async function start() {void skillFx.disguises.load().catch(()=>{});setTimeout(()=>void loadInsight().catch(()=>{}),5000);/* the Almanac's chunk, once play is under way: its scores join the save's snapshots and a waiting report card is offered */settle();showTrimNote();await migrateDogStays();const name=$<HTMLInputElement>('#name-input').value.trim().slice(0,20)||state.name;if(name!==state.name)await perform('settings',{name});started=true;startedAt=performance.now();loadFeatures();$('#title-screen').hidden=true;$('#hud').hidden=false;const cards=welcomeCardsDue(state);if(cards)welcomeCards.show();welcomeBack??=initWelcomeBack({state:()=>state,newSave:(pending=>()=>pending)(state.welcome==='pending'),calm:()=>started&&!modal&&!uiBlocked()&&!placement&&!visiting&&!fishGame&&state.hp>0&&!fightNear(world.enemies,world.position.x,world.position.z,16)&&!dungeonApi?.active&&!ctfApi?.active&&!rescueApi?.active,colossusAsleep:()=>colossusLid(state.level)==='asleep',openDialog,closeDialog,modal:()=>modal||null,perform:(type,payload)=>perform(type,payload),toast:(text,icon)=>toast(text,icon),tone:kind=>tone(kind as Parameters<typeof tone>[0]),esc,saveKey:activeKey});world.readyTrail(()=>void compileAsyncSafe(world.renderer,world.scene,world.camera)); // warm the village's shaders off the first walk, and the weapon trail's off the first swing
   applyMovePad();save();updateHud();updateLabels();if(saved||!cards)toast(saved?t('Welcome back, {name}. Your garden missed you!',{name:state.name}):isTouch()?'Start small: tap a garden bed to plant your first carrot.':'Start small: click a garden bed to plant your first carrot.','🌱');showZone('Clover Village');}
 
 /** Beds that ripened while the game was closed: the helper harvests and replants each once (helper.ts catchUp). */
@@ -885,7 +880,7 @@ async function harvestNearby(index:number){
     if(n===beds.length-1&&last)toast(gathered>1?`Harvested ${gathered} crops from the garden.`:`${t(M.CROPS[last].name)} harvested.`,M.CROPS[last].icon);
   };if(n)setTimeout(run,n*140);else run();});
 }
-// A fruit tree takes 8 to 14 hours: hours and minutes read better than 28,799 seconds.
+// A fruit tree takes 6 to 16 hours: hours and minutes read better than 21,599 seconds.
 function growText(plot:M.Plot){const progress=M.cropProgress(plot),left=Math.ceil((1-progress)*M.cropDuration(plot)/1000);return progress>=1?(fitsBag(state,{[plot.crop!]:1})?'Ripe! Tap Harvest now to collect it.':'Ripe, but your backpack is full. Sell or store something, or expand the bag, then tap the bed to harvest.'):left>=3600?`About ${Math.floor(left/3600)} h ${Math.floor(left%3600/60)} min until ripe`:left>=60?`About ${Math.ceil(left/60)} min until ripe`:`About ${left} seconds until ripe`;}
 /**
  * The garden's grow button (reference openSeeds/openPlot): place a kit already in the bag, else buy one with energy
@@ -1543,8 +1538,8 @@ function spawnNetworkDrop(drop:NetworkDrop,actor:string){
 function removeNetworkDrop(id:string){for(const [uid,meta]of networkDrops)if(meta.drop.id===id){drops.sim.drops=drops.sim.drops.filter(d=>d.uid!==uid);networkDrops.delete(uid);}}
 frameListeners.add(dt=>{for(const [uid,meta]of networkDrops){const d=drops.sim.drops.find(d=>d.uid===uid);if(!d){networkDrops.delete(uid);continue;}d.pickupLocked=meta.drop.owner!==meta.actor&&Date.now()<meta.drop.releaseAt;}drops.update(dt);});
 // Drawn on the next frame's render: a one-frame lag is invisible on a 0.5 m gardener.
-// The ninja's shadow clones appear on the cast frame: their models and shaders are made while the suit is worn, not on the first cast.
-{let warmed=false;frameListeners.add(()=>{if(warmed||!started||state.gear.disguise!=='dz_ninja')return;warmed=true;combatView.prewarm('clone',4,group=>{group.position.copy(world.position);world.scene.add(group);try{world.renderer.compile(world.scene,world.camera);}finally{world.scene.remove(group);}});});}
+// The ninja's paper doll appears on the cast frame: its model and shader are made while the suit is worn, not on the first cast.
+{let warmed=false;frameListeners.add(()=>{if(warmed||!started||state.gear.disguise!=='dz_ninja')return;warmed=true;combatView.prewarm('doll',1,group=>{group.position.copy(world.position);world.scene.add(group);try{world.renderer.compile(world.scene,world.camera);}finally{world.scene.remove(group);}});});}
 frameListeners.add(dt=>helperView.update(dt,{state:!flight&&world.planet==='home'?world.state:null,act:started&&!visiting&&world.state===state&&!document.hidden,now:Date.now(),harvest:helperHarvest,plant:helperPlant,held:heldBed()}));
 frameListeners.add(dt=>{farmHelperController.sync();farmHelperView.update(dt,{state:!flight&&world.planet==='home'?world.state:null,context:world.root,act:!!farmHelperContext(),pending:farmHelperController.pending,now:Date.now(),position:uid=>world.farmView?.positionOf(uid)??undefined,work:task=>farmHelperController.work(task)});});
 function grantDefeat(e:{id:string;xp:number;boss:boolean;type?:string;name?:string;x?:number;z?:number;helper?:boolean;elite?:EliteTag}){
@@ -1578,12 +1573,6 @@ function hit(e:Enemy,damage:number,stun=0,impact?:CombatHit,remote=false,hazard=
     if(vault){dungeonApi!.defeated(e);return;}
     if(e.driver)return;// the Colossus pays out itself (colossus.ts)
     const type=(e as Enemy&{type?:string}).type??'slime';if(network.onHostKill)network.onHostKill(e.id,e.xp,e.boss,type);else grantDefeat({...e,type,helper:!!impact?.helper});}
-}
-/** Devour finishes a weakened ordinary creature even through a defensive shell. */
-function executeEnemy(enemy:Enemy,healFraction:number){
-  if(actionHandler||visiting||enemy.boss||enemy.hp<=0||enemy.hp/enemy.maxHp>=.4||Math.hypot(enemy.x-world.position.x,enemy.z-world.position.z)>3.2+enemy.radius)return;
-  hit(enemy,enemy.hp+1,0,undefined,false,true);
-  if(enemy.hp<=0)change(()=>{state.hp=Math.min(M.maxHp(state),state.hp+M.maxHp(state)*Math.max(0,Math.min(.25,healFraction)));});
 }
 /** Ground slam impact, after the reference: flying dirt, two shockwaves and a heavy shake. */
 function slamImpact(){
@@ -1715,12 +1704,8 @@ function diveStrike(multiplier:number,landing:Landing){
   else if(strike.swing==='gun')world.fx?.flash({x:world.position.x,y:world.position.y+.5,z:world.position.z},strike.color,1.6,.1);
   return hits;
 }
-/**
- * A ground skill of a disguise pressed in the air (air-cast.ts 'plunge'): the drop is under way, the skill is cast where
- * the explorer lands. `drift`: the meteor dive still leaps ahead while it falls (m/s, seconds left).
- */
-let plungeCast:{disguise:string;index:number;height:number;jumps:number;drift?:{x:number;z:number;left:number}}|null=null;
-const moveExplorer=(x:number,z:number)=>{const steps=Math.max(1,Math.ceil(Math.hypot(x,z)/.2));for(let i=0;i<steps;i++)world.move(x/steps,z/steps);};
+/** A ground skill of a disguise pressed in the air (air-cast.ts 'plunge'): the drop is under way, the skill is cast where the explorer lands. */
+let plungeCast:{disguise:string;index:number;height:number;jumps:number}|null=null;
 /** One disguise skill is cast: its cooldown, its name over the explorer, its sound. `air`: how a cast from a jump differs (combat.ts DisguiseAir). */
 function castDisguise(disguise:string,index:number,air?:DisguiseAir){
   const from={x:world.position.x,z:world.position.z},drawn:CombatEffect[]=[];let cast=false;
@@ -1731,7 +1716,7 @@ function castDisguise(disguise:string,index:number,air?:DisguiseAir){
   const skills=skillList(),time=M.skillCooldown(state,index,skills[index].cd,true)/Math.max(.2,1+M.activeStats(state).haste);skillDurations[index]=time;cooldowns[index]=time;
   world.fx?.text({x:world.position.x,y:SKILL_NAME_RISE+(world.jump?.height??0),z:world.position.z},t(skills[index].name),`skillname s${index}`);
   if(!actionHandler)change(()=>recordEvent(state,'skill'));
-  if((disguise==='dz_knight'&&index===1)||(disguise==='dz_vietnam'&&index===1))world.fx?.burst(world.position,{n:10,color:'#f3e2bd',size:.14,speed:3,up:2,y:.1});
+  if(disguise==='dz_vietnam'&&index===1)world.fx?.burst(world.position,{n:10,color:'#f3e2bd',size:.14,speed:3,up:2,y:.1});
   tone(skillSound(index,disguise,M.weaponStats(state).special));emitAction({kind:'skill',index,special:disguise});
   return true;
 }
@@ -1741,15 +1726,12 @@ function airDisguise(disguise:string,index:number,rule:AirCastRule){
   if(rule.cls==='plunge'){
     // The drop first (the dive's own speed); world.onLanded casts the skill on the ground, stronger from higher.
     plungeCast={disguise,index,height:h,jumps:jump.jumps};
-    if(rule.how==='leap'){const a=combat.aim(),time=Math.max(.05,h/JUMP.diveSpeed);plungeCast.drift={x:Math.sin(a)*DZ.dive.ahead/time,z:Math.cos(a)*DZ.dive.ahead/time,left:time};}
     if(!jump.dive()){jump.diving=true;jump.diveFrom=h;jump.velocity=-JUMP.diveSpeed;}
     world.diveFeedback();tone('swing');return true;
   }
   if(rule.cls==='move'){
     // A flight ends the jump and carries its height into the flight, so the explorer neither pops up nor drops.
     if(rule.how==='flight'){if(!castDisguise(disguise,index,{}))return false;if((combat.statuses.flight??0)>0){world.airCarry=flightCarry(h);jump.cancel();}return true;}
-    // A blink that lands: the jump ends where the explorer arrives, behind its target, with a little dust.
-    if(rule.how==='land')return castDisguise(disguise,index,{arrive:()=>{jump.cancel();world.landT=.2;world.landFeedback({dive:false,from:0,jumps:1,peak:0});}});
     if(!castDisguise(disguise,index,{}))return false;
     // A blink arrives at the same height and hangs a moment; a glide holds its height for the dash, then falls.
     if(rule.how==='blink'){jump.hold(AIR_CASTING.blinkHang);world.castAirT=AIR_CASTING.pose;}else jump.hold(combat.dashLeft+AIR_CASTING.glideAfter);
@@ -1768,7 +1750,7 @@ world.onLanded=(landing:Landing)=>{
   if(powerDive){const level=powerDive;powerDive=0;if(started&&!visiting&&state.hp>0&&airOn())releasePower(level,true);return;} // the power strike pressed in the air: its dive version lands here, in place of the dive strike
   if(plungeCast){
     // A disguise's ground skill pressed in the air: cast here, on the ground, with the height bonus (air-cast.ts). No dive strike on top; each hit obeys the dive's cap.
-    const cast=plungeCast;plungeCast=null;if(cast.drift&&cast.drift.left>0)moveExplorer(cast.drift.x*cast.drift.left,cast.drift.z*cast.drift.left);
+    const cast=plungeCast;plungeCast=null;
     if(started&&!visiting&&state.hp>0&&airOn()&&state.gear.disguise===cast.disguise&&cooldowns[cast.index]<=0){prepareCombatWeapon();if(castDisguise(cast.disguise,cast.index,{power:airCastBonus(cast.height),cap:diveCap,landed:true})){world.fx?.shake(.12+.04*landing.jumps);if(pendingPress)pendingLeft=Math.max(pendingLeft,combat.dashLeft+.25);}}
     return;
   }
@@ -1928,7 +1910,6 @@ function stepFight(dt:number,active:boolean,combatActive:boolean){
   world.jump.max=jumpsFor(M.jumpLevel(state),Tester.isTester(state));comboMeter.window=touchFight?COMBO.windowTouch:COMBO.window;
   if(pendingLeft>0&&(pendingLeft-=dt)<=0)pendingPress=null;else if(pendingPress)firePending();
   if(plungeCast&&!world.jump.diving)plungeCast=null; // the jump was cut short (a cut-scene, a throw): nothing is cast
-  if(plungeCast?.drift&&active){const d=plungeCast.drift,step=Math.min(dt,d.left);if(step>0){moveExplorer(d.x*step,d.z*step);d.left-=step;}}
   if(slideCombo.active)fireSlide(slideCombo.poll(performance.now()/1000));
   // The air look of the fight buttons: on while a press would be an air move, with the pad showing the dive on the way down. One class write per change.
   {const j=world.jump,look=!airWindow(j)?'':j.falling&&j.height>=DIVE.minHeight?'air dive':'air';if(look!==airLook){airLook=look;const cluster=$('#hud .skills');cluster.classList.toggle('air',!!look);cluster.classList.toggle('dive',look==='air dive');}}
@@ -2046,14 +2027,11 @@ world.onDamage=(amount,source='melee',enemyId,cls='body')=>{
   if(!(amount>0))return;
   if(actionHandler&&!dungeonApi?.active){if(enemyId&&network.role==='host')network.reportDamage?.(enemyId,source);return;}
   if(combatTimers.invulnerable>0||combat.invulnerable||(source==='melee'&&(combat.statuses.flight??0)>0)||!started||(!network.role&&uiBlocked())||visiting)return;
-  // The knight's raised shield stops blows and shots from creatures in front (combat.blocks).
-  // A shot is also bounced back at its shooter (combat.reflect; world.ts flies the ball home).
-  {const from=enemyId?world.enemies.find(e=>e.id===enemyId):undefined;if(from&&combat.blocks(from)){world.fx?.burst(world.position,{n:6,color:['#fff3c4','#ffffff'],glow:true,size:.12,speed:3,up:2,y:1});if(source==='shot'){combat.reflect(from,Math.hypot(from.x-world.position.x,from.z-world.position.z)/DZ.block.speed);tone('hit');}return;}}
   // Bloom's ward (pet-surge.ts): poison, lava and storms pass by for a few seconds.
   if(source==='hazard'&&(combat.statuses.ward??0)>0)return;
   // The pets' guards (pet-guard.ts): a block, a counter, a distraction; what is left of the hit lands.
   if(enemyId){amount=combat.guardIncoming(amount,source,world.enemies.find(e=>e.id===enemyId));if(!(amount>0))return;}
-  const defense=M.activeStats(state).defense+combat.defenseBonus+(combat.statuses.armor>0?80:0);let damage=Math.max(1,Math.round(amount*60/(defense+60)));
+  const defense=M.activeStats(state).defense+combat.defenseBonus;let damage=Math.max(1,Math.round(amount*60/(defense+60)));
   if(world.lesson&&!(damage=world.lesson.bite(damage,enemyId,M.maxHp(state))))return; // a creature of the first fight bites only in its ring, never below 60% health
   if(fishGame)endFishing('The fish got away when you were hit.');
   state.hp=Math.max(0,state.hp-damage);if(state.hp<=0&&combat.surge.revive()){state.hp=Math.max(1,Math.round(M.maxHp(state)*SURGE.revive));surgeView.revived();}dungeonApi?.noteDamage(damage);combatTimers.invulnerable=.55;comboMeter.break();if(airOn())streak.hurt(damage);world.hurtFeedback(damage,enemyId?world.enemies.find(e=>e.id===enemyId):null);tone('hurt');emit('playerHurt',{amount:damage,source});vibrate(60);$('#damage-flash').classList.add('active');setTimeout(()=>$('#damage-flash').classList.remove('active'),160);
@@ -2064,7 +2042,6 @@ world.onHazardEnemy=(enemy,damage)=>hit(enemy,damage,0,undefined,true,true);
 // Summons creatures can fight (combat.ts SUMMON_HP): this explorer's are combat's; offline a blow on one is settled
 // here, online the server owns their health (it answers with decoyHp, applyDecoyHp below).
 world.localDecoys=()=>combat.decoys();
-world.playerBlocks=from=>combat.blocks(from);
 world.onDecoyDamage=(owner,id,amount,source,enemyId)=>{
   if(network.role){if(network.role==='host'&&enemyId)network.reportDecoy?.(owner,id,enemyId,source);return;}
   if(owner===null)combat.hurtAlly(id,amount);
@@ -2519,7 +2496,7 @@ function frame(now:number){
   // browser throttles rendering, and collisions do not tunnel at a low frame rate. At most four steps
   // run per frame; a longer stall turns into slow motion rather than a spiral of ever longer frames.
   updateContextWeapon();joystick.update();
-  for(const step of frameSteps(dt)){const active=started&&!uiBlocked()&&!document.hidden,combatActive=started&&!document.hidden&&(!uiBlocked()||!!network.role);combatTimers.advance(step,combatActive);stepFight(step,active,combatActive);combat.update(step,combatActive);world.movementLocked=combat.locksMovement;world.playerFlying=(combat.statuses.flight??0)>0;world.playerSpeedBonus=combat.speedBonus;world.playerStealth=(combat.statuses.stealth??0)>0;world.playerSizeScale=combat.visualScale;world.playerShield=combat.invulnerable;world.playerBat=(combat.statuses.bats??0)>0;gestures.update(step,active);world.update(step,active,false,started&&!document.hidden&&(active||!!network.role));{const pin=world.perfPin;if(pin){world.position.x=world.player.position.x=pin.x;world.position.z=world.player.position.z=pin.z;combatTimers.invulnerable=Math.max(combatTimers.invulnerable,.3);}}if(active)world.player.position.y+=combat.airborne;combatView.update(step,combat.projectiles,combatActive,combat.allies);skillFx.boulders.update(combatActive?step:0);skillFx.disguises.update(combatActive?step:0);if(started&&!document.hidden&&!actionHandler)M.tickEffects(state,step);if(fishGame&&!document.hidden)updateFishing(step);}
+  for(const step of frameSteps(dt)){const active=started&&!uiBlocked()&&!document.hidden,combatActive=started&&!document.hidden&&(!uiBlocked()||!!network.role);combatTimers.advance(step,combatActive);stepFight(step,active,combatActive);combat.update(step,combatActive);world.movementLocked=combat.locksMovement;world.playerFlying=(combat.statuses.flight??0)>0;world.playerSpeedBonus=combat.speedBonus;world.playerStealth=(combat.statuses.stealth??0)>0;world.playerShield=combat.invulnerable;gestures.update(step,active);world.update(step,active,false,started&&!document.hidden&&(active||!!network.role));{const pin=world.perfPin;if(pin){world.position.x=world.player.position.x=pin.x;world.position.z=world.player.position.z=pin.z;combatTimers.invulnerable=Math.max(combatTimers.invulnerable,.3);}}if(active)world.player.position.y+=combat.airborne;combatView.update(step,combat.projectiles,combatActive,combat.allies);skillFx.disguises.update(combatActive?step:0);if(started&&!document.hidden&&!actionHandler)M.tickEffects(state,step);if(fishGame&&!document.hidden)updateFishing(step);}
   // Landing from the ground slam squashes the explorer and jolts the camera.
   const airborne=combat.airborne>0;if(wasAirborne&&!airborne){world.landT=.25;slamImpact();}wasAirborne=airborne;
   // The explorer's pose follows the weapon, skills, fishing line and hit invulnerability.
@@ -2527,7 +2504,7 @@ function frame(now:number){
   questWalk.update(dt);autoAttack(weaponKind);
   updateHunting(dt);updateGuardian(dt);
   pondSplash.update(dt);villageFun.update(dt);breakables.update(dt);fishingView.update(dt,world.time,fishGame||fishingView.active?tipPosition():rodTip,world.interior?FAR_AWAY:world.position,fishGame?.simulation??null);
-  skillFx.update(dt);world.gazeAngle=skillFx.gazeAngle(world.player);
+  skillFx.update(dt);
   if(!fishGame&&!$('#reel-button').hidden&&!$('#reel-button').classList.contains('hunt')&&(performance.now()>recastUntil||world.moving))showReel(false);
   // Resizing the WebGL canvas clears its drawing buffer. Apply automatic quality changes
   // before drawing, so the browser never presents an empty frame during a quality transition.
@@ -2571,7 +2548,7 @@ spaceView=new m.SpaceView($('#space-labels'),spaceKit);
 bench=m.initUpgradeBench({state:()=>state,perform:(type,payload)=>perform(type,payload) as never,openDialog,modal:()=>modal,toast,tone:kind=>tone(kind as Parameters<typeof tone>[0]),ui:()=>({art,chips:materialChips,skills:[...ownSkills(M.weaponStats({...state,gear:{...state.gear,disguise:undefined}}).special??'fist'),...(airOn()?[CHAIN_SKILL]:[])],moves:airOn(),jump:airOn(),disguised:!!state.gear.disguise,weaponKind:M.weaponStats({...state,gear:{...state.gear,disguise:undefined}}).kind})});
 // The daily world boss (colossus.ts): offline it runs here on the local clock, online it mirrors the server's.
 colossus=new m.ColossusEvent({world,state:()=>state,online:()=>!!actionHandler,playing:()=>started&&!visiting&&!flight,
-  defence:()=>M.activeStats(state).defense+combat.defenseBonus+(combat.statuses.armor>0?80:0),hurt:(amount,cls)=>world.onDamage(amount,'melee',COLOSSUS_ID,cls),
+  defence:()=>M.activeStats(state).defense+combat.defenseBonus,hurt:(amount,cls)=>world.onDamage(amount,'melee',COLOSSUS_ID,cls),
   change,toast,news:(title,text)=>inbox.announce({kind:'other',icon:'🌋',title,text,open:'map'}),floating:(text,x,z,style)=>floating(text,x,z,style),gain:(kind,n)=>gainStat(kind,n),spawnLoot:(loot,x,z)=>drops.spawnLoot(loot,x,z),tone:kind=>tone(kind as Parameters<typeof tone>[0]),hud:$('#hud')});
 if(new URLSearchParams(location.search).get('colossus')==='1')colossus.start();
 const ranking=m.initRanking(gameBridge);rankingApi=ranking;rankingTapOff?.(); // the 🏆 leaderboard (ranking.ts)

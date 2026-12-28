@@ -3,7 +3,7 @@ import * as T from 'three';
 /**
  * Extra shot looks (shot-art.ts owns the shared pools and calls these builders). Every builder only adds a handful of
  * meshes from shared geometries and shared materials, and registers cheap animations in `g.userData.anim` that
- * poseShot() plays without allocating: flapping wings, smoke puffs, wobbling beads, jagged flicker, twinkling sparkles.
+ * poseShot() plays without allocating: flapping wings, wobbling beads, flames, twinkling sparkles.
  * Shots fly along +z; flat shapes lie on the ground plane (shape +y = forward).
  */
 export type Add = (geometry: T.BufferGeometry, material: T.Material, scale?: [number, number, number], at?: [number, number, number], rot?: [number, number, number]) => T.Mesh;
@@ -12,16 +12,15 @@ export interface Kit {
   shared: <G extends T.BufferGeometry>(key: string, make: () => G) => G; basic: (color: string, opacity?: number) => T.Material;
   inked: (k: number, at?: [number, number, number]) => T.Mesh; sparkle: (color: string, size: number, at?: [number, number, number], phase?: number) => void;
 }
-export type Anim = { o: T.Object3D; t: 'flap' | 'puff' | 'wob' | 'swirl' | 'flick' | 'twinkle' | 'zig' | 'spinz' | 'orbit'; a: number; b: number };
+export type Anim = { o: T.Object3D; t: 'flap' | 'puff' | 'wob' | 'swirl' | 'flick' | 'twinkle' | 'spinz'; a: number; b: number };
 const PI = Math.PI;
 const note = (g: T.Group, o: T.Object3D, t: Anim['t'], a = 0, b = 0) => { ((g.userData.anim ??= []) as Anim[]).push({ o, t, a, b }); };
 export const noteAnim = note;
 
-/** A wing: a swept flat blade whose root is at the origin and which points along +x (mirror with scale.x = -1). */
-const wingShape = () => { const s = new T.Shape(); s.moveTo(0, .25); s.quadraticCurveTo(.5, .55, 1.15, .1); s.lineTo(.9, -.05); s.lineTo(1.0, -.3); s.lineTo(.7, -.22); s.lineTo(.45, -.5); s.lineTo(.25, -.15); s.lineTo(0, -.3); return new T.ShapeGeometry(s); };
-const boltShape = () => { const s = new T.Shape(), p: Array<[number, number]> = [[0, 1.1], [.22, .45], [.06, .45], [.3, -.1], [.1, -.1], [.28, -1], [-.22, -.05], [-.05, -.05], [-.28, .5], [-.1, .5]]; p.forEach(([x, y], i) => i ? s.lineTo(x, y) : s.moveTo(x, y)); return new T.ShapeGeometry(s); };
-const shurikenShape = () => { const s = new T.Shape(); for (let i = 0; i < 8; i++) { const r = i % 2 ? .2 : .55, a = i * PI / 4 + PI / 8; i ? s.lineTo(Math.cos(a) * r, Math.sin(a) * r) : s.moveTo(Math.cos(a) * r, Math.sin(a) * r); } return new T.ShapeGeometry(s); };
-const bladeShape = () => { const s = new T.Shape(); s.moveTo(0, .55); s.quadraticCurveTo(.2, .1, 0, -.55); s.quadraticCurveTo(-.08, 0, 0, .55); return new T.ShapeGeometry(s); };
+/** A toy gear seen from above: eight square teeth. */
+const gearShape = () => { const s = new T.Shape(), n = 8; for (let i = 0; i < n * 4; i++) { const r = i % 4 < 2 ? 1 : .74, a = (i + (i % 2 ? .3 : 0)) * PI * 2 / (n * 4); i ? s.lineTo(Math.cos(a) * r, Math.sin(a) * r) : s.moveTo(Math.cos(a) * r, Math.sin(a) * r); } const hole = new T.Path(); hole.absarc(0, 0, .3, 0, PI * 2, true); s.holes.push(hole); return new T.ExtrudeGeometry(s, { depth: .3, bevelEnabled: false, curveSegments: 6 }).translate(0, 0, -.15); };
+/** Half of a folded paper wing: a long triangle whose root is at the origin and which points along +x. */
+const foldShape = () => { const s = new T.Shape(); s.moveTo(0, .75); s.lineTo(1.7, -.15); s.lineTo(0, -.55); return new T.ShapeGeometry(s); };
 const flat = [PI / 2, 0, 0] as [number, number, number];
 
 export function buildExtra(look: string, k: Kit): { haloSize?: number; haloColor?: string } | null {
@@ -42,17 +41,6 @@ export function buildExtra(look: string, k: Kit): { haloSize?: number; haloColor
       g.userData.yaw = true;
       return { haloSize: 4, haloColor: '#ffc83a' };
     }
-    case 'shuriken': { // four-point steel star with a hub hole, spinning flat
-      const spin = new T.Group(); g.add(spin); note(g, spin, 'spinz', 18);
-      const star = new T.Mesh(shared('shuriken', shurikenShape), basic('#cfd8e6')); star.scale.setScalar(r * 3); spin.add(star);
-      const hub = new T.Mesh(lowBall, basic('#2a2f45')); hub.scale.set(r * .55, r * .55, r * .2); hub.position.z = .01; spin.add(hub);
-      spin.rotation.x = PI / 2; g.userData.yaw = true; return { haloSize: 2.4, haloColor: '#aab6ff' };
-    }
-    case 'bolt': { // a jagged zig-zag lightning bolt
-      const m = add(shared('bolt', boltShape), basic('#fff7a8'), [r * 2.8, r * 2.8, 1], [0, 0, 0], flat); note(g, m, 'zig', r * 2.8, 0);
-      add(shared('bolt', boltShape), basic('#ffd02a', .7), [r * 3.5, r * 3.5, 1], [0, -.01, 0], flat);
-      g.userData.yaw = true; return { haloSize: 5, haloColor: '#ffe45e' };
-    }
     case 'thorn': { // a barbed thorn: long green spike, red-tipped, two side barbs
       add(cone(), basic('#7cc233'), [r * 1.1, r * 1.1, r * 1.5], [0, 0, r * .8], [PI / 2, 0, 0]);
       add(cone(), basic('#d8324a'), [r * .45, r * .45, r * .7], [0, 0, r * 4.3], [PI / 2, 0, 0]);
@@ -60,44 +48,41 @@ export function buildExtra(look: string, k: Kit): { haloSize?: number; haloColor
       for (const s of [-1, 1]) add(cone(), basic('#9ed94a'), [r * .4, r * .4, r * .6], [s * r * .7, 0, r * .3], [PI / 2, 0, s * .9]);
       g.userData.yaw = true; return { haloSize: 2.6, haloColor: '#c8f070' };
     }
-    case 'cannonball': { // an iron ball with a glowing fuse spark
-      k.inked(r * 1.5); add(ball, basic('#2b2f3a'), [r * 1.5, r * 1.5, r * 1.5]); add(ball, basic('#6a7488'), [r * .5, r * .5, r * .5], [-r * .5, r * .6, r * .3]);
-      add(shared('cyl', () => new T.CylinderGeometry(.6, 1, 1, 6)), basic('#8a6a3a'), [r * .25, r * .5, r * .25], [0, r * 1.6, 0]);
-      const spark = add(lowBall, basic('#ffd23a'), [r * .5, r * .5, r * .5], [0, r * 2.2, 0]); spark.userData.base = r * .5; note(g, spark, 'twinkle', 0, 1); k.sparkle('#ffb02a', r * 3, [0, r * 2.2, 0], 0);
-      return { haloSize: 3, haloColor: '#ff9a2a' };
+    case 'crane': { // a folded paper crane: a white body with a long neck and tail, a red beak and two flapping wings
+      add(cone(), basic('#ffffff'), [r * .5, r * .42, r * .55], [0, 0, r * .1], [PI / 2, 0, 0]); add(cone(), basic('#e9ddff'), [r * .5, r * .42, r * .6], [0, 0, -r * .8], [-PI / 2, 0, 0]);
+      add(cone(), basic('#ffffff'), [r * .22, r * .8, r * .22], [0, r * .8, r * 1.0], [.45, 0, 0]); add(cone(), basic('#ff4b5c'), [r * .2, r * .28, r * .2], [0, r * 1.55, r * 1.7], [2.0, 0, 0]);
+      add(cone(), basic('#cdb6ff'), [r * .18, r * .7, r * .1], [0, r * .55, -r * 1.7], [-.75, 0, 0]);
+      for (const s of [-1, 1]) { const p = new T.Group(); p.position.set(s * r * .15, r * .25, 0); g.add(p); const w = new T.Mesh(shared('fold', foldShape), basic(s < 0 ? '#f1e8ff' : '#ffffff')); w.scale.set(s * r * 1.5, r * 1.5, 1); w.rotation.x = PI / 2; p.add(w); note(g, p, 'flap', s, 0); }
+      g.userData.yaw = true; return { haloSize: 4.4, haloColor: '#b79bff' };
     }
-    case 'drain': { // a red life-drain orb: deep core, bright heart and a wisp tail
-      k.inked(r * 1.3); add(ball, basic('#c2183e'), [r * 1.3, r * 1.3, r * 1.3]); add(ball, basic('#ff6b8a'), [r * .85, r * .85, r * .85], [0, 0, r * .1]); add(lowBall, basic('#ffe0e8'), [r * .35, r * .35, r * .35], [-r * .3, r * .4, r * .4]);
-      const tail = add(cone(), basic('#ff3a64', .7), [r * .9, r * .9, r * 1.6], [0, 0, -r * 1.9], [-PI / 2, 0, 0]); note(g, tail, 'flick', r, 0);
-      g.userData.yaw = true; return { haloSize: 5, haloColor: '#ff3a6a' };
+    case 'gear': { // a golden toy gear, spinning flat, with a red hub
+      const spin = new T.Group(); g.add(spin); note(g, spin, 'spinz', 14); const flatGear = new T.Group(); flatGear.rotation.x = PI / 2; spin.add(flatGear);
+      const rim = new T.Mesh(shared('gear', gearShape), basic('#b8741a')); rim.scale.set(r * 1.5, r * 1.5, r * 1.1); flatGear.add(rim);
+      const face = new T.Mesh(shared('gear', gearShape), basic('#ffc93c')); face.scale.set(r * 1.38, r * 1.38, r * 1.5); flatGear.add(face);
+      for (let i = 0; i < 4; i++) { const b = new T.Mesh(lowBall, basic('#fff3b8')); b.position.set(Math.cos(i * PI / 2) * r * .72, Math.sin(i * PI / 2) * r * .72, -r * .24); b.scale.setScalar(r * .13); flatGear.add(b); }
+      const hub = new T.Mesh(ball, basic('#ff5a4a')); hub.scale.setScalar(r * .42); spin.add(hub); return { haloSize: 3.4, haloColor: '#ffb52e' };
     }
-    case 'bat': { // a small bat silhouette with flapping wings, ears and red eyes
-      add(ball, basic('#4a2a5c'), [r * .7, r * .7, r * 1.1]); add(lowBall, basic('#4a2a5c'), [r * .6, r * .6, r * .6], [0, r * .1, r * 1.0]);
-      for (const s of [-1, 1]) { add(cone(), basic('#4a2a5c'), [r * .22, r * .22, r * .45], [s * r * .3, r * .6, r * 1.1]); add(lowBall, basic('#ff5a4a'), [r * .12, r * .12, r * .12], [s * r * .25, r * .2, r * 1.5]);
-        const p = new T.Group(); p.position.set(s * r * .4, 0, 0); g.add(p); const w = new T.Mesh(shared('wing', wingShape), basic('#6b3f86')); w.scale.set(s * r * 2.3, r * 2.3, 1); w.rotation.x = PI / 2; p.add(w); note(g, p, 'flap', s, 0); }
-      g.userData.yaw = true; return { haloSize: 2.4, haloColor: '#a06ad0' };
+    case 'bone': { // a big cartoon bone, turning end over end like a boomerang
+      const spin = new T.Group(); g.add(spin); note(g, spin, 'spinz', 13); const at = (m: T.Mesh, x: number, z: number) => { m.position.set(x, 0, z); spin.add(m); };
+      const ink = basic('#9a7a4a'), white = basic('#fff8e6'), cyl = shared('cyl8', () => new T.CylinderGeometry(1, 1, 1, 8)); const bar = (m: T.Material, w: number) => { const b = new T.Mesh(cyl, m); b.scale.set(w, r * 2.4, w); b.rotation.z = PI / 2; at(b, 0, 0); };
+      bar(ink, r * .36); bar(white, r * .28); for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const o = new T.Mesh(lowBall, ink); o.scale.setScalar(r * .54); at(o, sx * r * 1.25, sz * r * .36); const k2 = new T.Mesh(ball, white); k2.scale.setScalar(r * .5); at(k2, sx * r * 1.25, sz * r * .36); k2.position.y = r * .1; }
+      return { haloSize: 3.2, haloColor: '#ffe2a0' };
     }
-    case 'eagle': { // an eagle swooping: white head, brown body and broad swept wings, hooked yellow beak
-      add(ball, basic('#7a4a22'), [r * .8, r * .7, r * 1.7]); add(lowBall, basic('#fbfbf2'), [r * .6, r * .6, r * .65], [0, r * .15, r * 1.7]); add(cone(), basic('#ffc21f'), [r * .22, r * .22, r * .45], [0, 0, r * 2.4], [PI / 2, 0, 0]);
-      add(cone(), basic('#5f3818'), [r * .7, r * .15, r * .8], [0, 0, -r * 2.1], [-PI / 2, 0, 0]);
-      for (const s of [-1, 1]) { const p = new T.Group(); p.position.set(s * r * .5, 0, r * .2); g.add(p); const w = new T.Mesh(shared('wing', wingShape), basic('#8a5528')); w.scale.set(s * r * 4.2, r * 4.2, 1); w.rotation.x = PI / 2; p.add(w); note(g, p, 'flap', s, 0); }
-      g.userData.yaw = true; return { haloSize: 3, haloColor: '#fff0c0' };
+    case 'seed': { // a striped sunflower seed
+      const s2 = Math.max(r, .2); add(ball, basic('#3a2a1c'), [s2 * .8, s2 * .5, s2 * 1.4]); for (const x of [-1, 0, 1]) add(ball, basic('#fff2d0'), [s2 * .1, s2 * .5, s2 * 1.2], [x * s2 * .4, s2 * .08, 0]);
+      g.userData.yaw = true; return { haloSize: 5, haloColor: '#ffd23f' };
     }
-    case 'parrot': { // a small parrot: red body, blue wing, yellow tail and a hooked beak
-      add(ball, basic('#e83a3a'), [r * .7, r * .7, r * 1.1]); add(lowBall, basic('#ff5a4a'), [r * .55, r * .55, r * .55], [0, r * .3, r * 1.0]); add(cone(), basic('#ffd23a'), [r * .2, r * .2, r * .38], [0, r * .2, r * 1.6], [PI / 2, 0, 0]);
-      add(lowBall, basic('#ffffff'), [r * .16, r * .16, r * .16], [r * .3, r * .5, r * 1.15]);
-      add(cone(), basic('#2fb0ff'), [r * .35, r * .1, r * 1.2], [0, 0, -r * 1.7], [-PI / 2, 0, 0]);
-      for (const s of [-1, 1]) { const p = new T.Group(); p.position.set(s * r * .55, r * .1, 0); g.add(p); const w = new T.Mesh(shared('wing', wingShape), basic('#2f8cff')); w.scale.set(s * r * 2.2, r * 2.2, 1); w.rotation.x = PI / 2; p.add(w); note(g, p, 'flap', s, 0); }
-      g.userData.yaw = true; return { haloSize: 2.4, haloColor: '#ffd0a0' };
+    case 'tomato': { // a round red tomato with a green star of leaves, tumbling
+      const t = new T.Group(); g.add(t); note(g, t, 'swirl', 9); const put = (geo: T.BufferGeometry, c: string, s: [number, number, number], p: [number, number, number], rot: [number, number, number] = [0, 0, 0]) => { const m = new T.Mesh(geo, basic(c)); m.scale.set(...s); m.position.set(...p); m.rotation.set(...rot); t.add(m); };
+      k.inked(r * 1.1); put(ball, '#e8291f', [r * 1.15, r, r * 1.15], [0, 0, 0]); put(ball, '#ff6a55', [r * .7, r * .55, r * .7], [-r * .3, r * .35, r * .3]); put(ball, '#ffd6cc', [r * .2, r * .16, r * .2], [-r * .5, r * .62, r * .45]);
+      for (let i = 0; i < 5; i++) { const a = i * PI * 2 / 5; put(cone(), '#3fae3a', [r * .2, r * .3, r * .1], [Math.cos(a) * r * .4, r * 1.0, Math.sin(a) * r * .4], [Math.sin(a) * 1.3, 0, -Math.cos(a) * 1.3]); } put(cone(), '#2f8a2c', [r * .1, r * .2, r * .1], [0, r * 1.2, 0]);
+      return { haloSize: 3.4, haloColor: '#ff7a5a' };
     }
-    case 'anchor': { // an anchor with a short chain: shank, stock bar, ring, curved flukes
-      const ironM = basic('#4b5870'), tor = (key: string, arc: number) => shared(key, () => new T.TorusGeometry(1, .22, 4, 8, arc));
-      add(shared('cyl', () => new T.CylinderGeometry(.6, 1, 1, 6)), ironM, [r * .28, r * 3.2, r * .28], [0, 0, 0], [PI / 2, 0, 0]);
-      add(shared('box', () => new T.BoxGeometry(1, 1, 1)), ironM, [r * 1.8, r * .26, r * .26], [0, 0, r * 1.2]);
-      add(tor('ring', PI * 2), ironM, [r * .5, r * .5, r * .5], [0, 0, r * 1.8]);
-      add(tor('fluke', PI), ironM, [r * 1.2, r * 1.2, r * 1.2], [0, 0, -r * 1.5], [0, 0, PI]);
-      for (let i = 0; i < 4; i++) add(tor('link', PI * 2), basic('#9aa6bc'), [r * .32, r * .32, r * .32], [0, 0, -r * (3 + i * .9)], [i % 2 ? PI / 2 : 0, 0, 0]);
-      g.userData.yaw = true; return { haloSize: 2.2, haloColor: '#9fd6ff' };
+    case 'carrot': { // a sharp orange carrot flying tip first, green leaves behind
+      const s2 = r * 1.15; add(cone(), basic('#a8480e'), [s2 * .56, s2 * 1.3, s2 * .56], [0, -.02, s2 * .3], [PI / 2, 0, 0]); add(cone(), basic('#ff8420'), [s2 * .5, s2 * 1.26, s2 * .5], [0, .02, s2 * .32], [PI / 2, 0, 0]);
+      for (let i = 0; i < 3; i++) add(shared('band', () => new T.TorusGeometry(1, .12, 4, 10)), basic('#d9600f'), [s2 * (.42 - i * .1), s2 * (.42 - i * .1), s2 * .4], [0, .02, -s2 * .8 + i * s2 * .72]);
+      for (let i = -1; i <= 1; i++) add(cone(), basic(i ? '#3fae3a' : '#7ad84a'), [s2 * .16, s2 * .5, s2 * .1], [i * s2 * .3, s2 * .12, -s2 * 1.75], [-PI / 2, 0, -i * .5]);
+      g.userData.yaw = true; return { haloSize: 3, haloColor: '#ff9a3c' };
     }
   }
   return null;
@@ -115,10 +100,7 @@ export function playAnims(g: T.Group, time: number, seed: number) {
       case 'swirl': o.rotation.z = time * n.a; break;
       case 'flick': o.scale.z = n.a * (1.4 + .5 * Math.sin(time * 34 + seed)); break;
       case 'twinkle': o.scale.setScalar(Math.max(.02, n.a ? n.a * (.6 + .5 * Math.sin(time * 26)) : (.5 + .5 * Math.abs(Math.sin(time * 9 + n.b))) * (o.userData.base ?? 1))); break;
-      case 'zig': o.scale.x = n.a * (.85 + .3 * Math.abs(Math.sin(time * 40 + seed))); break;
       case 'spinz': o.rotation.y = time * n.a; break;
-      case 'orbit': o.rotation.z = time * n.a + n.b; break;
     }
   }
 }
-export { bladeShape };

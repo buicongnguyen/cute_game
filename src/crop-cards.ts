@@ -87,7 +87,7 @@ export function cropBounds(id: string): ViewBounds | null {
   return metrics.get(id) ?? null;
 }
 /**
- * Fruit trees (the crops that take 8 hours or more: apple, mango, coconut, durian, lychee, peach, and the grape and pineapple
+ * Fruit trees (the crops that take hours: apple, mango, coconut, durian, lychee, peach, and the grape and pineapple
  * plants) were fitted to the same small height as a radish and read as shrubs next to the village's trees. They now stand
  * taller than the bed: a seedling 1.6x, a young tree 3x (about two thirds of its ripe height, so a growing tree reads
  * as a tree) and a ripe one 2.1x the standard crop height (the beds are seen from above, so the crown may rise over the

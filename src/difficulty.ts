@@ -1,4 +1,5 @@
 import { CROPS, ITEMS, type ItemId } from './content.ts';
+import { isTreeCrop } from './tree-crops.ts';
 
 /**
  * Difficulty (a per-save setting, Settings panel). Easy keeps every original value; Normal and Hard make the economy
@@ -30,13 +31,13 @@ export const kitchenLevel = (s: WithSettings) => harsh(s) ? KITCHEN_LEVEL : 0;
 export const kitchenOpen = (s: WithSettings & { level: number }) => s.level >= kitchenLevel(s);
 
 /**
- * Fruit trees (the 8-14 hour crops) off Easy: unlocked 5 levels later, twice the grow time and 0.3x the XP — apple L3
- * (8 h, 400 XP) becomes L8 (16 h, 120 XP). Both are fixed at planting (model.ts plant: plot.growDuration and
+ * Fruit trees (the 6-16 hour crops) off Easy: unlocked 5 levels later, twice the grow time and 0.3x the XP — apple L3
+ * (6 h, 410 XP) becomes L8 (12 h, 123 XP). Both are fixed at planting (model.ts plant: plot.growDuration and
  * plot.difficulty), so switching the difficulty never re-prices a growing tree. The sell price is the same on every
  * difficulty: a price that followed the current setting let a raise-harvest-lower round trip pay the gap (review w15).
  */
 export const TREE_LEVEL_STEP = 5, TREE_LEVEL_CAP = 25, TREE_GROW = 2, TREE_XP = .3;
-export const isFruitTree = (id: string) => Object.hasOwn(CROPS, id) && CROPS[id].duration >= 8 * 3_600_000;
+export const isFruitTree = (id: string) => Object.hasOwn(CROPS, id) && isTreeCrop(id);
 export function cropLevel(s: WithSettings, id: string) {
   const c = CROPS[id]; if (!c) return Infinity;
   return harsh(s) && isFruitTree(id) ? Math.min(TREE_LEVEL_CAP, c.level + TREE_LEVEL_STEP) : c.level;

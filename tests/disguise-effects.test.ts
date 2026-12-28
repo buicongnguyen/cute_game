@@ -4,7 +4,7 @@ import * as T from 'three';
 import {CombatSimulation,DISGUISE_LOOKS,type CombatEffect,type CombatTarget} from '../src/combat.ts';
 import {DISGUISE_INFO} from '../src/skill-info.ts';
 import {DisguiseFx} from '../src/disguise-fx.ts';
-import {disguiseForm} from '../src/disguise-form.ts';
+import * as VISUALS from '../src/skill-visuals.ts';
 import {makeSummon,animateSummon} from '../src/summon-art.ts';
 import {CombatView} from '../src/combat-view.ts';
 
@@ -18,43 +18,35 @@ for(const id of Object.keys(DISGUISE_INFO))for(let slot=0;slot<4;slot++)test(`${
  for(const e of a.effects)assert.ok(Number.isFinite(e.x)&&Number.isFinite(e.z)&&Number.isFinite(e.radius));
  a.sim.reset();assert.equal(a.sim.projectiles.length,0);assert.equal(a.sim.allies.length,0);assert.deepEqual(a.sim.statuses,{});
 });
-test('every new effect is bounded, renders finite transforms, expires and reuses six batches',()=>{
- const fx=new DisguiseFx({ground:()=>2,explorerAt:()=>null});
+test('every new effect is bounded, renders finite transforms, expires and reuses its nine batches',()=>{
+ const fx=new DisguiseFx({ground:()=>2,explorerAt:()=>null},VISUALS);
  for(const look of DISGUISE_LOOKS){assert.equal(fx.play({look,kind:'cast',x:2,z:3,radius:4,color:'#bbaaee',duration:2}),true);fx.update(.35);}
- assert.equal(fx.root.children.length,13);assert.ok(fx.busy);
- for(const child of fx.root.children){const b=child as T.InstancedMesh;assert.ok(b.count<=1024);for(const value of b.instanceMatrix.array.slice(0,b.count*16))assert.ok(Number.isFinite(value));}
- for(let i=0;i<200;i++)fx.play({look:'heal',kind:'cast',x:i,z:0,radius:4,color:'#ffffff',duration:8});assert.equal(fx.count,48);
+ assert.equal(fx.root.children.length,9,'eight solid shapes and one batch of cards');assert.ok(fx.busy);
+ for(const child of fx.root.children){if(!(child instanceof T.InstancedMesh))continue;const b=child;assert.ok(b.count<=1024);for(const value of b.instanceMatrix.array.slice(0,b.count*16))assert.ok(Number.isFinite(value));}
+ assert.ok(fx.cards.count>0&&fx.cards.count<=1400);for(const value of fx.cards.data.slice(0,fx.cards.count*17))assert.ok(Number.isFinite(value));
+ for(let i=0;i<200;i++)fx.play({look:'garden',kind:'cast',x:i,z:0,radius:4,color:'#ffffff',duration:8});assert.equal(fx.count,48);
  const geometries=fx.root.children.map(c=>(c as T.Mesh).geometry);fx.update(0);assert.equal(fx.count,48);fx.update(9);assert.equal(fx.count,0);assert.ok(fx.root.children.every(c=>!c.visible));fx.clear();assert.deepEqual(fx.root.children.map(c=>(c as T.Mesh).geometry),geometries);
 });
-test('hook draws to the original target, pulls only at impact and pauses/reset cancel the pull',()=>{
- const a=arena();a.targets[0].z=8;a.sim.disguise('dz_pirate',1);assert.equal(a.effects[0].look,'hook');assert.equal(a.effects[0].radius,8);assert.equal(a.targets[0].z,8);a.sim.update(10,false);assert.equal(a.targets[0].z,8);a.sim.update(.25);assert.equal(a.targets[0].z,1.5);
- const b=arena();b.sim.disguise('dz_pirate',1);b.sim.reset();b.sim.update(1);assert.equal(b.targets[0].z,2);
+test('the magnets pull only when they snap; pause and reset cancel the pull',()=>{
+ const a=arena();a.targets[0].z=8;a.sim.disguise('dz_mecha',1);assert.equal(a.effects[0].look,'magnet');assert.equal(a.targets[0].z,8);a.sim.update(10,false);assert.equal(a.targets[0].z,8);a.sim.update(.25);assert.ok(Math.abs(a.targets[0].z-2.3)<1e-9);
+ const b=arena();b.targets[0].z=8;b.sim.disguise('dz_mecha',1);b.sim.reset();b.sim.update(1);assert.equal(b.targets[0].z,8);
 });
-test('backstab uses enemy facing and turns toward its target',()=>{const a=arena();a.sim.disguise('dz_ninja',2);assert.ok(Math.abs(a.p.x+1.3)<1e-8);assert.ok(Math.abs(a.p.z-2)<1e-8);});
-test('smoke refreshes enemies entering later and stops hiding the player outside',()=>{
- const a=arena();a.sim.disguise('dz_ninja',3);a.sim.update(.01);assert.ok(a.sim.statuses.stealth>0);assert.equal(a.effects[0].duration,5);a.p.x=20;a.targets[1].x=0;a.targets[1].z=3;a.sim.update(.7);assert.equal(a.sim.statuses.stealth,0);assert.ok(a.statuses.some(s=>s.id==='far'&&s.kind==='blind'));
+test('six cranes leave at once, share out the targets, turn toward moving targets and do not chase dead ones',()=>{
+ const a=arena();a.targets[0].z=11;a.sim.disguise('dz_ninja',0);assert.equal(a.sim.projectiles.length,6);assert.deepEqual([...new Set(a.sim.projectiles.map(p=>p.homing))].sort(),['far','near']);
+ a.sim.update(.16);const crane=a.sim.projectiles[0],prey=a.targets.find(t=>t.id===crane.homing)!;prey.x=-5;const before=crane.direction.x;a.sim.update(.05);assert.ok(crane.direction.x<before,'it turns after its creature');
+ prey.hp=0;const straight={...crane.direction};a.sim.update(.05);assert.deepEqual(crane.direction,straight,'and flies straight on when there is nobody to follow');
 });
-test('six missiles launch at once, share out the targets, turn toward moving targets and do not chase dead targets',()=>{
- const a=arena();a.targets[0].z=12;a.sim.disguise('dz_mecha',2);assert.equal(a.sim.projectiles.length,6);assert.deepEqual([...new Set(a.sim.projectiles.map(p=>p.homing))].sort(),['far','near']);a.sim.update(.16);const rocket=a.sim.projectiles[0];a.targets.find(t=>t.id===rocket.homing)!.x=-5;const before=rocket.direction.x;a.sim.update(.025);assert.ok(rocket.direction.x<before);a.targets.forEach(t=>t.hp=0);const d={...rocket.direction};a.sim.update(.025);assert.deepEqual(rocket.direction,d);
+test('a thrown gear turns home at the end of its way and is caught; its model goes back to the pool',()=>{
+ const a=arena();a.targets.length=0;a.sim.disguise('dz_mecha',0);const gear=a.sim.projectiles[1],view=new CombatView(new T.Scene());assert.equal(gear.back,'out');view.update(.1,a.sim.projectiles);assert.ok((view as any).shots.get(gear.id));
+ for(let i=0;i<30;i++)a.sim.update(.025);assert.equal(gear.back,'home');for(let i=0;i<60;i++)a.sim.update(.025);assert.equal(a.sim.projectiles.length,0);view.update(.1,a.sim.projectiles);assert.equal((view as any).shots.size,0);assert.ok([...(view as any).spareShots.values()].some((list:unknown[])=>list.length>0));
 });
-test('snowball grows with its collision sphere, sits on ground and returns to a fixed pool key',()=>{
- const a=arena();a.targets.length=0;a.sim.disguise('dz_snowman',0);const ball=a.sim.projectiles[0],view=new CombatView(new T.Scene());a.sim.update(1);assert.ok(Math.abs(ball.radius-1.4)<1e-8);view.update(.1,a.sim.projectiles);const shot=(view as any).shots.get(ball.id) as T.Group;assert.equal(shot.position.y,ball.radius);assert.equal(shot.scale.x,ball.radius/.5);view.clear();a.sim.reset();a.sim.disguise('dz_snowman',0);view.update(.1,a.sim.projectiles);assert.equal((view as any).shots.get(a.sim.projectiles[0].id),shot);
-});
-test('bat and sheep forms replace the original silhouette and restore prior visibility',()=>{
- for(const kind of ['bat','sheep'] as const){const mesh=new T.Group(),body=new T.Group(),hidden=new T.Group();hidden.visible=false;mesh.add(body,hidden);disguiseForm(mesh,kind,true,0);assert.equal(body.visible,false);const form=mesh.getObjectByName('form-'+kind)!;assert.equal(form.visible,true);disguiseForm(mesh,kind,true,1);disguiseForm(mesh,kind,false,2);assert.equal(body.visible,true);assert.equal(hidden.visible,false);assert.equal(form.visible,false);}
-});
-test('summons reuse shared geometry and their bat wings animate',()=>{const a=makeSummon('bat'),b=makeSummon('bat');const ma:T.Mesh[]=[],mb:T.Mesh[]=[];a.traverse(o=>{if(o instanceof T.Mesh)ma.push(o);});b.traverse(o=>{if(o instanceof T.Mesh)mb.push(o);});assert.equal(ma[0].geometry,mb[0].geometry);assert.ok(ma.length<=3);animateSummon(a,'bat',.1);assert.notEqual(a.getObjectByName('wing1')!.rotation.z,0);});
+test('summons of one kind share their geometry, and the doll sways',()=>{const a=makeSummon('doll'),b=makeSummon('doll');const list=(g:T.Object3D)=>{const out:T.Mesh[]=[];g.traverse(o=>{if(o instanceof T.Mesh)out.push(o);});return out;};assert.equal(list(a)[0].geometry,list(b)[0].geometry);animateSummon(a,'doll',.3);const at=a.rotation.toArray().join()+a.position.y;animateSummon(a,'doll',.9);assert.notEqual(a.rotation.toArray().join()+a.position.y,at);});
 test('the whirlwind follows its explorer, and finished casts drop out while live ones keep their order',()=>{
  const scene=new T.Group(),model=new T.Object3D();scene.add(model);let asked=0;
- const fx=new DisguiseFx({ground:()=>0,explorerAt:()=>{asked++;return model;}});
+ const fx=new DisguiseFx({ground:()=>0,explorerAt:()=>{asked++;return model;}},VISUALS);
  assert.equal(fx.play({look:'whirl',kind:'cast',x:0,z:0,radius:3,color:'#e5f6ff',duration:2.2}),true);assert.equal(asked,1,'whirl asks for the explorer to follow');
- const centre=()=>{let sx=0,n=0;const m=new T.Matrix4(),p=new T.Vector3();for(const c of fx.root.children){const b=c as T.InstancedMesh;for(let i=0;i<b.count;i++){b.getMatrixAt(i,m);p.setFromMatrixPosition(m);sx+=p.x;n++;}}return sx/n;};
+ const centre=()=>{let sx=0;for(let i=0;i<fx.cards.count;i++)sx+=fx.cards.data[i*17];return sx/fx.cards.count;};
  const before=centre();model.position.x=20;fx.update(.05);assert.ok(centre()-before>15,'the swirl moved with the explorer');
- fx.clear();fx.play({look:'heal',kind:'cast',x:0,z:0,radius:2,color:'#ffffff',duration:1});fx.play({look:'heal',kind:'cast',x:1,z:0,radius:2,color:'#ffffff',duration:3});fx.play({look:'heal',kind:'cast',x:2,z:0,radius:2,color:'#ffffff',duration:.5});
+ fx.clear();fx.play({look:'garden',kind:'cast',x:0,z:0,radius:2,color:'#ffffff',duration:1});fx.play({look:'garden',kind:'cast',x:1,z:0,radius:2,color:'#ffffff',duration:3});fx.play({look:'garden',kind:'cast',x:2,z:0,radius:2,color:'#ffffff',duration:.5});
  fx.update(1.2);assert.equal(fx.count,1);fx.update(2);assert.equal(fx.count,0);assert.ok(!fx.busy);
-});
-test('a disguise form is built once, cached, and skipped when never active',()=>{
- const mesh=new T.Group();disguiseForm(mesh,'sheep',false,0);assert.equal(mesh.children.length,0);
- disguiseForm(mesh,'sheep',true,0);const form=mesh.getObjectByName('form-sheep');assert.ok(form);disguiseForm(mesh,'sheep',false,1);disguiseForm(mesh,'sheep',true,2);
- assert.equal(mesh.children.filter(c=>c.name==='form-sheep').length,1);assert.equal(mesh.getObjectByName('form-sheep'),form);
 });

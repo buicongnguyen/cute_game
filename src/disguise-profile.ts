@@ -1,21 +1,21 @@
 /**
- * How strong each disguise is, and at what: six axes worked out from the numbers combat.ts really uses (DZ, GAZE,
- * BOULDER, SUMMON_HP, the kit lists, each disguise's own weapon and cooldowns in content.ts). Nothing here is a
+ * How strong each disguise is, and at what: six axes worked out from the numbers combat.ts really uses (DZ,
+ * SUMMON_HP, the kit lists, each disguise's own weapon and cooldowns in content.ts). Nothing here is a
  * hand-typed score: every skill is described once (skillFacts) as what one cast does to ONE creature and to the
  * explorer, in the table's own units, and the axes are sums of those facts over the kit.
  *
  * The axes (raw value per 10 seconds of fighting, every skill cast as soon as it is ready):
  *  - damage   : hits on one creature as a multiple of your attack: the basic attack (weapon cooldown) plus every
- *               skill's damage / its cooldown, plus what damage bonuses (giant form, torch, marks, the vanish strike)
+ *               skill's damage / its cooldown, plus what damage bonuses (the torch, the wind-up, marks, the strike from hiding)
  *               add to the basic attack while they last.
  *  - burst    : the most one cast puts on one creature within BURST_WINDOW seconds (a summon counts only its first shots).
  *  - area     : square metres of ground the skills hit or affect (circles, cones, lines), per 10 s.
- *  - control  : seconds a creature cannot fight back, per 10 s: stun, freeze, roots, sheep, charm and fear in full;
- *               slow, blind, taunt and pulls at SOFT (half).
+ *  - control  : seconds a creature cannot fight back, per 10 s: stun, sleep, freeze and ties in full; slow, blind and
+ *               pulls at SOFT (half).
  *  - survival : "health points saved" per 10 s, in percent of your health: heals in full; a second in which nothing
- *               can hurt you is worth HURT percent (a shield, bat form, a dash); a second of partial cover is worth
- *               that times its share (defence d blocks d / (d + 60), as main.ts computes a blow; flight and the
- *               front-only block PARTIAL; hiding HIDDEN); a decoy absorbs DECOY_SHARE of its own health, another
+ *               can hurt you is worth HURT percent (a shield, a cape, a dash); a second of partial cover is worth
+ *               that times its share (defence d blocks d / (d + 60), as main.ts computes a blow; gliding PARTIAL;
+ *               hiding HIDDEN); a decoy absorbs DECOY_SHARE of its own health, another
  *               summon OTHER_SHARE; stolen life counts at the game's own cap.
  *  - mobility : metres of dashes and blinks plus the extra metres a speed boost gives (6 m/s base speed), per 10 s.
  *
@@ -25,10 +25,10 @@
  * (skill-upgrades.ts levelledCooldown), so there is nothing else of the player's to apply.
  *
  * Modelling choices, all in one place: a creature is REF_RADIUS wide and stands half-way along a shot's range; damage
- * that needs you to keep touching the creature (tank ram, giant steps) counts at CONTACT.
+ * that needs a creature to stay where the skill works (circling stars, a trail) counts at CONTACT.
  */
 import { DISGUISES, type WeaponDef } from './content.ts';
-import { DISGUISE_KITS, DZ, GAZE, BOULDER, SUMMON_HP, LIFESTEAL_CAP_PER_SECOND } from './combat.ts';
+import { DISGUISE_KITS, DZ, SUMMON_HP, LIFESTEAL_CAP_PER_SECOND } from './combat.ts';
 import { SPECIAL_INFO } from './skill-info.ts';
 
 export const AXES = ['damage', 'burst', 'area', 'control', 'survival', 'mobility'] as const;
@@ -70,8 +70,6 @@ export interface SkillFacts {
   hard?: number; soft?: number;
   /** Health back as a share of yours (0.2 = 20%). */
   heal?: number;
-  /** Share of dealt damage returned as health for `time` seconds (0 time = this cast's own damage). */
-  steal?: { share: number; time: number };
   /** Seconds nothing can hurt you / seconds of partial cover (already weighted by the share blocked). */
   safe?: number; cover?: number;
   /** Health of summons that take blows for you, as a share of yours (already weighted). */
@@ -90,6 +88,8 @@ const strikes = (life: number, cd: number) => Math.floor(life / cd);
 /** How many shots of a fan (angles in rad from the aim) pass through a creature half-way along the range. */
 function fanHits(angles: readonly number[], range: number, shotRadius = .22) { const half = Math.atan2(REF_RADIUS + shotRadius, range / 2); return angles.filter(a => Math.abs(a) <= half).length; }
 const ring = (count: number) => Array.from({ length: count }, (_, i) => { const a = i * 2 * Math.PI / count; return a > Math.PI ? a - 2 * Math.PI : a; });
+/** A dash of the body: how far, untouchable while it lasts, the ground it runs over (plus the blow it ends in, `end` m wide). */
+const ride = (k: { speed: number; time: number }, end = 0) => { const length = k.speed * k.time; return { move: length, safe: k.time, area: length * 2 * REF_RADIUS + circle(end), reach: length + end }; };
 const summonCover = (kind: string, count = 1) => count * SUMMON_HP[kind].hp * (SUMMON_HP[kind].taunt ? DECOY_SHARE : OTHER_SHARE);
 
 /** One kit effect as facts, straight from combat.ts's table. `basic` is the wearer's basic hit (for nothing but notes). */
@@ -97,63 +97,59 @@ export function skillFacts(effect: string): SkillFacts {
   const K = DZ, S = SPECIAL_INFO, X = SPECIAL_SHAPE;
   switch (effect) {
     // Superhero
-    case 'flight': return { cover: K.flight.time * PARTIAL, speed: { bonus: K.flight.speed, time: K.flight.time } };
-    case 'dive': return { damage: K.dive.power, area: circle(K.dive.radius), move: K.dive.ahead, safe: K.dive.guard, reach: K.dive.ahead + K.dive.radius };
-    case 'sweep': { // the beam turns GAZE.arc in GAZE.time; a creature half-way along it stays lit for `dwell` and is hit again every GAZE.rehit
-      const dwell = 2 * Math.atan2(GAZE.width / 2 + REF_RADIUS, GAZE.length / 2) / (GAZE.arc / GAZE.time);
-      return { damage: 1 + Math.floor(dwell / GAZE.rehit), area: .5 * GAZE.arc * GAZE.length ** 2, reach: GAZE.length }; }
-    case 'boulder': return { damage: BOULDER.power, area: circle(BOULDER.radius), reach: BOULDER.range + BOULDER.radius };
+    case 'capewhirl': return { damage: K.capewhirl.hits * K.capewhirl.power, safe: K.capewhirl.time, area: circle(K.capewhirl.radius), reach: K.capewhirl.radius };
+    case 'paperplane': return { damage: K.paperplane.power, ...ride(K.paperplane) };
+    case 'comicpow': return { damage: K.comicpow.power, hard: K.comicpow.stun, area: K.comicpow.length * K.comicpow.width, reach: K.comicpow.length };
+    case 'blocktower': { const row = (K.blocktower.count - 1) * K.blocktower.gap, near = Array.from({ length: K.blocktower.count }, (_, i) => Math.abs(i * K.blocktower.gap - row / 2)).filter(d => d <= K.blocktower.radius + REF_RADIUS).length; // a creature half-way along the row
+      return { damage: near * K.blocktower.power, hard: K.blocktower.stun, cover: K.blocktower.guard * defenceCover(K.sunbanner.defence), area: row * 2 * K.blocktower.radius + circle(K.blocktower.radius), reach: K.blocktower.first + row + K.blocktower.radius }; }
     // Shadow ninja
-    case 'clones': { const total = K.clones.count * strikes(K.clones.life, K.clones.cd) * K.clones.power;
-      return { damage: total, burst: K.clones.count * strikes(BURST_WINDOW, K.clones.cd) * K.clones.power, absorb: summonCover('clone', K.clones.count), summon: 'clone', reach: K.clones.ring + K.clones.reach }; }
-    case 'stealth': return { boost: { hits: K.stealth.bonus - 1 }, cover: K.stealth.time * HIDDEN, speed: { bonus: K.stealth.speed, time: K.stealth.time } };
-    case 'backstab': return { damage: K.backstab.power, move: K.backstab.range / 2, reach: K.backstab.range };
-    case 'smoke': return { soft: K.smoke.time, area: circle(K.smoke.radius), cover: K.smoke.time * HIDDEN, reach: K.smoke.radius };
+    case 'papercranes': return { damage: K.papercranes.count * K.papercranes.power, reach: K.papercranes.range };
+    case 'shadowswap': return { damage: K.shadowswap.power, burst: 0 /* the doll bursts when it pops, seconds later */, boost: { hits: K.shadowswap.bonus - 1 }, cover: K.shadowswap.hide * HIDDEN, speed: { bonus: K.shadowswap.haste, time: K.shadowswap.hide }, absorb: summonCover('doll'), summon: 'doll', ...ride(K.shadowswap, K.shadowswap.burst) };
+    case 'moonthread': return { damage: K.moonthread.power, hard: K.moonthread.stun, reach: K.moonthread.range };
+    case 'crescentdance': return { damage: K.crescentdance.each * K.crescentdance.power, safe: K.crescentdance.each * K.crescentdance.gap + .3 /* combat.ts */, area: circle(K.crescentdance.radius), reach: K.crescentdance.radius };
     // Archmage
-    case 'fireball': return { damage: K.fireball.power, area: circle(K.fireball.radius), reach: K.fireball.range + K.fireball.radius };
-    case 'teleport': return { move: K.teleport.distance, safe: K.teleport.guard };
-    case 'sheep': return { hard: K.sheep.time, area: circle(K.sheep.around), reach: K.sheep.range };
-    case 'blackhole': return { damage: K.blackhole.power, soft: K.blackhole.time, area: circle(K.blackhole.pull), reach: K.blackhole.range + K.blackhole.pull };
+    case 'orbitstars': { const pass = Math.max(K.orbitstars.rehit, 2 * Math.PI / (K.orbitstars.count * K.orbitstars.spin)); // a star comes past every `pass` s
+      return { damage: strikes(K.orbitstars.time, pass) * K.orbitstars.power * CONTACT, burst: strikes(BURST_WINDOW, pass) * K.orbitstars.power * CONTACT, area: circle(K.orbitstars.radius + K.orbitstars.size), reach: K.orbitstars.radius + K.orbitstars.size }; }
+    case 'pageturn': return { damage: K.pageturn.power, soft: K.pageturn.slow, area: circle(K.pageturn.radius), move: K.pageturn.distance, safe: K.pageturn.guard, reach: K.pageturn.radius };
+    case 'upsidedown': return { damage: .3 /* combat.ts: the lift itself */ + K.upsidedown.power, hard: K.upsidedown.time, area: circle(K.upsidedown.radius), reach: K.upsidedown.range + K.upsidedown.radius };
+    case 'constellation': return { damage: K.constellation.power, hard: K.constellation.stun, area: circle(K.constellation.radius), reach: K.constellation.range + K.constellation.radius };
     // Sun knight
-    case 'block': return { cover: K.block.time * PARTIAL };
-    case 'knightcharge': { const length = K.knightcharge.speed * K.knightcharge.time; return { damage: K.knightcharge.power, move: length, safe: K.knightcharge.time, area: length * 2 * K.knightcharge.grab, reach: length }; }
-    case 'taunt': return { soft: K.taunt.time, cover: K.taunt.time * defenceCover(K.taunt.defence), area: circle(K.taunt.radius), reach: K.taunt.radius };
-    case 'holy': return { damage: K.holy.power, area: circle(K.holy.radius), reach: K.holy.range + K.holy.radius };
+    case 'sunlance': return { damage: K.sunlance.power, area: K.sunlance.length * K.sunlance.width, reach: K.sunlance.length };
+    case 'sunleap': return { damage: K.sunleap.power, hard: K.sunleap.stun, ...ride(K.sunleap, K.sunleap.radius), area: circle(K.sunleap.radius) };
+    case 'sunbanner': return { damage: K.sunbanner.time * K.sunbanner.burn, burst: BURST_WINDOW * K.sunbanner.burn, heal: K.sunbanner.time * K.sunbanner.heal, cover: K.sunbanner.time * defenceCover(K.sunbanner.defence), area: circle(K.sunbanner.radius), summon: 'banner', reach: K.sunbanner.radius };
+    case 'sunrise': return { damage: K.sunrise.rings * K.sunrise.power, soft: (K.sunrise.rings - 1) * K.sunrise.gap + K.sunrise.blind, heal: K.sunrise.rings * K.sunrise.heal, area: circle(K.sunrise.radius), reach: K.sunrise.radius };
     // Battle robot
-    case 'tank': { const rams = 1 + strikes(K.tank.time, K.tank.rehit);
-      return { damage: rams * K.tank.power * CONTACT, burst: (1 + strikes(BURST_WINDOW, K.tank.rehit)) * K.tank.power * CONTACT, cover: K.tank.time * defenceCover(K.tank.defence), speed: { bonus: K.tank.speed, time: K.tank.time }, area: circle(K.tank.reach), reach: K.tank.reach }; }
-    case 'turret': return { damage: strikes(K.turret.life, K.turret.cd) * K.turret.power, burst: strikes(BURST_WINDOW, K.turret.cd) * K.turret.power, absorb: summonCover('turret'), summon: 'turret', reach: K.turret.range };
-    case 'missiles': return { damage: K.missiles.count * K.missiles.power, area: K.missiles.count * circle(K.missiles.radius), reach: K.missiles.range };
-    case 'energyshield': return { safe: K.energyshield.time, heal: K.energyshield.heal };
+    case 'flyinggears': { const n = K.flyinggears.count; return { damage: 2 * fanHits(Array.from({ length: n }, (_, i) => (i - (n - 1) / 2) * K.flyinggears.fan), K.flyinggears.range, K.flyinggears.size) * K.flyinggears.power, area: n * K.flyinggears.range * 2 * K.flyinggears.size, reach: K.flyinggears.range }; }
+    case 'magnethands': return { damage: K.magnethands.power, hard: K.magnethands.stun, area: Math.acos(K.magnethands.cone) * K.magnethands.range ** 2, reach: K.magnethands.range };
+    case 'windup': return { damage: strikes(K.windup.time, K.windup.zap) * K.windup.power, burst: strikes(BURST_WINDOW, K.windup.zap) * K.windup.power, boost: { share: K.torch.bonus, time: K.windup.time }, cover: K.windup.time * defenceCover(K.sunbanner.defence), speed: { bonus: K.windup.haste, time: K.windup.time }, reach: K.windup.range };
+    case 'toytrain': { const round = 2 * Math.PI / K.toytrain.spin, long = (K.toytrain.cars - 1) * K.toytrain.space + 2 * (K.toytrain.size + REF_RADIUS) / K.toytrain.radius, pass = 1 + Math.floor(long / K.toytrain.spin / K.toytrain.rehit); // hits each time the train drives past
+      return { damage: K.toytrain.time / round * pass * K.toytrain.power * CONTACT, burst: pass * K.toytrain.power * CONTACT, heal: K.toytrain.heal, area: circle(K.toytrain.radius + K.toytrain.size), summon: 'train', reach: K.toytrain.radius + K.toytrain.size }; }
     // Tyrannosaur
-    case 'devour': return { damage: K.devour.power, heal: K.devour.heal * K.devour.below /* only a creature under that share of its health is swallowed */, reach: K.devour.reach };
-    case 'tail': return { damage: K.tail.power, area: circle(K.tail.radius), reach: K.tail.radius };
-    case 'roar': return { hard: K.roar.time, area: circle(K.roar.radius), reach: K.roar.radius };
-    case 'giant': { const steps = strikes(K.giant.time, K.giant.step) * K.giant.power * CONTACT;
-      return { damage: steps, burst: strikes(BURST_WINDOW, K.giant.step) * K.giant.power * CONTACT, boost: { share: .6 /* combat.ts damage(): giant ×1.6 */, time: K.giant.time }, cover: K.giant.time * defenceCover(K.giant.defence), area: circle(K.giant.radius), reach: K.giant.radius }; }
+    case 'bonerang': return { damage: 2 * K.bonerang.power, area: K.bonerang.range * 2 * K.bonerang.size, reach: K.bonerang.range };
+    case 'tailspring': return { damage: K.tailspring.power, ...ride(K.tailspring, K.tailspring.radius), area: circle(K.tailspring.radius) };
+    case 'bigstomps': return { damage: K.bigstomps.count * K.bigstomps.power, hard: K.bigstomps.stun, heal: K.bigstomps.heal, area: circle(K.bigstomps.radius), reach: K.bigstomps.radius };
+    case 'stampede': return { damage: K.stampede.rows * K.stampede.power, burst: Math.min(K.stampede.rows, 1 + strikes(BURST_WINDOW, K.stampede.gap)) * K.stampede.power, area: K.stampede.length * K.stampede.width, summon: 'babies', reach: K.stampede.length };
     // Flower fairy
-    case 'heal': return { heal: K.heal.perTick * K.heal.time / K.heal.tick, area: circle(K.heal.radius) };
-    case 'hover': return { cover: K.hover.time * PARTIAL, speed: { bonus: K.hover.speed, time: K.hover.time } };
-    case 'charm': return { hard: K.charm.time, reach: K.charm.range };
-    case 'tree': return { damage: strikes(K.tree.life, K.tree.cd) * K.tree.power, burst: strikes(BURST_WINDOW, K.tree.cd) * K.tree.power, hard: K.tree.root, area: circle(K.tree.radius), absorb: summonCover('tree'), summon: 'tree', reach: K.tree.ahead + K.tree.radius };
+    case 'pollen': { const ticks = K.pollen.time / K.pollen.tick; return { damage: ticks * K.pollen.power, burst: BURST_WINDOW / K.pollen.tick * K.pollen.power, soft: K.pollen.time, heal: ticks * K.pollen.heal, area: circle(K.pollen.radius), reach: K.pollen.radius }; }
+    case 'tuliphop': return { damage: K.tuliphop.power, ...ride(K.tuliphop, K.tuliphop.radius), area: 2 * circle(K.tuliphop.radius) };
+    case 'lullaby': return { hard: K.lullaby.sleep, heal: K.lullaby.heal, area: circle(K.lullaby.radius), reach: K.lullaby.radius };
+    case 'secretgarden': { const ticks = K.secretgarden.time / K.secretgarden.tick; return { damage: ticks * K.secretgarden.power, burst: BURST_WINDOW / K.secretgarden.tick * K.secretgarden.power, heal: ticks * K.secretgarden.heal, area: circle(K.secretgarden.radius), summon: 'sunflowers', reach: K.secretgarden.range }; }
     // Pirate captain
-    case 'cannon': return { damage: strikes(K.cannon.life, K.cannon.cd) * K.cannon.power, burst: (1 + strikes(BURST_WINDOW, K.cannon.cd)) * K.cannon.power, area: circle(2 /* combat.ts: a cannon shell's explosion */), absorb: summonCover('cannon'), summon: 'cannon', reach: K.cannon.range };
-    case 'hook': return { damage: K.hook.power, soft: K.hook.slow, reach: K.hook.range };
-    case 'parrot': return { damage: strikes(K.parrot.life, K.parrot.cd) * K.parrot.power, burst: strikes(BURST_WINDOW, K.parrot.cd) * K.parrot.power, boost: { share: .5 /* combat.ts damage(): marked ×1.5 */, time: K.parrot.life + K.parrot.mark }, summon: 'parrot', reach: 13 /* combat.ts: a summon looks 13 m */ };
-    case 'broadside': { const share = Math.min(1, (K.broadside.radius + REF_RADIUS) / K.broadside.spread); // balls land up to `spread` m off the target
-      return { damage: K.broadside.count * share * K.broadside.power, area: circle(K.broadside.spread + K.broadside.radius), reach: K.broadside.range + K.broadside.spread }; }
+    case 'treasure': return { damage: K.treasure.power, hard: .3 /* combat.ts */, boost: { share: .5 /* combat.ts damage(): marked ×1.5 */, time: K.treasure.mark }, area: circle(K.treasure.radius), reach: K.treasure.range + K.treasure.radius };
+    case 'bathtub': return { damage: K.bathtub.power + K.bathtub.splash, soft: K.bathtub.slow, ...ride(K.bathtub, K.bathtub.radius) };
+    case 'whirlpool': return { damage: K.whirlpool.time / K.whirlpool.tick * K.whirlpool.power, burst: BURST_WINDOW / K.whirlpool.tick * K.whirlpool.power, soft: K.whirlpool.time, area: circle(K.whirlpool.radius), reach: K.whirlpool.range + K.whirlpool.radius };
+    case 'kraken': return { damage: (K.kraken.ring <= K.kraken.radius + REF_RADIUS ? K.kraken.count : 1) * K.kraken.power, hard: (K.kraken.count - 1) * K.kraken.spacing + K.kraken.stun, area: circle(K.kraken.ring + K.kraken.radius), summon: 'kraken', reach: K.kraken.range + K.kraken.ring };
     // Vampire count
-    case 'drain': return { damage: K.drain.ticks * K.drain.power, burst: Math.min(K.drain.ticks, 1 + strikes(BURST_WINDOW, K.drain.tick)) * K.drain.power, steal: { share: K.drain.heal, time: 0 }, reach: K.drain.range };
-    case 'bats': return { safe: K.bats.time, speed: { bonus: K.bats.speed, time: K.bats.time } };
-    case 'batcircle': { const bites = K.batcircle.count * strikes(K.batcircle.life, .7 /* combat.ts: a bat bites every 0.7 s */);
-      return { damage: bites * K.batcircle.power, burst: K.batcircle.count * strikes(BURST_WINDOW, .7) * K.batcircle.power, heal: bites * K.batcircle.heal, summon: 'bat', reach: 2.2 }; }
-    case 'bloodnova': return { damage: K.bloodnova.time / K.bloodnova.tick * K.bloodnova.power, burst: BURST_WINDOW / K.bloodnova.tick * K.bloodnova.power, steal: { share: K.bloodnova.lifesteal, time: K.bloodnova.time }, area: circle(K.bloodnova.radius), reach: K.bloodnova.radius };
+    case 'tomato': return { damage: K.tomato.count * K.tomato.power, heal: K.tomato.count * K.tomato.heal, area: circle(K.tomato.radius), reach: K.tomato.range };
+    case 'capecocoon': return { damage: K.capecocoon.power, safe: K.capecocoon.time, heal: K.capecocoon.heal, area: circle(K.capecocoon.radius), reach: K.capecocoon.radius };
+    case 'eveningmist': { const up = K.eveningmist.time + K.eveningmist.stay; // the mist only works on a creature that follows you through it
+      return { damage: strikes(up, K.eveningmist.tick) * K.eveningmist.power * CONTACT, burst: strikes(BURST_WINDOW, K.eveningmist.tick) * K.eveningmist.power * CONTACT, soft: up * CONTACT, speed: { bonus: K.eveningmist.haste, time: K.eveningmist.time }, area: BASE_SPEED * K.eveningmist.time * 2 * K.eveningmist.radius, reach: K.eveningmist.radius }; }
+    case 'midnightwaltz': return { damage: K.midnightwaltz.beats * K.midnightwaltz.power, burst: (1 + strikes(BURST_WINDOW, K.midnightwaltz.gap)) * K.midnightwaltz.power, heal: K.midnightwaltz.beats * K.midnightwaltz.heal, area: circle(K.midnightwaltz.radius), reach: K.midnightwaltz.radius };
     // Snowman
-    case 'snowball': { const length = K.snowball.speed * K.snowball.time, biggest = Math.min(2.6, .5 + K.snowball.grow * K.snowball.time), mid = (.5 + biggest) / 2; // hits for ×(1 + its radius), growing from 0.5 m
-      return { damage: 1 + mid, soft: K.snowball.slow, area: length * 2 * mid, reach: length }; }
-    case 'decoy': return { damage: K.decoy.power, burst: 0 /* it bursts when it melts, seconds later */, hard: K.decoy.freeze, area: circle(K.decoy.radius), absorb: summonCover('snowman'), summon: 'snowman', reach: K.decoy.ahead + K.decoy.radius };
-    case 'icefloor': return { soft: K.icefloor.time, area: circle(K.icefloor.radius), speed: { bonus: K.icefloor.speed, time: K.icefloor.time }, reach: K.icefloor.radius };
-    case 'iceage': return { damage: K.iceage.power, burst: 0 /* the shatter comes after the freeze, 3 s later */, hard: K.iceage.freeze, area: circle(K.iceage.radius), reach: K.iceage.radius };
+    case 'carrots': { const n = K.carrots.count; return { damage: fanHits(Array.from({ length: n }, (_, i) => (i - (n - 1) / 2) * K.carrots.fan), K.carrots.range, K.carrots.size) * K.carrots.power, area: n * K.carrots.range * 2 * K.carrots.size, reach: K.carrots.range }; }
+    case 'sled': return { damage: K.sled.power, soft: K.sled.trail * CONTACT, ...ride(K.sled), area: K.sled.speed * K.sled.time * 2 * K.sled.width };
+    case 'snowangel': return { damage: K.snowangel.power, hard: K.snowangel.freeze, heal: K.snowangel.heal, area: circle(K.snowangel.radius), reach: K.snowangel.radius };
+    case 'snowglobe': return { damage: K.snowglobe.time / K.snowglobe.tick * K.snowglobe.power + K.snowglobe.finale, burst: BURST_WINDOW / K.snowglobe.tick * K.snowglobe.power + K.snowglobe.finale, soft: K.snowglobe.time, hard: K.snowglobe.stun, area: circle(K.snowglobe.radius), reach: K.snowglobe.radius };
     // Army soldier
     case 'popgun': { const n = K.popgun.count; return { damage: fanHits(Array.from({ length: n }, (_, i) => (i / (n - 1) - .5) * K.popgun.spread), K.popgun.range) * K.popgun.power, area: .5 * K.popgun.spread * K.popgun.range ** 2, reach: K.popgun.range }; }
     case 'sandbag': return { damage: K.sandbag.power, cover: K.sandbag.time * defenceCover(K.sandbag.defence), absorb: summonCover('sandbag'), area: circle(K.sandbag.radius), summon: 'sandbag', reach: K.sandbag.radius };
@@ -231,12 +227,9 @@ export function rawProfile(id: string, weapon?: Pick<WeaponDef, 'kind' | 'cd' | 
   });
   for (const line of skills) for (const axis of AXES) if (axis !== 'burst') raw[axis] += line.adds[axis];
   raw.burst = Math.max(...skills.map(line => line.adds.burst));
-  // Stolen life: the weapon's own life steal on everything you deal, and each skill's (drain: its own damage; blood moon: all of it while it shines), capped like the game caps it.
+  // Stolen life: the weapon's own life steal on everything you deal, capped like the game caps it.
   const perSecond = raw.damage / WINDOW, cap = LIFESTEAL_CAP_PER_SECOND * 100;
   const passive = Math.min(cap, (def.lifesteal ?? 0) * perSecond * ATTACK_PER_HP * 100) * WINDOW; raw.survival += passive; basicShare.survival = passive;
-  for (const line of skills) { const steal = line.facts.steal; if (!steal) continue;
-    const got = steal.time > 0 ? Math.min(cap, steal.share * perSecond * ATTACK_PER_HP * 100) * upSeconds(steal.time, line.cd) : Math.min(cap * WINDOW, steal.share * (line.facts.damage ?? 0) * ATTACK_PER_HP * 100 * casts(line.cd));
-    line.adds.survival += got; raw.survival += got; }
   const reach = Math.max(basic.reach, ...skills.map(line => line.facts.reach ?? 0));
   return { id, weapon: held, basic, passive, raw, basicShare, skills, reach };
 }

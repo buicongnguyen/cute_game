@@ -7,7 +7,7 @@ import {ENEMY_TYPES} from '../src/enemy-types.ts';
 import {enemyRoster} from '../src/enemy-roster.ts';
 import {zoneAt,createEnvironmentLayout,EnvironmentSimulation} from '../src/environments.ts';
 import {sanitizeTitanAttacks,beginTitanAttack,stepTitanAttack,titanTelegraphs,isTitanSkill} from '../src/titan-patterns.ts';
-import {BOSS_SKILLS,BOSS_WINDUPS,bossTelegraphs,bossPhase,hitControl,BOSS_RESISTED,RESIST_SLOW,liftHeight} from '../src/boss-patterns.ts';
+import {BOSS_SKILLS,BOSS_WINDUPS,bossTelegraphs,bossPhase,hitControl,liftHeight} from '../src/boss-patterns.ts';
 import {atHome,homeRecoveryBonus} from '../src/home-care.ts';
 import {chargeTouches} from '../src/boss-body.ts';
 import {newStagger,staggerDamage,staggerHit,staggerView} from '../src/boss-stagger.ts';
@@ -32,7 +32,7 @@ const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 const finite=(value,fallback=0,min=-160,max=160)=>Number.isFinite(value)?Math.max(min,Math.min(max,value)):fallback;
 // A boss's stagger meter (boss-stagger.ts) goes out as its share and the seconds left on its knees, never the server's clock.
 const snapshot=enemy=>{const {roster,home,changedAt,deadUntil,generation,pending,contributors,scaled,damageAt,cast,nextCastAt,hostPhase,hostAttackCount,combatAttacks,lastHitAt,stagger,...publicState}=enemy;return {...publicState,...(stagger?{stagger:staggerView(stagger,Date.now()/1000)}:{}),chaseGrace:Math.max(0,Math.min(4,((lastHitAt||0)+4000-Date.now())/1000))};};
-const STATUS=['fear','charm','slow','blind','sheep','taunt'];
+const STATUS=['slow','blind'];
 
 /** The browser host animates navigation; the server owns HP, skill timing, stats, kills and rewards. */
 export function createCombatAuthority({store,peers,rooms,remember,send,broadcast,onDeath=()=>{},onError=()=>{},colossusClock,sceneryRandom=Math.random}){
@@ -95,14 +95,13 @@ export function createCombatAuthority({store,peers,rooms,remember,send,broadcast
     if(!vulnerable(peer,source))return;
     // Bloom's ward (pet-surge.ts): hazards pass by for a few seconds.
     if(source==='hazard'&&e.sim.statuses.ward>0)return;
-    e.damageAt=now;const defense=Game.defense(combatProfile(peer))+e.sim.defenseBonus+(e.sim.statuses.armor>0?80:0);let loss=Math.max(1,Math.round(amount*60/(defense+60)));
+    e.damageAt=now;const defense=Game.defense(combatProfile(peer))+e.sim.defenseBonus;let loss=Math.max(1,Math.round(amount*60/(defense+60)));
     // Phoenix rebirth (pet-surge.ts): a blow that would knock the explorer out leaves SURGE.revive of full health instead, once in five minutes.
     {const max=Game.maxHp(peer.account.profile);let hpNow=peer.account.profile.hp;for(const event of e.healthEvents)hpNow+=event.amount;if(hpNow-loss<=0&&e.sim.surge.revive()){loss=Math.max(0,hpNow-Math.max(1,Math.round(max*SURGE.revive)));send(peer.socket,{type:'surge',event:{slot:e.sim.surge.slot,phase:'big',sig:'rebirth',x:peer.pose.x,z:peer.pose.z,revived:true}});if(!(loss>0))return;}}
     hp(peer,-loss,source);
   }
   function hurtEnemyTarget(peer,enemy,multiplier,source='melee'){
-    // The knight's raised shield, facing the creature, stops the blow; a shot it stops flies back and hits the shooter (combat.reflect).
-    const sim=engineFor(peer).sim;if(sim.blocks(enemy)){if(source==='shot'&&!peer.visit&&peer.active)sim.reflect(enemy,dist(peer.pose,enemy)/DZ.block.speed);return;}
+    const sim=engineFor(peer).sim;
     // The explorer's own pets guard it (pet-guard.ts): the server's copy of the rules decides what is left of the hit.
     // Only a hit that would land spends a guard, and only this explorer's pets are asked: nobody else's protect it.
     if(!vulnerable(peer,source))return;const left=sim.guardIncoming(enemy.damage*multiplier,source,enemy);if(!(left>0))return;
@@ -126,7 +125,7 @@ export function createCombatAuthority({store,peers,rooms,remember,send,broadcast
   /** A Colossus blow: the same gates as hurtPlayer, through only a quarter of the defence (colossusDamage). */
   function hurtColossus(peer,multiplier,factor,roll){
     const e=engineFor(peer),now=Date.now();if(peer.visit||!peer.active||peer.account.profile.hp<=0||inSafeZone(peer.pose,peer.planet)||now-e.damageAt<550||e.sim.invulnerable)return false;
-    e.damageAt=now;const defense=Game.defense(combatProfile(peer))+e.sim.defenseBonus+(e.sim.statuses.armor>0?80:0);hp(peer,-colossusDamage(COLOSSUS_STATS.atk,multiplier,defense,factor,roll),'melee');return true;
+    e.damageAt=now;const defense=Game.defense(combatProfile(peer))+e.sim.defenseBonus;hp(peer,-colossusDamage(COLOSSUS_STATS.atk,multiplier,defense,factor,roll),'melee');return true;
   }
   function updateCast(room,enemy,dt,now){
     if(enemy.hp<=0||enemy.pending)return;
@@ -199,7 +198,7 @@ export function createCombatAuthority({store,peers,rooms,remember,send,broadcast
     }
     publish(room);return room.enemies;
   }
-  function kill(room,enemy,killer,execute=false){
+  function kill(room,enemy,killer){
     if(enemy.pending)return;enemy.pending=true;const now=Date.now(),requestId=randomUUID(),killPoint={x:enemy.x,z:enemy.z},killerEpoch=epoch(killer.account),contributorEpochs=new Map([...room.members].map(id=>[id,peers.get(id)?.account.adventureEpoch||0]));
     const contributors=[...enemy.contributors].filter(([id,at])=>now-at<(enemy.type===COLOSSUS_TYPE?3600000:30000)&&room.members.has(id)&&peers.get(id)?.planet===state(room).planet).map(([id])=>id);
     if(!contributors.includes(killer.account.id))contributors.push(killer.account.id);
@@ -208,38 +207,36 @@ export function createCombatAuthority({store,peers,rooms,remember,send,broadcast
       let loot=[];const bonus=Game.scaleReward(state(room).scale);
       for(const id of contributors){const account=records.get(id);if(!account||(account.adventureEpoch||0)!==contributorEpochs.get(id))continue;const before=account.profile,profile=Game.parseSave(JSON.stringify(account.profile));if(!profile)continue;
         const rolled=enemy.type===COLOSSUS_TYPE?grantColossusReward(profile,id===killer.account.id,Math.random,false,bonus):enemy.elite?eliteDefeat(profile,enemy.type,enemy.roster.xp,enemy.elite,Math.random,false,bonus):Game.grantDefeat(profile,enemy.type,enemy.roster.xp,enemy.boss,Math.random,false,bonus);if(id===killer.account.id)loot=rolled;
-        if(execute&&id===killer.account.id&&(account.lifeEpoch||0)===killerEpoch.life)profile.hp=Math.min(Game.maxHp(profile),profile.hp+Game.maxHp(profile)*.25);
         account.profile=profile;noteProgress(account,before,profile,now); // weekly leaderboard counters (ranking.mjs)
       }
-      const owner=records.get(killer.account.id);if(!owner||(owner.adventureEpoch||0)!==killerEpoch.adventure)return {enemyId:enemy.id,drops:[],execute:false};owner.drops=(owner.drops||[]).filter(d=>d.expiresAt>now);
+      const owner=records.get(killer.account.id);if(!owner||(owner.adventureEpoch||0)!==killerEpoch.adventure)return {enemyId:enemy.id,drops:[]};owner.drops=(owner.drops||[]).filter(d=>d.expiresAt>now);
       const drops=loot.map(item=>({id:randomUUID(),ownerId:owner.id,item:item.id,count:item.count,room:room.id,planet:state(room).planet,x:killPoint.x,z:killPoint.z,owner:owner.id,releaseAt:now+10000,expiresAt:now+30000}));owner.drops.push(...drops);
-      return {enemyId:enemy.id,drops,execute};
+      return {enemyId:enemy.id,drops};
     },requestId).then(committed=>{
       if(!committed)throw new Error('Missing killer');enemy.pending=false;enemy.hp=0;enemy.stagger=undefined;enemy.deadUntil=Date.now()+enemy.roster.respawn*1000;enemy.respawn=enemy.roster.respawn;enemy.titanAttacks=[];enemy.shots=[];enemy.skillEffects=[];enemy.telegraphs=[];enemy.combatAttacks=[];enemy.cast=null;
       room.killed.add(enemy.id);health(room,enemy);broadcast(room,{type:'defeat',id:enemy.id,by:contributors,eventId:requestId});colossus.killed(room,enemy,killer.account.id);
       for(const drop of committed.reply.result.drops)broadcast(room,{type:'dropSpawn',drop});
-      if(execute&&committed.reply.result.execute)send((peers.get(killer.account.id)||killer).socket,{type:'executeResult',id:enemy.id,requestId,ok:true,profile:committed.reply.profile,revision:committed.reply.revision});
       if(enemy.type==='magmaslime')for(const [i,minion] of [...state(room).enemies.values()].filter(e=>e.type==='minislime'&&e.hp<=0&&!e.pending).slice(0,3).entries()){minion.x=enemy.x+Math.cos(i*Math.PI*2/3)*.9;minion.z=enemy.z+Math.sin(i*Math.PI*2/3)*.9;minion.hp=minion.maxHp;minion.deadUntil=0;minion.respawn=0;minion.generation++;health(room,minion);}
       // An elite splitter (elite-roles.ts): the server wakes its children, as for the magma slime; none at the live cap.
       if(enemy.elite){const kids=splitChildren(enemy,[...state(room).enemies.values()]),depth=(enemy.elite==='mini'?enemy.depth??1:0)+1;kids.forEach((m,i)=>{const at=childSpot(enemy.x,enemy.z,i,kids.length);m.x=at.x;m.z=at.z;m.parentId=enemy.elite==='mini'?enemy.parentId:enemy.id;m.depth=depth;m.maxHp=Math.max(1,Math.round(m.baseMaxHp*(depth>=2?SPLIT.tiny.hp:1)));m.hp=m.maxHp;m.deadUntil=0;m.respawn=0;m.generation++;m.contributors.clear();health(room,m);});}
     }).catch(()=>{enemy.pending=false;enemy.hp=Math.max(1,enemy.hp);health(room,enemy);send(killer.socket,{type:'error',message:'The reward could not be saved. Please try again.'});});
   }
-  function hit(peer,enemy,impact,execute=false,hazard=false){
+  function hit(peer,enemy,impact,hazard=false){
     const room=rooms.get(peer.room);if(!room||peer.visit||enemy.hp<=0||enemy.pending)return 0;
     if(!enemy.scaled&&enemy.boss){const players=[...room.members].map(id=>peers.get(id)).filter(p=>p&&!p.visit&&dist(p.pose,enemy)<28),level=Math.max(...players.map(p=>p.account.profile.level),1),difference=Math.max(0,level-enemy.roster.level);enemy.maxHp=Math.round(enemy.baseMaxHp*(1+.6*Math.max(0,players.length-1))*(enemy.type==='dragon'?1:1+difference*.12));enemy.hp=enemy.maxHp;enemy.damage=enemy.baseDamage*(enemy.type==='dragon'?1:(1+difference*.07)*(1+.1*Math.max(0,players.length-1)));enemy.scaled=true;}
     // An elite's crystal barrier (elite-roles.ts SHIELD): shots are deflected, close hits crack it, a heavy hit breaks it (and stuns).
-    if(!hazard&&!execute&&enemy.elite==='shielded'){const r=barrierHit(enemy.barrier??=newBarrier(),impact.amount,impact.source);impact={...impact,amount:r.event==='deflect'?Math.max(1,Math.round(r.amount)):r.amount,stun:Math.max(impact.stun||0,r.stun),barrier:r.event};}
+    if(!hazard&&enemy.elite==='shielded'){const r=barrierHit(enemy.barrier??=newBarrier(),impact.amount,impact.source);impact={...impact,amount:r.event==='deflect'?Math.max(1,Math.round(r.amount)):r.amount,stun:Math.max(impact.stun||0,r.stun),barrier:r.event};}
     const control=hitControl(enemy.boss,impact.stun||0);
-    if(!hazard&&!execute&&enemy.type==='magmaturtle')impact={...impact,amount:impact.amount*(enemy.phase==='recover'?2:.12)};
+    if(!hazard&&enemy.type==='magmaturtle')impact={...impact,amount:impact.amount*(enemy.phase==='recover'?2:.12)};
     if(enemy.type===COLOSSUS_TYPE&&!hazard)impact={...impact,amount:colossus.incoming(room,enemy,peer,impact.amount)};
     // The stagger meter (boss-stagger.ts, the same rule as solo): a kneeling boss takes more, heavy blows and criticals fill it.
-    let broke=false;if(enemy.boss&&enemy.type!==COLOSSUS_TYPE&&!hazard&&!execute){const st=enemy.stagger??=newStagger(),sec=Date.now()/1000;impact={...impact,amount:staggerDamage(st,sec,impact.amount)};broke=staggerHit(st,impact,sec,!!enemy.titan)==='break';}
+    let broke=false;if(enemy.boss&&enemy.type!==COLOSSUS_TYPE&&!hazard){const st=enemy.stagger??=newStagger(),sec=Date.now()/1000;impact={...impact,amount:staggerDamage(st,sec,impact.amount)};broke=staggerHit(st,impact,sec,!!enemy.titan)==='break';}
     const dealt=Math.min(enemy.hp,Math.max(0,impact.amount));enemy.contributors.set(peer.account.id,Date.now());enemy.lastHitAt=Date.now();enemy.hp-=dealt;enemy.stun=Math.max(enemy.stun||0,control.stun);
     if(control.slow)enemy.statuses.slow=Math.max(enemy.statuses.slow||0,control.slow);
     if(impact.lift>0){enemy.liftVelocity=Math.max(enemy.liftVelocity||0,Math.sqrt(liftHeight(enemy.boss,impact.lift)*24));enemy.stun=Math.max(enemy.stun||0,.8);enemy.phase='chase';enemy.telegraphs=[];enemy.combatAttacks=(enemy.combatAttacks??[]).filter(c=>c.attack||c.elapsed>0);enemy.cast=enemy.combatAttacks.at(-1)??null;}
     // A break kneels the boss: a stun the host's creature AI obeys, and the wind-up and skill it was on are cancelled, as for a launch.
     if(broke&&enemy.hp>0){enemy.stun=Math.max(enemy.stun||0,enemy.stagger.until-Date.now()/1000);enemy.phase='chase';enemy.telegraphs=[];enemy.combatAttacks=(enemy.combatAttacks??[]).filter(c=>c.attack||c.elapsed>0);enemy.cast=enemy.combatAttacks.at(-1)??null;impact={...impact,brk:true};}
-    if(enemy.hp<=0){enemy.hp=1;kill(room,enemy,peer,execute);}health(room,enemy,impact);return dealt;
+    if(enemy.hp<=0){enemy.hp=1;kill(room,enemy,peer);}health(room,enemy,impact);return dealt;
   }
   const epoch=account=>({adventure:account.adventureEpoch||0,life:account.lifeEpoch||0});
   function hp(peer,amount,source){
@@ -303,7 +300,6 @@ export function createCombatAuthority({store,peers,rooms,remember,send,broadcast
       stats:()=>Game.activeStats(combatProfile(current())),moving:()=>current().pose.moving,
       move:(x,z)=>{current().pose.x+=x;current().pose.z+=z;},hit:(target,impact)=>{/* the first own hit after a swap does +20% (weapon-pair.ts) */const m=impact.helper?1:engine.pair.takeBonus();return hit(current(),target,m===1?impact:{...impact,amount:impact.amount*m});},
       heal:fraction=>hp(current(),Game.maxHp(current().account.profile)*fraction,'heal'),
-      execute:target=>{const p=current();if(!target.boss&&target.hp/target.maxHp<.4&&dist(p.pose,target)<=3.2+target.radius)hit(p,target,{amount:target.hp,critical:true,stun:0,lift:0,knock:0,direction:{x:0,z:0}},true);},
       effect:effect=>{if(room())broadcast(room(),{type:'effect',by:current().account.id,visual:effect},current().account.id);},
       // The pet waits by the pen at home (pet-pen.ts petMayFight): it shoots only while its explorer is away from the safe village.
       // Two pet slots (pet-slots.ts): each worn companion shoots on its own cooldown; the dog pet tosses through `dog` below.
@@ -318,7 +314,7 @@ export function createCombatAuthority({store,peers,rooms,remember,send,broadcast
       // Bond Surge (pet-surge.ts): the server's copy decides the surge, its doubled shots, the signature and the boss's weakness; the explorer is told.
       surged:event=>send(current().socket,{type:'surge',event}),
       skillLevel:index=>skillLevel(combatProfile(current()),index),
-      status:(target,kind,duration)=>{if(kind==='stun'){/* a freeze or a root holds bosses too */target.stun=Math.max(target.stun||0,duration);if(room())broadcast(room(),{type:'status',id:target.id,kind,duration});return;}if(target.boss&&BOSS_RESISTED.includes(kind)){kind='slow';duration*=RESIST_SLOW;}target.statuses[kind]=Math.max(target.statuses[kind]||0,duration);if(room())broadcast(room(),{type:'status',id:target.id,kind,duration});},
+      status:(target,kind,duration)=>{if(kind==='stun'){/* a freeze or a root holds bosses too */target.stun=Math.max(target.stun||0,duration);if(room())broadcast(room(),{type:'status',id:target.id,kind,duration});return;}target.statuses[kind]=Math.max(target.statuses[kind]||0,duration);if(room())broadcast(room(),{type:'status',id:target.id,kind,duration});},
       moveTarget:(target,x,z)=>{if(dist(target,{x,z})>12)return;target.x=x;target.z=z;if(room())broadcast(room(),{type:'moveEnemy',id:target.id,x,z});}});
     engines.set(peer.account.id,engine);return engine;
   }
@@ -354,7 +350,7 @@ export function createCombatAuthority({store,peers,rooms,remember,send,broadcast
       const step=s.environment.step(dt,focus,{x:0,z:0},{speed:6,maxHp:100,flying:true},actors);
       for(const strike of step.enemyHits){const enemy=s.enemies.get(strike.id);if(!enemy||enemy.pending||enemy.hp<=0)continue;
         const contributor=[...enemy.contributors].filter(([,at])=>now-at<30000).map(([id])=>peers.get(id)).find(p=>p?.room===room.id&&!p.visit);
-        if(contributor)hit(contributor,enemy,{amount:strike.amount,critical:false,stun:0,lift:0,knock:0,direction:{x:0,z:0}},false,true);
+        if(contributor)hit(contributor,enemy,{amount:strike.amount,critical:false,stun:0,lift:0,knock:0,direction:{x:0,z:0}},true);
         else{enemy.hp=Math.max(0,enemy.hp-strike.amount);if(enemy.hp===0){enemy.deadUntil=now+enemy.roster.respawn*1000;enemy.respawn=enemy.roster.respawn;enemy.shots=[];enemy.titanAttacks=[];enemy.combatAttacks=[];enemy.cast=null;}health(room,enemy);}
       }
       const dragon=[...s.enemies.values()].find(e=>e.type==='dragon');if(dragon&&step.dragonSummon){dragon.hp=dragon.maxHp;dragon.deadUntil=0;dragon.respawn=0;dragon.statuses={};dragon.stun=0;dragon.phase='idle';dragon.cast=null;dragon.combatAttacks=[];health(room,dragon);}if(dragon&&step.dragonDismiss){dragon.hp=0;dragon.deadUntil=Infinity;dragon.respawn=999999;dragon.cast=null;dragon.combatAttacks=[];dragon.titanAttacks=[];dragon.shots=[];dragon.skillEffects=[];dragon.telegraphs=[];health(room,dragon);}
@@ -370,7 +366,7 @@ export function createCombatAuthority({store,peers,rooms,remember,send,broadcast
       if(now-s.lastBroadcast>250){s.lastBroadcast=now;publish(room);broadcast(room,{type:'enemies',enemies:room.enemies});broadcast(room,{type:'environment',snapshot:room.environment});}
       for(const peer of active){const e=engineFor(peer);e.sim.update(dt,true);e.environment.authoritative=false;e.environment.time=s.environment.time-dt;e.environment.weather.restore(weatherBefore);e.environment.fireRain=structuredClone(rainBefore);e.environment.lightning=structuredClone(lightningBefore);e.environment.lamps=new Map(s.environment.lamps);e.environment.eclipseUntil=s.environment.eclipseUntil;e.environment.dragonPhase=s.environment.dragonPhase;e.environment.nestLevel=before.nestLevel;
         if(peer.account.ridePlanet===peer.planet&&peer.account.rideUntil>now)e.environment.rideUntil=e.environment.time+(peer.account.rideUntil-now)/1000;
-        const traits=Game.activeStats(peer.account.profile),hazard=e.environment.step(dt,peer.pose,{x:0,z:0},{...traits,fireResistance:traits.lavaproof?1:traits.fireResistance,flying:e.sim.statuses.flight>0||e.sim.statuses.bats>0},[]);
+        const traits=Game.activeStats(peer.account.profile),hazard=e.environment.step(dt,peer.pose,{x:0,z:0},{...traits,fireResistance:traits.lavaproof?1:traits.fireResistance,flying:e.sim.statuses.flight>0},[]);
         if(hazard.damage>0)hurtPlayer(peer,hazard.damage,'hazard');if(hazard.heal)hp(peer,hazard.heal,'heal');if(traits.regen>0&&peer.account.profile.hp<traits.maxHp)hp(peer,traits.regen*dt,'regen');if(atHome(peer.planet,peer.pose)&&peer.account.profile.hp<traits.maxHp)hp(peer,homeRecoveryBonus(traits.regen)*dt,'rest');
 
       }

@@ -1,6 +1,31 @@
 {
   "news": [
     {
+      "id": "2026-12-28-costumes",
+      "date": "2026-12-28",
+      "icon": "🎭",
+      "title": {
+        "en": "Forty new costume skills, and a new garden timetable",
+        "vi": "Bốn mươi chiêu trang phục mới, và lịch trồng trọt mới"
+      },
+      "items": {
+        "en": [
+          "🎭 The ten story costumes have brand-new skills, four each. Ride a paper plane, step out of a turned page, send a choo-choo train round, or shut the creatures in a snow globe.",
+          "✨ All their effects are drawn anew, with real glow, confetti, water and toys. What you see ends where the hit ends.",
+          "🥕 The garden has its own timetable: carrots in 80 seconds, golden corn for the best price, melons and rainbow roses for the most XP. Fruit trees take 6 to 16 hours.",
+          "🌱 What is growing in your beds now keeps the time it was planted with.",
+          "👗 Costumes you own stay yours. Try each skill again: they all work in a new way."
+        ],
+        "vi": [
+          "🎭 Mười trang phục cổ tích có chiêu hoàn toàn mới, mỗi bộ bốn chiêu. Cưỡi máy bay giấy, bước ra từ một trang sách, cho đoàn tàu xình xịch chạy vòng quanh, hay nhốt quái vật trong quả cầu tuyết.",
+          "✨ Mọi hiệu ứng đều được vẽ lại, có ánh sáng rực rỡ, hoa giấy, nước và đồ chơi. Hình vẽ dừng ở đâu thì đòn đánh dừng ở đó.",
+          "🥕 Khu vườn có lịch riêng: cà rốt chín sau 80 giây, Ngô Vàng Ròng bán được giá nhất, Dưa Cầu Vồng và Hồng Cầu Vồng cho nhiều XP nhất. Cây ăn quả cần 6 đến 16 giờ.",
+          "🌱 Cây đang lớn trong luống của bạn vẫn giữ thời gian như lúc trồng.",
+          "👗 Trang phục bạn đã có vẫn là của bạn. Hãy thử lại từng chiêu: tất cả đều hoạt động theo cách mới."
+        ]
+      }
+    },
+    {
       "id": "2026-12-28-nightlight",
       "date": "2026-12-28",
       "icon": "🌙",

@@ -38,17 +38,14 @@ test('a hit never staggers a boss: its skill wind-up runs to the end and the ski
   assert.deepEqual(callouts,[BOSS_CALLOUTS.slam],'one callout for one wind-up, never repeated');
 });
 
-test('hard stuns and sheep, charm or fear only slow a boss (resisted), with a RESIST float',()=>{
+test('the stun of a blow only slows a boss (resisted), with a RESIST float; a whistle or a freeze holds it',()=>{
   assert.deepEqual(hitControl(true,.15),{stun:0,slow:0});assert.deepEqual(hitControl(true,3),{stun:0,slow:3*.6});
   assert.deepEqual(hitControl(false,0),{stun:0,slow:0});assert.deepEqual(hitControl(false,.15),{stun:0,slow:0});assert.deepEqual(hitControl(false,2),{stun:2,slow:0});
   texts.length=0;const w=world();w.fx=quietFx();w.position.set(32,0,0);const e=w.spawnSpecies('bear',30,0,0)!;
   w.damageEnemy(e,5,3);assert.equal(e.stun,0);assert.ok(Math.abs(e.statuses!.slow-1.8)<1e-9);
-  w.statusEnemy(e,'sheep',6);w.statusEnemy(e,'charm',8);w.statusEnemy(e,'fear',4);
-  assert.equal(e.statuses!.sheep??0,0);assert.equal(e.statuses!.charm??0,0);assert.equal(e.statuses!.fear??0,0);
-  assert.ok(Math.abs(e.statuses!.slow-8*.6)<1e-9,'the longest resisted effect sets the slow');
   assert.ok(texts.includes('🛡️ RESIST'));
-  w.statusEnemy(e,'taunt',6);w.statusEnemy(e,'blind',2);assert.equal(e.statuses!.taunt,6);assert.equal(e.statuses!.blind,2);
-  const wolf=w.spawnSpecies('wolf',40,0,1)!;w.statusEnemy(wolf,'sheep',6);assert.equal(wolf.statuses!.sheep,6);
+  w.statusEnemy(e,'blind',2);assert.equal(e.statuses!.blind,2);w.statusEnemy(e,'stun',2.5);assert.equal(e.stun,2.5);
+  const wolf=w.spawnSpecies('wolf',40,0,1)!;w.statusEnemy(wolf,'stun',6);assert.equal(wolf.stun,6);
 });
 
 test('knockback is 6 m/s per knock unit and x0.15 on a boss; a launch lifts a boss at a quarter speed and interrupts it',()=>{

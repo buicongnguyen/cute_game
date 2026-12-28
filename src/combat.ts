@@ -9,38 +9,36 @@ export interface CombatHit { amount: number; critical: boolean; stun: number; li
 export interface CombatEffect extends CombatPoint { /** Where it came from (elite-roles.ts HitSource), like CombatHit.source: breakable scenery reads it (breakables.ts). */ source?: HitSource; kind: 'arc'|'ring'|'impact'|'trail'|'beam'|'cast'|'toss'; color: string; radius: number; facing?: number; duration?: number; /** Arc width (rad) of a swing; beam width (m). */ arc?: number; width?: number;
   /** Metres above the ground at its origin: a cast from the air (air-cast.ts; solo, the server never sets it). */
   y?: number;
-  /** How the view dresses it (skill-fx.ts): 'eyes' twin eye lasers, 'burn' a laser scorch, 'shock' an electric burst. Same hit either way. */
+  /** How the view dresses it (skill-fx.ts, own-looks.ts, skill-visuals.ts): 'shock' an electric burst. Same hit either way. */
   look?: EffectLook;
   /** A repeat tick of a cast whose look is already drawn (the whirlwind's 10 hits): hits as usual, draws nothing more. */
   quiet?: boolean }
-export const DISGUISE_LOOKS=['charge','smoke','heal','icefield','blackhole','moon','holy','meteor','cannonfall','hook','drain','hearts','roots','roar','freeze','portal','bite','tail','parrot','shield','rush','bolt','rainbow','bats','iceage','crater','lift','blast','magma','inferno','anchor','lotus','eagle','goldstar','bonk','whirl','surf','poof','sheep','taunt','dust',
+export const DISGUISE_LOOKS=['meteor','shield','rush','bolt','rainbow','crater','blast','magma','inferno','anchor','lotus','eagle','goldstar','bonk','whirl','surf','poof','dust',
+  // The ten story costumes: everything they do is a toy, a party trick or a bedtime thing (own-looks.ts).
+  'capewhirl','paperplane','comicpow','toyblock','paperswap','moonthread','moonslash','orbitstars','page','inkburst','upsidedown','constellation','sunlance','sunleap','sunbanner','sunrise','windup','magnet','toytrain','stomp','tailspring','stampede',
+  'pollen','tulip','lullaby','garden','bathtub','splash','treasure','coins','whirlpool','tentacle','splat','cocoon','roses','mist','waltz','sled','icepath','snowangel','snowglobe',
   // The six uniform kits (DISGUISE_KITS): a toy soldier, a sailor, the ao dai lady and gentleman, the stars-and-stripes and red-flag heroes.
-  'tank','sandbag','flare','parachute','whistle','ribbon','fan','lantern','kite','ink','dragondance','starshield','torch','firework','bamboo','drum','bigstar',
+  'sandbag','flare','parachute','whistle','ribbon','fan','lantern','kite','ink','dragondance','starshield','torch','firework','bamboo','drum','bigstar',
   // The four moves (moves.ts): the Lob's arc and landing mark, the Rain's falling shots, and the petal burst where either lands.
   'lob','lobmark','petalfall','petalburst',
   // The dawn star dancer: the ribbon's loop, the sparkles a step leaves, one small star coming down.
   'lasso','sparkle','starlet'] as const;
-export type EffectLook='eyes'|'burn'|'shock'|'boulder'|typeof DISGUISE_LOOKS[number];
-export const EFFECT_LOOKS:readonly EffectLook[]=['eyes','burn','shock','boulder',...DISGUISE_LOOKS];
-/** Superhero throw: lock a landing point, then lob over intervening ground obstacles. */
-export const BOULDER={range:14,fallback:8,time:.6,arc:4,height:3,radius:4.5,power:3.2,lift:7} as const;
-/** The laser gaze (dz_superhero slot 2): one sweep of `arc` rad in `time` s, a `length` m line `width` m wide; a creature is hit again after `rehit` s. */
-export const GAZE={length:13,width:1,arc:1.8,time:1.2,step:.025,rehit:.25} as const;
-/** Shots that crackle with electricity and burst with a shock: the battle robot's bolts, its turret and missiles, the robot pet. */
-export const ELECTRIC_SHOTS:ReadonlySet<string>=new Set(['volt','missile']);
+export type EffectLook='shock'|typeof DISGUISE_LOOKS[number];
+export const EFFECT_LOOKS:readonly EffectLook[]=['shock',...DISGUISE_LOOKS];
+/** Shots that crackle with electricity and burst with a shock: the battle robot's bolts and the robot pet's. */
+export const ELECTRIC_SHOTS:ReadonlySet<string>=new Set(['volt']);
 export const ELECTRIC_COLOR='#8fdcff';
 /**
- * Each disguise's four skills, slot 1-4 (Q, W, E, R), as the effect ids CombatSimulation.disguise runs.
- * The ten disguises the reference (Zoo Pet) also has keep its kits: the same skill, order, cooldown (content.ts),
- * range, damage factor, duration and effect (facts with bundle offsets: docs of the clone, facts-combat.md §2b).
- * The six uniforms have kits of their own in the same shape: slot 1 a basic special, slot 2 mobility or defence,
- * slot 3 control or support, slot 4 the big one.
+ * Each disguise's four skills, slot 1-4 (Q, W, E, R), as the effect ids CombatSimulation.disguise runs. Every kit is our
+ * own. The ten story costumes play with what a child finds in a bedroom, a garden or a bathroom: a paper plane, toy
+ * blocks, a wind-up key, a bathtub. The six uniforms and the dawn star dancer follow the same shape: slot 1 a basic
+ * special, slot 2 mobility or defence, slot 3 control or support, slot 4 the big one.
  */
 export const DISGUISE_KITS:Readonly<Record<string,readonly string[]>>={
-  dz_superhero:['flight','dive','sweep','boulder'],dz_ninja:['clones','stealth','backstab','smoke'],dz_mage:['fireball','teleport','sheep','blackhole'],
-  dz_knight:['block','knightcharge','taunt','holy'],dz_mecha:['tank','turret','missiles','energyshield'],dz_dino:['devour','tail','roar','giant'],
-  dz_fairy:['heal','hover','charm','tree'],dz_pirate:['cannon','hook','parrot','broadside'],dz_vampire:['drain','bats','batcircle','bloodnova'],
-  dz_snowman:['snowball','decoy','icefloor','iceage'],
+  dz_superhero:['capewhirl','paperplane','comicpow','blocktower'],dz_ninja:['papercranes','shadowswap','moonthread','crescentdance'],dz_mage:['orbitstars','pageturn','upsidedown','constellation'],
+  dz_knight:['sunlance','sunleap','sunbanner','sunrise'],dz_mecha:['flyinggears','magnethands','windup','toytrain'],dz_dino:['bonerang','tailspring','bigstomps','stampede'],
+  dz_fairy:['pollen','tuliphop','lullaby','secretgarden'],dz_pirate:['treasure','bathtub','whirlpool','kraken'],dz_vampire:['tomato','capecocoon','eveningmist','midnightwaltz'],
+  dz_snowman:['carrots','sled','snowangel','snowglobe'],
   dz_army:['popgun','sandbag','flare','airdrop'],dz_navy:['anchor','surfride','whistle','lighthouse'],dz_aodai:['lotus','ribbon','fan','lanterns'],
   dz_aodai_man:['dragon','kite','ink','dragondance'],dz_usa:['eagle','starshield','torch','fireworks'],dz_vietnam:['goldstar','bamboo','drum','bigstar'],
   // Our own magical-girl kit (original: no borrowed names, phrases or attacks): slot 1 control, 2 support, 3 mobility, 4 the big one.
@@ -48,19 +46,36 @@ export const DISGUISE_KITS:Readonly<Record<string,readonly string[]>>={
 };
 /** Disguise skill numbers: metres, seconds, damage factors (× attack). skill-info.ts builds the tooltips from this same table. */
 export const DZ={
-  flight:{time:12,speed:.35},dive:{ahead:4,radius:5,power:2,flying:4,lift:2.2,delay:.18,guard:.5},
-  clones:{count:4,life:8,power:.5,cd:.45,reach:1.4,ring:1.6},stealth:{time:5,speed:.3,bonus:3},backstab:{range:12,power:3.2},smoke:{radius:5,time:5,blind:1.2,tick:.5},
-  fireball:{charge:.8,range:14,fallback:9,flight:.35,radius:5,power:3.5,lift:1.25},teleport:{distance:8,guard:.4},sheep:{range:12,around:3,count:3,time:6},
-  blackhole:{range:12,fallback:6,pull:8,time:3,tick:.25,radius:5,power:3,lift:1.5},
-  block:{time:4,reflect:1.5,speed:16},knightcharge:{speed:22,time:.5,grab:2,radius:3,power:2.5,knock:4,lift:1.5},taunt:{radius:12,time:6,defence:80},holy:{range:14,fallback:6,delay:.6,radius:3.5,power:4.5,lift:1.25},
-  tank:{time:6,speed:.8,defence:30,reach:1.6,power:1.6,rehit:.6,knock:5,lift:1},turret:{life:12,power:.55,cd:.35,range:11},missiles:{count:6,range:15,radius:2,power:1.4},energyshield:{time:4,heal:.2},
-  devour:{reach:3.2,below:.4,heal:.25,power:3},tail:{radius:3.6,power:1.8,knock:6},roar:{radius:9,time:4},giant:{time:10,defence:20,step:.45,radius:2.5,power:.7,knock:2},
-  heal:{radius:4,time:8,tick:.5,perTick:.03},hover:{time:8,speed:.25},charm:{range:12,time:8},tree:{ahead:3,life:6,root:4,radius:5,power:.8,cd:1},
-  cannon:{life:10,power:1.4,cd:1.3,range:12},hook:{range:14,power:1.2,slow:2,gap:1.5},parrot:{life:8,power:.4,cd:.6,reach:1.4,speed:7,mark:8},
-  broadside:{range:15,fallback:7,count:12,spacing:.13,spread:5,delay:.5,radius:1.8,power:1.4},
-  // The reference's 2026-10-07 balance patch: drain heals 30% (was 80%), a bat bite 0.15% of max HP (was 1%), blood moon steals 12% (was 40%).
-  drain:{range:11,ticks:8,tick:.35,power:.7,heal:.3},bats:{time:2.5,speed:1},batcircle:{count:5,life:8,power:.35,heal:.0015},bloodnova:{radius:7,time:6,tick:.5,power:.3,lifesteal:.12},
-  snowball:{time:2.4,speed:9,grow:.9,slow:3},decoy:{ahead:2.5,life:6,lure:8,radius:4,power:2.5,freeze:2},icefloor:{radius:6,time:8,speed:.5},iceage:{radius:8,freeze:3,power:2.8},
+  // Superhero: a cape, a paper plane, a comic-book punch, a tower of toy blocks
+  capewhirl:{time:1.5,hits:5,radius:3.4,power:.65,knock:1.2},paperplane:{speed:20,time:.7,power:1.3},comicpow:{length:7,width:2,delay:.2,power:3,stun:.8,knock:5},
+  blocktower:{count:5,first:2.5,gap:2.5,spacing:.14,fall:.4,radius:2.4,power:2,stun:.8,guard:6},
+  // Shadow ninja: folded paper, a paper doll, moonlight
+  papercranes:{count:6,range:13,power:1,speed:13},shadowswap:{life:6,speed:28,time:.25,hide:4,haste:.3,bonus:2.5,burst:2.5,power:1},moonthread:{range:10,count:4,delay:.2,power:1.8,stun:1.8},
+  crescentdance:{radius:8,hits:8,each:4,gap:.13,power:1.7},
+  // Archmage: a night sky and a story book
+  orbitstars:{count:3,time:6,radius:2.8,size:.7,spin:3.2,power:.8,rehit:.5},pageturn:{distance:8,guard:.6,delay:.6,radius:3,power:1.2,slow:3},upsidedown:{range:12,fallback:6,radius:4.5,time:2.5,lift:2.5,power:2},
+  constellation:{range:13,fallback:6,radius:6,delay:1,power:4,stun:1.2},
+  // Sun knight: the sun does the work
+  sunlance:{length:9,width:1.8,delay:.12,power:2.8},sunleap:{speed:16,time:.5,radius:3.2,power:2.2,stun:.8,knock:3,lift:1},sunbanner:{time:8,radius:5,defence:60,heal:.03,burn:.35},
+  sunrise:{radius:7.5,rings:4,gap:.35,power:1.3,blind:2.5,heal:.03},
+  // Battle robot: a wind-up toy
+  windup:{time:8,haste:.35,range:6,zap:.5,power:.55},magnethands:{range:9,cone:.25,delay:.2,gap:1.8,power:2.4,stun:1.2},flyinggears:{count:3,fan:.32,range:9,speed:15,size:.55,power:1.2},
+  toytrain:{time:6,radius:4.2,cars:4,space:.4,size:.9,spin:1.9,power:1.3,rehit:.45,knock:1.5,heal:.3},
+  // Tyrannosaur: a big baby
+  bigstomps:{count:3,gap:.4,radius:3.6,power:1,stun:1.8,heal:.12},tailspring:{speed:18,time:.5,radius:3.2,power:1.8,knock:4},bonerang:{range:9,speed:14,size:.65,power:1.8},
+  stampede:{rows:6,gap:.35,length:14,width:7,speed:12,power:1.2,knock:2},
+  // Flower fairy: a garden with a door
+  pollen:{radius:3.6,time:5,tick:.5,power:.4,slow:.8,heal:.03},tuliphop:{speed:20,time:.45,radius:2.6,power:1.3},lullaby:{radius:6.5,sleep:4,heal:.15},
+  secretgarden:{radius:5,time:8,tick:.5,heal:.045,range:9,power:.5},
+  // Pirate captain: a bathtub sea
+  bathtub:{speed:22,time:.45,power:1.8,radius:3,splash:1,slow:2},treasure:{range:12,fallback:7,flight:.5,radius:3.2,power:2.5,mark:6},whirlpool:{range:12,fallback:6,radius:5,time:3.5,tick:.5,pull:.35,power:.5,slow:.8},
+  kraken:{range:13,fallback:6,count:6,ring:2.4,spacing:.16,rise:.5,radius:2.4,power:1.5,stun:.8},
+  // Vampire count: tomatoes and candlelight
+  tomato:{count:3,gap:.16,range:12,speed:15,radius:1.9,power:1.7,heal:.05},capecocoon:{time:1.6,heal:.2,radius:3.6,power:3,knock:3},eveningmist:{time:4,haste:.45,drop:.4,radius:2.1,stay:2.5,tick:.5,power:.6,slow:1},
+  midnightwaltz:{radius:6,beats:8,gap:.75,power:1,heal:.03},
+  // Snowman: a snow day
+  carrots:{count:3,fan:.2,range:12,speed:18,size:.4,power:1.5},sled:{speed:22,time:.5,power:1.3,trail:5,width:1.6,slow:1},snowangel:{radius:5,power:1.4,freeze:2.5,heal:.15},
+  snowglobe:{radius:6.5,time:4,tick:.5,power:.45,slow:1,finale:3,stun:1.5},
   // The uniforms
   popgun:{count:5,spread:.4,power:1.2,range:12},sandbag:{time:6,radius:2.6,defence:60,power:.5,knock:4},flare:{range:12,fallback:6,delay:.5,radius:5,blind:4,mark:6},
   airdrop:{range:14,fallback:7,count:5,ring:2.6,fall:1.2,spacing:.2,radius:2.2,power:2,heal:.15},
@@ -76,28 +91,29 @@ export const DZ={
 } as const;
 /**
  * Summons creatures can fight: hit points as a fraction of the explorer's max health, body radius (m), and whether it
- * is a decoy. A creature within DECOY.lure m of a decoy (the ninja's clones, the snow decoy) goes for it before any
- * explorer; the other summons are attacked when they are a creature's nearest target. A blow, a shot or an area that
- * reaches a summon hurts the summon, not you; at 0 hit points it pops, as when its time runs out.
+ * is a decoy. A creature within DECOY.lure m of a decoy (the ninja's paper doll) goes for it before any explorer; the
+ * sandbag wall is attacked when it is a creature's nearest target. A blow, a shot or an area that reaches a summon hurts
+ * the summon, not you; at 0 hit points it pops, as when its time runs out.
  */
-export const SUMMON_HP:Readonly<Record<string,{hp:number;r:number;taunt?:boolean}>>={
-  clone:{hp:.25,r:.45,taunt:true},snowman:{hp:.6,r:.7,taunt:true},tree:{hp:.8,r:.8},cannon:{hp:.5,r:.7},turret:{hp:.45,r:.6},sandbag:{hp:.9,r:.5},
-};
-/** Stolen life (weapon life steal, blood moon, life drain, bat bites) heals at most this share of max HP per second, all sources together. */
+export const SUMMON_HP:Readonly<Record<string,{hp:number;r:number;taunt?:boolean}>>={doll:{hp:.6,r:.45,taunt:true},sandbag:{hp:.9,r:.5}};
+/** Stolen life (weapon life steal, the vampire's tomatoes) heals at most this share of max HP per second, all sources together. */
 export const LIFESTEAL_CAP_PER_SECOND=.06;
-/** Online each explorer shares at most `max` hittable summons (server-checked): clones stay within `range` m of their explorer; `lure` is the decoys' pull. */
-export const DECOY={max:4,range:6,lure:8} as const;
+/** Online each explorer shares at most `max` hittable summons (server-checked); `lure` is a decoy's pull (m). */
+export const DECOY={max:4,lure:8} as const;
+/** How fast a shot sent back by a pet flies home (m/s). */
+export const RETURN_SPEED=16;
 /** A hittable summon as creatures see it (CombatSimulation.decoys, the online pose). `ring`: the sandbag wall's radius round x/z. */
 export interface DecoyPose{id:number;kind:string;x:number;z:number;r:number;hp:number;maxHp:number;taunt:boolean;life:number;ring?:number}
 /** Longest life of each hittable summon (s), for the server's checks. */
-const SUMMON_LIFE:Record<string,number>={clone:8,snowman:6,tree:6,cannon:10,turret:12,sandbag:6};
+const SUMMON_LIFE:Record<string,number>={doll:DZ.shadowswap.life,sandbag:DZ.sandbag.time};
+/** Where piece `i` of `n` that circle someone is, `age` s after the cast, as metres from them: the hit and the picture use the same circle. */
+export const orbit=(i:number,n:number,age:number,spin:number,radius:number):CombatPoint=>{const a=i/n*Math.PI*2+age*spin;return {x:Math.sin(a)*radius,z:Math.cos(a)*radius};};
 /**
  * The summons an explorer's pose may share with the room (server.mjs): only live hittable ones, at most DECOY.max
- * (decoys first, then the nearest), a clone no farther than DECOY.range m from its explorer, a fixed summon where it
- * was set (it never moves), nothing past its kind's lifetime, every number finite and clamped.
+ * (decoys first, then the nearest), nothing past its kind's lifetime, every number finite and clamped.
  */
 export function shareableDecoys(list:readonly Partial<DecoyPose>[],at:CombatPoint):DecoyPose[]{
-  const ok=list.filter(d=>d&&typeof d.kind==='string'&&SUMMON_HP[d.kind]&&Number.isInteger(d.id)&&[d.x,d.z,d.hp,d.maxHp,d.life].every(Number.isFinite)&&d.hp!>0&&d.maxHp!>0&&d.life!>0&&d.life!<=SUMMON_LIFE[d.kind]+.5&&(d.kind!=='clone'||Math.hypot(d.x!-at.x,d.z!-at.z)<=DECOY.range))
+  const ok=list.filter(d=>d&&typeof d.kind==='string'&&SUMMON_HP[d.kind]&&Number.isInteger(d.id)&&[d.x,d.z,d.hp,d.maxHp,d.life].every(Number.isFinite)&&d.hp!>0&&d.maxHp!>0&&d.life!>0&&d.life!<=SUMMON_LIFE[d.kind]+.5)
     .map(d=>{const s=SUMMON_HP[d.kind!];return {id:d.id!,kind:d.kind!,x:Math.round(d.x!*100)/100,z:Math.round(d.z!*100)/100,r:s.r,hp:Math.round(Math.min(d.hp!,d.maxHp!)),maxHp:Math.round(d.maxHp!),taunt:!!s.taunt,life:Math.round(d.life!*10)/10,...(d.kind==='sandbag'?{ring:DZ.sandbag.radius}:{})};});
   return ok.sort((a,b)=>Number(b.taunt)-Number(a.taunt)||Math.hypot(a.x-at.x,a.z-at.z)-Math.hypot(b.x-at.x,b.z-at.z)).slice(0,DECOY.max);
 }
@@ -122,8 +138,6 @@ export interface CombatHost {
   move(x: number, z: number): void; /** A portal's move (backstab, teleport): past bodies that block walking (main.ts); without it, move. */ teleport?(x: number, z: number): void; hit(target: CombatTarget, hit: CombatHit): number|void;
   effect(effect: CombatEffect): void; clearShot?(from: CombatPoint, to: CombatPoint): boolean;
   heal?(fraction: number): void;
-  /** Online execution is resolved by the authority; healing is awarded only on its confirmation. */
-  execute?(target:CombatTarget,healFraction:number):void;
   moving?():boolean;
   /** A worn pet that may fight (pet-guard.ts petFighter): where it is, its shot, and its guard. */
   pet?():PetFighter|null;
@@ -140,21 +154,25 @@ export interface CombatHost {
   /** A pet surged, fired its signature, sent a shot back or began to shrink (pet-surge.ts): the browser draws it; the server tells its explorer. */
   surged?(event:SurgeEvent):void;
   /** 'stun' freezes or roots a creature in place (no damage). */
-  status?(target:CombatTarget,kind:'fear'|'charm'|'slow'|'blind'|'sheep'|'taunt'|'stun',duration:number):void;
+  status?(target:CombatTarget,kind:'slow'|'blind'|'stun',duration:number):void;
   moveTarget?(target:CombatTarget,x:number,z:number):void;
   /** Upgrade level of base skill slot 0-3 (skill-upgrades.ts); missing = 0. */
   skillLevel?(index:number):number;
   /** Metres the explorer is above the ground in a jump (the solo game with jumping on); missing = 0. */
   height?():number;
 }
-export interface Projectile extends CombatPoint { id: number; direction: CombatPoint; speed: number; remaining: number; radius: number; color: string; kind: string; multiplier: number; hit: Set<string>; pierce: boolean; stun: number; lift: number; explosion: number; homing?:string; initialRadius?:number; helper?: boolean; /** A basic attack's shot (a gun): elite-roles.ts 'shot'. */ basic?: boolean; /** Fired by a summon (turret, cannon): it never heals the explorer. */ summoned?: boolean;
+export interface Projectile extends CombatPoint { id: number; direction: CombatPoint; speed: number; remaining: number; radius: number; color: string; kind: string; multiplier: number; hit: Set<string>; pierce: boolean; stun: number; lift: number; explosion: number; homing?:string; initialRadius?:number; helper?: boolean; /** A basic attack's shot (a gun): elite-roles.ts 'shot'. */ basic?: boolean; /** Fired by a summon (the garden's sunflowers): it never heals the explorer. */ summoned?: boolean;
   /** Bursts in an area of this radius where it lands (first creature, or the end of its flight) instead of a direct hit. */
   burst?:number; burstLift?:number;
   /** Fired from the air (solo): the height it left from and the range it had then; it is drawn flying down to its target. */
   y?:number; reach?:number;
   /** Seconds a creature it touches is slowed. */
-  slow?:number }
-export interface CombatAlly extends CombatPoint {id:number;kind:'clone'|'turret'|'cannon'|'bat'|'snowman'|'parrot'|'tree'|'lighthouse'|'sandbag';life:number;cooldown:number;orbit:number;facing?:number;
+  slow?:number;
+  /** How its burst looks, and the share of the explorer's health a burst that hits someone gives back. */
+  pop?:EffectLook; mend?:number;
+  /** A boomerang: 'out' turns round at the end of its flight (or at a wall) and strikes again on the way 'home' to the explorer. */
+  back?:'out'|'home' }
+export interface CombatAlly extends CombatPoint {id:number;kind:'doll'|'lighthouse'|'sandbag';life:number;cooldown:number;orbit:number;facing?:number;
   /** Hittable summons (SUMMON_HP): hit points left and at full; `hurt` counts down a short flash after a blow; `ring` is the sandbag wall's radius. */
   hp?:number;maxHp?:number;hurt?:number;ring?:number}
 export const BASE_SKILLS = [
@@ -179,7 +197,8 @@ export function distanceToSegment(point:CombatPoint,from:CombatPoint,to:CombatPo
   return Math.hypot(point.x-from.x-dx*fraction,point.z-from.z-dz*fraction);
 }
 const direction=(angle:number)=>({x:Math.sin(angle),z:Math.cos(angle)});
-const colorFor=(kind:string)=>ELECTRIC_SHOTS.has(kind)?ELECTRIC_COLOR:kind.includes('ice')?'#a9eeff':kind.includes('fire')||kind==='rocket'?'#ff985f':kind.includes('bubble')?'#b6eaff':kind.includes('spike')?'#cae482':kind.includes('star')?'#ffe689':kind==='cork'?'#e8c08a':'#c4ec9f';
+const SHOT_COLORS:Record<string,string>={crane:'#fff3ff',gear:'#ffc24a',bone:'#fff6dc',seed:'#ffd23f',tomato:'#ff4b3a',carrot:'#ff8a2a'};
+const colorFor=(kind:string)=>ELECTRIC_SHOTS.has(kind)?ELECTRIC_COLOR:kind.includes('ice')?'#a9eeff':kind.includes('fire')?'#ff985f':kind.includes('bubble')?'#b6eaff':kind.includes('spike')?'#cae482':kind.includes('star')?'#ffe689':kind==='cork'?'#e8c08a':SHOT_COLORS[kind]??'#c4ec9f';
 /** The colour of a shot of `kind` (the dive of a gun lands in it, air-cast.ts). */
 export const shotColor=(kind:string)=>colorFor(kind);
 type Scheduled={at:number;run:()=>void};
@@ -192,11 +211,11 @@ export class CombatSimulation {
   readonly marked=new Map<string,number>();
   private host:CombatHost; private random:()=>number; private time=0; private serial=0; private combo=0;
   /** Damage factor of the levelled skill being cast; delayed hits keep the factor they were cast with. */
-  private power=1;private giantStep=0;private lastStep:CombatPoint|null=null;private petCooldown=0;private pet2Cooldown=0;private dogCooldown=0;
+  private power=1;private petCooldown=0;private pet2Cooldown=0;private dogCooldown=0;
   private jobs:Scheduled[]=[]; private action:{kind:'dash'|'slam'|'ready'|'rest';until:number;started:number;direction:CombatPoint;speed:number;multiplier:number;hit:Set<string>;
     /** A Quake of the moves: when its ring lands (the leap's top is timed to it). An air dash: it may still turn once. */ peak?:number; air?:boolean; turned?:boolean;
-    /** Knight's charge: carry creatures along instead of hitting them on the way. */ push?:boolean; then?:()=>void}|null=null;
-  /** Speed bonus (fraction) while statuses.swift runs; where the sandbag wall stands; next time each creature may be rammed or swept again. */
+    then?:()=>void}|null=null;
+  /** Speed bonus (fraction) while statuses.swift runs; where the sandbag wall stands; next time each creature may be struck by the same circling thing or patch again. */
   private swift=0;private coverAt:CombatPoint|null=null;private rehits=new Map<string,number>();
   /**
    * Jump combat (jump-rules.ts), set by the solo game only. The server's copy of this simulation never touches it, so
@@ -233,28 +252,14 @@ export class CombatSimulation {
   /** `{y}` for an effect that begins at the explorer while it is in the air, else nothing. */
   private up(point:CombatPoint){if(this.grounded)return {};const h=this.lift;if(!h)return {};const p=this.host.position();return Math.hypot(point.x-p.x,point.z-p.z)<.7?{y:h}:{};}
   constructor(host:CombatHost,random:()=>number=Math.random){this.host=host;this.random=random;}
-  get visualScale(){return this.statuses.giant>0?2:1;}
-  /** Extra defence from skills: giant form, tank mode, and the sandbag wall while you stand behind it (+80 'armor' is added by the hosts). */
+  /** Extra defence from skills: the sun banner's light, the wound-up robot, and the sandbag wall while you stand behind it. */
   get defenseBonus(){
     // The wall gives cover until its time or its hit points run out (ended() clears coverAt).
     const p=this.host.position(),cover=(this.statuses.cover??0)>0&&!!this.coverAt&&Math.hypot(p.x-this.coverAt.x,p.z-this.coverAt.z)<=DZ.sandbag.radius;
-    return (this.statuses.giant>0?DZ.giant.defence:0)+((this.statuses.tank??0)>0?DZ.tank.defence:0)+(cover?DZ.sandbag.defence:0);
+    return ((this.statuses.armor??0)>0?DZ.sunbanner.defence:0)+(cover?DZ.sandbag.defence:0);
   }
-  /** Extra move speed (fraction): flight, vanish, tank mode, bat form, the ice rink, ribbon glide, kite. */
+  /** Extra move speed (fraction): hidden, wound up, in the evening mist, after a ribbon glide, under a kite. */
   get speedBonus(){return (this.statuses.swift??0)>0?this.swift:0;}
-  /** The knight's raised shield stops every blow from a creature in front of the explorer. */
-  blocks(from:CombatPoint){if(!((this.statuses.block??0)>0))return false;const p=this.host.position(),d=direction(this.host.facing());return (from.x-p.x)*d.x+(from.z-p.z)*d.z>0;}
-  /**
-   * The raised shield also turns a creature's shot that strikes it from in front back at the shooter: the shot flies
-   * home at DZ.block.speed m/s (`delay`, the hosts pass the flight time) and hits it for ×DZ.block.reflect. False when
-   * the shield is down or the shot came from behind (then it hurts as usual).
-   */
-  reflect(shooter:CombatTarget,delay=0){
-    if(!this.blocks(shooter))return false;const p=this.host.position();
-    this.emit('impact',{x:p.x+Math.sin(this.host.facing())*.6,z:p.z+Math.cos(this.host.facing())*.6},.9,'#fff3c4',this.host.facing(),'shield');
-    this.later(Math.max(0,Math.min(3,delay)),()=>{if(shooter.hp<=0)return;this.damage(shooter,DZ.block.reflect,.2,0,1.5);this.emit('impact',shooter,.8,'#fff3c4',this.host.facing(),'blast');});
-    return true;
-  }
   /** Serial of summons only (not shots), so the server's copy of a summon has the same id as the browser's. */
   private allySerial=0;
   /** Adds a summon; a hittable kind (SUMMON_HP) gets its hit points from the explorer's max health. */
@@ -269,13 +274,11 @@ export class CombatSimulation {
   /** Online the server owns summon health: its count arrives here (0 pops it). */
   setAllyHp(id:number,hp:number){const ally=this.allies.find(a=>a.id===id);if(!ally||ally.hp===undefined||!Number.isFinite(hp))return;if(hp<ally.hp)ally.hurt=.25;ally.hp=Math.max(0,Math.min(ally.maxHp??hp,hp));if(ally.hp<=0)this.pop(ally);}
   private pop(ally:CombatAlly){const i=this.allies.indexOf(ally);if(i<0)return;this.allies.splice(i,1);this.ended(ally);}
-  /** A summon is gone (destroyed or its time ran out): clones vanish in a puff, the snow decoy bursts and freezes, a wall falls. */
+  /** A summon is gone (destroyed or its time ran out): the paper doll bursts into confetti, a wall falls. */
   private ended(ally:CombatAlly){
-    const at={x:ally.x,z:ally.z},K=DZ;
-    if(ally.kind==='clone')this.visual('poof',at,1.2,.6,'#b9a6e8');
-    else if(ally.kind==='snowman'){this.area(at,K.decoy.radius,K.decoy.power,0,0,'#e4f9ff',2,'iceage');for(const t of this.within(at,K.decoy.radius))this.host.status?.(t,'stun',K.decoy.freeze);}
+    const at={x:ally.x,z:ally.z};
+    if(ally.kind==='doll')this.area(at,DZ.shadowswap.burst,DZ.shadowswap.power,0,0,'#b9a6e8',2,'poof');
     else if(ally.kind==='sandbag'){this.statuses.cover=0;this.coverAt=null;this.visual('dust',at,ally.ring??2.6,.8,'#d8c59a');}
-    else if(ally.kind==='tree'||ally.kind==='cannon'||ally.kind==='turret')this.visual('dust',at,1.4,.7,'#d8c59a');
   }
   private haste(amount:number,time:number){this.swift=(this.statuses.swift??0)>0?Math.max(this.swift,amount):amount;this.statuses.swift=Math.max(this.statuses.swift??0,time);}
   get locksMovement(){return !!this.action;}
@@ -290,7 +293,7 @@ export class CombatSimulation {
   /** Seconds the dash in progress still runs (0 when there is none). */
   get dashLeft(){return this.action?.kind==='dash'?Math.max(0,this.action.until-this.time):0;}
   get invulnerable(){return this.action?.kind==='dash'||(this.statuses.shield??0)>0||(this.statuses.invuln??0)>0;}
-  reset(){this.grounded=false;this.castCap=null;this.plunge=null;this.busyUntil=0;this.forced=false;this.hitCap=Infinity;this.swings=0;this.chainStep=-1;this.chainAt=-Infinity;this.edge.bonus=1;this.edge.sure=false;this.leechAt=-Infinity;this.leechGot=0;this.summonHit=false;this.allySerial=0;this.swift=0;this.coverAt=null;this.rehits.clear();this.giantStep=0;this.lastStep=null;this.petCooldown=0;this.pet2Cooldown=0;this.dogCooldown=0;this.crew.reset();this.surge.reset();this.jobs=[];this.projectiles.length=0;this.allies.length=0;this.marked.clear();this.action=null;for(const key of Object.keys(this.statuses))delete this.statuses[key];}
+  reset(){this.grounded=false;this.castCap=null;this.plunge=null;this.busyUntil=0;this.forced=false;this.hitCap=Infinity;this.swings=0;this.chainStep=-1;this.chainAt=-Infinity;this.edge.bonus=1;this.edge.sure=false;this.leechAt=-Infinity;this.leechGot=0;this.summonHit=false;this.allySerial=0;this.swift=0;this.coverAt=null;this.rehits.clear();this.petCooldown=0;this.pet2Cooldown=0;this.dogCooldown=0;this.crew.reset();this.surge.reset();this.jobs=[];this.projectiles.length=0;this.allies.length=0;this.marked.clear();this.action=null;for(const key of Object.keys(this.statuses))delete this.statuses[key];}
   private portal(x:number,z:number){if(this.host.teleport)this.host.teleport(x,z);else this.host.move(x,z);}
   nearest(range=12){const p=this.host.position();return this.host.targets().filter(t=>t.hp>0&&Math.hypot(t.x-p.x,t.z-p.z)<=range+t.radius).sort((a,b)=>Math.hypot(a.x-p.x,a.z-p.z)-Math.hypot(b.x-p.x,b.z-p.z))[0];}
   aim(target?:CombatTarget){const p=this.host.position(),t=target??this.nearest();if(t)this.host.face(Math.atan2(t.x-p.x,t.z-p.z));return this.host.facing();}
@@ -304,28 +307,28 @@ export class CombatSimulation {
   /** The source of a hit or effect made now (see `tag`). */
   private hitSource():HitSource{return this.striking?'power':this.tag??(this.helperShot?'pet':this.summonHit?'summon':this.basicCall?'melee':'skill');}
   private tagged<R>(tag:HitSource,run:()=>R):R{const old=this.tag;this.tag=tag;try{return run();}finally{this.tag=old;}}
-  /** Set while a summon (clone, bat, parrot, tree, lighthouse, turret, cannon) deals damage: pets and summons never heal their owner. */
+  /** Set while a summon (the lighthouse, the garden's sunflowers) deals damage: pets and summons never heal their owner. */
   private summonHit=false;
   /** Life stolen in the current one-second window (HP); see LIFESTEAL_CAP_PER_SECOND. */
   private leechAt=-Infinity;private leechGot=0;
   /** Heals `amount` HP of stolen life, at most LIFESTEAL_CAP_PER_SECOND of max HP per second over every source; returns the HP healed. */
   private leech(amount:number){const max=this.host.stats().maxHp??100;if(!(amount>0)||!(max>0))return 0;if(this.time-this.leechAt>=1){this.leechAt=this.time;this.leechGot=0;}
     const healed=Math.max(0,Math.min(amount,max*LIFESTEAL_CAP_PER_SECOND-this.leechGot));if(healed<=0)return 0;this.leechGot+=healed;this.host.heal?.(healed/max);return healed;}
-  /** One hit; returns the damage dealt. `shown` marks it critical on screen without doubling it (the ninja's strike). */
-  private damage(target:CombatTarget,multiplier:number,stun=0,lift=0,knock=0,shown=false){
+  /** One hit; returns the damage dealt. */
+  private damage(target:CombatTarget,multiplier:number,stun=0,lift=0,knock=0){
     if(target.hp<=0)return 0;const stats=this.host.stats(),p=this.host.position();
     const own=!this.helperShot&&!this.summonHit,sure=own&&(this.forced||this.edge.sure);
     const critical=this.random()<stats.critChance||sure,angle=Math.atan2(target.x-p.x,target.z-p.z);
-    const bonus=(this.statuses.giant>0?1.6:1)*(this.statuses.stealth>0?DZ.stealth.bonus:1)*(this.marked.has(target.id)?1.5:1)*((this.statuses.rally??0)>0?1+DZ.torch.bonus:1)*(own?this.surge.bonus(target):1);
+    const bonus=(this.statuses.stealth>0?DZ.shadowswap.bonus:1)*(this.marked.has(target.id)?1.5:1)*((this.statuses.rally??0)>0?1+DZ.torch.bonus:1)*(own?this.surge.bonus(target):1);
     this.statuses.stealth=0;
     const share=this.edge.scale?.(target)??1;
     const amount=Math.max(1,Math.min(this.hitCap,own&&this.castCap?this.castCap(target):Infinity,Math.round(stats.attack*multiplier*this.power*bonus*(own?this.edge.bonus:1)*share*(critical?((own?this.edge.crit?.():undefined)??stats.critDamage??2):1)*(.9+this.random()*.2))));
     if(own&&this.edge.sure){this.edge.sure=false;this.edge.spent?.();}
     const source=this.hitSource();
-    const applied=this.host.hit(target,{amount,critical:critical||shown,stun,lift,knock,direction:direction(angle),source,...(this.helperShot?{helper:true}:{}),...(share<1?{blocked:true}:{})});
+    const applied=this.host.hit(target,{amount,critical,stun,lift,knock,direction:direction(angle),source,...(this.helperShot?{helper:true}:{}),...(share<1?{blocked:true}:{})});
     const dealt=typeof applied==='number'?Math.max(0,Math.min(amount,applied)):amount;
     if(own)this.crew.noteStruck(target.id,this.time); // the explorer's own blow: its pets may join in (pet-guard.ts)
-    const lifesteal=(stats.lifesteal??0)+(this.statuses.lifesteal>0?DZ.bloodnova.lifesteal:0);
+    const lifesteal=stats.lifesteal??0;
     if(lifesteal>0&&dealt>0&&!this.helperShot&&!this.summonHit)this.leech(dealt*lifesteal);
     return dealt;
   }
@@ -336,7 +339,7 @@ export class CombatSimulation {
   }
   /** The nearest creature's spot within `range`, else `fallback` m straight ahead. */
   private spot(range:number,fallback:number,d:CombatPoint){const t=this.nearest(range),p=this.host.position();return t?{x:t.x,z:t.z}:{x:p.x+d.x*fallback,z:p.z+d.z*fallback};}
-  private burst(shot:Projectile,point:CombatPoint){this.emit('impact',point,.7,shot.color,this.host.facing(),ELECTRIC_SHOTS.has(shot.kind)?'shock':'blast');this.area(point,shot.burst!,shot.multiplier,shot.stun,shot.burstLift??0,shot.color,1.5,ELECTRIC_SHOTS.has(shot.kind)?'shock':'blast');}
+  private burst(shot:Projectile,point:CombatPoint){if(shot.pop){if(shot.mend&&this.within(point,shot.burst!).length)this.leech(shot.mend*(this.host.stats().maxHp??100));this.area(point,shot.burst!,shot.multiplier,shot.stun,shot.burstLift??0,shot.color,1,shot.pop);return;}this.emit('impact',point,.7,shot.color,this.host.facing(),ELECTRIC_SHOTS.has(shot.kind)?'shock':'blast');this.area(point,shot.burst!,shot.multiplier,shot.stun,shot.burstLift??0,shot.color,1.5,ELECTRIC_SHOTS.has(shot.kind)?'shock':'blast');}
   private arc(radius:number,multiplier:number,threshold:number,target?:CombatTarget,knock=1.2,lift=0,/** Which creatures `lift` raises (default: every ordinary one). */lifts?:(enemy:CombatTarget)=>boolean){
     const p=this.host.position(),d=direction(this.host.facing());this.host.effect({x:p.x,z:p.z,kind:'arc',source:this.hitSource(),radius,color:this.host.weapon().fx??'#fff4c8',facing:this.host.facing(),arc:2*Math.acos(Math.max(-1,Math.min(1,threshold))),...this.up(p)});
     for(const enemy of this.host.targets()){
@@ -417,8 +420,27 @@ export class CombatSimulation {
   }
   /** A Root Quake is waiting for the landing. */
   get plunging(){return !!this.plunge;}
-  /** Rush forward `speed`×`duration` m, untouchable; multiplier 0 passes through without hitting, `push` carries creatures along. */
-  private dash(multiplier=1.7,speed=30,duration=.24,extra:{push?:boolean;then?:()=>void;/** The moves aim at the chosen creature first. */target?:CombatTarget}={}){
+  /** Runs `go` `count` times, `gap` s apart, the first after `first` s. */
+  private every(count:number,gap:number,go:(i:number)=>void,first=0){for(let i=0;i<count;i++)this.later(first+i*gap,()=>go(i));}
+  /** What a dash leaves on the ground from `from` to where the explorer is now: `touch` runs for every creature on that line each `tick` s until it fades. */
+  private trail(look:EffectLook,from:CombatPoint,time:number,width:number,tick:number,color:string,touch:(target:CombatTarget)=>void){
+    const to={...this.host.position()},length=Math.hypot(to.x-from.x,to.z-from.z);if(length<.5)return;
+    this.host.effect({x:(from.x+to.x)/2,z:(from.z+to.z)/2,kind:'cast',look,radius:length/2,duration:time,color,facing:Math.atan2(to.x-from.x,to.z-from.z)});
+    this.every(time/tick,tick,()=>{for(const t of this.host.targets())if(t.hp>0&&distanceToSegment(t,from,to)<=width+t.radius)touch(t);});
+  }
+  /** True when `key` was not struck in the last `gap` s; it is struck now. */
+  private fresh(key:string,gap:number){if((this.rehits.get(key)??-1)>this.time)return false;this.rehits.set(key,this.time+gap);return true;}
+  /** The live creatures within `range` m, nearest first. */
+  private close(range:number){const p=this.host.position(),far=(t:CombatTarget)=>Math.hypot(t.x-p.x,t.z-p.z);return this.host.targets().filter(t=>t.hp>0&&far(t)<=range+t.radius).sort((a,b)=>far(a)-far(b));}
+  /** The live creatures in a lane `length` m long and `width` m wide from `p` along `d`, and how far along each stands. */
+  private lane(p:CombatPoint,d:CombatPoint,length:number,width:number){return this.host.targets().map(target=>({target,along:(target.x-p.x)*d.x+(target.z-p.z)*d.z})).filter(({target:t,along})=>t.hp>0&&along>-t.radius&&along<length+t.radius&&Math.abs((t.x-p.x)*d.z-(t.z-p.z)*d.x)<=width/2+t.radius);}
+  private standsIn(p:CombatPoint,radius:number){const at=this.host.position();return Math.hypot(at.x-p.x,at.z-p.z)<radius;}
+  /** The things circling the explorer (their stars, a toy train) strike what they touch, each creature at most once per `rehit` s. */
+  private circle(key:string,K:{time:number;radius:number;size:number;spin:number;power:number;rehit:number;knock?:number},at:(age:number)=>CombatPoint[]){
+    this.every(Math.round(K.time/.05),.05,i=>{const p=this.host.position();for(const o of at(i*.05))for(const t of this.within({x:p.x+o.x,z:p.z+o.z},K.size))if(this.fresh(key+t.id,K.rehit)){this.damage(t,K.power,0,0,K.knock??0);this.emit('impact',t,.6,key==='star'?'#ffe27a':'#ffd23f');}});
+  }
+  /** Rush forward `speed`×`duration` m, untouchable; multiplier 0 passes through without hitting. */
+  private dash(multiplier=1.7,speed=30,duration=.24,extra:{then?:()=>void;/** The moves aim at the chosen creature first. */target?:CombatTarget}={}){
     const aimed=this.aim(extra.target);this.action={kind:'dash',started:this.time,until:this.time+duration,direction:direction(aimed),speed,multiplier:multiplier*this.power,hit:new Set(),...extra};this.visual('rush',this.host.position(),2,duration,'#e9fbff',aimed);
   }
   /**
@@ -531,7 +553,7 @@ export class CombatSimulation {
   /**
    * `air`: cast from a jump (air-cast.ts; solo only, the server never passes it). `power`: the plunge's height bonus, a
    * factor on every hit of the cast; `cap`: the most one hit may take; `grounded`: the cast begins on the ground under
-   * the explorer; `landed`: a plunge that has just touched down (the meteor dive already leapt); `arrive`: called when a
+   * the explorer; `landed`: a plunge that has just touched down (only the look of its wind asks); `arrive`: called when a
    * blink has moved the explorer.
    */
   disguise(id:string,index:number,air?:DisguiseAir){
@@ -545,99 +567,68 @@ export class CombatSimulation {
     if(SPECIAL_SKILLS.has(effect))return this.special(effect);
     const p={...this.host.position()},angle=this.aim(),d=direction(angle),K=DZ;
     switch(effect){
-      // ---- Superhero
-      case 'flight':if(this.statuses.flight>0){this.statuses.flight=0;this.statuses.swift=0;}else{this.statuses.flight=K.flight.time;this.haste(K.flight.speed,K.flight.time);}this.visual('lift',p,2.5,.9,'#ffffff');break;
-      case 'dive':{const mult=this.statuses.flight>0?K.dive.flying:K.dive.power;this.statuses.flight=0;this.statuses.invuln=Math.max(this.statuses.invuln??0,K.dive.guard);if(!air?.landed)this.host.move(d.x*K.dive.ahead,d.z*K.dive.ahead);this.later(air?.landed?0:K.dive.delay,()=>this.area(this.host.position(),K.dive.radius,mult,0,K.dive.lift,'#b5cbff',1.5,'crater'));break;}
-      case 'sweep':{
-        // Laser gaze: twin eye beams sweep the front. Each step the line drawn (look 'eyes', skill-fx.ts) and the line hit
-        // are the same: from the explorer along `beamAngle`, GAZE.length long and GAZE.width wide; a hit leaves a scorch ('burn').
-        const nextHit=new Map<string,number>(),steps=Math.round(GAZE.time/GAZE.step);
-        for(let step=0;step<=steps;step++){const elapsed=step*GAZE.step,beamAngle=angle-GAZE.arc/2+elapsed/GAZE.time*GAZE.arc;this.later(elapsed,()=>{
-          const at=this.host.position(),origin={x:at.x,z:at.z},forward=direction(beamAngle);
-          this.host.effect({...origin,kind:'beam',radius:GAZE.length,color:'#ff3b30',facing:beamAngle,duration:GAZE.step*3,width:GAZE.width,look:'eyes'});
-          for(const target of this.host.targets()){
-            const dx=target.x-origin.x,dz=target.z-origin.z,along=dx*forward.x+dz*forward.z,across=Math.abs(dx*forward.z-dz*forward.x);
-            if(target.hp>0&&along>0&&along<GAZE.length&&across<target.radius+GAZE.width/2&&elapsed>=(nextHit.get(target.id)??-Infinity)){
-              nextHit.set(target.id,elapsed+GAZE.rehit);this.damage(target,1,0,0,.5);
-              this.emit('impact',{x:origin.x+forward.x*along,z:origin.z+forward.z*along},.6,'#ff6a3a',beamAngle,'burn');
-            }
-          }
-        });}
-        break;}
-      case 'boulder':{
-        const landing=this.spot(BOULDER.range,BOULDER.fallback,d);
-        this.host.effect({...p,kind:'cast',look:'boulder',radius:Math.hypot(landing.x-p.x,landing.z-p.z),facing:Math.atan2(landing.x-p.x,landing.z-p.z),duration:BOULDER.time,color:'#c96a3a'});
-        this.later(BOULDER.time,()=>this.area(landing,BOULDER.radius,BOULDER.power,0,BOULDER.lift,'#c96a3a',1.2,'boulder'));break;}
-      // ---- Shadow ninja
-      case 'clones':{
-        // Four clones in a ring round you (a new cast replaces the old ones). They fight (×0.5 a hit), stay within
-        // DECOY.range m of you, and draw the attacks of creatures near them (SUMMON_HP) until their hit points run out.
-        for(const old of this.allies.filter(a=>a.kind==='clone'))this.pop(old);
-        for(let i=0;i<K.clones.count;i++){const a=angle+Math.PI/4+i*Math.PI*2/K.clones.count,x=p.x+Math.sin(a)*K.clones.ring,z=p.z+Math.cos(a)*K.clones.ring;this.summon({kind:'clone',x,z,life:K.clones.life,cooldown:i*.1,orbit:a,facing:angle});this.visual('poof',{x:x-Math.sin(a)*.35,z:z-Math.cos(a)*.35},.45,.3,'#b9a6e8');}
-        break;}
-      case 'stealth':this.statuses.stealth=K.stealth.time;this.haste(K.stealth.speed,K.stealth.time);this.visual('poof',p,2,.7,'#c0ace8');break;
-      case 'backstab':{const t=this.nearest(K.backstab.range);if(!t)return false;const behind=direction(t.facing??angle),gap=t.radius+.8;this.visual('portal',p,1,.35);this.portal(t.x-p.x-behind.x*gap,t.z-p.z-behind.z*gap);air?.arrive?.();this.aim(t);this.visual('portal',this.host.position(),1,.35);this.damage(t,K.backstab.power,0,0,1,true);this.emit('arc',t,2.5,'#c9c9ff');break;}
-      case 'smoke':this.visual('smoke',p,K.smoke.radius,K.smoke.time);for(let i=0;i<K.smoke.time/K.smoke.tick;i++)this.later(i*K.smoke.tick,()=>{for(const t of this.within(p,K.smoke.radius))this.host.status?.(t,'blind',K.smoke.blind);const at=this.host.position();if(Math.hypot(at.x-p.x,at.z-p.z)<K.smoke.radius)this.statuses.stealth=Math.max(this.statuses.stealth??0,.6);});break;
-      // ---- Archmage
-      case 'fireball':this.visual('charge',p,1,K.fireball.charge,'#ffad6b');this.later(K.fireball.charge,()=>{
-        const from=this.host.position(),t=this.nearest(K.fireball.range),to=t?{x:t.x,z:t.z}:{x:from.x+d.x*K.fireball.fallback,z:from.z+d.z*K.fireball.fallback},gap=Math.max(.5,Math.hypot(to.x-from.x,to.z-from.z));
-        this.shoot('fireball',Math.atan2(to.x-from.x,to.z-from.z),K.fireball.power,gap,{x:from.x,z:from.z,radius:.6,speed:Math.max(12,gap/K.fireball.flight),burst:K.fireball.radius,burstLift:K.fireball.lift,...(t?{homing:t.id}:{})});});break;
-      case 'teleport':this.visual('portal',p,1,.45);this.portal(d.x*K.teleport.distance,d.z*K.teleport.distance);air?.arrive?.();this.statuses.invuln=Math.max(this.statuses.invuln??0,K.teleport.guard);this.visual('portal',this.host.position(),1,.45);break;
-      case 'sheep':{const t=this.nearest(K.sheep.range);if(!t)return false;const others=this.within(t,K.sheep.around).filter(e=>e!==t).sort((a,b)=>Math.hypot(a.x-t.x,a.z-t.z)-Math.hypot(b.x-t.x,b.z-t.z)).slice(0,K.sheep.count-1);
-        for(const e of [t,...others])this.host.status?.(e,'sheep',K.sheep.time);this.visual('sheep',t,K.sheep.around,1,'#ccbae8');break;}
-      case 'blackhole':{const c=this.spot(K.blackhole.range,K.blackhole.fallback,d);this.visual('blackhole',c,K.blackhole.pull,K.blackhole.time,'#9c8ee5');
-        for(let i=0;i<K.blackhole.time/K.blackhole.tick;i++)this.later(i*K.blackhole.tick,()=>{for(const t of this.within(c,K.blackhole.pull))this.host.moveTarget?.(t,c.x+(t.x-c.x)*.7,c.z+(t.z-c.z)*.7);});
-        this.later(K.blackhole.time,()=>this.area(c,K.blackhole.radius,K.blackhole.power,0,K.blackhole.lift,'#bc97ed',1.5,'blast'));break;}
-      // ---- Sun knight
-      case 'block':this.statuses.block=K.block.time;this.visual('shield',p,2.3,K.block.time,'#fff3c4');break;
-      case 'knightcharge':this.dash(0,K.knightcharge.speed,K.knightcharge.time,{push:true,then:()=>{
-        const at=this.host.position(),front={x:at.x+d.x*1.5,z:at.z+d.z*1.5},carried=this.action?.hit??new Set<string>();this.visual('crater',front,K.knightcharge.radius,.6,'#fff3c4');
-        for(const t of this.host.targets())if(carried.has(t.id))this.damage(t,K.knightcharge.power,0,K.knightcharge.lift,K.knightcharge.knock);}});break;
-      case 'taunt':for(const e of this.within(p,K.taunt.radius))this.host.status?.(e,'taunt',K.taunt.time);this.statuses.armor=K.taunt.time;this.visual('taunt',p,K.taunt.radius,1,'#ff6a4a');break;
-      case 'holy':{const c=this.spot(K.holy.range,K.holy.fallback,d);this.visual('holy',c,K.holy.radius,K.holy.delay,'#fff1b0');this.later(K.holy.delay,()=>this.area(c,K.holy.radius,K.holy.power,0,K.holy.lift,'#fff1b0',1.5));break;}
-      // ---- Battle robot
-      case 'tank':this.statuses.tank=K.tank.time;this.haste(K.tank.speed,K.tank.time);this.visual('tank',p,1.2,K.tank.time,ELECTRIC_COLOR,angle);this.emit('ring',p,K.tank.reach,ELECTRIC_COLOR,angle,'shock');break;
-      case 'turret':this.summon({kind:'turret',x:p.x+d.x*1.5,z:p.z+d.z*1.5,life:K.turret.life,cooldown:0,orbit:0,facing:angle});this.visual('dust',{x:p.x+d.x*1.5,z:p.z+d.z*1.5},2.2,.8,'#d8c59a');break;
-      case 'missiles':{const list=this.host.targets().filter(t=>t.hp>0&&Math.hypot(t.x-p.x,t.z-p.z)<K.missiles.range+t.radius).sort((a,b)=>Math.hypot(a.x-p.x,a.z-p.z)-Math.hypot(b.x-p.x,b.z-p.z)).slice(0,K.missiles.count);
-        for(let i=0;i<K.missiles.count;i++){const t=list[i%Math.max(1,list.length)],aim=t?Math.atan2(t.x-p.x,t.z-p.z):angle,fan=(i/(K.missiles.count-1)-.5)*1.2;
-          this.shoot('missile',aim+fan,K.missiles.power,t?K.missiles.range+4:3,{burst:K.missiles.radius,...(t?{homing:t.id}:{})});}break;}
-      case 'energyshield':this.statuses.shield=K.energyshield.time;this.host.heal?.(K.energyshield.heal);this.visual('shield',p,2.3,K.energyshield.time,'#6fe8ff');break;
-      // ---- Tyrannosaur
-      case 'devour':{const t=this.nearest(K.devour.reach);if(!t)return false;if(!t.boss&&t.hp/(t.maxHp??t.hp)<K.devour.below){
-        if(this.host.execute)this.host.execute(t,K.devour.heal);
-        else{this.host.hit(t,{amount:t.hp+1,critical:true,stun:0,lift:0,knock:0,direction:d});if(t.hp<=0)this.host.heal?.(K.devour.heal);}
-      }else this.damage(t,K.devour.power,0,0,1);this.visual('bite',p,2.4,.4,'#d4e79a');break;}
-      case 'tail':this.visual('tail',p,K.tail.radius,.4,'#5fbf5a');this.area(p,K.tail.radius,K.tail.power,0,0,'#5fbf5a',K.tail.knock);break;
-      case 'roar':for(const e of this.within(p,K.roar.radius))this.host.status?.(e,'fear',K.roar.time);this.visual('roar',p,K.roar.radius,.8,'#79c487');break;
-      case 'giant':this.statuses.giant=K.giant.time;this.giantStep=0;this.lastStep={...p};this.visual('crater',p,3.2,.8,'#c96a3a');break;
-      // ---- Flower fairy
-      case 'heal':this.visual('heal',p,K.heal.radius,K.heal.time,'#bbffb9');for(let i=0;i<K.heal.time/K.heal.tick;i++)this.later(i*K.heal.tick,()=>{if(Math.hypot(this.host.position().x-p.x,this.host.position().z-p.z)<K.heal.radius)this.host.heal?.(K.heal.perTick);});break;
-      case 'hover':this.statuses.flight=K.hover.time;this.haste(K.hover.speed,K.hover.time);this.visual('lift',p,2.5,.9,'#ffe1ff');break;
-      case 'charm':{const t=this.nearest(K.charm.range);if(!t)return false;this.host.status?.(t,'charm',K.charm.time);this.visual('hearts',t,1,2,'#ff80bd');break;}
-      case 'tree':{const at={x:p.x+d.x*K.tree.ahead,z:p.z+d.z*K.tree.ahead};this.summon({kind:'tree',...at,life:K.tree.life,cooldown:K.tree.cd,orbit:0,facing:angle});
-        for(const t of this.within(at,K.tree.radius))this.host.status?.(t,'stun',K.tree.root);this.visual('roots',at,K.tree.radius,K.tree.root,'#aad487');break;}
-      // ---- Pirate captain
-      case 'cannon':this.summon({kind:'cannon',x:p.x+d.x*1.5,z:p.z+d.z*1.5,life:K.cannon.life,cooldown:0,orbit:0,facing:angle});this.visual('dust',{x:p.x+d.x*1.5,z:p.z+d.z*1.5},2.2,.8,'#d8c59a');break;
-      case 'hook':{const t=this.nearest(K.hook.range);if(!t)return false;this.visual('hook',p,Math.hypot(t.x-p.x,t.z-p.z),.25,'#d6c19b',angle);this.later(.25,()=>{if(t.hp<=0)return;this.host.moveTarget?.(t,p.x+d.x*K.hook.gap,p.z+d.z*K.hook.gap);this.damage(t,K.hook.power);this.host.status?.(t,'slow',K.hook.slow);});break;}
-      case 'parrot':this.summon({kind:'parrot',x:p.x,z:p.z,life:K.parrot.life,cooldown:0,orbit:0,facing:angle});this.visual('poof',p,1.4,.6,'#8ae394');break;
-      case 'broadside':{const c=this.spot(K.broadside.range,K.broadside.fallback,d);for(let i=0;i<K.broadside.count;i++){const a=this.random()*Math.PI*2,r=this.random()*K.broadside.spread,point={x:c.x+Math.cos(a)*r,z:c.z+Math.sin(a)*r};
-        this.later(i*K.broadside.spacing,()=>this.visual('cannonfall',point,K.broadside.radius,K.broadside.delay,'#dca66c'));this.later(i*K.broadside.spacing+K.broadside.delay,()=>this.area(point,K.broadside.radius,K.broadside.power,0,0,'#ff8a3d',2,'blast'));}break;}
-      // ---- Vampire count
-      case 'drain':{const t=this.nearest(K.drain.range);if(!t)return false;for(let i=0;i<K.drain.ticks;i++)this.later(i*K.drain.tick,()=>{if(t.hp<=0)return;const at=this.host.position(),dealt=this.damage(t,K.drain.power);this.leech(dealt*K.drain.heal);this.visual('drain',at,Math.hypot(t.x-at.x,t.z-at.z),K.drain.tick,'#ea7a9c',Math.atan2(t.x-at.x,t.z-at.z));});break;}
-      case 'bats':this.statuses.bats=K.bats.time;this.statuses.invuln=Math.max(this.statuses.invuln??0,K.bats.time);this.haste(K.bats.speed,K.bats.time);this.visual('bats',p,2,K.bats.time,'#6a3d9a');break;
-      case 'batcircle':for(let i=0;i<K.batcircle.count;i++){const a=i/K.batcircle.count*Math.PI*2;this.summon({kind:'bat',x:p.x+Math.cos(a)*2.2,z:p.z+Math.sin(a)*2.2,life:K.batcircle.life,cooldown:i*.12,orbit:a});}this.visual('dust',p,2.6,.8,'#b9a6e8');break;
-      case 'bloodnova':{this.visual('moon',p,K.bloodnova.radius,K.bloodnova.time,'#cf6290');this.statuses.lifesteal=K.bloodnova.time;const targets=this.within(p,K.bloodnova.radius);for(let i=0;i<K.bloodnova.time/K.bloodnova.tick;i++)this.later(i*K.bloodnova.tick,()=>{for(const t of targets)this.damage(t,K.bloodnova.power);});break;}
-      // ---- Snowman
-      case 'snowball':this.shoot('snowball',angle,1,K.snowball.speed*K.snowball.time,{radius:.5,initialRadius:.5,speed:K.snowball.speed,pierce:true,stun:0,slow:K.snowball.slow});break;
-      case 'decoy':{
-        // A snowman decoy: creatures within DECOY.lure m go for it instead of you (SUMMON_HP); when its hit points or
-        // its time run out it bursts for ×2.5 and freezes everything round it (ended()).
-        for(const old of this.allies.filter(a=>a.kind==='snowman'))this.pop(old);
-        const point={x:p.x+d.x*K.decoy.ahead,z:p.z+d.z*K.decoy.ahead};this.summon({kind:'snowman',...point,life:K.decoy.life,cooldown:99,orbit:0,facing:angle});
-        this.visual('poof',point,1.4,.6,'#e4f9ff');this.visual('taunt',point,DECOY.lure,1,'#9fe6ff');break;}
-      case 'icefloor':this.visual('icefield',p,K.icefloor.radius,K.icefloor.time,'#c2f1ff');for(let i=0;i<K.icefloor.time*2;i++)this.later(i*.5,()=>{for(const t of this.within(p,K.icefloor.radius))this.host.status?.(t,'slow',1);const at=this.host.position();if(Math.hypot(at.x-p.x,at.z-p.z)<K.icefloor.radius)this.haste(K.icefloor.speed,.6);});break;
-      case 'iceage':{const targets=this.within(p,K.iceage.radius);for(const t of targets){this.host.status?.(t,'stun',K.iceage.freeze);this.visual('freeze',t,Math.max(.6,t.radius),K.iceage.freeze,'#d0f7ff');}
-        this.visual('iceage',p,K.iceage.radius,2.2,'#d0f7ff');this.later(K.iceage.freeze,()=>{for(const t of targets)this.damage(t,K.iceage.power,0,0,1);});break;}
+      // ---- Superhero (a whirling cape, a paper plane, a comic punch, toy blocks)
+      case 'capewhirl':{const k=K.capewhirl;this.statuses.invuln=Math.max(this.statuses.invuln??0,k.time);this.visual('capewhirl',p,k.radius,k.time,'#ff3b4e');this.every(k.hits,k.time/k.hits,()=>this.area(this.host.position(),k.radius,k.power,0,0,'#ff5a5a',k.knock,undefined,true));break;}
+      case 'paperplane':this.visual('paperplane',p,1.6,K.paperplane.time+.1,'#ffffff',angle);this.dash(K.paperplane.power,K.paperplane.speed,K.paperplane.time);break;
+      case 'comicpow':{const k=K.comicpow;this.visual('comicpow',p,k.length,.8,'#ffd23f',angle);this.later(k.delay,()=>{for(const{target}of this.lane(p,d,k.length,k.width)){this.damage(target,k.power,k.stun,0,k.knock);this.emit('impact',target,1,'#ffd23f');}});break;}
+      case 'blocktower':{const k=K.blocktower,colors=['#ff4b5c','#ffc12e','#2fb8ff','#3fce5b','#b46bff'];this.statuses.armor=Math.max(this.statuses.armor??0,k.guard);this.every(k.count,k.spacing,i=>{const far=k.first+i*k.gap,point={x:p.x+d.x*far,z:p.z+d.z*far};
+        this.visual('toyblock',point,k.radius,k.fall+.6,colors[i%5],angle+i);this.later(k.fall,()=>this.area(point,k.radius,k.power,k.stun,0,colors[i%5],1.5,'dust'));});break;}
+      // ---- Shadow ninja (paper cranes, a paper doll, moon thread, crescents)
+      case 'papercranes':{const k=K.papercranes,list=this.close(k.range).slice(0,k.count);for(let i=0;i<k.count;i++){const t=list[i%Math.max(1,list.length)],fan=(i/(k.count-1)-.5)*1.8;
+        this.shoot('crane',(t?Math.atan2(t.x-p.x,t.z-p.z):angle)+fan,k.power,t?k.range+4:7,{speed:k.speed,radius:.35,...(t?{homing:t.id}:{})});}break;}
+      case 'shadowswap':{const k=K.shadowswap;for(const old of this.allies.filter(a=>a.kind==='doll'))this.pop(old);
+        this.summon({kind:'doll',x:p.x,z:p.z,life:k.life,cooldown:0,orbit:0,facing:angle});this.visual('paperswap',p,1.5,.7,'#8d6bff');this.dash(0,k.speed,k.time);this.statuses.stealth=k.hide;this.haste(k.haste,k.hide);break;}
+      case 'moonthread':{const k=K.moonthread,list=this.close(k.range).slice(0,k.count);if(!list.length)return false;for(const t of list)this.visual('moonthread',p,Math.hypot(t.x-p.x,t.z-p.z),k.delay+k.stun,'#bcd0ff',Math.atan2(t.x-p.x,t.z-p.z));
+        this.later(k.delay,()=>{for(const t of list)if(t.hp>0)this.damage(t,k.power,k.stun);});break;}
+      case 'crescentdance':{const k=K.crescentdance,list=this.close(k.radius);if(!list.length)return false;const n=Math.min(k.hits,list.length*k.each);this.statuses.invuln=Math.max(this.statuses.invuln??0,n*k.gap+.3);this.visual('paperswap',p,1.5,.6,'#5b6bff');
+        this.every(n,k.gap,i=>{const t=list[i%list.length];if(t.hp<=0)return;this.visual('moonslash',t,1.7,.34,'#bcd0ff',angle+i*2.4);this.damage(t,k.power,.2);},.1);break;}
+      // ---- Archmage (stars in orbit, a page of a book, upside down, a constellation)
+      case 'orbitstars':{const k=K.orbitstars;this.visual('orbitstars',p,k.radius,k.time,'#ffd84a');this.circle('star',k,age=>Array.from({length:k.count},(_,i)=>orbit(i,k.count,age,k.spin,k.radius)));break;}
+      case 'pageturn':{const k=K.pageturn;this.visual('page',p,k.radius,k.delay+.1,'#7a5cff',angle);this.portal(d.x*k.distance,d.z*k.distance);air?.arrive?.();this.statuses.invuln=Math.max(this.statuses.invuln??0,k.guard);this.visual('page',this.host.position(),1.2,.5,'#7a5cff',angle);
+        this.later(k.delay,()=>{for(const t of this.within(p,k.radius))this.host.status?.(t,'slow',k.slow);this.area(p,k.radius,k.power,0,0,'#7a5cff',1,'inkburst');});break;}
+      case 'upsidedown':{const k=K.upsidedown,c=this.spot(k.range,k.fallback,d);this.visual('upsidedown',c,k.radius,k.time+.3,'#c06bff');for(const t of this.within(c,k.radius)){this.damage(t,.3,0,k.lift);this.host.status?.(t,'stun',k.time);}
+        this.later(k.time,()=>this.area(c,k.radius,k.power,.2,0,'#c06bff',1,'crater'));break;}
+      case 'constellation':{const k=K.constellation,c=this.spot(k.range,k.fallback,d);this.visual('constellation',c,k.radius,k.delay+.6,'#8fb0ff');this.later(k.delay,()=>this.area(c,k.radius,k.power,k.stun,0,'#ffe27a',1.2));break;}
+      // ---- Sun knight (a lance of light, a leap, a banner, the sunrise)
+      case 'sunlance':{const k=K.sunlance;this.visual('sunlance',p,k.length,.55,'#ffc12e',angle);this.later(k.delay,()=>{for(const{target}of this.lane(p,d,k.length,k.width)){this.damage(target,k.power,.2,0,1.5);this.emit('impact',target,.9,'#ffd23f');}});break;}
+      case 'sunleap':{const k=K.sunleap;this.visual('sunleap',p,2,k.time+.1,'#ffc12e',angle);this.dash(0,k.speed,k.time,{then:()=>this.area(this.host.position(),k.radius,k.power,k.stun,k.lift,'#ffc12e',k.knock,'crater')});break;}
+      case 'sunbanner':{const k=K.sunbanner;this.visual('sunbanner',p,k.radius,k.time,'#ffb52e',angle);this.every(k.time,1,()=>{if(this.standsIn(p,k.radius)){this.statuses.armor=1.1;this.host.heal?.(k.heal);}for(const t of this.within(p,k.radius))this.damage(t,k.burn);});break;}
+      case 'sunrise':{const k=K.sunrise;this.visual('sunrise',p,k.radius,k.rings*k.gap+.7,'#ffb52e');this.every(k.rings,k.gap,()=>{for(const t of this.within(p,k.radius))this.host.status?.(t,'blind',k.blind);this.area(p,k.radius,k.power,0,0,'#ffc12e',1);this.host.heal?.(k.heal);},.2);break;}
+      // ---- Battle robot (flying gears, magnet hands, a wind-up key, a toy train)
+      case 'flyinggears':{const k=K.flyinggears;for(let i=0;i<k.count;i++)this.shoot('gear',angle+(i-(k.count-1)/2)*k.fan,k.power,k.range,{speed:k.speed,radius:k.size,pierce:true,back:'out'});break;}
+      case 'magnethands':{const k=K.magnethands;this.visual('magnet',p,k.range,k.delay+.4,'#ff4b5c',angle);this.later(k.delay,()=>{for(const t of this.within(p,k.range)){const x=t.x-p.x,z=t.z-p.z,l=Math.hypot(x,z);if(l>0&&(x*d.x+z*d.z)/l<k.cone)continue;
+        const to=Math.min(l,k.gap+t.radius);if(l>0)this.host.moveTarget?.(t,p.x+x/l*to,p.z+z/l*to);this.damage(t,k.power,k.stun);this.emit('impact',t,.8,ELECTRIC_COLOR,angle,'shock');}});break;}
+      case 'windup':{const k=K.windup;this.statuses.rally=k.time;this.statuses.armor=k.time;this.haste(k.haste,k.time);this.visual('windup',p,1.5,k.time,'#ffc24a',angle);
+        this.every(Math.floor(k.time/k.zap),k.zap,()=>{const t=this.nearest(k.range);if(!t)return;const at=this.host.position();this.visual('bolt',at,Math.hypot(t.x-at.x,t.z-at.z),.25,ELECTRIC_COLOR,Math.atan2(t.x-at.x,t.z-at.z));this.damage(t,k.power);this.emit('impact',t,.6,ELECTRIC_COLOR,angle,'shock');},.3);break;}
+      case 'toytrain':{const k=K.toytrain;this.host.heal?.(k.heal);this.visual('toytrain',p,k.radius,k.time,'#ff4b5c');this.circle('train',k,age=>Array.from({length:k.cars},(_,i)=>orbit(0,1,age-i*k.space/k.spin,k.spin,k.radius)));break;}
+      // ---- Tyrannosaur (a bone boomerang, a tail like a spring, big stomps, the little ones)
+      case 'bonerang':{const k=K.bonerang;this.shoot('bone',angle,k.power,k.range,{speed:k.speed,radius:k.size,pierce:true,back:'out'});break;}
+      case 'tailspring':{const k=K.tailspring;this.visual('tailspring',p,1.6,.6,'#5fcf4a',angle);this.dash(0,k.speed,k.time,{then:()=>this.area(this.host.position(),k.radius,k.power,0,.5,'#8fdc4a',k.knock,'stomp')});break;}
+      case 'bigstomps':{const k=K.bigstomps;this.host.heal?.(k.heal);this.every(k.count,k.gap,i=>this.area(this.host.position(),k.radius,k.power,i===k.count-1?k.stun:0,0,'#e08a3a',1.5,'stomp'),.1);break;}
+      case 'stampede':{const k=K.stampede;this.visual('stampede',p,k.length,k.rows*k.gap+k.length/k.speed,'#7ad45a',angle);this.every(k.rows,k.gap,()=>{for(const{target,along}of this.lane(p,d,k.length,k.width))this.later(Math.max(0,along)/k.speed,()=>{if(target.hp<=0)return;this.damage(target,k.power,.1,0,k.knock);this.emit('impact',target,.8,'#d8c59a');});},.1);break;}
+      // ---- Flower fairy (pollen, tulips, bells, a garden)
+      case 'pollen':{const k=K.pollen;this.visual('pollen',p,k.radius,k.time,'#ffd23f');this.every(k.time/k.tick,k.tick,()=>{if(this.standsIn(p,k.radius))this.host.heal?.(k.heal);for(const t of this.within(p,k.radius)){this.damage(t,k.power);this.host.status?.(t,'slow',k.slow);}});break;}
+      case 'tuliphop':{const k=K.tuliphop,bloom=()=>{const at={...this.host.position()};this.visual('tulip',at,k.radius,1,'#ff5aa5');this.area(at,k.radius,k.power,0,.4,'#ff7ab8',1.5,undefined,true);};bloom();this.dash(0,k.speed,k.time,{then:bloom});break;}
+      case 'lullaby':{const k=K.lullaby;this.host.heal?.(k.heal);this.visual('lullaby',p,k.radius,1.6,'#a58bff');for(const t of this.within(p,k.radius))this.host.status?.(t,t.boss?'slow':'stun',k.sleep);break;}
+      case 'secretgarden':{const k=K.secretgarden;this.visual('garden',p,k.radius,k.time,'#ffd23f');this.every(k.time/k.tick,k.tick,i=>{if(this.standsIn(p,k.radius))this.host.heal?.(k.heal);
+        const t=this.within(p,k.range).sort((a,b)=>Math.hypot(a.x-p.x,a.z-p.z)-Math.hypot(b.x-p.x,b.z-p.z))[0];if(!t)return;const o=orbit(i%5,5,0,0,k.radius*.8),from={x:p.x+o.x,z:p.z+o.z};
+        this.shoot('seed',Math.atan2(t.x-from.x,t.z-from.z),k.power,k.range*2,{...from,homing:t.id,summoned:true});},.4);break;}
+      // ---- Pirate captain (a treasure chest, a bathtub, a whirlpool, the kraken)
+      case 'treasure':{const k=K.treasure,c=this.spot(k.range,k.fallback,d);this.visual('treasure',p,Math.hypot(c.x-p.x,c.z-p.z),k.flight,'#ffc12e',Math.atan2(c.x-p.x,c.z-p.z));this.later(k.flight,()=>{this.area(c,k.radius,k.power,.3,.6,'#ffc12e',1.5,'coins');for(const t of this.within(c,k.radius))this.marked.set(t.id,k.mark);});break;}
+      case 'bathtub':{const k=K.bathtub;this.visual('bathtub',p,1.8,k.time+.15,'#7fd0ff',angle);this.dash(k.power,k.speed,k.time,{then:()=>{const at={...this.host.position()};this.area(at,k.radius,k.splash,0,0,'#6fcfff',2,'splash');for(const t of this.within(at,k.radius))this.host.status?.(t,'slow',k.slow);}});break;}
+      case 'whirlpool':{const k=K.whirlpool,c=this.spot(k.range,k.fallback,d);this.visual('whirlpool',c,k.radius,k.time+.3,'#2fb8ff');this.every(k.time/k.tick,k.tick,()=>{for(const t of this.within(c,k.radius)){this.host.moveTarget?.(t,t.x+(c.x-t.x)*k.pull,t.z+(c.z-t.z)*k.pull);this.damage(t,k.power);this.host.status?.(t,'slow',k.slow);}},.2);break;}
+      case 'kraken':{const k=K.kraken,c=this.spot(k.range,k.fallback,d);this.every(k.count,k.spacing,i=>{const o=orbit(i*5%k.count,k.count,0,0,k.ring),point={x:c.x+o.x,z:c.z+o.z};this.visual('tentacle',point,k.radius,k.rise+.7,'#a05af0',Math.atan2(-o.x,-o.z));this.later(k.rise,()=>this.area(point,k.radius,k.power,k.stun,0,'#6fcfff',.5,'splash'));});break;}
+      // ---- Vampire count (tomatoes, a cape, the evening mist, a waltz)
+      case 'tomato':{const k=K.tomato,list=this.close(k.range);this.every(k.count,k.gap,i=>{const t=list[i%Math.max(1,list.length)],at=this.host.position();this.shoot('tomato',t?Math.atan2(t.x-at.x,t.z-at.z):angle,k.power,t?k.range+2:8,{speed:k.speed,radius:.35,burst:k.radius,pop:'splat',mend:k.heal,...(t?{homing:t.id}:{})});});break;}
+      case 'capecocoon':{const k=K.capecocoon;this.statuses.invuln=Math.max(this.statuses.invuln??0,k.time);this.host.heal?.(k.heal);this.visual('cocoon',p,1.3,k.time,'#b0203a');this.later(k.time,()=>this.area(this.host.position(),k.radius,k.power,0,0,'#ff3b5e',k.knock,'roses'));break;}
+      case 'eveningmist':{const k=K.eveningmist;this.haste(k.haste,k.time);this.every(Math.floor(k.time/k.drop),k.drop,()=>{const at={...this.host.position()};this.visual('mist',at,k.radius,k.stay,'#b06bff');
+        this.every(Math.floor(k.stay/k.tick),k.tick,()=>{for(const t of this.within(at,k.radius))if(this.fresh('mist'+t.id,k.tick*.9)){this.damage(t,k.power);this.host.status?.(t,'slow',k.slow);}});});break;}
+      case 'midnightwaltz':{const k=K.midnightwaltz;this.visual('waltz',p,k.radius,k.beats*k.gap,'#ff5a7a');this.every(k.beats,k.gap,()=>{this.area(p,k.radius,k.power,0,0,'#ff5a7a',.4,'roses');if(this.standsIn(p,k.radius))this.host.heal?.(k.heal);},.3);break;}
+      // ---- Snowman (carrots, a sled, a snow angel, a snow globe)
+      case 'carrots':{const k=K.carrots;for(let i=0;i<k.count;i++)this.shoot('carrot',angle+(i-(k.count-1)/2)*k.fan,k.power,k.range,{speed:k.speed,radius:k.size,pierce:true});break;}
+      case 'sled':{const k=K.sled;this.visual('sled',p,1.6,k.time+.15,'#ff4b5c',angle);this.dash(k.power,k.speed,k.time,{then:()=>this.trail('icepath',p,k.trail,k.width,.5,'#9fe8ff',t=>this.host.status?.(t,'slow',k.slow))});break;}
+      case 'snowangel':{const k=K.snowangel;this.visual('snowangel',p,k.radius,1.8,'#bff0ff',angle);this.host.heal?.(k.heal);for(const t of this.within(p,k.radius)){this.damage(t,k.power);this.host.status?.(t,'stun',k.freeze);}break;}
+      case 'snowglobe':{const k=K.snowglobe;this.visual('snowglobe',p,k.radius,k.time+.4,'#bff0ff');this.every(k.time/k.tick,k.tick,()=>{for(const t of this.within(p,k.radius)){this.damage(t,k.power);this.host.status?.(t,'slow',k.slow);}});this.later(k.time,()=>this.area(p,k.radius,k.finale,k.stun,.8,'#9fe8ff',1.5));break;}
       // ---- Army soldier (toy-box drill: cork popgun, sandbags, a signal flare, parachute supply crates)
       case 'popgun':for(let i=0;i<K.popgun.count;i++)this.shoot('cork',angle+(i/(K.popgun.count-1)-.5)*K.popgun.spread,K.popgun.power,K.popgun.range);this.visual('poof',{x:p.x+d.x*.9,z:p.z+d.z*.9},.8,.4,'#f3e2bd');break;
       case 'sandbag':for(const old of this.allies.filter(a=>a.kind==='sandbag'))this.pop(old);this.statuses.cover=K.sandbag.time;this.coverAt={...p};this.summon({kind:'sandbag',x:p.x,z:p.z,life:K.sandbag.time,cooldown:99,orbit:0,facing:angle});this.visual('dust',p,K.sandbag.radius,.8,'#d8c59a');for(const t of this.within(p,K.sandbag.radius))this.damage(t,K.sandbag.power,0,0,K.sandbag.knock);break;
@@ -675,11 +666,8 @@ export class CombatSimulation {
           this.damage(t,K.lasso.power,0,0,0);const to=Math.max(Math.min(l,K.lasso.gap+t.radius),l-K.lasso.pull);if(l>0)this.host.moveTarget?.(t,p.x+x/l*to,p.z+z/l*to);this.host.status?.(t,'stun',K.lasso.bind);}
         break;}
       case 'dawnglow':this.statuses.shield=K.dawnglow.time;this.statuses.cheer=K.dawnglow.cheerTime;this.host.heal?.(K.dawnglow.heal);this.visual('shield',p,2.3,K.dawnglow.time,'#ff9d6e');break;
-      case 'sparklestep':{const from={...p};this.dash(0,K.sparklestep.speed,K.sparklestep.time,{then:()=>{
-        // The sparkles stay where the step went: creatures on that line are slowed and stung until they fade.
-        const to={...this.host.position()},length=Math.hypot(to.x-from.x,to.z-from.z);if(length<.5)return;
-        this.host.effect({x:(from.x+to.x)/2,z:(from.z+to.z)/2,kind:'cast',look:'sparkle',radius:length/2,duration:K.sparklestep.trail,color:'#ffd84a',facing:Math.atan2(to.x-from.x,to.z-from.z)});
-        for(let i=0;i<K.sparklestep.trail/K.sparklestep.tick;i++)this.later(i*K.sparklestep.tick,()=>{for(const t of this.host.targets())if(t.hp>0&&distanceToSegment(t,from,to)<=K.sparklestep.width+t.radius){this.damage(t,K.sparklestep.power,0,0,0);this.host.status?.(t,'slow',K.sparklestep.slow);}});}});break;}
+      // The sparkles stay where the step went: creatures on that line are slowed and stung until they fade.
+      case 'sparklestep':{const k=K.sparklestep;this.dash(0,k.speed,k.time,{then:()=>this.trail('sparkle',p,k.trail,k.width,k.tick,'#ffd84a',t=>{this.damage(t,k.power,0,0,0);this.host.status?.(t,'slow',k.slow);})});break;}
       case 'starshower':{const c={...p};for(let i=0;i<K.starshower.count;i++){const a=angle+i/K.starshower.count*Math.PI*2,point={x:c.x+Math.sin(a)*K.starshower.ring,z:c.z+Math.cos(a)*K.starshower.ring},at=i*K.starshower.spacing;
           this.later(at,()=>this.visual('starlet',point,K.starshower.radius,K.starshower.fall,i%2?'#ff8a7a':'#ffd84a'));this.later(at+K.starshower.fall,()=>this.area(point,K.starshower.radius,K.starshower.power,0,0,'#ffd84a',1));}
         this.later(K.starshower.fall+K.starshower.count*K.starshower.spacing+K.starshower.finale,()=>this.area(c,K.starshower.finalRadius,K.starshower.finalPower,K.starshower.stun,0,'#ffd84a',1.2,'goldstar'));break;}
@@ -773,7 +761,7 @@ export class CombatSimulation {
   private surgeShot(damage:number,boss:boolean,ownerId:string|undefined,x:number,z:number){
     const s=this.surge;if(!(s.reflects>0)||!s.big(s.slot)||!(damage>0))return 0;const pet=this.petAt(s.slot),hero=this.host.position();if(!pet||Math.hypot(pet.x-hero.x,pet.z-hero.z)>PET_RULES.leash)return 0;
     const cut=guardCut(damage,Infinity,boss,damage,0);if(cut<=0)return 0;s.reflects--;const owner=ownerId?this.host.targets().find(t=>t.id===ownerId&&t.hp>0):undefined;
-    if(owner)this.later(Math.min(2,Math.hypot(owner.x-x,owner.z-z)/DZ.block.speed),()=>{if(owner.hp>0)this.surgeOps?.hit(owner,SURGE.reflect,.2,1);});
+    if(owner)this.later(Math.min(2,Math.hypot(owner.x-x,owner.z-z)/RETURN_SPEED),()=>{if(owner.hp>0)this.surgeOps?.hit(owner,SURGE.reflect,.2,1);});
     this.surgeOps??=this.makeSurgeOps();this.host.surged?.({slot:s.slot,phase:'big',sig:s.sig!,x,z,reflect:true,tx:owner?.x??x,tz:owner?.z??z,...(owner?{boss:owner.id}:{})});return cut;
   }
   /** A creature's hit while a pet is big: a shot goes back (return fire) or the next hit is soaked (bulwark). Returns what it took off. */
@@ -794,9 +782,7 @@ export class CombatSimulation {
   }
   update(dt:number,active=true){
     if(!active||!Number.isFinite(dt)||dt<=0)return;this.time+=dt;
-    const position=this.host.position(),moved=this.host.moving?.()??(!!this.lastStep&&Math.hypot(position.x-this.lastStep.x,position.z-this.lastStep.z)>dt);
-    if(this.statuses.giant>0){this.giantStep-=dt;if(moved&&this.giantStep<=0&&!this.lift){this.giantStep=.45;this.area(position,2.5,.7,0,0,'#c96a3a',2,'crater');}}
-    this.lastStep={...position};
+    const position=this.host.position();
     // Each pet slot shoots on its own cooldown (pet-slots.ts): two pets are two independent shooters.
     // The morning glow (dz_dawnstar) cheers the pets on: their cooldowns run faster while it lasts.
     const petDt=dt*((this.statuses.cheer??0)>0?1+DZ.dawnglow.cheer:1);
@@ -813,12 +799,9 @@ export class CombatSimulation {
       // A dash that a wind-up started on this very step (the Rush) begins moving on the next one, so it covers its length exactly.
       const from={...this.host.position()},remaining=a.started>=this.time?0:Math.max(0,Math.min(dt,a.until-(this.time-dt)));this.host.move(a.direction.x*a.speed*remaining,a.direction.z*a.speed*remaining);
       const to=this.host.position();this.emit('trail',to,.7,'#e9fbff');
-      if(a.push){for(const t of this.within(to,DZ.knightcharge.grab)){a.hit.add(t.id);if(!t.boss)this.host.moveTarget?.(t,to.x+a.direction.x*1.6,to.z+a.direction.z*1.6);}}
-      else if(a.multiplier>0)for(const t of this.host.targets())if(t.hp>0&&!a.hit.has(t.id)&&distanceToSegment(t,from,to)<1.2+t.radius){a.hit.add(t.id);this.damage(t,a.multiplier,.3,0,3);}
+      if(a.multiplier>0)for(const t of this.host.targets())if(t.hp>0&&!a.hit.has(t.id)&&distanceToSegment(t,from,to)<1.2+t.radius){a.hit.add(t.id);this.damage(t,a.multiplier,.3,0,3);}
     }if(this.time>=a.until){a.then?.();if(this.action===a)this.action=null;}}
-    // Tank mode rams every creature it touches, each at most once per DZ.tank.rehit s.
-    if((this.statuses.tank??0)>0){const at=this.host.position();for(const t of this.within(at,DZ.tank.reach)){const key='tank:'+t.id;if((this.rehits.get(key)??-1)>this.time)continue;this.rehits.set(key,this.time+DZ.tank.rehit);this.damage(t,DZ.tank.power,0,DZ.tank.lift,DZ.tank.knock);this.emit('ring',t,DZ.tank.reach,ELECTRIC_COLOR,this.host.facing(),'shock');}}
-    for(let i=this.allies.length-1;i>=0;i--){const ally=this.allies[i];if(!ally)continue;ally.life-=dt;ally.cooldown-=dt;if(ally.hurt)ally.hurt=Math.max(0,ally.hurt-dt);if(ally.life<=0){this.allies.splice(i,1);this.ended(ally);continue;}if(ally.kind==='snowman'||ally.kind==='sandbag')continue;
+    for(let i=this.allies.length-1;i>=0;i--){const ally=this.allies[i];if(!ally)continue;ally.life-=dt;ally.cooldown-=dt;if(ally.hurt)ally.hurt=Math.max(0,ally.hurt-dt);if(ally.life<=0){this.allies.splice(i,1);this.ended(ally);continue;}
       if(ally.kind==='lighthouse'){
         // The beam turns DZ.lighthouse.turn rad/s; a creature it sweeps over (within reach) is hit and dazzled, at most once per rehit.
         const L=DZ.lighthouse;ally.facing=(ally.facing??0)+dt*L.turn;const beam=direction(ally.facing);
@@ -826,34 +809,19 @@ export class CombatSimulation {
           const off=Math.abs(Math.atan2(x*beam.z-z*beam.x,x*beam.x+z*beam.z)),key=ally.id+':'+t.id;
           if(off>L.width+Math.atan2(t.radius,l)||(this.rehits.get(key)??-1)>this.time)continue;
           this.rehits.set(key,this.time+L.rehit);this.summonHit=true;this.damage(t,L.power);this.emit('impact',t,.9,'#fff4b0');this.summonHit=false;this.host.status?.(t,'blind',L.blind);}
-        continue;
       }
-      const home=this.host.position(),targets=this.host.targets().filter(t=>t.hp>0&&Math.hypot(t.x-ally.x,t.z-ally.z)<13&&(ally.kind!=='clone'||Math.hypot(t.x-home.x,t.z-home.z)<DECOY.range+DZ.clones.reach+t.radius)).sort((a,b)=>Math.hypot(a.x-ally.x,a.z-ally.z)-Math.hypot(b.x-ally.x,b.z-ally.z)),target=targets[0];
-      if(ally.kind==='bat'){const p=this.host.position();ally.x=p.x+Math.cos(this.time*3+ally.orbit)*2.2;ally.z=p.z+Math.sin(this.time*3+ally.orbit)*2.2;}
-      if(!target){if(ally.kind==='parrot'||ally.kind==='clone'){const p=this.host.position(),gap=Math.hypot(p.x-ally.x,p.z-ally.z),near=ally.kind==='clone'?DZ.clones.ring+.4:1.5;if(gap>near){const step=Math.min(gap-near+.3,dt*(ally.kind==='parrot'?DZ.parrot.speed:8));ally.x+=(p.x-ally.x)/gap*step;ally.z+=(p.z-ally.z)/gap*step;ally.facing=Math.atan2(p.x-ally.x,p.z-ally.z);}}continue;}
-      const distance=Math.hypot(target.x-ally.x,target.z-ally.z),angle=Math.atan2(target.x-ally.x,target.z-ally.z);ally.facing=angle;
-      const reach=ally.kind==='clone'?DZ.clones.reach:ally.kind==='parrot'?DZ.parrot.reach:ally.kind==='tree'?DZ.tree.radius:1.6;
-      if((ally.kind==='clone'||ally.kind==='parrot')&&distance>target.radius+reach*.85){const step=Math.min(distance-target.radius-reach*.8,dt*(ally.kind==='parrot'?DZ.parrot.speed:8));ally.x+=Math.sin(angle)*step;ally.z+=Math.cos(angle)*step;
-        // Clones keep close: never more than DECOY.range m from you (online the server shares them only that near).
-        if(ally.kind==='clone'){const p=this.host.position(),gx=ally.x-p.x,gz=ally.z-p.z,g=Math.hypot(gx,gz),max=DECOY.range-.3;if(g>max){ally.x=p.x+gx/g*max;ally.z=p.z+gz/g*max;}}}
-      if(ally.cooldown>0)continue;
-      if(ally.kind==='turret'||ally.kind==='cannon'){const T=ally.kind==='turret'?DZ.turret:DZ.cannon;if(distance>T.range+target.radius)continue;this.shoot(ally.kind==='turret'?'volt':'cannonball',angle,T.power,T.range+1,{x:ally.x,z:ally.z,explosion:ally.kind==='cannon'?2:0,summoned:true});ally.cooldown=T.cd;this.emit('cast',ally,.6,ally.kind==='turret'?ELECTRIC_COLOR:'#d2b9ff');}
-      else if(distance<target.radius+reach){
-        if(ally.kind==='tree'){this.summonHit=true;this.damage(target,DZ.tree.power,0,0,.5);this.emit('ring',ally,DZ.tree.radius,'#8dff8a');this.summonHit=false;ally.cooldown=DZ.tree.cd;continue;}
-        const power=ally.kind==='bat'?DZ.batcircle.power:ally.kind==='parrot'?DZ.parrot.power:DZ.clones.power;
-        this.summonHit=true;this.damage(target,power,.1);this.summonHit=false;ally.cooldown=ally.kind==='parrot'?DZ.parrot.cd:ally.kind==='clone'?DZ.clones.cd:.7;this.tagged('summon',()=>this.emit('arc',ally,1,ally.kind==='parrot'?'#ff5a4a':'#c6b2ee',angle));
-        if(ally.kind==='bat')this.leech(DZ.batcircle.heal*(this.host.stats().maxHp??100));if(ally.kind==='parrot'&&target.hp>0)this.marked.set(target.id,DZ.parrot.mark);}
     }
-    for(let i=this.projectiles.length-1;i>=0;i--){const shot=this.projectiles[i];if(shot.kind==='snowball')shot.radius=Math.min(2.6,shot.radius+DZ.snowball.grow*dt);if(shot.homing){const target=this.host.targets().find(t=>t.id===shot.homing&&t.hp>0);if(target){const a=Math.atan2(target.x-shot.x,target.z-shot.z),old=Math.atan2(shot.direction.x,shot.direction.z),turn=Math.atan2(Math.sin(a-old),Math.cos(a-old));shot.direction=direction(old+Math.max(-dt*5,Math.min(dt*5,turn)));}}const from={x:shot.x,z:shot.z},step=Math.min(shot.speed*dt,shot.remaining),to={x:shot.x+shot.direction.x*step,z:shot.z+shot.direction.z*step};
-      if(this.host.clearShot&&!this.host.clearShot(from,to)){this.tagged(shot.helper?'pet':shot.summoned?'summon':shot.basic?'shot':'skill',()=>{if(shot.burst)this.burst(shot,from);else this.emit('impact',from,.4,shot.color);});this.projectiles.splice(i,1);continue;}
+    for(let i=this.projectiles.length-1;i>=0;i--){const shot=this.projectiles[i];if(shot.back==='home'){const p=this.host.position(),x=p.x-shot.x,z=p.z-shot.z,l=Math.hypot(x,z);if(l<.8){this.projectiles.splice(i,1);continue;}shot.direction={x:x/l,z:z/l};}else if(shot.homing){const target=this.host.targets().find(t=>t.id===shot.homing&&t.hp>0);if(target){const a=Math.atan2(target.x-shot.x,target.z-shot.z),old=Math.atan2(shot.direction.x,shot.direction.z),turn=Math.atan2(Math.sin(a-old),Math.cos(a-old));shot.direction=direction(old+Math.max(-dt*5,Math.min(dt*5,turn)));}}const from={x:shot.x,z:shot.z},step=Math.min(shot.speed*dt,shot.remaining),to={x:shot.x+shot.direction.x*step,z:shot.z+shot.direction.z*step};
+      if(shot.back!=='home'&&this.host.clearShot&&!this.host.clearShot(from,to)){if(shot.back){this.turnBack(shot);continue;}this.tagged(shot.helper?'pet':shot.summoned?'summon':shot.basic?'shot':'skill',()=>{if(shot.burst)this.burst(shot,from);else this.emit('impact',from,.4,shot.color);});this.projectiles.splice(i,1);continue;}
       shot.x=to.x;shot.z=to.z;shot.remaining-=step;let consumed=false;
       const focus=shot.helper?this.host.focus?.():undefined,targets=this.host.targets().filter(t=>t.hp>0&&!shot.hit.has(t.id)&&distanceToSegment(t,from,to)<=t.radius+shot.radius&&(!shot.helper||this.crew.engaged(t,focus,this.time))/* a pet's shot passes a peaceful creature by */).sort((a,b)=>Math.hypot(a.x-from.x,a.z-from.z)-Math.hypot(b.x-from.x,b.z-from.z));
       this.helperShot=!!shot.helper;this.summonHit=!!shot.summoned;const oldTag=this.tag;this.tag=shot.helper?'pet':shot.summoned?'summon':shot.basic?'shot':'skill';for(const target of targets){shot.hit.add(target.id);
         if(shot.burst){this.burst(shot,{x:target.x,z:target.z});consumed=true;break;}
-        // The rolling snowball hits harder as it grows: ×(1 + its radius), and knocks creatures aside.
-        this.damage(target,shot.kind==='snowball'?shot.multiplier*(1+shot.radius):shot.multiplier,shot.stun,shot.lift,shot.kind==='snowball'?3:1);if(shot.slow)this.host.status?.(target,'slow',shot.slow);
+        this.damage(target,shot.multiplier,shot.stun,shot.lift,1);if(shot.slow)this.host.status?.(target,'slow',shot.slow);
         const look=ELECTRIC_SHOTS.has(shot.kind)?'shock' as const:shot.explosion?'blast' as const:undefined;this.emit('impact',target,shot.radius+.3,shot.color,this.host.facing(),look);if(shot.explosion)this.area(target,shot.explosion,shot.multiplier*.6,shot.stun,0,shot.color,1.2,look);if(!shot.pierce){consumed=true;break;}}
-      if(!consumed&&shot.remaining<=0&&shot.burst)this.burst(shot,to);this.helperShot=false;this.summonHit=false;this.tag=oldTag;if(consumed||shot.remaining<=0)this.projectiles.splice(i,1);
+      if(!consumed&&shot.remaining<=0&&shot.burst)this.burst(shot,to);this.helperShot=false;this.summonHit=false;this.tag=oldTag;if(!consumed&&shot.remaining<=0&&shot.back==='out')this.turnBack(shot);else if(consumed||shot.remaining<=0)this.projectiles.splice(i,1);
     }
   }
+  /** A boomerang turns round: it may strike everyone again on its way home. */
+  private turnBack(shot:Projectile){shot.back='home';shot.remaining=40;shot.hit.clear();}
 }

@@ -10,9 +10,8 @@ const verts = (g: T.Object3D) => { let n = 0; g.traverse(o => { if (o instanceof
 const emitted = () => {
   const src = readFileSync(new URL('../src/combat.ts', import.meta.url), 'utf8'), kinds = new Set<string>();
   for (const m of src.matchAll(/shoot\('([a-z]+)'/g)) kinds.add(m[1]);
-  for (const m of src.matchAll(/'(rocket|missile)'/g)) kinds.add(m[1]);
   for (const m of src.matchAll(/(?:nova'\?'|\?)'(spike|ice)'/g)) kinds.add(m[1]);
-  ['fire', 'ice', 'rainbow', 'bubble', 'arrow', 'boulder', 'snowball', 'fireball', 'bigbubble'].forEach(k => kinds.add(k));
+  ['fire', 'ice', 'rainbow', 'bubble', 'arrow', 'fireball', 'bigbubble'].forEach(k => kinds.add(k));
   return [...kinds];
 };
 test('every emitted shot kind maps to a defined look, and only the plain pea is a bead', () => {
@@ -29,12 +28,11 @@ test('makeShot builds a pooled-size group within the vertex budget for every kin
   }
 });
 test('shots share geometries and materials between instances', () => {
-  const a = makeShot('rocket', .22, '#ff985f'), b = makeShot('rocket', .22, '#ff985f'), geos = (g: T.Group) => { const s = new Set<T.BufferGeometry>(); g.traverse(o => { if (o instanceof T.Mesh) s.add(o.geometry); }); return s; };
+  const a = makeShot('gear', .55, '#ffc24a'), b = makeShot('gear', .55, '#ffc24a'), geos = (g: T.Group) => { const s = new Set<T.BufferGeometry>(); g.traverse(o => { if (o instanceof T.Mesh) s.add(o.geometry); }); return s; };
   for (const geo of geos(a)) assert.ok(geos(b).has(geo));
 });
 test('allies build within budget and animate without throwing', () => {
-  for (const k of ['clone', 'turret', 'cannon', 'bat', 'snowman'] as const) { const m = makeSummon(k); assert.ok(verts(m) <= 4000, k + ' ' + verts(m)); animateSummon(m, k, 1.7); }
-  assert.ok(makeSummon('turret').getObjectByName('spinner') && makeSummon('turret').getObjectByName('flash'));
+  for (const k of ['doll', 'lighthouse', 'sandbag'] as const) { const m = makeSummon(k); assert.ok(verts(m) <= (k === 'sandbag' ? 8000 /* a wall of eighteen bags */ : 4000), k + ' ' + verts(m)); animateSummon(m, k, 1.7); }
 });
 test('water and dragon crescents turn to face their flight, so they bulge forward', () => {
   for (const kind of ['wave', 'dragon']) {

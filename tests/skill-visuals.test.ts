@@ -3,11 +3,13 @@ import assert from 'node:assert/strict';
 import * as T from 'three';
 import { CombatSimulation, DISGUISE_KITS, DISGUISE_LOOKS, DZ, type CombatEffect, type CombatTarget } from '../src/combat.ts';
 import { DISGUISE_INFO } from '../src/skill-info.ts';
-import { DisguiseFx } from '../src/disguise-fx.ts';
-import { BLAST_CORE, BLAST_POP, LOOKS, LOOK_LIFE, MAX_PER_CAST, type Painter, type Shape } from '../src/skill-visuals.ts';
+import { DisguiseFx, MAX_PER_CAST } from '../src/disguise-fx.ts';
+import { CARD, type CardKind } from '../src/glow-cards.ts';
+import * as VISUALS from '../src/skill-visuals.ts';
 import { CombatView, TRAIL_GROW } from '../src/combat-view.ts';
 import { BEAM_OPACITY } from '../src/summon-art.ts';
 
+const { BLAST_CORE, BLAST_POP, LOOKS, LOOK_LIFE } = VISUALS;
 const host = { ground: () => 0, explorerAt: () => null };
 function arena() {
   const p = { x: 0, z: 0 }, effects: CombatEffect[] = [];
@@ -16,6 +18,8 @@ function arena() {
     move: (x, z) => { p.x += x; p.z += z; }, moveTarget: (t, x, z) => { t.x = x; t.z = z; }, hit: (t, h) => { t.hp -= h.amount; return h.amount; }, effect: e => effects.push(e), status: () => {}, heal: () => {} }, () => .5);
   return { sim, effects };
 }
+
+const solids = (fx: DisguiseFx) => fx.root.children.filter(c => c instanceof T.InstancedMesh) as T.InstancedMesh[];
 
 test('every look has a builder and a sane life', () => {
   for (const look of DISGUISE_LOOKS) assert.equal(typeof LOOKS[look], 'function', look);
@@ -28,58 +32,67 @@ test('every look an emitted effect carries is drawn by DisguiseFx', () => {
   for (let i = 0; i < 3; i++) run(s => s.skill(i, 'fist'));
   for (const id of ['volley', 'anchor', 'lotus', 'dragon', 'eagle', 'goldstar', 'wave', 'tsunami', 'magma', 'thunder', 'bonk', 'whirl', 'starfall', 'inferno', 'laser']) run(s => s.special(id));
   for (const id of Object.keys(DISGUISE_INFO)) for (let slot = 0; slot < 4; slot++) run(s => s.disguise(id, slot));
-  const fx = new DisguiseFx(host);
-  for (const look of seen) if (look !== 'eyes' && look !== 'burn' && look !== 'shock' && look !== 'boulder') assert.equal(fx.play({ look, kind: 'cast', x: 0, z: 0, radius: 3, color: '#ffffff' } as CombatEffect), true, look);
-  for (const look of ['anchor', 'bolt', 'rainbow', 'shield', 'blast', 'surf', 'lotus', 'crater', 'iceage', 'rush', 'bats']) assert.ok(seen.has(look), `${look} is emitted by combat`);
+  const fx = new DisguiseFx(host, VISUALS);
+  for (const look of seen) if (look !== 'shock') assert.equal(fx.play({ look, kind: 'cast', x: 0, z: 0, radius: 3, color: '#ffffff' } as CombatEffect), true, look);
+  for (const look of ['anchor', 'bolt', 'rainbow', 'shield', 'blast', 'surf', 'lotus', 'crater', 'rush', 'capewhirl', 'constellation', 'toytrain', 'garden', 'snowglobe']) assert.ok(seen.has(look), `${look} is emitted by combat`);
 });
 
 test('each look stays within the per-cast budget at every moment and paints finite transforms', () => {
-  const fx = new DisguiseFx(host);
+  const fx = new DisguiseFx(host, VISUALS);
   for (const look of DISGUISE_LOOKS) for (const radius of [1, 4, 10]) {
     fx.clear(); fx.play({ look, kind: 'cast', x: 1, z: 2, radius, color: '#88ccff', duration: 2, facing: 1 });
     for (let i = 0; i < 40; i++) { fx.update(.05); assert.ok(fx.maxPainted <= MAX_PER_CAST, `${look} ${radius}`); }
-    for (const child of fx.root.children) { const b = child as T.InstancedMesh; for (const v of b.instanceMatrix.array.slice(0, b.count * 16)) assert.ok(Number.isFinite(v), look); }
+    for (const b of solids(fx)) for (const v of b.instanceMatrix.array.slice(0, b.count * 16)) assert.ok(Number.isFinite(v), look);
+    for (const v of fx.cards.data.slice(0, fx.cards.count * 17)) assert.ok(Number.isFinite(v), look);
   }
 });
 
 test('repeated casts are pooled: batches and geometry never grow and everything is released', () => {
-  const fx = new DisguiseFx(host), geos = fx.root.children.map(c => (c as T.Mesh).geometry), children = fx.root.children.length;
+  const fx = new DisguiseFx(host, VISUALS), geos = fx.root.children.map(c => (c as T.Mesh).geometry), children = fx.root.children.length;
   for (let round = 0; round < 30; round++) for (const look of DISGUISE_LOOKS) { fx.play({ look, kind: 'cast', x: round, z: 0, radius: 5, color: '#ffffff', duration: .3 }); fx.update(.1); }
   assert.ok(fx.count <= 48);
-  fx.update(20); assert.equal(fx.count, 0); assert.ok(fx.root.children.every(c => !c.visible && (c as T.InstancedMesh).count === 0));
+  fx.update(20); assert.equal(fx.count, 0); assert.ok(fx.root.children.every(c => !c.visible)); assert.equal(fx.cards.count, 0); assert.ok(solids(fx).every(b => b.count === 0));
   assert.equal(fx.root.children.length, children); assert.deepEqual(fx.root.children.map(c => (c as T.Mesh).geometry), geos);
 });
 
 test('low density paints fewer instances', () => {
-  let density = 1; const fx = new DisguiseFx({ ...host, density: () => density });
-  fx.play({ look: 'smoke', kind: 'cast', x: 0, z: 0, radius: 5, color: '#fff', duration: 5 }); const full = fx.maxPainted;
+  let density = 1; const fx = new DisguiseFx({ ...host, density: () => density }, VISUALS);
+  fx.play({ look: 'mist', kind: 'cast', x: 0, z: 0, radius: 5, color: '#fff', duration: 5 }); const full = fx.maxPainted;
   density = .25; fx.update(.01); assert.ok(fx.maxPainted < full);
 });
 
 // ---- Drawn size against hit size (the attack-visual audit of 2026-10-11): an effect must not look bigger than what it hits.
-const FLAT = new Set<Shape>(['ring', 'gring', 'petal']), BOXES = new Set<Shape>(['box', 'gbox']), OUTLINES = new Set<Shape>(['ring', 'gring', 'dome']);
+/** Cards whose picture is a line or a rim: they may be as wide as the hit (so may a pool that is clear in the middle). */
+const OUTLINES = new Set<CardKind>(['ring', 'rune', 'swirl', 'crack', 'slash', 'lane', 'bubble']);
+/** How much of a card its picture fills, where it fades out before the edge. */
+const SEEN: Partial<Record<CardKind, number>> = { glow: .6, rays: .6, spark: .6, puff: .87, streak: .8 };
+const KIND = Object.keys(CARD) as CardKind[], fx = new DisguiseFx(host, VISUALS), corner = new T.Vector3(), matrix = new T.Matrix4();
 /**
- * Plays a look with a recording painter and returns, over its whole life: `all` the furthest any piece reaches from the
- * cast centre (m, on the ground plane), and `fill` the widest single piece that is not an outline (its half-width).
- * Pieces under 12 cm (sparkles) are ignored. `from`/`to` limit the moments looked at (shares of its life).
+ * Plays a look through the real DisguiseFx and returns, over its whole life: `all` the furthest any piece reaches from
+ * the cast centre (m, on the ground plane), `side` how far to the side its pieces sit, and `fill` the widest single piece that is
+ * not an outline (its half-width). Pieces under 12 cm (sparkles) are ignored. `from`/`to` limit the moments looked at
+ * (shares of its life).
  */
 function drawnSize(look: string, radius: number, life: number, from = 0, to = 1) {
-  let all = 0, fill = 0;
-  const painter: Painter = { put(kind, _color, x, y, z, sx, sy = sx, sz = sx, rx = 0, ry = 0, rz = 0) {
-    if (Math.max(sx, sy, sz) * (BOXES.has(kind) ? 1 : 2) < .12) return;
-    const cx = Math.cos(rx), sX = Math.sin(rx), cy = Math.cos(ry), sY = Math.sin(ry), cz = Math.cos(rz), sZ = Math.sin(rz);
-    const m = [cy * cz + sY * sX * sZ, sY * sX * cz - cy * sZ, sY * cx, cy * sX * sZ - sY * cz, sY * sZ + cy * sX * cz, cy * cx]; // rows x and z of the YXZ rotation
-    const pts: number[][] = [];
-    if (BOXES.has(kind)) for (let c = 0; c < 8; c++) pts.push([c & 1 ? .5 : -.5, c & 2 ? .5 : -.5, c & 4 ? .5 : -.5]);
-    else for (let k = 0; k < 16; k++) { const q = k / 16 * Math.PI * 2, a = Math.cos(q), b = Math.sin(q); if (FLAT.has(kind)) pts.push([a, 0, b]); else if (kind === 'heart' || kind === 'star') pts.push([a, b, 0]); else if (kind === 'cone') pts.push([a, -.5, b]); else pts.push([a, 0, b], [0, a, b], [a, b, 0]); }
-    for (const [px, py, pz] of pts) {
-      const lx = px * sx, ly = py * sy, lz = pz * sz, ox = m[0] * lx + m[1] * ly + m[2] * lz, oz = m[3] * lx + m[4] * ly + m[5] * lz;
-      all = Math.max(all, Math.hypot(x + ox, z + oz)); if (!OUTLINES.has(kind)) fill = Math.max(fill, Math.hypot(ox, oz));
+  let all = 0, fill = 0, side = 0;
+  fx.clear(); fx.play({ look: look as CombatEffect['look'], kind: 'cast', x: 0, z: 0, radius, color: '#ffffff', duration: life, facing: 0 });
+  for (let i = 0; i < 120; i++) {
+    const t = i / 120; if (i) fx.update(life / 120); if (t < from || t > to) continue;
+    const point = (x: number, z: number, cx: number, cz: number, outline: boolean) => { all = Math.max(all, Math.hypot(x, z)); side = Math.max(side, Math.abs(cx)); if (!outline) fill = Math.max(fill, Math.hypot(x - cx, z - cz)); };
+    for (let c = 0; c < fx.cards.count; c++) {
+      const d = fx.cards.data.subarray(c * 17, c * 17 + 17), mode = Math.floor(d[13] / 64), kind = KIND[Math.round(d[13] - mode * 64)], s = SEEN[kind] ?? 1, outline = OUTLINES.has(kind) || kind === 'pool' && d[16] < .35;
+      if (mode === 1) { const w = Math.max(d[3], d[7]) * s; if (w * 2 >= .12) for (let k = 0; k < 8; k++) point(d[0] + Math.sin(k * Math.PI / 4) * Math.min(w, d[3]), d[2] + Math.cos(k * Math.PI / 4) * Math.min(w, d[3]), d[0], d[2], outline); }
+      else if (mode === 2) for (const e of [-1, 1]) point(d[0] + d[3] * e, d[2] + d[5] * e, d[0], d[2], true); // a streak is a line
+      else if (Math.max(Math.hypot(d[3], d[4], d[5]), Math.hypot(d[6], d[7], d[8])) * 2 * s >= .12) for (let k = 0; k < 16; k++) { const a = Math.sin(k * Math.PI / 8) * s, b = Math.cos(k * Math.PI / 8) * s; point(d[0] + d[3] * a + d[6] * b, d[2] + d[5] * a + d[8] * b, d[0], d[2], outline); }
     }
-  } };
-  const c = { x: 0, y: 0, z: 0, r: radius, t: 0, a: 0, f: 0, color: '#ffffff', n: 1, life };
-  for (let i = 0; i <= 120; i++) { c.t = from + (to - from) * i / 120; c.a = c.t * life; LOOKS[look](painter, c); }
-  return { all, fill };
+    for (const mesh of solids(fx)) { mesh.geometry.computeBoundingBox(); const box = mesh.geometry.boundingBox!; for (let n = 0; n < mesh.count; n++) {
+      mesh.getMatrixAt(n, matrix); const e = matrix.elements; if (Math.max(...[0, 4, 8].map(o => Math.hypot(e[o], e[o + 1], e[o + 2]))) * (mesh.name === 'box' ? 1 : 2) < .12) continue;
+      const round = mesh.name !== 'box' && mesh.name !== 'tri'; // eight corners of a box; for a round shape the points of its middle circle in all three planes
+      if (!round) for (let k = 0; k < 8; k++) { corner.set(k & 1 ? box.max.x : box.min.x, k & 2 ? box.max.y : box.min.y, k & 4 ? box.max.z : box.min.z).applyMatrix4(matrix); point(corner.x, corner.z, e[12], e[14], false); }
+      else for (let k = 0; k < 16; k++) { const a = Math.sin(k * Math.PI / 8), b = Math.cos(k * Math.PI / 8); for (const at of [[a, 0, b], [0, a, b], [a, b, 0]]) { corner.set(at[0] * box.max.x, at[1] > 0 ? at[1] * box.max.y : -at[1] * box.min.y, at[2] * box.max.z).applyMatrix4(matrix); point(corner.x, corner.z, e[12], e[14], mesh.name === 'dome' || mesh.name === 'torus'); } }
+    } }
+  }
+  fx.clear(); return { all, fill, side };
 }
 /** Every look effect the seventeen kits emit in nine seconds of fighting three creatures, once per look and radius. */
 function kitLooks() {
@@ -100,8 +113,12 @@ function kitLooks() {
  * fly in, and the casts that sit ahead of the explorer.
  */
 const OWN_REACH: Record<string, (radius: number) => number> = {
-  rush: () => 8, ribbon: () => DZ.ribbon.speed * DZ.ribbon.time, surf: r => r * 1.15, hook: r => r + 1.2, drain: r => r + 1.2,
-  bamboo: r => r + DZ.bamboo.radius * 1.15, lantern: r => 4 + r * .5, kite: () => 3, tank: () => DZ.tank.reach + .5, starshield: () => DZ.starshield.radius * 1.15, charge: () => 2,
+  rush: () => 8, ribbon: () => DZ.ribbon.speed * DZ.ribbon.time, surf: r => r * 1.15, bolt: r => r + 1.35,
+  bamboo: r => r + DZ.bamboo.radius * 1.15, lantern: r => 4 + r * .5, kite: () => 3, starshield: () => DZ.starshield.radius * 1.15,
+  // The body rides on these, with speed lines behind it; what they hit is the lane of the dash and the landing.
+  paperplane: () => 5, sunleap: () => 4, tailspring: () => 4, bathtub: () => 4, sled: () => 4,
+  // The thread is as long as the way to its creature and is tied round it; the chest flies to where its ring already waits.
+  moonthread: r => r + 1.2, treasure: r => r + DZ.treasure.radius * 1.12, orbitstars: r => r + DZ.orbitstars.size,
 };
 test('no kit effect is drawn past what it hits: within 15% of its radius (half a metre for the small ones)', () => {
   const casts = kitLooks(); assert.ok(casts.length > 60, 'the kits emit their looks');
@@ -124,12 +141,12 @@ test('a blast is a quick pop and a thin shockwave at the hit radius, not a fireb
   }
 });
 test('a wave ride is one narrow crest over its corridor, and a shield hugs the explorer', () => {
-  const side = (radius: number) => { let most = 0; LOOKS.surf({ put(_k, _c, x) { most = Math.max(most, Math.abs(x)); } }, { x: 0, y: 0, z: 0, r: radius, t: .8, a: .5, f: 0, color: '#fff', n: 1, life: .6 }); return most; };
+  const side = (radius: number) => drawnSize('surf', radius, .6).side;
   assert.ok(side(DZ.surfride.speed * DZ.surfride.time) <= 2.2, 'the ride stays within the 1.2 m + creature corridor'); assert.ok(side(13) > 5, 'the five-shot wave fan stays wide');
   assert.ok(drawnSize('shield', 2.3, 4).all <= 2);
 });
 test('a dash trail and the lighthouse beam stay light', () => {
   assert.ok(TRAIL_GROW <= .25 && BEAM_OPACITY <= .25);
   const view = new CombatView(new T.Scene()); view.effect({ kind: 'trail', x: 0, z: 0, radius: .7, color: '#e9fbff' }); view.update(.2, []);
-  const mesh = (view as unknown as { effects: Array<{ mesh: T.Mesh }> }).effects[0].mesh; assert.ok(mesh.scale.x > 1 && mesh.scale.x <= 1 + TRAIL_GROW);
+  const cards = (view as unknown as { cards: { count: number; data: Float32Array } }).cards; assert.equal(cards.count, 1); assert.ok(cards.data[3] > .7 && cards.data[3] <= .7 * (1 + TRAIL_GROW) + 1e-6, 'one small puff');
 });

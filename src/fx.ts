@@ -2,6 +2,7 @@ import { perfFlags } from './perf-flags.ts';
 import { queueAttributeRange } from './buffer-updates.ts';
 import * as T from 'three';
 import { toonMaterial } from './toon.ts';
+import { CardBatch } from './glow-cards.ts';
 import { nextStackSlot, stackLift, STACK, POWER_LANE_LIFT } from './feel-rules.ts';
 import type { Shake } from './shake.ts';
 import { PUNCH, zoomPunch } from './camera-rig.ts';
@@ -144,29 +145,9 @@ export class ParticlePool {
 }
 
 type TransientKind = 'ring' | 'flash' | 'arc' | 'spark';
-interface Transient { kind: TransientKind; object: T.Mesh | T.Sprite; material: T.Material & { opacity: number }; t: number; life: number; from: number; to: number; opacity: number }
+/** A ring, light, swing or impact star that is alive: painted as a glow card every frame, and pooled when it is over. */
+interface Transient { kind: TransientKind; x: number; y: number; z: number; color: string; t: number; life: number; from: number; to: number; opacity: number; facing: number; a: number; b: number }
 interface Floater { el: HTMLElement; pos: T.Vector3; t: number; life: number; vx: number; lane?: boolean }
-
-let sparkTexture: T.Texture | null = null;
-/**
- * An impact star with a thin ink rim, drawn normally (not added): it reads on candy-pink and
- * snow-white planets where an additive white bloom would vanish into the ground.
- */
-function sparkCard() {
-  if (sparkTexture) return sparkTexture;
-  const canvas = typeof document === 'undefined' ? null : document.createElement('canvas');
-  if (!canvas) return (sparkTexture = new T.Texture());
-  canvas.width = canvas.height = 128;
-  const ctx = canvas.getContext('2d')!, star = (outer: number, inner: number) => {
-    ctx.beginPath();
-    for (let i = 0; i < 16; i++) { const a = i / 16 * TAU - Math.PI / 2, r = i % 2 ? inner : (i % 4 ? outer * .62 : outer); ctx.lineTo(64 + Math.cos(a) * r, 64 + Math.sin(a) * r); }
-    ctx.closePath();
-  };
-  star(60, 17); ctx.fillStyle = '#3a2433'; ctx.fill();
-  star(52, 12); ctx.fillStyle = '#ffffff'; ctx.fill();
-  star(30, 8); ctx.fillStyle = '#fff6b8'; ctx.fill();
-  return (sparkTexture = new T.CanvasTexture(canvas));
-}
 
 /** Scene-level effects plus camera shake and hit-stop state shared by the game loop. */
 export class Effects {
@@ -190,15 +171,12 @@ export class Effects {
   buzzFree?: (pattern: number | number[]) => boolean;
   private root = new T.Group();
   private transients: Transient[] = [];
-  /**
-   * Finished rings, flashes, arcs and sparks wait here for the next hit instead of being
-   * disposed: creating and freeing a material per hit made the GPU relink a shader each time.
-   */
-  private free: Record<TransientKind, Transient[]> = { ring: [], flash: [], arc: [], spark: [] };
+  /** Finished rings, flashes, swings and stars wait here for the next hit: nothing is allocated per blow. */
+  private free: Transient[] = [];
+  /** All of them in one draw (glow-cards.ts). */
+  readonly cards = new CardBatch(256);
   private floaters: Floater[] = [];
   private layer: HTMLElement | null = null;
-  private ringGeometries = new Map<string, T.BufferGeometry>();
-  private arcGeometries = new Map<string, T.BufferGeometry>();
   private camera: T.Camera;
   private project = new T.Vector3();
   private side = 1;
@@ -209,7 +187,7 @@ export class Effects {
   constructor(scene: T.Scene, camera: T.Camera, layer?: HTMLElement | null) {
     this.camera = camera; this.layer = layer ?? null;
     this.root.name = 'effects';
-    this.root.add(this.sparks.mesh, this.glow.mesh);
+    this.root.add(this.sparks.mesh, this.glow.mesh, this.cards.mesh);
     this.glow.setCamera(camera);
     scene.add(this.root);
   }
@@ -237,63 +215,25 @@ export class Effects {
     }
   }
 
-  /** A pooled effect object of this kind, made on first use and recycled after. */
-  private take(kind: TransientKind, make: () => Transient['object']) {
-    let fx = this.free[kind].pop();
-    if (!fx) { const object = make(); fx = { kind, object, material: object.material as Transient['material'], t: 0, life: 1, from: 1, to: 1, opacity: 1 }; }
-    fx.t = 0; fx.object.visible = true; fx.object.rotation.set(0, 0, 0);
-    this.root.add(fx.object); this.transients.push(fx);
-    return fx;
+  private take(kind: TransientKind, at: Point3, y: number, color: string, life: number, from: number, to: number, opacity: number, facing = 0, a = 0, b = 0) {
+    const fx = this.free.pop() ?? {} as Transient; this.transients.push(Object.assign(fx, { kind, x: at.x, y, z: at.z, color, t: 0, life, from, to, opacity, facing, a, b }));
   }
 
-  private ringGeometry(thick: number) {
-    const key = thick.toFixed(2);
-    let geometry = this.ringGeometries.get(key);
-    if (!geometry) { geometry = new T.RingGeometry(Math.max(.05, 1 - thick), 1, 48).rotateX(-Math.PI / 2); this.ringGeometries.set(key, geometry); }
-    return geometry;
-  }
+  /** A ring of light on the ground; `thick` is its band as a part of its radius (1 = the whole disc, softly). */
+  ring(at: Point3, { color = '#ffffff', from = .3, to = 4, life = .5, y = .08, thick = .18, opacity = .9 }: RingOptions = {}) { this.take('ring', at, y, color, life, from, to, opacity, 0, thick); }
 
-  ring(at: Point3, { color = '#ffffff', from = .3, to = 4, life = .5, y = .08, thick = .18, opacity = .9 }: RingOptions = {}) {
-    const fx = this.take('ring', () => { const mesh = new T.Mesh(this.ringGeometry(thick), new T.MeshBasicMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, forceSinglePass: true })); mesh.renderOrder = 2; return mesh; });
-    const ring = fx.object as T.Mesh; ring.geometry = this.ringGeometry(thick);
-    (fx.material as T.MeshBasicMaterial).color.set(color); fx.material.opacity = opacity;
-    ring.position.set(at.x, y, at.z); ring.scale.setScalar(from);
-    Object.assign(fx, { life, from, to, opacity });
-  }
+  /** A quick bloom of light at a point, used for magic and muzzle flashes. */
+  flash(at: Point3, color = '#ffffff', size = 1.4, life = .12) { this.take('flash', at, at.y ?? 1, color, life, size * .6, size, this.flashes * 1.5); }
 
-  /** A quick additive bloom at a point, used for magic and muzzle flashes. */
-  flash(at: Point3, color = '#ffffff', size = 1.4, life = .12) {
-    const fx = this.take('flash', () => { const sprite = new T.Sprite(new T.SpriteMaterial({ map: softDot(), transparent: true, blending: T.AdditiveBlending, depthWrite: false })); sprite.renderOrder = 3; return sprite; });
-    (fx.material as T.SpriteMaterial).color.set(color); fx.material.opacity = this.flashes;
-    fx.object.position.set(at.x, at.y ?? 1, at.z); fx.object.scale.setScalar(size);
-    Object.assign(fx, { life, from: size, to: size * 1.6, opacity: this.flashes });
-  }
-
-  /** The impact star at the point of contact: a 1.2–1.6 m card for about a tenth of a second, turned at random. */
-  spark(at: Point3, size = 1.3, life = .1, color = '#ffffff') {
-    const fx = this.take('spark', () => { const sprite = new T.Sprite(new T.SpriteMaterial({ map: sparkCard(), transparent: true, depthWrite: false, depthTest: false })); sprite.renderOrder = 4; return sprite; });
-    const material = fx.material as T.SpriteMaterial; material.color.set(color); material.opacity = 1; material.rotation = Math.random() * TAU;
-    fx.object.position.set(at.x, at.y ?? 1, at.z); fx.object.scale.setScalar(size * .7);
-    Object.assign(fx, { life, from: size * .7, to: size, opacity: 1 });
-  }
+  /** The impact star at the point of contact: an inked cartoon star for about a tenth of a second, turned at random. */
+  spark(at: Point3, size = 1.3, life = .1, color = '#ffffff') { this.take('spark', at, at.y ?? 1, color === '#ffffff' ? '#ffd84a' : color, life, size * .36, size * .56, 1, Math.random() * TAU, Math.random()); }
 
   /**
-   * The swoosh of a swing: a partial ring in front of the attacker. `opacity`, `from` and `to` (its size at the start
+   * The swoosh of a swing: a tapering crescent in front of the attacker. `opacity`, `from` and `to` (its size at the start
    * and the end, as parts of `radius`) turn it into the thin, still mark of a hit's area.
    */
   slash(at: Point3, facing: number, radius = 2.2, color = '#ffffff', { arc = 2.2, y = .9, life = .22, thick = .55, opacity = .9, from = .75, to = 1.08 } = {}) {
-    const key = `${radius.toFixed(2)}:${arc.toFixed(2)}:${thick.toFixed(2)}`;
-    let geometry = this.arcGeometries.get(key);
-    if (!geometry) {
-      geometry = new T.RingGeometry(Math.max(.2, radius - thick), radius, 32, 1, -arc / 2, arc).rotateX(-Math.PI / 2);
-      this.arcGeometries.set(key, geometry);
-    }
-    const shape = geometry;
-    const fx = this.take('arc', () => { const mesh = new T.Mesh(shape, new T.MeshBasicMaterial({ transparent: true, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide, forceSinglePass: true })); mesh.renderOrder = 3; return mesh; });
-    const mesh = fx.object as T.Mesh; mesh.geometry = shape;
-    (fx.material as T.MeshBasicMaterial).color.set(color); fx.material.opacity = opacity;
-    mesh.position.set(at.x, (at.y ?? 0) + y, at.z); mesh.rotation.y = facing - Math.PI / 2; mesh.scale.setScalar(from);
-    Object.assign(fx, { life, from, to, opacity });
+    this.take('arc', at, (at.y ?? 0) + y, color, life, from * radius, to * radius, opacity, facing, arc / TAU, thick / radius);
   }
 
   /**
@@ -346,19 +286,18 @@ export class Effects {
     return out;
   }
 
-  private release(fx: Transient) { this.root.remove(fx.object); fx.object.visible = false; this.free[fx.kind].push(fx); }
-
   update(dt: number) {
     this.posed = true; this.sparks.update(dt); this.glow.update(dt);
-    for (let i = this.transients.length - 1; i >= 0; i--) {
-      const fx = this.transients[i]; fx.t += dt;
-      const r = Math.min(1, fx.t / fx.life), eased = 1 - (1 - r) ** 3;
-      const scale = fx.from + (fx.to - fx.from) * (fx.kind === 'flash' ? r : eased);
-      fx.object.scale.setScalar(scale);
-      // The impact star holds full strength, then snaps out; the rest fade over their life.
-      fx.material.opacity = fx.opacity * (fx.kind === 'spark' ? (r < .6 ? 1 : (1 - r) / .4) : 1 - r);
-      if (r >= 1) { this.release(fx); this.transients.splice(i, 1); }
+    const cards = this.cards; cards.clear(); let kept = 0;
+    for (const fx of this.transients) {
+      fx.t += dt; const r = Math.min(1, fx.t / fx.life); if (r >= 1) { this.free.push(fx); continue; } this.transients[kept++] = fx;
+      const size = fx.from + (fx.to - fx.from) * (fx.kind === 'flash' ? r : 1 - (1 - r) ** 3), alpha = fx.opacity * (1 - r);
+      if (fx.kind === 'ring') { if (fx.a > .8) cards.flat('pool', fx.color, fx.x, fx.y, fx.z, size * 1.08, size * 1.08, 0, alpha * 1.5, 0, .35, .3); else cards.flat('ring', fx.color, fx.x, fx.y, fx.z, size, size, 0, alpha, fx.a); }
+      else if (fx.kind === 'arc') cards.flat('slash', fx.color, fx.x, fx.y, fx.z, size, size, fx.facing, alpha, fx.a, fx.b);
+      else if (fx.kind === 'flash') cards.face('glow', fx.color, fx.x, fx.y, fx.z, size, size, alpha, 0, 0, 0, .75);
+      else cards.face('burst', fx.color, fx.x, fx.y, fx.z, size, size, r < .6 ? 1 : (1 - r) / .4, fx.facing, fx.a); // the star holds full strength, then snaps out
     }
+    this.transients.length = kept; cards.commit();
   }
 
   /** Floating text follows its world point every frame, so it never lags the camera. */
@@ -378,8 +317,7 @@ export class Effects {
 
   clear() {
     this.sparks.clear(); this.glow.clear();
-    for (const fx of this.transients) this.release(fx);
-    this.transients = [];
+    this.free.push(...this.transients); this.transients = []; this.cards.clear(); this.cards.commit();
     for (const f of this.floaters) f.el.remove();
     this.floaters = []; this.stacks.clear();
     if (this.rig) this.rig.trauma = 0; this.punchT = 1; this.hitstop = 0;
@@ -387,5 +325,5 @@ export class Effects {
 
   get activeCount() { return this.sparks.count + this.glow.count + this.transients.length; }
   /** Finished effect objects waiting for reuse (tests). */
-  get pooledCount() { return this.free.ring.length + this.free.flash.length + this.free.arc.length + this.free.spark.length; }
+  get pooledCount() { return this.free.length; }
 }
