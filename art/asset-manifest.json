@@ -17368,42 +17368,6 @@
       "hat_t_eye": {
         "file": "icons/items/hat_t_eye.webp",
         "bytes": 3932
-      },
-      "pet_t_turtle": {
-        "file": "icons/items/pet_t_turtle.webp",
-        "bytes": 4972
-      },
-      "pet_t_hydra": {
-        "file": "icons/items/pet_t_hydra.webp",
-        "bytes": 5536
-      },
-      "pet_t_crystal": {
-        "file": "icons/items/pet_t_crystal.webp",
-        "bytes": 6072
-      },
-      "pet_t_scorpion": {
-        "file": "icons/items/pet_t_scorpion.webp",
-        "bytes": 4772
-      },
-      "pet_t_clock": {
-        "file": "icons/items/pet_t_clock.webp",
-        "bytes": 4910
-      },
-      "pet_t_flower": {
-        "file": "icons/items/pet_t_flower.webp",
-        "bytes": 5524
-      },
-      "pet_t_kraken": {
-        "file": "icons/items/pet_t_kraken.webp",
-        "bytes": 5128
-      },
-      "pet_t_whale": {
-        "file": "icons/items/pet_t_whale.webp",
-        "bytes": 3566
-      },
-      "pet_t_eye": {
-        "file": "icons/items/pet_t_eye.webp",
-        "bytes": 4670
       }
     }
   },

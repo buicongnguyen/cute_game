@@ -139,6 +139,8 @@ export interface CombatHost {
   effect(effect: CombatEffect): void; clearShot?(from: CombatPoint, to: CombatPoint): boolean;
   heal?(fraction: number): void;
   moving?():boolean;
+  /** The pet in this slot has just shot (its body strikes). */
+  petShot?:(slot:number)=>void;
   /** A worn pet that may fight (pet-guard.ts petFighter): where it is, its shot, and its guard. */
   pet?():PetFighter|null;
   /** The pet in the second slot (pet-slots.ts): the same shape, its own cooldown. */
@@ -702,7 +704,7 @@ export class CombatSimulation {
     const target=this.crew.target(pet,position,this.host.targets(),this.host.focus?.(),this.time);if(!target)return 0;
     const angle=Math.atan2(target.x-pet.x,target.z-pet.z),gap=Math.hypot(target.x-pet.x,target.z-pet.z);
     this.shoot(pet.shot??'fire',angle,pet.dmg*this.surge.damage(slot),Math.min(PET_RULES.range,gap+1.5),{x:pet.x,z:pet.z,stun:0,...(pet.shot==='ice'?{slow:PET_RULES.chill}:{}),helper:true});
-    this.emit('cast',pet,.35,colorFor(pet.shot??'fire'),angle);return Math.max(.1,pet.cd);
+    this.host.petShot?.(slot);this.emit('cast',pet,.35,colorFor(pet.shot??'fire'),angle);return Math.max(.1,pet.cd);
   }
   /**
    * A creature's hit is about to land on the explorer (before defence): the pets' guards answer it (pet-guard.ts) and

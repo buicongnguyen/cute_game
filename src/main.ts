@@ -199,6 +199,7 @@ import { WORK_ACTIONS, CATCH_UP_ACTIONS, explorerAway } from './delivery.ts';
 import { initStoredNote } from './delivery-ui.ts';
 import * as IG from './item-groups.ts';
 import { dogMayToss, dogTossFactor, DOG_TOSS_CD } from './guard-dog.ts';
+import { babyOf } from './pet-body.ts';
 import { DOG_GUARD, petFighter, petRoleId, type PetFighter } from './pet-guard.ts';
 import { DUNGEON_PETS, PET_SKILLS } from './dungeon-content.ts';
 import { PetGuardView } from './pet-guard-view.ts';
@@ -412,7 +413,7 @@ const combat=new CombatSimulation({
   // In a jump (solo, with jumping on) what the explorer casts or fires begins at its height (combat.ts up, shoot).
   height:()=>airOn()?world.jump?.height??0:0,
   // The pet shoots only while it follows you away from home (pet-pen.ts); waiting by the pen it never fights.
-  pet:()=>petShooter(0),pet2:()=>petShooter(1),
+  pet:()=>petShooter(0),pet2:()=>petShooter(1),petShot:slot=>babyOf(slot?world.companion2:world.companion)?.strike(),
   // The guard dog tosses bones only while it follows you away from home (guard-dog.ts); your target first.
   dog:()=>{const g=world.guardDogs;return g&&started&&!visiting&&!fishGame&&!world.boarded&&dogMayToss(g.place,world.planet,world.position,!!world.interior)?{x:g.link.x,z:g.link.z,dmg:dogTossFactor(state.level),cd:DOG_TOSS_CD,guard:DOG_GUARD,target:world.selected?.kind==='enemy'?(world.selected as Enemy).id:null}:null;},
   // Pets fight only what fights you, and guard you (pet-guard.ts): your chosen creature, your health, and the guard's picture.

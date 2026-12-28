@@ -5,7 +5,7 @@ import { outlineMaterial } from './outline.ts';
 import { PLANETS } from './content.ts';
 import { TITANS } from './titan-content.ts';
 import { loadWithRetry } from './art-retry.ts';
-import type { Herd, HerdStep, Mover } from './creatures/bodies.ts';
+import type { Herd, HerdStep, Mover, Moves } from './creatures/bodies.ts';
 
 /**
  * The wild creatures' bodies: one skinned shape each, sculpted by art/blender/kit/sculpt_creatures.py (CONTRACT.md
@@ -36,6 +36,8 @@ export const hasCreature = (type: string, kit = creatureKit) => !!bodies && kit.
 export function creatureArt(type: string, kit = creatureKit): T.Group | null {
   return hasCreature(type, kit) ? bodies!.makeCreature(type, kit.parts(type)![0].geometry, outlineMaterial()) : null;
 }
+/** The same from another file's shape (the little companions: pet-body.ts); null while the code is not there. `own`: what it does differently from its kind. */
+export const creatureBody = (type: string, geometry: T.BufferGeometry, own?: Partial<Moves>) => bodies?.makeCreature(type, geometry, outlineMaterial(), own) ?? null;
 /** Many of `type` in one draw, walking at about `speed` (m/s) at this drawn size; null while its file or the code is not there. */
 export const herdArt = (type: string, speed: number, scale: number, kit = creatureKit): Herd | null => hasCreature(type, kit) ? bodies!.makeHerd(type, kit.parts(type)![0].geometry, speed, scale) : null;
 export const herdStep = (): HerdStep => new bodies!.HerdStep();

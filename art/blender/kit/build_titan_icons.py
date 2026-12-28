@@ -1,7 +1,7 @@
-"""Render the 18 existing Titan trophy/companion models as transparent bag icons.
+"""Render the nine Titan trophy hats as transparent bag icons.
 
 Run Blender -b --factory-startup --python art/blender/kit/build_titan_icons.py.
-Uses the shipped GLB, so previews cannot drift from the wearable/pet models.
+Uses the shipped GLB, so previews cannot drift from the wearable models.
 """
 import bpy, json, math, os, sys
 
@@ -33,7 +33,7 @@ def main():
             obj.data.angle = math.radians(22)
     os.makedirs(ICONS, exist_ok=True)
     entries = {}
-    for prefix in ['hat_t_', 'pet_t_']:
+    for prefix in ['hat_t_']:
         for key, *_ in DATA:
             iid = prefix + key
             root = bpy.data.objects[iid]

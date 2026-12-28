@@ -60,6 +60,7 @@ test('creatures spawn in clearings: no tree or rock within 4.5 m, so wandering (
     assert.ok(homes.length>10,planet);
     for(const e of homes)for(const p of w.decor){
       if(DECOR[p.type]?.cover&&!LOOKALIKES[p.type]?.includes(e.type))continue; // ground cover may grow in a clearing, unless it mimics the creature
+      if(w.environmentView.trees.some((t:any)=>t.x===p.x&&t.z===p.z))continue; // an island's own tree is planted with the island, before any creature
       const d=Math.hypot(p.x-e.homeX,p.z-e.homeZ),limit=LOOKALIKES[p.type]?.includes(e.type)?CLEARING.lookalike:(p.radius>0?CLEARING.blocking:CLEARING.low)*(planet==='home'&&p.radius>0&&zoneAt(p)==='forest'?.75:1);
       if(Math.hypot(p.x,p.z)>=149)continue; // the border rows stand outside the walkable circle
       assert.ok(d>=limit-1e-9,`${planet}: ${p.type} ${d.toFixed(2)} m from a ${e.type}`);

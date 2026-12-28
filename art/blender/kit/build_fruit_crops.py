@@ -3,6 +3,8 @@
 Eight mature plants use ground-centred crop_<id> nodes. Grapes are trellised,
 pineapples are rosettes and coconuts grow on palms; other fruit grows on small
 orchard trees. The kit is independently authored and exported through Blender.
+
+After this script run build_soft.py --install: the trees' leaves come from there.
 """
 import bpy, math, os, sys, json, shutil
 from mathutils import Vector

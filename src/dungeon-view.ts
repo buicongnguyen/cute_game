@@ -4,14 +4,14 @@
  * redrawn every frame: nothing is created or disposed mid-fight). Simple shapes stand in until the file arrives.
  */
 import * as T from 'three';
-import { bakeModel } from './assets.ts';
-import { dungeonKit } from './mode-kits.ts';
+import { KitLibrary, bakeModel, modelUrl } from './assets.ts';
 import { toonMaterial } from './toon.ts';
 import { TelegraphDecals } from './telegraph.ts';
 import { TELEGRAPH_LOOK } from './boss-patterns.ts';
 import { DUNGEON_SKILL_INFO, type DungeonStage } from './dungeon-content.ts';
 import { markProgress, type DgAttack, type DgMark } from './dungeon-patterns.ts';
 
+export const dungeonKit = new KitLibrary([modelUrl('dungeon.glb')]); dungeonKit.warmOnLoad = true;
 const mats = new Map<string, T.MeshToonMaterial>();
 const mat = (color: string, glow = 0) => { const key = color + glow; let m = mats.get(key); if (!m) { m = toonMaterial({ color, emissive: glow ? color : '#000000', emissiveIntensity: glow }); m.userData.sharedKit = true; mats.set(key, m); } return m; };
 function mesh(geometry: T.BufferGeometry, color: string, x = 0, y = 0, z = 0, glow = 0) { const m = new T.Mesh(geometry, mat(color, glow)); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; return m; }

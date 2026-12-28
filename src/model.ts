@@ -866,7 +866,7 @@ export function claimCaveChest(s: SaveState, now = Date.now(), rng: () => number
  * drop), worn gear, the chest, level and energy stay. Up to 20 bags wait 7 days each; a 21st banks the oldest into
  * the chest. Back home with full health. Returns the new bag, or null when the backpack was empty.
  */
-/** Keep-my-bag-on-defeat is ON unless the player explicitly switched it off (settings.keepBagOnDeath === false); saves that never chose keep it. Differs from the reference on purpose (docs/PARITY.md). */
+/** Keep-my-bag-on-defeat is ON unless the player explicitly switched it off (settings.keepBagOnDeath === false); saves that never chose keep it. Differs from the reference on purpose (docs/FEATURES.md). */
 export const keepsBag = (s: { settings?: { keepBagOnDeath?: boolean } }) => s.settings?.keepBagOnDeath !== false;
 export function die(s: SaveState, x: number, z: number, now = Date.now()): DeathBag | null {
     const items: Inventory = {};

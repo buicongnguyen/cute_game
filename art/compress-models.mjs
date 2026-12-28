@@ -159,6 +159,13 @@ export function shorten(json) {
   for (const { pbrMetallicRoughness: pbr = {}, ...rest } of json.materials ?? []) { if (pbr.baseColorFactor) pbr.baseColorFactor = pbr.baseColorFactor.map(short); for (const key of ['metallicFactor', 'roughnessFactor']) if (key in pbr) pbr[key] = short(pbr[key]); if (rest.emissiveFactor) rest.emissiveFactor.forEach((x, i, list) => { list[i] = short(x); }); }
 }
 
+/** A box round a piece only has to hold it: ten decimals of a millimetre are a quarter of the text in a small file. Rounded outwards to 0.1 mm. */
+export function shortBounds(json) {
+  const out = (v, round) => round(v * 1e4 + (round === Math.ceil ? -1e-6 : 1e-6)) / 1e4 || 0;
+  for (const a of json.accessors ?? []) if (a.min && a.type === 'VEC3' && a.componentType === 5126) { a.min = a.min.map(v => out(v, Math.floor)); a.max = a.max.map(v => out(v, Math.ceil)); }
+  return json;
+}
+
 /** Compresses one GLB (bytes in, bytes out). Throws if the decoded result does not match the source. */
 export async function compressGlb(input, { normals = NORMALS, reorder: cacheOrder = true, positionBits = POSITION_BITS } = {}) {
   await MeshoptEncoder.ready; await MeshoptDecoder.ready;
@@ -256,6 +263,7 @@ export async function compressGlb(input, { normals = NORMALS, reorder: cacheOrde
   json.buffers = [{ byteLength: merged.length }, { byteLength: fallback, extensions: { [EXT]: { fallback: true } } }];
   const added = streams.get('NORMAL')?.filter === 'OCTAHEDRAL' ? [EXT, QUANTIZATION] : [EXT];
   for (const key of ['extensionsUsed', 'extensionsRequired']) json[key] = [...new Set([...(json[key] ?? []), ...added])];
+  shortBounds(json);
   checkJson(original, json, use);
   const output = writeGlb(json, merged);
   // The file as written decodes to the same triangles with the same corners as the source.
@@ -355,8 +363,8 @@ export const SPLITS = {
   'crops.glb': { 'crops-later.glb': ['bean', 'star', 'berry', 'coffee', 'moonflower', 'magnetmelon', 'melon', 'clover', 'glowshroom', 'iceberry', 'goldcorn', 'dragonfruit', 'rainbowrose'].map(id => `crop_${id}`) }, 'farm.glb': { '': ['egg_basket'] }, 'fish.glb': { '': ['lily_pad'] } };
 
 const kb = n => `${(n / 1024).toFixed(1)} KB`;
-/** Creatures are 1-3 m of soft skin, drawn small: half a millimetre is enough for them (their bones move them anyway). */
-export const positionBitsOf = file => path.basename(file).startsWith('creatures') ? 12 : POSITION_BITS;
+/** Creatures are 1-3 m of soft skin, drawn small, and trees and rocks are leaves and stone: half a millimetre is enough for them. */
+export const positionBitsOf = file => /^(creatures|scenery|wilds|worlds-)|-pets\.glb$/.test(path.basename(file)) ? 12 : POSITION_BITS;
 async function main(args) {
   if (args[0] === '--decode') { writeFileSync(args[2], await decodeGlb(readFileSync(args[1]))); return; }
   const all = readdirSync(MODELS).filter(n => n.endsWith('.glb')).sort().map(n => path.join(MODELS, n));

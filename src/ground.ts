@@ -5,6 +5,7 @@ import { smoothstep, RIM_START } from './biomes.ts';
 import { roadDistance } from './maps/bake.ts';
 import { toonMaterial } from './toon.ts';
 import { groundKeep } from './look.ts';
+import { patternGround } from './ground-pattern.ts';
 import { PALETTE, type HomeZone } from './planet-palette.ts';
 
 /**
@@ -167,6 +168,7 @@ export function buildGround({ planet, ponds, base, height, segments = 20, detail
   // Under our warm light step the grass turned yellower and a little darker: its colour is corrected so sunlit ground looks as it did.
   const keep = groundKeep(planet), group = new T.Group(), material = toonMaterial({ vertexColors: true, map: planet === 'toy' ? checker(groundBase('toy')[0], groundBase('toy')[1]) : null }), color = new T.Color();
   group.name = 'ground'; group.userData.environment = true;
+  if (detail) patternGround(material, planet);
   const step = GROUND_TILE, cells = Math.round(segments * step / 40);
   for (let tx = -200; tx < 200; tx += step) for (let tz = -200; tz < 200; tz += step) {
     const geometry = new T.PlaneGeometry(step, step, cells, cells).rotateX(-Math.PI / 2).translate(tx + step / 2, 0, tz + step / 2);

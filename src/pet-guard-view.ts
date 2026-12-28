@@ -1,5 +1,6 @@
 import type * as T from 'three';
 import type { Effects } from './fx.ts';
+import { babyOf } from './pet-body.ts';
 import { PET_RULES, shotThreatens, type GuardEvent } from './pet-guard.ts';
 
 /**
@@ -65,6 +66,7 @@ export class PetGuardView {
   show(e: GuardEvent) {
     this.shown[e.kind] = (this.shown[e.kind] ?? 0) + 1;
     const fx = this.h.fx(), hero = this.h.hero(), model = e.slot < 2 ? this.h.petModel(e.slot) : null;
+    babyOf(model)?.strike();
     if (model && !this.pulses.some(p => p.model === model)) this.pulses.push({ model, t: 0, base: model.scale.x });
     if (!fx) return;
     const label = e.slot < 2 ? this.h.label?.(e.slot) : undefined; if (label) fx.text({ x: e.x, y: (model?.position.y ?? hero.y) - .6, z: e.z }, label, 'item');

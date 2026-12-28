@@ -40,6 +40,8 @@ export const KIT_FILES = {
   disguises: modelUrl('disguises.glb'),
   pets: modelUrl('pets.glb'),
   bossPets: modelUrl('boss-pets.glb'),
+  titanPets: modelUrl('titan-pets.glb'),
+  vaultPets: modelUrl('vault-pets.glb'),
   space: modelUrl('space.glb'),
   wilds: modelUrl('wilds.glb'),
   worldsBright: modelUrl('worlds-bright.glb'),
@@ -146,19 +148,40 @@ function partTag(object: T.Object3D, stop: T.Object3D) {
 const FINISHES = [.2, .42, .58];
 const finish = (roughness: number) => roughness < .3 ? FINISHES[0] : roughness < .5 ? FINISHES[1] : FINISHES[2];
 type Plain = T.MeshStandardMaterial | T.MeshToonMaterial;
-function plainSignature(material: T.Material) {
-  if (!(material instanceof T.MeshStandardMaterial || material instanceof T.MeshToonMaterial) || material.transparent || material.map || material.vertexColors || material.alphaTest > 0) return null;
+/** `lit`: the mesh carries a baked light (art/blender/kit/soft.py), which the bake multiplies in. Other vertex colours are finished paint. */
+function plainSignature(material: T.Material, lit = false) {
+  if ((material as Plain).vertexColors && !lit) return null;
+  if (!(material instanceof T.MeshStandardMaterial || material instanceof T.MeshToonMaterial) || material.transparent || material.map || material.alphaTest > 0) return null;
   if (material.emissiveIntensity > 0 && material.emissive.getHex() !== 0) return null;
   // Toon materials have no finish: one look per side and shading.
   if (material instanceof T.MeshToonMaterial) return [material.constructor.name, 'toon', material.side, (material as { flatShading?: boolean }).flatShading].join('|');
   return [material.constructor.name, finish(material.roughness), material.metalness.toFixed(1), material.side, material.flatShading].join('|');
 }
+/**
+ * Scenery from art/blender/kit/soft.py: every corner's COLOR_0 is the light that reaches it, in the piece's own shade
+ * colour. It works as plain vertex colours; the bakes below multiply it into the (tinted) material colour.
+ */
+function markLight(geometry: T.BufferGeometry) {
+  const light = geometry.getAttribute('color'); if (!light || geometry.userData.bakedLight) return;
+  const rgb = new Float32Array(light.count * 3); for (let i = 0; i < light.count; i++) rgb.set([light.getX(i), light.getY(i), light.getZ(i)], i * 3);
+  geometry.setAttribute('color', new T.BufferAttribute(rgb, 3)); geometry.userData.bakedLight = true;
+}
+/** Writes one part's colour into its vertices, times its baked light where it has one. */
+function paintVertices(target: T.BufferGeometry, color: T.Color, source: T.BufferGeometry) {
+  const count = target.getAttribute('position').count, colors = new Float32Array(count * 3);
+  const light = source.userData.bakedLight ? source.getAttribute('color') : undefined;
+  if (light && source.index && !target.index) { const own = light, index = source.index; for (let i = 0; i < count; i++) { const v = index.getX(i); colors.set([color.r * own.getX(v), color.g * own.getY(v), color.b * own.getZ(v)], i * 3); } }
+  else for (let i = 0; i < count; i++) colors.set(light ? [color.r * light.getX(i), color.g * light.getY(i), color.b * light.getZ(i)] : [color.r, color.g, color.b], i * 3);
+  target.setAttribute('color', new T.BufferAttribute(colors, 3));
+}
 const refinish = (material: Plain, like: Plain) => { if (material instanceof T.MeshStandardMaterial && like instanceof T.MeshStandardMaterial) material.roughness = finish(like.roughness); };
 const baked = new Map<string, Plain>();
-function bakedMaterial(signature: string, like: Plain) {
+function bakedMaterial(signature: string, like: Plain, lit = false) {
+  if (lit) signature += '|lit';
   let material = baked.get(signature);
   if (!material) {
     material = like.clone(); material.color.set('#ffffff'); material.vertexColors = true; refinish(material, like); material.name = 'Baked colours'; material.userData.sharedKit = true;
+    if (lit) material.shadowSide = T.DoubleSide;
     baked.set(signature, material);
   }
   return material;
@@ -179,7 +202,7 @@ export function bakeModel<O extends T.Object3D>(node: O, { deep = true, keep = (
   else for (const child of node.children) if (child instanceof T.Mesh) candidates.push(child);
   for (const mesh of candidates) {
     if (Array.isArray(mesh.material) || keep(mesh) || !mesh.visible) continue;
-    const signature = plainSignature(mesh.material);
+    const signature = plainSignature(mesh.material, mesh.geometry.userData.bakedLight);
     if (!signature) continue;
     const group = groups.get(signature) ?? { meshes: [], like: mesh.material as Plain }; group.meshes.push(mesh); groups.set(signature, group);
   }
@@ -193,16 +216,14 @@ export function bakeModel<O extends T.Object3D>(node: O, { deep = true, keep = (
       if (mesh.geometry.index) geometry.setIndex(mesh.geometry.index.clone());
       if (!indexed && geometry.index) geometry = geometry.toNonIndexed();
       geometry.applyMatrix4(toNode.clone().multiply(mesh.matrixWorld));
-      const color = (mesh.material as Plain).color, count = geometry.getAttribute('position').count, colors = new Float32Array(count * 3);
-      for (let i = 0; i < count; i++) colors.set([color.r, color.g, color.b], i * 3);
-      geometry.setAttribute('color', new T.BufferAttribute(colors, 3));
+      paintVertices(geometry, (mesh.material as Plain).color, mesh.geometry);
       return geometry;
     });
     if (pieces.some(p => !p.getAttribute('normal')) && pieces.some(p => p.getAttribute('normal'))) { pieces.forEach(p => p.dispose()); continue; }
     const geometry = mergeGeometries(pieces, false); pieces.forEach(p => p.dispose());
     if (!geometry) continue;
     if (shade) shadeGeometry(geometry);
-    const material = like.clone(); material.color.set('#ffffff'); material.vertexColors = true; refinish(material, like); material.name = `Baked ${signature.split('|')[1]}`;
+    const material = like.clone(); material.color.set('#ffffff'); material.vertexColors = true; refinish(material, like); material.name = `Baked ${signature.split('|')[1]}`; if (meshes.some(m => m.geometry.userData.bakedLight)) material.shadowSide = T.DoubleSide;
     const merged = new T.Mesh(geometry, material); merged.name = 'baked'; merged.castShadow = meshes.some(m => m.castShadow); merged.receiveShadow = true;
     // A one-material glTF node is a Mesh that can have children (sockets, limbs): hide it
     // rather than remove it, or its children would disappear with it.
@@ -275,10 +296,11 @@ export class KitLibrary {
         const marker = MARKERS.find(m => object.name.startsWith(m));
         if (marker && !(object instanceof T.Mesh)) markers.push({ name: marker, matrix: inverse.clone().multiply(object.matrixWorld), tag: partTag(object, node) });
         if (!(object instanceof T.Mesh) || Array.isArray(object.material)) return;
-        object.geometry.userData.sharedKit = true; if (object.userData.bones) object.geometry.userData.body = object.userData; // creatures/rig.ts
+        object.geometry.userData.sharedKit = true; if (object.userData.bones) object.geometry.userData.body = object.userData; /* creatures/rig.ts */ else markLight(object.geometry);
         // Kit models draw with the toon ramp like everything else (RC-05).
         object.material = toToon(object.material);
         object.material.userData.sharedKit = true;
+        if (object.geometry.userData.bakedLight) object.material.shadowSide = T.DoubleSide; // leaf shells are open below: seen from the sun they must still close
         // A single-material child keeps its own name, so animated parts (a fish tail) can be found.
         const named = object.name || object.parent?.name || '';
         parts.push({ geometry: object.geometry, material: object.material, matrix: inverse.clone().multiply(object.matrixWorld), name: named, tag: partTag(object, node) });
@@ -353,7 +375,7 @@ export class KitLibrary {
     if (!parts) return undefined;
     const groups = new Map<string, KitPart[]>(), kept: KitPart[] = [];
     for (const part of parts) {
-      const signature = plainSignature(part.material);
+      const signature = plainSignature(part.material, part.geometry.userData.bakedLight);
       if (!signature) { kept.push(part); continue; }
       const list = groups.get(signature) ?? []; list.push(part); groups.set(signature, list);
     }
@@ -367,9 +389,7 @@ export class KitLibrary {
         if (part.geometry.index) geometry.setIndex(part.geometry.index.clone());
         geometry.applyMatrix4(part.matrix);
         if (geometry.index && list.some(p => !p.geometry.index)) geometry = geometry.toNonIndexed();
-        const color = (part.material as Plain).color, count = geometry.getAttribute('position').count, colors = new Float32Array(count * 3);
-        for (let i = 0; i < count; i++) colors.set([color.r, color.g, color.b], i * 3);
-        geometry.setAttribute('color', new T.BufferAttribute(colors, 3));
+        paintVertices(geometry, (part.material as Plain).color, part.geometry);
         return geometry;
       });
       const geometry = mergeGeometries(pieces, false);
@@ -377,7 +397,7 @@ export class KitLibrary {
       if (!geometry) { result.push(...list); continue; }
       if (shade) shadeGeometry(geometry);
       geometry.userData.sharedKit = true;
-      result.push({ geometry, material: bakedMaterial(signature, list[0].material as Plain), matrix: new T.Matrix4(), name, tag: list[0].tag });
+      result.push({ geometry, material: bakedMaterial(signature, list[0].material as Plain, list.some(p => p.geometry.userData.bakedLight)), matrix: new T.Matrix4(), name, tag: list[0].tag });
     }
     this.merged.set(key, result);
     return result;
@@ -575,8 +595,8 @@ export const weaponKit = new KitLibrary([KIT_FILES.weapons]);
 export const weaponModelName = (id: string) => id === 'harpoon' ? 'trident' : id;
 export const disguiseKit = new KitLibrary([KIT_FILES.disguises]);
 export const petKit = new KitLibrary([KIT_FILES.pets]);
-/** Little boss companions (pet_b_<boss>), loaded the first time one is worn. */
-export const bossPetKit = new KitLibrary([KIT_FILES.bossPets]);
+/** Little companions with bones (pet-body.ts): the bosses' (pet_b_), the titans' (pet_t_), the Vault guardians' (pet_dg_). Each file comes when one is first worn. */
+export const bossPetKit = new KitLibrary([KIT_FILES.bossPets]), titanPetKit = new KitLibrary([KIT_FILES.titanPets]), vaultPetKit = new KitLibrary([KIT_FILES.vaultPets]);
 /** The starship, its launch pad, stardust and asteroids. */
 export const spaceKit = new KitLibrary([KIT_FILES.space]);
 /** Scenery for the home wilds and the other planets, loaded the first time each is needed. */

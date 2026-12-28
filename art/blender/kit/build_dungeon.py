@@ -7,7 +7,6 @@ One top-level node per piece, origin at its ground centre, front facing -Y (glTF
   dg_floor, dg_wall, dg_portal       the round arena (radius 23, wall at 24-26) and its portal
   dg_dress_<stage>                   per-stage props around the rim (grotto, belfry, coral, forge, observatory)
   dg_lobby, dg_keeper                the glowing circle by the south gate and Vault Keeper Wren
-  pet_dg_<guardian>                  5 companions, ~0.7 m
   item_dg_seal                       the Rune Seal (icon only)
 Runtime recolours by material name: 'Vault floor', 'Vault inlay', 'Vault glow', 'Vault stone' (per stage).
 Everything is original: shapes, colours and names are this project's own.
@@ -89,102 +88,6 @@ class P:
 
 
 # ------------------------------------------------------------------ companions: the guardians, small (the guardians themselves: creatures_vault.py)
-def morel(p, k=1.0):  # Mother Morel: a grand honeycomb mushroom with a kind, sleepy face
-    p.cyl((0, 0, 0), .95 * k, 1.9 * k, '#fff1d6', r2=.75 * k, verts=16)
-    p.ball((0, 0, 2.55 * k), (1.15 * k, 1.15 * k, 1.35 * k), '#e8734a', sub=2)
-    for i in range(18):
-        a = i * 2.39996
-        z = 2.55 + 1.1 * math.cos(i * .9)
-        rr = 1.12 * math.sqrt(max(0.0, 1 - ((z - 2.55) / 1.35) ** 2))
-        p.ball((math.cos(a) * rr * k, math.sin(a) * rr * k, z * k), .2 * k, '#b4502e')
-    for i in range(6):
-        a = i * TAU / 6
-        p.ball((math.cos(a) * 1.2 * k, math.sin(a) * 1.2 * k, 1.95 * k), .1 * k, '#7fe7ff', glow=1.5)
-    p.eyes(-.86 * k, 1.35 * k, .3 * k, .17 * k)
-    p.cheeks(-.88 * k, 1.12 * k, .48 * k, .11 * k)
-    p.smile(-.9 * k, 1.05 * k, .12 * k)
-    for s in (-1, 1):
-        p.rod((s * .8 * k, -.1 * k, 1.2 * k), (s * 1.3 * k, -.3 * k, .7 * k), .14 * k, '#fff1d6')
-        p.ball((s * 1.32 * k, -.32 * k, .66 * k), .18 * k, '#fff1d6')
-    p.torus((0, 0, 1.9 * k), .82 * k, .09 * k, '#ffe9a8', segs=20, minor=5)
-
-
-def owl(p, k=1.0):  # Bellwarden Owl: a round tower owl with a golden bell on its chest
-    p.ball((0, 0, 1.75 * k), (1.35 * k, 1.2 * k, 1.75 * k), '#6a5a8f', sub=2)
-    p.ball((0, -.55 * k, 1.5 * k), (.95 * k, .7 * k, 1.1 * k), '#e9dcff', sub=2)
-    for s in (-1, 1):
-        p.ball((s * .5 * k, -.95 * k, 2.6 * k), .42 * k, '#fff6dc', sub=2)
-        p.eye(s * .5 * k, -1.2 * k, 2.6 * k, .3 * k)
-        p.cone((s * .75 * k, -.1 * k, 3.45 * k), .26 * k, .7 * k, '#4e4070', rot=(0, math.radians(s * 22), 0))
-        p.ball((s * 1.3 * k, .05 * k, 1.6 * k), (.35 * k, .7 * k, 1.05 * k), '#55477a', rot=(0, math.radians(s * 12), 0))
-        p.rod((s * .35 * k, -.3 * k, .25 * k), (s * .4 * k, -.5 * k, 0), .1 * k, '#ffb23a')
-    p.cone((0, -1.3 * k, 2.3 * k), .14 * k, .32 * k, '#ffb23a', rot=(math.radians(100), 0, 0))
-    p.cyl((0, -1.05 * k, .75 * k), .45 * k, .65 * k, '#ffd23f', r2=.18 * k, verts=14, glow=.35)
-    p.ball((0, -1.05 * k, .72 * k), .12 * k, '#b4892a')
-    p.rod((0, -1.0 * k, 1.4 * k), (0, -1.05 * k, 1.75 * k), .04 * k, '#b4892a')
-    p.torus((0, 0, 3.25 * k), .5 * k, .08 * k, '#ffd23f', segs=16, minor=5)
-
-
-def anemone(p, k=1.0):  # Queen Anemone: a coral-pink column crowned with swaying tentacles
-    p.cyl((0, 0, 0), 1.15 * k, .5 * k, '#c94a7a', r2=1.0 * k, verts=16)
-    p.cyl((0, 0, .5 * k), 1.0 * k, 2.2 * k, '#ff5fa2', r2=.85 * k, verts=16)
-    for i in range(14):
-        a = i * TAU / 14
-        bx, by = math.cos(a) * .82 * k, math.sin(a) * .82 * k
-        tip = (math.cos(a) * 1.55 * k, math.sin(a) * 1.55 * k, 3.6 * k + .25 * math.sin(i * 2.1) * k)
-        p.rod((bx, by, 2.65 * k), tip, .16 * k, '#ff8ac0', r2=.09 * k)
-        p.ball(tip, .14 * k, '#7fe0ff', glow=1.2)
-    p.ball((0, 0, 2.75 * k), (.85 * k, .85 * k, .35 * k), '#ffb3d4', sub=2)
-    p.eyes(-.88 * k, 1.75 * k, .32 * k, .2 * k)
-    p.cheeks(-.88 * k, 1.45 * k, .55 * k, .12 * k)
-    p.smile(-.92 * k, 1.38 * k, .13 * k)
-    for i in range(5):
-        a = math.radians(-90 + (i - 2) * 22)
-        p.cone((math.cos(a) * .55 * k, math.sin(a) * .55 * k, 3.05 * k), .1 * k, .45 * k, '#ffd23f')
-
-
-def bellows(p, k=1.0):  # Old Bellows: a stout forge golem with a furnace heart and a hammer fist
-    p.box((0, 0, 1.55 * k), (2.2 * k, 1.6 * k, 1.9 * k), '#6b5d6e', bev=.12 * k)
-    p.box((0, 0, 2.65 * k), (2.6 * k, 1.8 * k, .45 * k), '#4e4352', bev=.08 * k)
-    p.box((0, -.78 * k, 1.5 * k), (1.0 * k, .1 * k, .8 * k), '#2e2630', bev=.04 * k)
-    p.box((0, -.8 * k, 1.48 * k), (.8 * k, .1 * k, .6 * k), '#ff8a2b', bev=.03 * k, glow=1.6)
-    p.ball((0, -.35 * k, 3.2 * k), (.7 * k, .55 * k, .5 * k), '#7a6c7e', sub=2)
-    for s in (-1, 1):
-        p.ball((s * .28 * k, -.8 * k, 3.25 * k), .13 * k, '#ffd23f', glow=1.2)
-        p.rod((s * .6 * k, 0, .6 * k), (s * .65 * k, 0, 0), .32 * k, '#4e4352')
-        p.ball((s * 1.45 * k, 0, 2.3 * k), .42 * k, '#4e4352')
-    p.rod((-1.5 * k, 0, 2.1 * k), (-1.65 * k, -.2 * k, 1.0 * k), .26 * k, '#6b5d6e')
-    p.ball((-1.66 * k, -.22 * k, .9 * k), .36 * k, '#5a4d5e')
-    p.rod((1.5 * k, 0, 2.1 * k), (1.75 * k, -.5 * k, 1.3 * k), .24 * k, '#6b5d6e')
-    p.rod((1.75 * k, -.5 * k, 1.3 * k), (1.8 * k, -.6 * k, 2.6 * k), .08 * k, '#8a5a3c')
-    p.box((1.8 * k, -.6 * k, 2.8 * k), (.9 * k, .55 * k, .5 * k), '#3a3440', bev=.06 * k)
-    p.cyl((.55 * k, .65 * k, 2.8 * k), .2 * k, 1.1 * k, '#3a3440', verts=10)
-    p.ball((.55 * k, .65 * k, 4.05 * k), .22 * k, '#ffb23a', glow=1.2)
-
-
-def empress(p, k=1.0):  # Moon Moth Empress: a fluffy moth queen with crescent-patterned wings
-    p.ball((0, .1 * k, 1.6 * k), (.75 * k, .85 * k, 1.3 * k), '#cfd7ff', sub=2)
-    p.ball((0, -.1 * k, 2.95 * k), (.9 * k, .8 * k, .78 * k), '#f4f6ff', sub=2)
-    p.torus((0, -.05 * k, 2.35 * k), .62 * k, .22 * k, '#ffffff', segs=16, minor=6)
-    p.eyes(-.72 * k, 3.0 * k, .36 * k, .24 * k)
-    p.cheeks(-.74 * k, 2.72 * k, .55 * k, .12 * k)
-    for s in (-1, 1):
-        p.ball((s * 1.75 * k, .35 * k, 2.6 * k), (1.55 * k, .1 * k, 1.25 * k), '#a9b8ff', rot=(0, math.radians(s * -18), math.radians(s * 12)))
-        p.ball((s * 1.95 * k, .3 * k, 2.75 * k), (.55 * k, .12 * k, .55 * k), '#8fe6ff', glow=.8)
-        p.ball((s * 1.45 * k, .4 * k, 1.25 * k), (1.0 * k, .09 * k, .8 * k), '#c4b0ff', rot=(0, math.radians(s * 20), 0))
-        p.rod((s * .25 * k, -.4 * k, 3.6 * k), (s * .75 * k, -.7 * k, 4.4 * k), .05 * k, '#6a5a8f')
-        for j in range(3):
-            p.ball((s * (.4 + j * .14) * k, -(.5 + j * .08) * k, (3.85 + j * .2) * k), (.16 * k, .04 * k, .08 * k), '#e9dcff')
-        p.rod((s * .3 * k, .1 * k, .4 * k), (s * .35 * k, 0, 0), .12 * k, '#b0b8e8')
-    p.cone((0, -.2 * k, 3.75 * k), .28 * k, .4 * k, '#ffd23f', verts=6)
-    p.torus((.0, -.25 * k, 4.2 * k), .16 * k, .05 * k, '#fff6a8', rot=(math.radians(90), 0, 0), segs=12, minor=4, glow=1.2)
-
-
-GUARDIANS = [('dg_morel', morel), ('dg_owl', owl), ('dg_anemone', anemone), ('dg_bellows', bellows), ('dg_empress', empress)]
-PETS = {'dg_morel': 'pet_dg_morel', 'dg_owl': 'pet_dg_owl', 'dg_anemone': 'pet_dg_anemone', 'dg_bellows': 'pet_dg_bellows', 'dg_empress': 'pet_dg_empress'}
-
-
-# ------------------------------------------------------------------ arena
 def floor():
     p = P('floor')
     stone, inlay, glow = style.mat('Vault floor', '#3f7f86', rough=.8), style.mat('Vault inlay', '#59a8b0', rough=.6), style.mat('Vault glow', '#7fe7ff', rough=.3, emit='#7fe7ff', emit_strength=.55)
@@ -363,10 +266,6 @@ def main():
     add('dg_keeper', keeper(), 2500)
     for stage in ('grotto', 'belfry', 'coral', 'forge', 'observatory'):
         add('dg_dress_' + stage, dressing(stage), 5000)
-    for name, fn in GUARDIANS:
-        q = P(PETS[name])
-        fn(q, .2)
-        add(PETS[name], q.parts, 3000, fit=.7)
     add('item_dg_seal', seal(), 1200)
     objs = [o for r in roots for o in [r] + list(r.children_recursive)]
     size = style.export_glb(objs, OUT)
@@ -374,14 +273,14 @@ def main():
     mp = os.path.join(R, 'art', 'generated', 'kit', 'dungeon-manifest.json')
     os.makedirs(os.path.dirname(mp), exist_ok=True)
     open(mp, 'w').write(json.dumps(manifest, indent=2))
-    # Preview: portal, keeper and companions on a vault floor.
+    # Preview: portal and keeper on a vault floor.
     import preview as pres
     pres.stage((1800, 1100), ground='#3c4a5e')
     for o in roots:
         o.hide_render = True
         for c in o.children_recursive:
             c.hide_render = True
-    show = [r for r in roots if r.name in ('dg_portal', 'dg_keeper') or r.name.startswith('pet_dg_')]
+    show = [r for r in roots if r.name in ('dg_portal', 'dg_keeper')]
     x = -8.0
     for r in show:
         r.hide_render = False
@@ -413,7 +312,7 @@ def icons():
         if o.type == 'LIGHT':
             o.data.angle = math.radians(22)
     os.makedirs(ICONS, exist_ok=True)
-    for node, iid in [(v, v) for v in PETS.values()] + [('item_dg_seal', 'dg_seal')]:
+    for node, iid in [('item_dg_seal', 'dg_seal')]:
         root = bpy.data.objects[node]
         parts = [o for o in root.children_recursive if o.type == 'MESH']
         for o in meshes:

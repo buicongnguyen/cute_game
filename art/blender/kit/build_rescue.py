@@ -13,6 +13,8 @@ turning pivot. Origin at the ground centre, front facing Blender -Y (glTF +Z), m
   rs_helmet, rs_scarf, rs_banner  small raider props for stronger waves (worn on the creature's head)
   rs_blocks, rs_ball, rs_crate, rs_candyrock, rs_bush, rs_tree    field decor (drawn instanced; 'RS leaf' tinted)
 Everything is original: shapes, colours and names are this project's own.
+
+After this script run build_soft.py --install: rs_tree and rs_bush come from there.
 """
 import bpy, math, os, sys, json
 from mathutils import Vector, Matrix

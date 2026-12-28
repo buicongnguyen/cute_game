@@ -24,6 +24,8 @@ Contract failures (missing node, triangle budget, base not on z 0, footprint or 
 contract, wrong material names, GLB over 350 KB) exit with status 1, after the manifest and any
 previews are written and before anything is installed. Output is deterministic: all randomness is
 seeded and the manifest holds no timestamps.
+
+After this script run build_soft.py --install: jungletree, palm, skyrock and coral come from there.
 """
 import bpy
 import bmesh

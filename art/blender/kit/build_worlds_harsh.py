@@ -25,6 +25,8 @@ One top-level mesh node per piece, each with its origin at its own ground centre
 origin. Blender is Z up with -Y as the front; glTF is Y up with +Z as the front, in metres. Output
 is deterministic: seeded randomness, triangulated and sorted faces (as build_fish.py), so two runs
 give byte-identical GLB and manifest. See CONTRACT.md, "Harsh worlds".
+
+After this script run build_soft.py --install: snow_pine, ice_spire, snow_rock and lava_rock come from there.
 """
 import bpy
 import bmesh

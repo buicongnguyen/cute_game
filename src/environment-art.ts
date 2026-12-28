@@ -2,10 +2,15 @@ import * as T from 'three';
 import {toonMaterial} from './toon.ts';
 import {PALETTE} from './planet-palette.ts';
 import {noise2} from './ground.ts';
+import {patternGround,patternSheet,patternTime} from './ground-pattern.ts';
 import {type EnvironmentLayout,EnvironmentSimulation,terrainHeight,thornRaised,tideHeight,trainPosition,ventPhase,raftPosition} from './environments.ts';
 
 export interface EnvironmentNode {kind:string;name:string;icon:string;index:number;x:number;z:number;radius:number;mesh:T.Group}
+/** [pattern, its light, strength, metres it spans] */
+const SHEETS:Partial<Record<string,['waves'|'clouds',string,number,number]>>={ocean:['waves','#a8f4ff',.55,15],cloud:['clouds','#e4f3ff',.62,64],lava:['waves','#ffd23c',.95,11]};
 export class EnvironmentView {
+  /** Trees that stand here but are drawn with the world's scenery (world.ts adds them to its decor). */
+  trees:Array<{type:string;x:number;z:number;scale:number}>=[];
   staticRoot=new T.Group();dynamicRoot=new T.Group();nodes:EnvironmentNode[]=[];colliders:Array<{x:number;z:number;r:number;tag?:string}>=[];
   private materials=new Map<string,T.MeshToonMaterial>();private pools:T.Mesh[]=[];private trains:Array<{mesh:T.Group;track:number;car:number}>=[];
   private vents:Array<{ring:T.Mesh;fire:T.Group;id:number}>=[];private thorns:Array<{group:T.Group;index:number}>=[];private lamps=new Map<number,T.Group>();private turtles=new Map<number,T.Group>();
@@ -18,13 +23,18 @@ export class EnvironmentView {
   private ball(color:string,r:number,x=0,y=0,z=0){return this.mesh(new T.IcosahedronGeometry(r,1),color,x,y,z);}
   private cyl(color:string,r:number,h:number,x=0,y=0,z=0,top=r){return this.mesh(new T.CylinderGeometry(top,r,h,12),color,x,y,z);}
   private disk(color:string,r:number,x:number,z:number,y=.025){const mesh=this.mesh(new T.CircleGeometry(r,48),color,x,y,z);mesh.rotation.x=-Math.PI/2;mesh.castShadow=false;return mesh;}
+  /** A sea, a sky below or a lava lake: a disc with drifting lines of light (ground-pattern.ts), each colour with its own material. */
+  private sheet(color:string,r:number,x:number,z:number,y:number){
+    const mesh=this.disk(color,r,x,z,y),key='sheet'+color;if(!this.materials.has(key)){const [kind,light,strength,metres]=SHEETS[this.layout.planet]!;this.materials.set(key,patternSheet(toonMaterial({color}),kind,light,strength,metres));}
+    mesh.material=this.materials.get(key)!;return mesh;
+  }
   /** An island's top: one mesh like the plain disc, with rings inside it so its second colour can dapple it in vertex colours (no texture, no extra draw). */
   private isle(a:string,b:string|undefined,r:number,x:number,z:number){
     if(!b)return this.disk(a,r,x,z,.01);
     const g=new T.RingGeometry(0,r,32,4),p=g.attributes.position,c=new Float32Array(p.count*3),ca=new T.Color(a),cb=new T.Color(b),t=new T.Color();
     for(let i=0;i<p.count;i++){const n=noise2((x+p.getX(i))*.3,(z-p.getY(i))*.3);t.copy(ca).lerp(cb,Math.min(1,Math.max(0,(n-.4)*4))).toArray(c,i*3);}
     g.setAttribute('color',new T.BufferAttribute(c,3));
-    if(!this.materials.has('isle'))this.materials.set('isle',toonMaterial({vertexColors:true}));
+    if(!this.materials.has('isle'))this.materials.set('isle',patternGround(toonMaterial({vertexColors:true}),this.layout.planet));
     const m=new T.Mesh(g,this.materials.get('isle')!);m.position.set(x,.01,z);m.rotation.x=-Math.PI/2;m.receiveShadow=true;return m;
   }
   private node(kind:string,name:string,icon:string,index:number,x:number,z:number,radius:number,mesh:T.Group){this.nodes.push({kind,name,icon,index,x,z,radius,mesh});return mesh;}
@@ -35,22 +45,22 @@ export class EnvironmentView {
     for(const island of l.islands){
       const ocean=l.planet==='ocean',[pad,isle,side,,dapple]=PALETTE.isles[ocean?'ocean':'cloud'];this.staticRoot.add(this.cyl(side,island.r, ocean?.55:3,island.x,ocean?-.27:-1.5,island.z,island.r));
       this.staticRoot.add(this.isle(island.id===0?pad:isle,dapple,island.r*.998,island.x,island.z));
-      if(island.id>0){const tree=new T.Group();tree.add(this.cyl('#a77d58',.22,2.6,0,1.3));for(let k=0;k<5;k++){const leaf=this.ball(ocean?'#61bd75':'#daeeff',1.0,Math.sin(k*1.25)*.7,2.5,Math.cos(k*1.25)*.7);leaf.scale.y=.36;tree.add(leaf);}tree.position.set(island.x+island.r*.4,0,island.z);this.staticRoot.add(tree);this.colliders.push({x:tree.position.x,z:tree.position.z,r:.35});}
+      if(island.id>0){this.trees.push({type:ocean?'palm':'cloudtree',x:island.x+island.r*.4,z:island.z,scale:ocean?.8:.95});this.colliders.push({x:island.x+island.r*.4,z:island.z,r:.35});}
     }
     if(l.planet==='ocean'){
-      this.staticRoot.add(this.disk(PALETTE.isles.ocean[3],151,0,0,-.16));
+      this.staticRoot.add(this.sheet(PALETTE.isles.ocean[3],151,0,0,-.16));
       l.bubbles.forEach(p=>{const g=new T.Group();g.add(this.cyl('#b8d7df',.8,.5,0,-.8));for(let i=0;i<5;i++)g.add(this.ball('#dcf8ff',.12+(i%2)*.06,Math.sin(i)*.4,-.6+i*.32,Math.cos(i)*.4));g.position.set(p.x,0,p.z);this.dynamicRoot.add(g);});
       l.turtles.forEach(p=>{const g=this.turtle();this.node('turtle','Sea turtle · ride for 45 seconds','🐢',p.id,p.x,p.z,1.3,g);this.turtles.set(p.id,g);});
       l.bubbles.slice(0,16).forEach((p,index)=>{const g=new T.Group();const shell=this.ball('#c3a0d4',.6,0,-.5);shell.scale.y=.45;g.add(shell,this.ball('#fff0d2',.2,0,-.25));this.node('clam','Pearl clam','🐚',index,p.x+2.3,p.z+.8,.8,g);});
     }
     if(l.planet==='cloud'){
-      this.staticRoot.add(this.disk(PALETTE.isles.cloud[3],220,0,0,-12));
+      this.staticRoot.add(this.sheet(PALETTE.isles.cloud[3],220,0,0,-12));
       l.links.forEach((link,index)=>{for(const [side,p] of [link.a,link.b].entries()){const g=new T.Group();for(let i=0;i<5;i++){const ball=this.ball('#f8fcff',.8,Math.cos(i*1.256)*.42,.28,Math.sin(i*1.256)*.42);ball.scale.y=.5;g.add(ball);}const arrow=this.cyl('#f4ce65',.38,.13,0,.55,0,0);arrow.rotation.z=Math.PI/2;g.add(arrow);g.userData.bounceTo=side===0?link.b:link.a;this.node('bounce','Bounce cloud · cross to the next island','☁️',index*2+side,p.x,p.z,1.15,g);}});
     }
     if(l.planet==='lava'){
-      this.nestSea=this.disk('#ff7540',l.nest.r+1.5,l.nest.x,l.nest.z,-.9);this.dynamicRoot.add(this.nestSea);
+      this.nestSea=this.sheet('#ff7540',l.nest.r+1.5,l.nest.x,l.nest.z,-.9);this.dynamicRoot.add(this.nestSea);
       for(const island of l.nestIslands)this.staticRoot.add(this.cyl('#90767a',island.r,.7,island.x,.1,island.z,island.r));
-      for(const pool of l.pools){const p=this.disk('#ff632e',pool.r,pool.x,pool.z,tideHeight(0));this.dynamicRoot.add(p);this.pools.push(p);}
+      for(const pool of l.pools){const p=this.sheet('#ff632e',pool.r,pool.x,pool.z,tideHeight(0));this.dynamicRoot.add(p);this.pools.push(p);}
       for(const pool of l.pools){const raft=new T.Group();for(let i=-2;i<=2;i++)raft.add(this.box('#b48c60',.45,.24,2.5,i*.5,-.1));for(const z of [-.9,.9])raft.add(this.box('#dcc895',2.5,.12,.14,0,.06,z));this.dynamicRoot.add(raft);this.rafts[pool.id]=raft;}
       for(const stone of l.stones){const top=stone.height??0;this.staticRoot.add(this.cyl(top>-.3?'#b09f8d':'#786777',stone.r,1.2+top,stone.x,(-1.2+top)/2,stone.z,stone.r*.85));}
       for(const mesa of l.mesas){this.staticRoot.add(this.cyl('#766571',mesa.r,1.5,mesa.x,.75,mesa.z,mesa.r));for(let j=0;j<4;j++)this.staticRoot.add(this.box('#9c827e',2,.3+j*.3,1.1,mesa.x, (.3+j*.3)/2,mesa.z+mesa.r+1.1-j*.7));}
@@ -72,7 +82,7 @@ export class EnvironmentView {
     if(l.planet==='jungle'){
       l.poison.forEach(p=>{this.staticRoot.add(this.disk('#9869bf',p.r,p.x,p.z));for(let j=0;j<6;j++){const shroom=this.ball('#b19bde',.35,p.x+Math.sin(j)*p.r*.65,.2,p.z+Math.cos(j)*p.r*.65);shroom.scale.y=.5;this.staticRoot.add(shroom);}});
       l.thorns.forEach((wall,index)=>{const g=new T.Group();for(let i=-3;i<=3;i++){const spike=this.cyl('#648344',.32,2.2,i,1.1,0,0);spike.rotation.z=i%2*.35;g.add(spike);g.add(this.box('#80674c',.9,.22,.5,i,.65));}g.position.set(wall.x,0,wall.z);g.rotation.y=-wall.angle;this.dynamicRoot.add(g);this.thorns.push({group:g,index});});
-      l.fruit.forEach(p=>{const g=new T.Group();g.add(this.cyl('#8f6b46',.25,2.2,0,1.1),this.ball('#55a45c',1.4,0,2.6));const fruits=new T.Group();fruits.name='fruit';for(let i=0;i<5;i++)fruits.add(this.ball('#f9b167',.24,Math.sin(i*1.25)*1.0,2.2,Math.cos(i*1.25)));g.add(fruits);this.node('fruit','Jungle fruit tree','🍈',p.id,p.x,p.z,1.4,g);this.colliders.push({...p,r:.4});});
+      l.fruit.forEach(p=>{const g=new T.Group();this.trees.push({type:'tree_round',x:p.x,z:p.z,scale:.95});const fruits=new T.Group();fruits.name='fruit';for(let i=0;i<6;i++)fruits.add(this.ball('#ff9a3c',.26,Math.sin(i*1.05)*1.38,1.75+(i%3)*.32,.12+Math.cos(i*1.05)*1.3));g.add(fruits);this.node('fruit','Jungle fruit tree','🍈',p.id,p.x,p.z,1.4,g);this.colliders.push({...p,r:.4});});
     }
     if(l.planet==='shadow'){
       l.lamps.forEach(p=>{const g=new T.Group();g.add(this.cyl('#687386',.23,2.6,0,1.3),this.box('#99866c',.85,.7,.85,0,2.75),this.cyl('#766883',.65,.5,0,3.3,0,0));const glow=this.ball('#ffde8c',.32,0,2.8);glow.name='flame';g.add(glow);this.node('light-pillar','Light pillar · ignite for 150 seconds','🏮',p.id,p.x,p.z,1,g);this.lamps.set(p.id,g);this.colliders.push({...p,r:.35});});
@@ -80,7 +90,7 @@ export class EnvironmentView {
     }
   }
   update(sim:EnvironmentSimulation){
-    this.pools.forEach(p=>p.position.y=sim.lavaLevel);
+    patternTime.value=sim.time%9000;this.pools.forEach(p=>p.position.y=sim.lavaLevel);
     if(this.nestSea)this.nestSea.position.y=Math.max(sim.nestLevel,sim.lavaLevel);
     this.rafts.forEach((raft,index)=>{const p=raftPosition(this.layout.pools[index],sim.time);raft.position.set(p.x,p.y+sim.weather.tideOffset,p.z);});
     const drops=[...sim.fireRain.map(d=>({...d,radius:1.2,meteor:false,lightning:false})),...[...sim.weather.meteors,...sim.weather.fireballs].map(d=>({...d,remaining:d.duration-d.age,meteor:d.kind==='meteor',lightning:false})),...sim.lightning.bolts.map(d=>({...d,radius:1.8,meteor:false,lightning:true}))];

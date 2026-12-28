@@ -113,7 +113,6 @@ def main():
  style.reset_scene();roots=[];manifest={}
  for key,height,radius,scale,*colors in DATA:
   model=unit(key,colors);normalize(model,height/scale,radius*2/scale);assert stats(model)['triangles']<6500,key
-  pet=empty('pet_t_'+key);pm=model.copy();pm.data=model.data.copy();pm.name=pet.name+'_body';pm.parent=pet;bpy.context.collection.objects.link(pm);normalize(pm,.7,.85);roots.append(pet);manifest[pet.name]=stats(pm)
   # Wearable miniature trophy sits at the explorer's head attachment, in hero coordinates.
   hat=empty('hat_t_'+key);hm=model.copy();hm.data=model.data.copy();hm.name=hat.name+'@head';hm.parent=hat;bpy.context.collection.objects.link(hm);normalize(hm,.45,.8)
   for v in hm.data.vertices:v.co.z+=2.03

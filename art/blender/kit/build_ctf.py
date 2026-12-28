@@ -17,6 +17,8 @@ Blender -Y (glTF +Z), metres. Pieces (src/ctf-view.ts):
   ctf_pw_<kind>                 7 power-ups: zip, bubble, pumpkin, wisp, bigcap, frost, apple (~0.8 m)
 Runtime tint by material name: 'CTF team' (blue / red / neutral gold), 'CTF team glow'.
 Everything is original: shapes, colours and names are this project's own.
+
+After this script run build_soft.py --install: ctf_tree and ctf_rock come from there.
 """
 import bpy, math, os, sys, json
 HERE = os.path.dirname(os.path.abspath(__file__))

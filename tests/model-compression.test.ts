@@ -4,7 +4,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import * as T from 'three';
 import { createGltfLoader } from '../src/assets.ts';
 import { CROPS, isLaterCrop, isTreeCrop } from '../src/model.ts';
-import { EXT, SPLITS, compressGlb, decodeGlb, readGlb } from '../art/compress-models.mjs';
+import { EXT, SPLITS, compressGlb, decodeGlb, readGlb, shortBounds } from '../art/compress-models.mjs';
 
 // FIX-PLAN 2.1: every model ships meshopt-compressed (npm run art:compress after a Blender generator installs one).
 const dir = new URL('../public/assets/models/', import.meta.url);
@@ -44,6 +44,13 @@ test('a decoded copy (for Blender) is a plain GLB, and compressing it again keep
   assert.equal(triangles(b), triangles(a)); assert.equal(triangles(c), triangles(a));
   const box = (root: T.Object3D) => new T.Box3().setFromObject(root);
   assert.ok(box(c).min.distanceTo(box(a).min) < 1e-3 && box(c).max.distanceTo(box(a).max) < 1e-3, 'the model stays where it was');
+});
+
+test('the packing tool writes boxes that still hold their piece, in few digits', () => {
+  const a = { type: 'VEC3', componentType: 5126, min: [-1.0322265625, 0, .314453125], max: [1.0322265625, 1, .5] };
+  const { accessors: [b] } = shortBounds({ accessors: [structuredClone(a)] });
+  assert.deepEqual([b.min, b.max], [[-1.0323, 0, .3144], [1.0323, 1, .5]]);
+  assert.deepEqual(shortBounds({ accessors: [structuredClone(b)] }).accessors[0], b, 'a second pass changes nothing');
 });
 
 test('models of a split file are where the game looks for them, and nothing carries data no one sees', () => {

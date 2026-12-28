@@ -4,7 +4,7 @@ import {TITAN_BY_PLANET} from './titan-content.ts';
 import {titanKit} from './titan-art.ts';
 import {beginTitanAttack,stepTitanAttack,titanTelegraphs,isTitanSkill,sanitizeTitanAttacks,type TitanAttack,type TitanTarget,type TitanMark} from './titan-patterns.ts';
 import {TitanAttackView} from './titan-view.ts';
-import {dungeonKit,colossusGearKit} from './mode-kits.ts';
+import {colossusGearKit} from './mode-kits.ts';
 import { DECOR, planDecor, kitsFor, seeded, type DecorPlacement } from './biomes.ts';
 import type { StorySeam } from './story/seam.ts';
 import { HOME_CREATURES } from './maps/home-spawns.ts';
@@ -24,7 +24,7 @@ import { manageSceneMatrices, updateSceneMatrices, freezeStaticTree } from './sc
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { disposeOwnedTextures, keepAlive } from './dispose-tree.ts';
 import { hardScale, creatureLevelScale, type Difficulty } from './difficulty.ts';
-import { KIT_FILES, bakeModel, emberKit, gatherPart, refinedAssets, sceneryKit, cropKit, heroKit, heroKitFor, tuckEars, wearKit, weaponKit, weaponModelName, disguiseKit, petKit, bossPetKit, spaceKit, wildsKit, brightKit, harshKit, dressingKit, placesKit, isShared, type RefinedAsset, type RefinedAssetLibrary, type KitLibrary } from './assets.ts';
+import { KIT_FILES, bakeModel, emberKit, gatherPart, refinedAssets, sceneryKit, cropKit, heroKit, heroKitFor, tuckEars, wearKit, weaponKit, weaponModelName, disguiseKit, petKit, bossPetKit, titanPetKit, vaultPetKit, spaceKit, wildsKit, brightKit, harshKit, dressingKit, placesKit, isShared, type RefinedAsset, type RefinedAssetLibrary, type KitLibrary } from './assets.ts';
 import { Effects } from './fx.ts';
 import { applyDye } from './dye-render.ts';
 import { baseOf, isDye } from './dye-skins.ts';
@@ -39,7 +39,8 @@ import { GuardDogs } from './dog-world.ts';
 import { PetCompanion } from './pet-world.ts';
 import { FLYING_PETS, petFollows } from './pet-pen.ts';
 import type { Cue } from './creatures/bodies.ts';import { compileAsyncSafe } from './safe-compile.ts';
-import { creatureKit, creatureArt, creatureFile, loadCreatures, adoptCreatureModel, moverOf, stepperOf } from './creature-art.ts';
+import { creatureKit, creatureArt, creatureFile, loadCreatures, adoptCreatureModel, loadBodies, moverOf, stepperOf } from './creature-art.ts';
+import { babyOf, babyPet, parentOf } from './pet-body.ts';
 import { lateArtParts, type LateArt } from './late-art.ts';
 import type { RoamArea } from './farm-roam.ts';
 import { STARTING_PLOTS, MAX_EXTRA_PLOTS } from './content.ts';
@@ -387,11 +388,11 @@ export class World {
     // so software WebGL and modest mobile GPUs do not need hundreds of draw calls.
     this.root.updateMatrixWorld(true);
     // Batches are split into 48 m chunks so the camera can skip scenery that is off screen.
-    const batches=new Map<string,{ material:T.Material; geometries:T.BufferGeometry[]; shadow:boolean; block:string }>(),blocks=new Map<string,T.Group>();
+    const batches=new Map<string,{ material:T.Material; geometries:T.BufferGeometry[]; shadow:boolean; lit:boolean; block:string }>(),blocks=new Map<string,T.Group>();
     const scenery=this.root.children.filter(o=>!o.userData.entity&&!o.userData.hazard&&!o.userData.environment&&!o.userData.prop&&!o.userData.scatter);
-    for(const child of scenery){const chunk=Math.floor(child.position.x/48+.5)+':'+Math.floor(child.position.z/48+.5);child.traverse(o=>{if(!(o instanceof T.Mesh)||Array.isArray(o.material))return;const key=o.material.uuid+o.castShadow+chunk;let batch=batches.get(key);if(!batch){batch={material:o.material,geometries:[],shadow:o.castShadow,block:o.castShadow+chunk};batches.set(key,batch);}const geo=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone();geo.applyMatrix4(o.matrixWorld);batch.geometries.push(geo);});}
+    for(const child of scenery){const chunk=Math.floor(child.position.x/48+.5)+':'+Math.floor(child.position.z/48+.5);child.traverse(o=>{if(!(o instanceof T.Mesh)||Array.isArray(o.material))return;const key=o.material.uuid+o.castShadow+chunk;let batch=batches.get(key);if(!batch){batch={material:o.material,geometries:[],shadow:o.castShadow,lit:!!o.geometry.userData.bakedLight,block:o.castShadow+chunk};batches.set(key,batch);}const geo=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone();geo.applyMatrix4(o.matrixWorld);batch.geometries.push(geo);});}
     for(const child of scenery){this.root.remove(child);this.disposeTree(child);}
-    for(const batch of batches.values()){const geometry=mergeGeometries(batch.geometries,false);if(geometry){const combined=new T.Mesh(geometry,batch.material);combined.castShadow=batch.shadow;combined.receiveShadow=true;let block=blocks.get(batch.block);if(!block){blocks.set(batch.block,block=new T.Group());this.root.add(block);}block.add(combined);}batch.geometries.forEach(g=>g.dispose());}
+    for(const batch of batches.values()){const geometry=mergeGeometries(batch.geometries,false);if(geometry){const combined=new T.Mesh(geometry,batch.material);combined.castShadow=batch.shadow;combined.receiveShadow=true;if(batch.lit)geometry.userData.bakedLight=true;let block=blocks.get(batch.block);if(!block){blocks.set(batch.block,block=new T.Group());this.root.add(block);}block.add(combined);}batch.geometries.forEach(g=>g.dispose());}
     // One mesh per colour drew the village's furniture 26 times: the plain colours of a block share one mesh.
     for(const block of blocks.values())bakeModel(block);
   }
@@ -736,6 +737,8 @@ export class World {
     dressWorld(planet,this.enemies,(type,index)=>this.spawnSpecies(type,30,30,index)); // elite roles and the splitter's dormant children (elite-world.ts)
     const free=(x:number,z:number,r:number)=>!someObstacleNear(this.obstacles,x,z,x,z,r,o=>Math.hypot(x-o.x,z-o.z)<o.r+r)&&!this.entities.some(e=>Math.hypot(x-e.x,z-e.z)<e.radius+r);
     this.decor=planDecor({planet,layout,random:rng,free,ponds,clearings:this.enemies.filter(e=>e.respawn<999999).map(e=>({x:e.homeX,z:e.homeZ,type:e.type}))});
+    // The islands' and the fruit trees come last, so they never move a planned one; their trunks are obstacles already.
+    for(const t of this.environmentView.trees)this.decor.push({...t,y:0,rotation:t.x*1.7+t.z,radius:0});
     for(const piece of this.decor)if(piece.radius>0)this.obstacle(piece.x,piece.z,piece.radius);
     // The river and the hedges (maps/bake.ts) are obstacles like any other, so a mode that sets its own list has none of them.
     if(planet==='home'){
@@ -816,8 +819,10 @@ export class World {
   }
   /** A companion model: from the pet kit when it has loaded, otherwise the simple shapes. */
   petFor(id:string){
-    const model=applyDye(this.kitFor(id)?.instance(baseOf(id))??this.petModel(id),id);
-    model.userData.flying=FLYING_PETS.includes(baseOf(id));
+    const own=baseOf(id),kit=this.kitFor(id),baby=kit&&babyPet(own,kit);
+    if(baby){baby.userData.flying=FLYING_PETS.includes(own);babyOf(baby)!.step(0,this.time??0,1,this.position);return applyDye(baby,id);}
+    const model=applyDye((!parentOf(own)&&kit?.instance(own))||this.petModel(id),id);
+    model.userData.flying=FLYING_PETS.includes(own);
     // The kit's convention: the right wing lifts with +z, the left with -z.
     model.userData.wings=model.children.filter(c=>/_wing_[lr]/.test(c.name)).map(c=>{c.userData.animated=true;/* flaps on its own: never merged into the body (avatar-merge.ts) */return {node:c,base:c.rotation.z,side:/_wing_l/.test(c.name)?-1:1};});
     return model;
@@ -827,8 +832,8 @@ export class World {
    * first time; avatars are rebuilt when it arrives, and simple shapes stand in until then.
    */
   private kitFor(raw:string){
-    const id=baseOf(raw),slot=M.ITEMS[raw]?.slot,kit=/^(hat|pet)_colossus$/.test(id)?colossusGearKit:/^(hat|pet)_t_/.test(id)?titanKit:/^pet_b_/.test(id)?bossPetKit:/^pet_dg_/.test(id)?dungeonKit:slot==='weapon'?weaponKit:slot==='disguise'?disguiseKit:slot==='pet'?petKit:wearKit;
-    if(!kit.requested){if(this.farOff)this.plain=true;else void kit.load().then(()=>{if(kit.ready)this.refreshAvatars();});}
+    const id=baseOf(raw),slot=M.ITEMS[raw]?.slot,kit=/^(hat|pet)_colossus$/.test(id)?colossusGearKit:id.startsWith('hat_t_')?titanKit:id.startsWith('pet_t_')?titanPetKit:id.startsWith('pet_b_')?bossPetKit:id.startsWith('pet_dg_')?vaultPetKit:slot==='weapon'?weaponKit:slot==='disguise'?disguiseKit:slot==='pet'?petKit:wearKit;
+    if(!kit.requested){if(this.farOff)this.plain=true;else void Promise.all([kit.load(),parentOf(id)?loadBodies():null]).then(()=>{if(kit.ready)this.refreshAvatars();});}
     return kit.ready&&kit.has(weaponModelName(id))?kit:null;
   }
   /**
@@ -937,7 +942,7 @@ export class World {
     if(perfFlags.mergeLocalAvatar&&!this.playerStealth)mergeParts(this.player,{exact:true,keep:o=>o.name==='head-leaf'||o.children.length>0});
     // These copies are the explorer's own (flash and blink edit them), so the stealth fade below reuses them instead of copying again.
     this.playerMaterials=[];this.player.traverse(o=>{if(o instanceof T.Mesh&&isLit(o.material)){o.material=o.material.clone();o.material.userData.sharedKit=false;o.userData.statusMaterials=true;this.playerMaterials.push(o.material);}});this.root.add(this.player);
-    if(!playerOnly)for(let i=0;i<2;i++){const pet=(i?this.companion2:this.companion)??new T.Group(),id=M.companionId(gear,i),next=id?this.petFor(id):new T.Group();this.disposeTree(pet);pet.removeFromParent();next.position.copy(pet.position);next.rotation.copy(pet.rotation);next.visible=pet.visible;if(perfFlags.mergeCompanions)mergeParts(next,{exact:true});/* same-look pieces of each rigid part drawn as one: a second pet costs about what one cost before */addOutlines(next,{merge:true});this.root.add(next);if(i)this.companion2=next;else this.companion=next;}
+    if(!playerOnly)for(let i=0;i<2;i++){const pet=(i?this.companion2:this.companion)??new T.Group(),id=M.companionId(gear,i),next=id?this.petFor(id):new T.Group();this.disposeTree(pet);pet.removeFromParent();next.position.copy(pet.position);next.rotation.copy(pet.rotation);next.visible=pet.visible;if(perfFlags.mergeCompanions)mergeParts(next,{exact:true});/* same-look pieces of each rigid part drawn as one: a second pet costs about what one cost before */if(!next.userData.baby)addOutlines(next,{merge:true});this.root.add(next);if(i)this.companion2=next;else this.companion=next;}
     this.interior?.adopt();
     this.showHand(this.pairShown);
   }
@@ -1148,7 +1153,7 @@ export class World {
         else{body.position.x=body.position.z=0;body.rotation.x=body.rotation.z=0;body.scale.set(1,1,1);u.react=undefined;}
       }
       // Their pet waits at their own pen while they are in the safe village (pet-pen.ts): it is drawn beside them only away from it.
-      const pets=(u.pets??=m.children.filter(o=>o.name==='remote-pet')) as T.Object3D[],follows=pets.length>0&&petFollows(remote.pose.planet??this.planet,remote.pose);for(const pet of pets)pet.visible=follows;
+      const pets=(u.pets??=m.children.filter(o=>o.name==='remote-pet')) as T.Object3D[],follows=pets.length>0&&petFollows(remote.pose.planet??this.planet,remote.pose);for(const pet of pets){pet.visible=follows;if(follows&&m.visible)babyOf(pet)?.step(dt,this.time,m.id%13,this.position,m);}
     }
   }
   /** Someone beyond the view wears stand-ins, and no costume file is fetched for them, until they or the explorer come near (`plain`: something was left out). */

@@ -19,6 +19,8 @@ Outputs (default):
 public/assets/icons/crops/.
 
 Blender is Z up with -Y as the front; glTF exports are Y up with +Z as the front.
+
+After this script run build_soft.py --install: tree_blossom, tree_round, tree_pine, bush, flowers, tuft, rock, stone_step and mushroom come from there.
 """
 import bpy
 import bmesh

@@ -116,7 +116,7 @@ export function buildFieldView(field: Field, mission: MissionId): FieldParts {
   // Decor and border trees (instanced per kind).
   const byKind = new Map<string, Spot[]>();
   for (const [kind, x, z, rot] of FIELD_DECOR(mission, field)) { const list = byKind.get(kind) ?? []; list.push({ x, z, rot: rot ?? (x * 1.7 + z) % 6.28, s: 1 }); byKind.set(kind, list); }
-  for (const [kind, spots] of byKind) { const o = instanced(kind, spots, { 'RS leaf': mission === 'candy' ? '#ff9ccf' : mission === 'toy' ? '#34b84a' : '#1f8a3a' }, kind === 'rs_tree'); if (o) root.add(o); else for (const s of spots) root.add(mesh(new T.IcosahedronGeometry(.7, 0), '#8a9a6a', s.x, .5, s.z)); }
+  for (const [kind, spots] of byKind) { const o = instanced(kind, spots, { 'RS leaf': mission === 'candy' ? '#ff9ccf' : mission === 'toy' ? '#5ad23c' : '#3fb53a' }, kind === 'rs_tree'); if (o) root.add(o); else for (const s of spots) root.add(mesh(new T.IcosahedronGeometry(.7, 0), '#8a9a6a', s.x, .5, s.z)); }
   // The selected pad's marker and its defence's range.
   const marker = new T.Mesh(new T.RingGeometry(1.35, 1.6, 32).rotateX(-Math.PI / 2), basic('#ffe14d', .9)); marker.position.y = .28; marker.visible = false; marker.renderOrder = 4; root.add(marker);
   const range = new T.Mesh(new T.CircleGeometry(1, 48).rotateX(-Math.PI / 2), basic('#7fd0ff', .14)); range.position.y = .06; range.visible = false; range.renderOrder = 3; root.add(range);

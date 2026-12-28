@@ -3,6 +3,7 @@ import { PEN, ANIMAL_KINDS, type FarmState } from './farm.ts';
 import { PERCH_FEET, newPetLink, penSpots, petFollows, petMayFight, petStyle, petTrail, restY, stepPet, PET_HOVER, PET_SIDE, PET2_SIDE, type PetLink, type PetStyle, type Spot } from './pet-pen.ts';
 import { offHedge } from './maps/bake.ts';
 import { companionId } from './pet-slots.ts';
+import { babyOf } from './pet-body.ts';
 
 /** What the pet needs from the world (world.ts passes itself). */
 export interface PetHost {
@@ -62,7 +63,10 @@ export class PetCompanion {
     const before = { x: this.link.x, z: this.link.z };
     stepPet(this.link, dt, follow, h.position, h.facing, h.position.y, this.spots, style, feet, side);
     if (home && style === 'walk' && this.link.place === 'follow') offHedge(this.link);
-    const l = this.link, moved = Math.hypot(l.x - before.x, l.z - before.z), t = h.time, flying = style !== 'walk';
+    const l = this.link, baby = babyOf(c);
+    // A little boss moves by its own bones (pet-body.ts); a flyer only drifts up and down as a whole.
+    if (baby) { c.position.set(l.x, l.y + (style === 'walk' ? 0 : Math.sin(h.time * 3) * .1), l.z); c.rotation.set(0, l.heading, 0); baby.step(dt, h.time, 1 + this.index * 5, h.position); return; }
+    const moved = Math.hypot(l.x - before.x, l.z - before.z), t = h.time, flying = style !== 'walk';
     // Flyers bob while airborne; walkers hop as they move (a smaller bounce while standing), as the companion always did.
     const bob = flying ? (l.resting && style === 'perch' ? 0 : Math.sin(t * 3) * (l.resting ? .08 : .18)) : Math.abs(Math.sin(t * 5)) * .12 * (moved > dt * .5 ? 1 : l.resting ? .15 : .3);
     c.position.set(l.x, l.y + bob, l.z);

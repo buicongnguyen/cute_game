@@ -888,6 +888,28 @@ the ground they cover, so their feet hold too (`tests/creature-herd.test.ts`).
 Four look like food and keep their old ids: `crab` is a lobster, `boar` a steamed bun with a pig's face, `cactus` a
 pineapple, `jelly` an orange jelly with cream.
 
+## Little companions of bosses (`art/baby-pets.mjs` → `boss-pets.glb`, `titan-pets.glb`, `vault-pets.glb`)
+
+`pet_b_<boss>`, `pet_t_<titan>` and `pet_dg_<guardian>` are their parent's own sculpted body as a baby: a larger head
+and eyes, no cross brows, 1,000-1,500 triangles, the same bones. The body keeps its parent's size; `fit` in the node's
+extras is the scale that makes it at most 0.78 m tall. `src/pet-body.ts` moves them with the creatures' own code, so
+they walk, hop, flap, blink, strike when they shoot and doze off. Run `node art/baby-pets.mjs` after a sculpt changes,
+then `node art/pet-icons.mjs` (needs a dev server and Playwright) for the bag pictures: 160 x 160, under 9 KB each.
+
+## Soft scenery (`soft.py`, `build_soft.py`)
+
+`build_soft.py --install` has the last word on the scenery that fills the screen: it puts its pieces in the place of the
+same names in `scenery`, `wilds`, `worlds-bright`, `worlds-harsh`, `ctf` and `rescue.glb` and new leaves on the fruit
+trees of `fruit_crops.glb`. Run it after any of those kits' own builders, then `npm run art:compress`.
+
+- Round clumps of leaves with a scalloped edge instead of balls, stones cut from a block, blades instead of cones.
+- Light is baked in `COLOR_0`: 1 in full light, the material's shade colour underneath and where pieces meet. The game
+  multiplies it into the (tinted) material colour when it merges a piece (`paintVertices` in `src/assets.ts`), so it
+  costs no texture and no draw call. Node and material names and the tints stay as the kits had them.
+- Leaf shells are open below; `src/assets.ts` lets both sides cast a shadow for pieces with baked light.
+- Triangles: trees up to 560, bushes 300, stones 90-215, ground plants up to 165. Counts in the tables of the single
+  kits describe the older pieces where they differ.
+
 ## Garden helper (`build_helper.py` → `helper.glb`)
 
 `public/assets/models/helper.glb` holds Sprout, the garden helper: a tiny
@@ -916,13 +938,13 @@ The fruit generator also renders all eight harvested-fruit inventory icons to pu
 
 ### Titan inventory images
 
-`build_titan_icons.py` imports the shipped `titans.glb` and renders all nine `hat_t_*` and nine `pet_t_*` meshes with the same item studio. The 18 transparent 160×160 WebP files live under `public/assets/icons/items/`, each below 18 KB (about 85 KB total). The generator verifies alpha and dimensions and updates the `titan_icons` manifest entry. `art/previews/kit/titan-icons.webp` shows full-size and 52px views. No runtime model is altered by rendering these images.
+`build_titan_icons.py` imports the shipped `titans.glb` and renders all nine `hat_t_*` meshes with the same item studio. The nine transparent 160×160 WebP files live under `public/assets/icons/items/`, each below 18 KB. The generator verifies alpha and dimensions and updates the `titan_icons` manifest entry. `art/previews/kit/titan-icons.webp` shows full-size and 52px views. No runtime model is altered by rendering these images.
 
 ## Delvers' Vault (`build_dungeon.py` → `dungeon.glb`)
 
 One GLB with one top-level empty per piece, named exactly as below, each with a single joined child mesh
 `<name>_body`; origin at the ground centre, front facing Blender -Y (glTF +Z), metres. The game loads it lazily
-(near the vault circle, at the keeper, for a run, or when a vault pet is worn) and draws simple shapes until then.
+(near the vault circle, at the keeper or for a run) and draws simple shapes until then.
 
 | Node | Use (`src/dungeon-view.ts`) | Size | Triangles |
 | --- | --- | --- | ---: |
@@ -931,14 +953,13 @@ One GLB with one top-level empty per piece, named exactly as below, each with a 
 | `dg_portal` | portal ring on a pedestal at the arena centre | r ≤ 2.2, h ≤ 4.3 | ≤ 2,500 |
 | `dg_dress_<room>` | rim props for `grotto`, `belfry`, `coral`, `forge`, `observatory` (radius 19–23) | — | ≤ 5,000 |
 | `dg_lobby`, `dg_keeper` | the circle (r 4.2) by the south gate and Vault Keeper Wren | keeper h ≈ 1.8 | ≤ 2,500 |
-| `pet_dg_<guardian>` | 5 companions | h 0.7 | ≤ 3,000 |
 | `item_dg_seal` | Rune Seal, for its icon only | — | ≤ 1,200 |
 
 Per-room tints are applied by material name: `Vault floor`, `Vault inlay`, `Vault tile`, `Vault stone`,
-`Vault stone dark`, `Vault glow`. Run with `-- --icons` to render the five pet icons and the seal icon
+`Vault stone dark`, `Vault glow`. Run with `-- --icons` to render the seal icon
 (256×256 transparent WebP, ≤ 30 KB) to `public/assets/icons/items/`. The Delver's Chest is a garden decoration
 drawn by `src/decorations-art.ts` (`deco_dgchest`). The Vault's 10 creatures and 5 guardians are in `creatures-vault.glb` (see Creatures);
-`art/previews/kit/dungeon.webp` shows the rooms' props and the companions.
+`art/previews/kit/dungeon.webp` shows the rooms' props.
 ## The Cinderpeak Colossus (`build_colossus.py` → `public/assets/models/colossus.glb`)
 
 The daily world boss and its trophies, in one file with three roots. Unlike other kits the giant keeps its joint

@@ -26,6 +26,8 @@ origin is its own ground centre. Output is deterministic: seeded randomness, tri
 sorted faces (as build_fish.py), so two runs give byte-identical GLB and manifest files. The
 build exits non-zero when any piece breaks the contract (names, budgets, ground, footprint,
 materials) or the GLB grows past 200 KB.
+
+After this script run build_soft.py --install: tree_swamp, toadstools, rock_red, crystals and fern come from there.
 """
 import bpy
 import bmesh

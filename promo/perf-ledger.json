@@ -493,6 +493,150 @@
     "geometryBytes": 47972
    },
    "why": "Skill effects are cards in one stream buffer (glow-cards.ts: 80 KB in three batches, counted here) and eight solid shapes. The thirteen instanced shapes they replace held 889 KB, the eight hold 365 KB; this row's counter leaves instance buffers out, so the real total fell by about 0.4 MB while the counted part grew."
+  },
+  {
+   "row": "village/late/30/desktop-high",
+   "name": "Patterned ground",
+   "allow": {
+    "programs": 1
+   },
+   "why": "The ground has a shader of its own: grass blades, sand ripples and the like from one 512-pixel pattern made at start (ground-pattern.ts). It compiles once while the world loads and adds no draw, no triangle and no download; each ground pixel reads one more texture."
+  },
+  {
+   "row": "wild/late/42/desktop-high",
+   "name": "Patterned ground",
+   "allow": {
+    "programs": 1
+   },
+   "why": "The ground has a shader of its own: grass blades, sand ripples and the like from one 512-pixel pattern made at start (ground-pattern.ts). It compiles once while the world loads and adds no draw, no triangle and no download; each ground pixel reads one more texture."
+  },
+  {
+   "row": "wild/late/30/desktop-high",
+   "name": "Patterned ground",
+   "allow": {
+    "programs": 1
+   },
+   "why": "The ground has a shader of its own: grass blades, sand ripples and the like from one 512-pixel pattern made at start (ground-pattern.ts). It compiles once while the world loads and adds no draw, no triangle and no download; each ground pixel reads one more texture."
+  },
+  {
+   "row": "canyon/late/42/desktop-high",
+   "name": "Patterned ground",
+   "allow": {
+    "programs": 1
+   },
+   "why": "The ground has a shader of its own: grass blades, sand ripples and the like from one 512-pixel pattern made at start (ground-pattern.ts). It compiles once while the world loads and adds no draw, no triangle and no download; each ground pixel reads one more texture."
+  },
+  {
+   "row": "canyon/late/30/desktop-high",
+   "name": "Patterned ground",
+   "allow": {
+    "programs": 1
+   },
+   "why": "The ground has a shader of its own: grass blades, sand ripples and the like from one 512-pixel pattern made at start (ground-pattern.ts). It compiles once while the world loads and adds no draw, no triangle and no download; each ground pixel reads one more texture."
+  },
+  {
+   "row": "canyon/late/51.5/desktop-high",
+   "name": "Patterned ground",
+   "allow": {
+    "programs": 1
+   },
+   "why": "The ground has a shader of its own: grass blades, sand ripples and the like from one 512-pixel pattern made at start (ground-pattern.ts). It compiles once while the world loads and adds no draw, no triangle and no download; each ground pixel reads one more texture."
+  },
+  {
+   "row": "wild-move/late/42/desktop-high",
+   "name": "Patterned ground",
+   "allow": {
+    "programs": 1
+   },
+   "why": "The ground has a shader of its own: grass blades, sand ripples and the like from one 512-pixel pattern made at start (ground-pattern.ts). It compiles once while the world loads and adds no draw, no triangle and no download; each ground pixel reads one more texture."
+  },
+  {
+   "row": "canyon-move/late/42/desktop-high",
+   "name": "Patterned ground",
+   "allow": {
+    "programs": 1
+   },
+   "why": "The ground has a shader of its own: grass blades, sand ripples and the like from one 512-pixel pattern made at start (ground-pattern.ts). It compiles once while the world loads and adds no draw, no triangle and no download; each ground pixel reads one more texture."
+  },
+  {
+   "row": "wild/late/42/phone-high",
+   "name": "Patterned ground",
+   "allow": {
+    "programs": 1
+   },
+   "why": "The ground has a shader of its own: grass blades, sand ripples and the like from one 512-pixel pattern made at start (ground-pattern.ts). It compiles once while the world loads and adds no draw, no triangle and no download; each ground pixel reads one more texture."
+  },
+  {
+   "row": "canyon/late/42/phone-high",
+   "name": "Patterned ground",
+   "allow": {
+    "programs": 1
+   },
+   "why": "The ground has a shader of its own: grass blades, sand ripples and the like from one 512-pixel pattern made at start (ground-pattern.ts). It compiles once while the world loads and adds no draw, no triangle and no download; each ground pixel reads one more texture."
+  },
+  {
+   "row": "bear/mid/frame/phone-high",
+   "name": "Patterned ground",
+   "allow": {
+    "programs": 1
+   },
+   "why": "The ground has a shader of its own: grass blades, sand ripples and the like from one 512-pixel pattern made at start (ground-pattern.ts). It compiles once while the world loads and adds no draw, no triangle and no download; each ground pixel reads one more texture."
+  },
+  {
+   "row": "treant/mid/frame/phone-high",
+   "name": "Patterned ground",
+   "allow": {
+    "programs": 1
+   },
+   "why": "The ground has a shader of its own: grass blades, sand ripples and the like from one 512-pixel pattern made at start (ground-pattern.ts). It compiles once while the world loads and adds no draw, no triangle and no download; each ground pixel reads one more texture."
+  },
+  {
+   "row": "wild/late/42/desktop-medium",
+   "name": "Patterned ground",
+   "allow": {
+    "programs": 1
+   },
+   "why": "The ground has a shader of its own: grass blades, sand ripples and the like from one 512-pixel pattern made at start (ground-pattern.ts). It compiles once while the world loads and adds no draw, no triangle and no download; each ground pixel reads one more texture."
+  },
+  {
+   "row": "canyon/late/42/desktop-medium",
+   "name": "Patterned ground",
+   "allow": {
+    "programs": 1
+   },
+   "why": "The ground has a shader of its own: grass blades, sand ripples and the like from one 512-pixel pattern made at start (ground-pattern.ts). It compiles once while the world loads and adds no draw, no triangle and no download; each ground pixel reads one more texture."
+  },
+  {
+   "row": "wild/late/42/desktop-low",
+   "name": "Patterned ground",
+   "allow": {
+    "programs": 1
+   },
+   "why": "The ground has a shader of its own: grass blades, sand ripples and the like from one 512-pixel pattern made at start (ground-pattern.ts). It compiles once while the world loads and adds no draw, no triangle and no download; each ground pixel reads one more texture."
+  },
+  {
+   "row": "canyon/late/42/desktop-low",
+   "name": "Patterned ground",
+   "allow": {
+    "programs": 1
+   },
+   "why": "The ground has a shader of its own: grass blades, sand ripples and the like from one 512-pixel pattern made at start (ground-pattern.ts). It compiles once while the world loads and adds no draw, no triangle and no download; each ground pixel reads one more texture."
+  },
+  {
+   "row": "wild/new/42/desktop-high",
+   "name": "Patterned ground",
+   "allow": {
+    "programs": 1
+   },
+   "why": "The ground has a shader of its own: grass blades, sand ripples and the like from one 512-pixel pattern made at start (ground-pattern.ts). It compiles once while the world loads and adds no draw, no triangle and no download; each ground pixel reads one more texture."
+  },
+  {
+   "row": "canyon/new/42/desktop-high",
+   "name": "Patterned ground",
+   "allow": {
+    "programs": 1
+   },
+   "why": "The ground has a shader of its own: grass blades, sand ripples and the like from one 512-pixel pattern made at start (ground-pattern.ts). It compiles once while the world loads and adds no draw, no triangle and no download; each ground pixel reads one more texture."
   }
  ]
 }

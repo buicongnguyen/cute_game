@@ -1,12 +1,12 @@
 import * as T from 'three';
 import { toonMaterial } from '../toon.ts';
 import { Rig, shapeOf, type Shape } from './rig.ts';
-import { MOVES, Mover } from './moves.ts';
+import { MOVES, Mover, type Moves } from './moves.ts';
 import { Gait, HOP_REST } from './gait.ts';
 import { bakeHerd, HerdStep, herdPose, type Herd } from './herd.ts';
 
 /** Creatures as the game uses them: a model per creature from its shape, and the mover that brings it to life. */
-export type { Cue } from './moves.ts';
+export type { Cue, Moves } from './moves.ts';
 export { MOVES } from './moves.ts';
 export type { Mover, Herd };
 export { HerdStep, herdPose };
@@ -19,8 +19,8 @@ const shapeFor = (geometry: T.BufferGeometry) => { let shape = shapes.get(geomet
 /** Many of one creature in one draw: its walk and its blow, worked out beforehand. */
 export const makeHerd = (type: string, geometry: T.BufferGeometry, speed: number, scale: number) => bakeHerd(type, shapeFor(geometry), speed, scale);
 /** A new body from a kit's shape, ready to be put in the world: `userData.mover` moves it. */
-export function makeCreature(type: string, geometry: T.BufferGeometry, hullMaterial: T.Material | null): T.Group | null {
-  const moves = MOVES[type]; if (!moves) return null;
+export function makeCreature(type: string, geometry: T.BufferGeometry, hullMaterial: T.Material | null, own?: Partial<Moves>): T.Group | null {
+  const moves = MOVES[type] && { ...MOVES[type], ...own }; if (!moves) return null;
   const rig = new Rig(shapeFor(geometry), colours(), moves.gait, moves.pace), group = new T.Group(); group.name = `creature-${type}`; group.add(rig.mesh);
   if (hullMaterial) { const hull = rig.hull(hullMaterial); hull.name = 'outline'; hull.userData.outline = true; hull.castShadow = hull.receiveShadow = false; rig.mesh.add(hull); group.userData.outlines = [hull]; }
   group.userData.mover = new Mover(rig, moves); rig.finish(group); return group;

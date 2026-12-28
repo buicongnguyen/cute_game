@@ -17,11 +17,10 @@ const kitOf = async (file: string) => {
 const creatures = await realCreatures();
 const sizeOf = (type: string, scale: number) => { const g = creatures.parts(type)![0].geometry; g.computeBoundingBox(); return g.boundingBox!.getSize(new T.Vector3()).multiplyScalar(scale); };
 
-test('every titan has a small companion and a trophy hat, and its file no longer carries the titan itself', async () => {
+test('every titan has a trophy hat, and its file carries neither the titan nor its companion (baby-pets.test.ts)', async () => {
   const kit = await kitOf('titans.glb');
   for (const id of Object.keys(TITANS)) {
-    const key = id.replace('titan_', ''), pet = kit.instance('pet_t_' + key), hat = kit.instance('hat_t_' + key); assert.ok(pet && hat, id); assert.equal(kit.has(id), false);
-    const petBox = new T.Box3().setFromObject(pet); assert.ok(petBox.max.y < .71); assert.ok(petBox.min.y >= -1e-5);
+    const key = id.replace('titan_', ''), hat = kit.instance('hat_t_' + key); assert.ok(hat, id); assert.equal(kit.has(id) || kit.has('pet_t_' + key), false);
     const hatBox = new T.Box3().setFromObject(hat); assert.ok(hatBox.min.y >= 2.029 && hatBox.max.y < 2.481, id); let head = false; hat.traverse(n => { if (n.userData.tag === 'head') head = true; }); assert.equal(head, true, id);
   }
 });
@@ -38,8 +37,8 @@ test('a titan and a vault guardian are as big as the rules have them, and light 
   }
 });
 
-test('the Vault keeps its hall, its keeper and the five companions; its creatures have a file of their own', async () => {
+test('the Vault keeps its hall and its keeper; its creatures and the five companions have files of their own', async () => {
   const kit = await kitOf('dungeon.glb');
-  for (const part of ['dg_floor', 'dg_wall', 'dg_portal', 'dg_lobby', 'dg_keeper', 'dg_dress_grotto', 'dg_dress_belfry', 'dg_dress_coral', 'dg_dress_forge', 'dg_dress_observatory', 'pet_dg_morel', 'pet_dg_owl', 'pet_dg_anemone', 'pet_dg_bellows', 'pet_dg_empress', 'item_dg_seal']) assert.ok(kit.has(part), part);
+  for (const part of ['dg_floor', 'dg_wall', 'dg_portal', 'dg_lobby', 'dg_keeper', 'dg_dress_grotto', 'dg_dress_belfry', 'dg_dress_coral', 'dg_dress_forge', 'dg_dress_observatory', 'item_dg_seal']) assert.ok(kit.has(part), part);
   for (const id of Object.keys(DUNGEON_ENEMIES)) assert.equal(kit.has(id), false, id);
 });
