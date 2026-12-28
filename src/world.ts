@@ -817,14 +817,12 @@ export class World {
     }
     return true;
   }
-  /** A companion model: from the pet kit when it has loaded, otherwise the simple shapes. */
+  /** A companion model: a body with bones, one of a kit's, or simple shapes while its file is on the way. */
   petFor(id:string){
     const own=baseOf(id),kit=this.kitFor(id),baby=kit&&babyPet(own,kit);
     if(baby){baby.userData.flying=FLYING_PETS.includes(own);babyOf(baby)!.step(0,this.time??0,1,this.position);return applyDye(baby,id);}
     const model=applyDye((!parentOf(own)&&kit?.instance(own))||this.petModel(id),id);
     model.userData.flying=FLYING_PETS.includes(own);
-    // The kit's convention: the right wing lifts with +z, the left with -z.
-    model.userData.wings=model.children.filter(c=>/_wing_[lr]/.test(c.name)).map(c=>{c.userData.animated=true;/* flaps on its own: never merged into the body (avatar-merge.ts) */return {node:c,base:c.rotation.z,side:/_wing_l/.test(c.name)?-1:1};});
     return model;
   }
   /**

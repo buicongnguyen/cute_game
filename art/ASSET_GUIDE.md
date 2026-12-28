@@ -11,7 +11,7 @@ Built with Blender by headless generators (5.2.5 LTS since 2026-11-27; earlier m
 - `blender/kit/hero_spec.py`: the explorer's part pivots, hand grips and body envelope, shared by every gear generator so pieces fit the same body.
 - `blender/kit/build_hero.py`: the explorer (`hero.glb`) and the ten disguises.
 - `blender/kit/build_wear.py`: hats, outfits and boots.
-- `blender/kit/build_weapons.py`: swords, blasters, rods and other held weapons, plus the seven pets.
+- `blender/kit/build_weapons.py`: swords, blasters, rods and other held weapons.
 - `blender/kit/build_items.py`: icons for materials, foods, seeds and farm supplies.
 - `blender/kit/build_wilds.py`: the home wilds pieces: swamp tree, log, toadstools, red rock, dead tree, dry bush, crystals, fern and reeds.
 - `blender/kit/build_places_west.py`: the road to Sprout's Hollow: bridge, heart tree, two hedges, tent, campfire with a separate flame, lantern post, signpost, log gate and stump seat.
@@ -20,6 +20,7 @@ Built with Blender by headless generators (5.2.5 LTS since 2026-11-27; earlier m
 - `blender/kit/build_worlds_bright.py`: candy, toy, cloud, jungle and ocean scenery.
 - `blender/kit/build_worlds_harsh.py`: ice, lava and night-world scenery.
 - `blender/kit/soft.py`, `build_soft.py`: the leafy look of trees, bushes, plants and rocks, with soft light baked into their vertex colours. It runs after the scenery generators and replaces those pieces in `scenery`, `wilds`, `worlds-bright`, `worlds-harsh`, `ctf`, `rescue` and `fruit_crops`.
+- `blender/kit/creatures_pets.py`: the first seven companions (robot, parrot, turtle, sheep, firefly, dragon, bunny), sculpted with bones by `sculpt_creatures.py --set pets`.
 - `baby-pets.mjs`: the 31 companions won from bosses, titans and the Vault, made from the animals' own sculpted bodies (`creatures*.glb`): a bigger head and eyes, about 1,000 triangles, the same bones.
 - `pet-icons.mjs`, `pet-icons-page.js`: their backpack pictures, drawn by the game's own renderer.
 - `blender/kit/build_space.py`: the starship (with a separate flame), its launch pad, stardust and three asteroids.
@@ -52,7 +53,7 @@ Built with Blender by headless generators (5.2.5 LTS since 2026-11-27; earlier m
 | `disguises.glb` | Ten costumes, split into pieces that follow the head, body, arms and legs | 2,212–2,484 each | 581 KB |
 | `boss-pets.glb` | 17 baby bosses, moved by their bones: they walk, sit, nap and strike | about 1,000 each | 162 KB |
 | `titan-pets.glb`, `vault-pets.glb` | Nine baby titans and five baby Vault guardians, made the same way | 992–1,500 each | 167 KB |
-| `pets.glb` | Seven pets; the parrot, firefly and dragon have separate wings that flap | 1,268–1,440 each | 249 KB |
+| `pets.glb` | The first seven companions, moved by their bones; the parrot and the dragon fold their wings on a perch | 1,355–1,496 each | 80 KB |
 | `space.glb` | Starship with a separate `flame`, launch pad (deck at 0.31 m), stardust, rock, ice and lava asteroids | 100–2,360 each | 129 KB |
 | `wilds.glb` | Nine home-wilds pieces for the forest, swamp and canyon, also used for reeds around every pond | 114–466 each | 32 KB |
 | `places-west.glb` | Eleven pieces for the road to Sprout's Hollow and the places along it | 125–1,616 each | 60 KB |

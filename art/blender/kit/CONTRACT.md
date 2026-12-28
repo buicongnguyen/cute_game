@@ -195,7 +195,6 @@ triangles and 200 KB. Stay inside the envelope so gear fits.
 | --- | --- | --- | --- | ---: |
 | `gear-wear.glb` | `build_wear.py` | 19 hats, 17 outfits, 5 boots | hats `head`, outfits `body` | hat 700, outfit 1,400, boots pair 600 |
 | `gear-weapons.glb` | `build_weapons.py` | 19 weapons | `hand-right` | 900 |
-| `pets.glb` | `build_weapons.py` | 7 pets | none (follows the explorer) | 1,500 |
 | `disguises.glb` | `build_hero.py` | 17 disguises | per piece | 2,500 |
 
 Each item is one top-level node named exactly the item id, at the origin with
@@ -215,19 +214,19 @@ The staff stands upright in the fist, and the bow is held upright in front of
 the fist. Empties mark where effects start: `muzzle` for every blaster, bow and
 staff, and `rod-tip` at the end of each fishing rod.
 
-Pets are modelled standing at the origin (flying pets centred at z 0.5), 0.5–0.9
-tall, facing -Y. The game places them beside the explorer.
+Companions are bodies with bones, made by other scripts: see "The first seven companions" and "Little companions of
+bosses".
 
 ### Item icons
 
 `public/assets/icons/items/<id>.webp`: 160 × 160, transparent, 3/4 view,
-under 8 KB, for every weapon, hat, outfit, boots, pet and disguise and for the
+under 8 KB, for every weapon, hat, outfit, boots and disguise and for the
 non-equipment items (materials, seeds, foods, fertilizer, spore, worm bait and
 the garden bed kit). Worn gear is shown on its own; disguises are shown worn by
 the explorer. Crops and fish keep their own folders, cooked foods reuse the
 raw item's icon, and decorations are drawn by the game.
 
-### Weapons and pets (`build_weapons.py`)
+### Weapons (`build_weapons.py`)
 
 `gear-weapons.glb` holds 19 weapon nodes. Each has one child mesh,
 `<id>@hand-right`, with its vertices already in explorer space, so it must be
@@ -271,28 +270,6 @@ attached to `hand-right` without moving it. Materials are named
 | `bow_star` | 624 | `muzzle` (0.419, 0.853, 0.144), the arrow rest |
 | `staff_fire` | 630 | `muzzle` (0.702, 1.673, 0.201), the gem |
 | `rod`, `rod_gold` | 848, 872 | `rod-tip` (0.37, 1.884 / 1.889, 1.027 / 1.031) |
-
-`pets.glb` holds 7 pet nodes, each with a child mesh `<id>_body`. Pets stand at
-the origin and face -Y (glTF +Z). Materials are named `Pet <id> <part>`.
-
-The three flyers also carry `<id>_wing_l` and `<id>_wing_r`. Each wing has one
-material, no rotation, and its origin at the wing root; `_r` is on +X, like
-`hand-right`. To flap, rotate the wings about their forward axis, with opposite
-signs: `wing_r.rotation.z = +a` and `wing_l.rotation.z = -a` raise both, and a
-swing of about ±0.6 rad reads as a flap.
-
-Pet glow: firefly glow 2.6, firefly antenna tips 1.5, firefly wings 0.25, robot
-screen 1.8, robot antenna light 1.6.
-
-| Pet | Tris | Height | Notes |
-| --- | ---: | ---: | --- |
-| `pet_robot` | 1,398 | 0.85 | walks; glowing screen face |
-| `pet_parrot` | 1,440 | 0.69 | flies, centre z 0.50; wing roots (±0.11, 0.54, -0.04) glTF |
-| `pet_turtle` | 1,268 | 0.53 | walks |
-| `pet_sheep` | 1,408 | 0.62 | walks; cloud wool |
-| `pet_firefly` | 1,420 | 0.65 | flies, centre z 0.53; wing roots (±0.06, 0.51, -0.06) glTF |
-| `pet_dragon` | 1,414 | 0.68 | flies, centre z 0.52; wing roots (±0.10, 0.50, -0.10) glTF |
-| `bunny` | 1,300 | 0.71 | walks; mochi body |
 
 Per-item bounds, triangles, materials, grip distances and head clearance are in
 `art/generated/kit/weapons-manifest.json`.
@@ -795,7 +772,7 @@ Animation, in glTF/three.js terms:
 
 The cow carries a bell under its chin and spots that hug the body. The calf has
 horn nubs, a cream forelock and cream spots. The heads and their eyes, blush
-and smile reuse the pets' chibi face (`build_weapons.py`).
+and smile are drawn with `build_weapons.py`'s helpers.
 
 ### Pen pieces
 
@@ -887,6 +864,22 @@ the ground they cover, so their feet hold too (`tests/creature-herd.test.ts`).
 
 Four look like food and keep their old ids: `crab` is a lobster, `boar` a steamed bun with a pig's face, `cactus` a
 pineapple, `jelly` an orange jelly with cream.
+
+## The first seven companions (`creatures_pets.py` → `pets.glb`)
+
+`pet_robot`, `pet_parrot`, `pet_turtle`, `pet_sheep`, `pet_firefly`, `pet_dragon` and `bunny`: sculpted like the wild
+creatures (one mesh, one material, bones in the node's extras), at most 1,500 triangles each. They are drawn about twice
+as large as they walk; `fit` in the extras brings them to 0.55-0.85 m.
+
+- Half of the body is head, and the eyes are large, on bones of their own, so they blink and close in sleep. No brows.
+- Mouths and nostrils are flat (`smile`, `nostrils`): the ink outline goes round every small solid thing and would
+  scribble over a mouth made of a tube.
+- The parrot and the dragon stand with their feet at y = 0, because they also sit on fence posts: their wings then fold
+  along the back (`perch` in `src/creatures/moves.ts`).
+- A dye (`src/dye-render.ts`) recolours the corners themselves and leaves the bones `eye_l` and `eye_r` alone.
+
+To build: `sculpt_creatures.py -- --set pets`, the same with `--pack`, `node art/compress-models.mjs
+public/assets/models/pets.glb`, then `node art/pet-icons.mjs bunny,pet_robot,...` for the bag pictures.
 
 ## Little companions of bosses (`art/baby-pets.mjs` → `boss-pets.glb`, `titan-pets.glb`, `vault-pets.glb`)
 

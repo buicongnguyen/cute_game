@@ -1,6 +1,6 @@
 import type * as T from 'three';
 import { PEN, ANIMAL_KINDS, type FarmState } from './farm.ts';
-import { PERCH_FEET, newPetLink, penSpots, petFollows, petMayFight, petStyle, petTrail, restY, stepPet, PET_HOVER, PET_SIDE, PET2_SIDE, type PetLink, type PetStyle, type Spot } from './pet-pen.ts';
+import { newPetLink, penSpots, petFollows, petMayFight, petStyle, petTrail, restY, stepPet, PET_HOVER, PET_SIDE, PET2_SIDE, type PetLink, type PetStyle, type Spot } from './pet-pen.ts';
 import { offHedge } from './maps/bake.ts';
 import { companionId } from './pet-slots.ts';
 import { babyOf } from './pet-body.ts';
@@ -13,11 +13,10 @@ export interface PetHost {
   /** True while the pet stays at your own pen out of this world (visiting a friend's garden); main.ts sets it. */
   petStaysHome?: () => boolean;
 }
-type Wing = { node: T.Object3D; base: number; side: number };
 
 /**
  * Ties pet-pen.ts to the companion model each frame: where it is (pen, out with you, on its way back), how high, which
- * way it faces, and the flap or hop that goes with it. world.ts keeps building the model (petFor); this only poses it.
+ * way it faces, and whether it has landed. world.ts keeps building the model (petFor); this only poses it.
  */
 export class PetCompanion {
   readonly link: PetLink = newPetLink();
@@ -40,7 +39,7 @@ export class PetCompanion {
     const id = companionId(h.state.gear, this.index) ?? '', c = this.index ? h.companion2 : h.companion;
     if (!id || !c) { this.id = ''; this.shown = true; return; }
     const side = (this.index ? PET2_SIDE : PET_SIDE) * this.spread, both = !!companionId(h.state.gear, 1);
-    const style = petStyle(id), feet = PERCH_FEET[id] ?? 0, away = !!h.petStaysHome?.();
+    const style = petStyle(id), away = !!h.petStaysHome?.();
     this.shown = !away;
     if (away) { this.link.place = 'pen'; this.link.hop = null; this.planet = h.planet; return; }
     const home = h.planet === 'home', farm = h.state.farm;
@@ -50,32 +49,29 @@ export class PetCompanion {
       this.spots = home ? penSpots(style, PEN, h.farmView?.isBuilt ?? farm?.built ?? false, ANIMAL_KINDS.map(k => farm?.speciesPens?.[k]).filter((p): p is { x: number; z: number } => !!p)) : [];
       // Two pets share out the pen: every other spot each, so they never wait on the same post.
       if (both && this.spots.length > 1) this.spots = this.spots.filter((_, i) => i % 2 === this.index);
-      if (this.link.place === 'pen' && this.spots.length) this.placeAt(this.spots[Math.min(this.link.spot, this.spots.length - 1)], style, feet);
+      if (this.link.place === 'pen' && this.spots.length) this.placeAt(this.spots[Math.min(this.link.spot, this.spots.length - 1)], style);
     }
     const follow = petFollows(h.planet, h.position, !!h.interior);
     // A new pet, or a new world (a landing, a flight home): a pet out with you lands beside you; one at home is at the pen.
     if (this.id !== id || this.planet !== h.planet) {
       this.link.hop = null;
       if (follow || !this.spots.length) { const at = petTrail(h.position, h.facing, side); this.link.x = at.x; this.link.z = at.z; this.link.y = h.position.y + (style === 'walk' ? 0 : PET_HOVER); this.link.place = 'follow'; }
-      else { this.link.place = 'pen'; this.link.spot = 0; this.placeAt(this.spots[0], style, feet); }
+      else { this.link.place = 'pen'; this.link.spot = 0; this.placeAt(this.spots[0], style); }
       this.id = id; this.planet = h.planet;
     }
     const before = { x: this.link.x, z: this.link.z };
-    stepPet(this.link, dt, follow, h.position, h.facing, h.position.y, this.spots, style, feet, side);
+    stepPet(this.link, dt, follow, h.position, h.facing, h.position.y, this.spots, style, side);
     if (home && style === 'walk' && this.link.place === 'follow') offHedge(this.link);
-    const l = this.link, baby = babyOf(c);
-    // A little boss moves by its own bones (pet-body.ts); a flyer only drifts up and down as a whole.
-    if (baby) { c.position.set(l.x, l.y + (style === 'walk' ? 0 : Math.sin(h.time * 3) * .1), l.z); c.rotation.set(0, l.heading, 0); baby.step(dt, h.time, 1 + this.index * 5, h.position); return; }
+    const l = this.link, baby = babyOf(c), perched = l.resting && style === 'perch';
+    // A body with bones moves by them (pet-body.ts); a flyer in the air only drifts up and down as a whole.
+    if (baby) { c.position.set(l.x, l.y + (style === 'walk' || perched ? 0 : Math.sin(h.time * 3) * .1), l.z); c.rotation.set(0, l.heading, 0); baby.penned = l.place !== 'follow'; baby.perched = perched; baby.step(dt, h.time, 1 + this.index * 5, h.position); return; }
+    // One without bones (a stand-in while its file is on the way, the little colossus) bobs in the air or hops as it goes.
     const moved = Math.hypot(l.x - before.x, l.z - before.z), t = h.time, flying = style !== 'walk';
-    // Flyers bob while airborne; walkers hop as they move (a smaller bounce while standing), as the companion always did.
-    const bob = flying ? (l.resting && style === 'perch' ? 0 : Math.sin(t * 3) * (l.resting ? .08 : .18)) : Math.abs(Math.sin(t * 5)) * .12 * (moved > dt * .5 ? 1 : l.resting ? .15 : .3);
+    const bob = flying ? (perched ? 0 : Math.sin(t * 3) * (l.resting ? .08 : .18)) : Math.abs(Math.sin(t * 5)) * .12 * (moved > dt * .5 ? 1 : l.resting ? .15 : .3);
     c.position.set(l.x, l.y + bob, l.z);
     // While perched it looks about now and then; otherwise it faces where it goes.
     c.rotation.y = l.resting ? l.heading + Math.sin(t * .7 + l.seq) * .5 : l.heading;
-    c.rotation.z = flying && !(l.resting && style === 'perch') ? Math.sin(t * 2.5) * .1 : 0;
-    // Wings: folded on a perch (with a quick ruffle now and then), flapping in the air, slower while hovering in place.
-    const perched = l.resting && style === 'perch', ruffle = Math.sin(t * .9 + l.seq) > .93 ? Math.sin(t * 22) * .35 : 0;
-    for (const w of (c.userData.wings ?? []) as Wing[]) w.node.rotation.z = w.base + w.side * (perched ? ruffle : Math.sin(t * (l.resting ? 12 : 18)) * .6);
+    c.rotation.z = flying && !perched ? Math.sin(t * 2.5) * .1 : 0;
   }
-  private placeAt(s: Spot, style: PetStyle, feet: number) { this.link.x = s.x; this.link.z = s.z; this.link.y = restY(style, s, feet); this.link.speed = 0; }
+  private placeAt(s: Spot, style: PetStyle) { this.link.x = s.x; this.link.z = s.z; this.link.y = restY(style, s); this.link.speed = 0; }
 }

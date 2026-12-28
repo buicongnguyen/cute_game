@@ -2,7 +2,8 @@
 import * as T from 'three';
 import { KitLibrary } from '/src/assets.ts';
 import { loadBodies } from '/src/creature-art.ts';
-import { babyOf, babyPet } from '/src/pet-body.ts';
+import { FIRST_PETS, babyOf, babyPet } from '/src/pet-body.ts';
+import { petStyle } from '/src/pet-pen.ts';
 import { applyLook, planetLook } from '/src/look.ts';
 import { SUN_OFFSET } from '/src/toon.ts';
 
@@ -14,7 +15,7 @@ window.pictures = async cells => {
   const small = document.createElement('canvas'), g = small.getContext('2d'); small.width = small.height = SIZE; g.imageSmoothingQuality = 'high';
   for (const [file, name] of cells) {
     if (!kits.has(file)) { const kit = new KitLibrary(['/assets/models/' + file]); await kit.load(); kits.set(file, kit); }
-    const pet = babyPet(name, kits.get(file)); const winged = babyOf(pet).mover.rig.bone('wing_l') >= 0, tilt = winged ? .75 : .3; pet.rotation.y = winged ? -.3 : -.42; for (let i = 0; i < 30; i++) babyOf(pet).step(1 / 60, 1 + i / 60, 1, at); scene.add(pet); pet.updateMatrixWorld(true);
+    const pet = babyPet(name, kits.get(file)); const winged = babyOf(pet).mover.rig.bone('wing_l') >= 0, tilt = winged && !FIRST_PETS.includes(name) ? .75 : .3; babyOf(pet).perched = petStyle(name) === 'perch'; pet.rotation.y = winged ? -.3 : -.42; for (let i = 0; i < 30; i++) babyOf(pet).step(1 / 60, 1 + i / 60, 1, at); scene.add(pet); pet.updateMatrixWorld(true);
     // Framed by what is drawn: a first, wide look finds its edges, the second fills the picture.
     const mesh = pet.getObjectByName('creature-body'), box = new T.Box3(), v = new T.Vector3(), p = mesh.geometry.attributes.position; for (let i = 0; i < p.count; i++) box.expandByPoint(v.fromBufferAttribute(p, i).applyMatrix4(mesh.matrixWorld));
     const c = box.getCenter(new T.Vector3()); let d = 6; const look = () => { camera.position.set(c.x, c.y + Math.sin(tilt) * d, c.z + Math.cos(tilt) * d); camera.lookAt(c); camera.updateMatrixWorld(); r.render(scene, camera); };

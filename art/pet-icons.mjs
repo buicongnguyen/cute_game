@@ -1,10 +1,10 @@
 /**
- * The bag pictures of the little companions (public/assets/icons/items/pet_b_*, pet_t_*, pet_dg_*.webp), drawn by the
+ * The bag pictures of the companions with bones (public/assets/icons/items: bunny, pet_robot ... pet_b_*, pet_t_*, pet_dg_*), drawn by the
  * game's own renderer in its own light, so a picture is what walks beside you. Needs Playwright and a running dev server:
  *
  *   PORT=5173 PLAYWRIGHT_MODULE=.../playwright/index.mjs node art/pet-icons.mjs [--out DIR] [name,name]
  *
- * Run it after art/baby-pets.mjs. The browser's half is pet-icons-page.js.
+ * Run it after art/baby-pets.mjs, or after creatures_pets.py for the first seven. The browser's half is pet-icons-page.js.
  */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -12,7 +12,7 @@ import { pathToFileURL } from 'node:url';
 import { MODELS, readGlb } from './compress-models.mjs';
 
 const LIMIT = 9_000, args = process.argv.slice(2), flag = args.indexOf('--out'), out = flag >= 0 ? args.splice(flag, 2)[1] : path.join(MODELS, '..', 'icons', 'items'), only = args[0]?.split(',');
-const cells = ['boss-pets.glb', 'titan-pets.glb', 'vault-pets.glb'].flatMap(f => readGlb(readFileSync(path.join(MODELS, f))).json.nodes.map(n => [f, n.name])).filter(([, n]) => !only || only.includes(n));
+const cells = ['pets.glb', 'boss-pets.glb', 'titan-pets.glb', 'vault-pets.glb'].flatMap(f => readGlb(readFileSync(path.join(MODELS, f))).json.nodes.map(n => [f, n.name])).filter(([, n]) => !only || only.includes(n));
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE ? pathToFileURL(process.env.PLAYWRIGHT_MODULE).href : 'playwright');
 const browser = await chromium.launch({ args: ['--disable-audio-output', ...process.platform === 'win32' ? ['--use-angle=d3d11'] : []] }), page = await browser.newPage(), site = `http://127.0.0.1:${process.env.PORT ?? 5173}`; page.on('pageerror', e => { console.error(e.message); process.exitCode = 1; });
 try {

@@ -1,21 +1,21 @@
-"""Zoo Garden weapons and pet companions: gear-weapons.glb, pets.glb and their item icons.
+"""Zoo Garden weapons: gear-weapons.glb and its item icons.
 
 Nineteen hand-held weapons (swords, blasters, hammers, a scythe, a bow, a staff, a trident and three
-fishing rods) and seven pet companions, authored procedurally as chunky, glossy toys that read in the
+fishing rods), authored procedurally as chunky, glossy toys that read in the
 explorer's hand from the high game camera: bold silhouettes, strong colour contrast and emissive parts
 for anything that should glow. See CONTRACT.md, "Explorer and gear".
 
 Run from the repository root:
 
     blender -b --factory-startup --python art/blender/kit/build_weapons.py -- \
-        [--only weapons|pets|icons|<id>[,<id>...]] [--install] [--render] [--sheet PATH]
+        [--only weapons|icons|<id>[,<id>...]] [--install] [--render] [--sheet PATH]
 
 Outputs:
-    art/generated/kit/models/gear-weapons.glb, pets.glb
+    art/generated/kit/models/gear-weapons.glb
     art/generated/kit/icons/items/<id>.webp          (160 x 160, transparent, < 8 KB)
     art/generated/kit/weapons-manifest.json
-    art/previews/kit/weapons.webp, weapons-game.webp, pets.webp   (--render)
---install copies both GLBs to public/assets/models/ and the icons to public/assets/icons/items/.
+    art/previews/kit/weapons.webp, weapons-game.webp   (--render)
+--install copies the GLB to public/assets/models/ and the icons to public/assets/icons/items/.
 --only <ids> rebuilds just those items and their icons (no GLB, no install): for iterating on looks.
 --sheet PATH writes a contact sheet of the icons (a review aid, not a deliverable).
 
@@ -75,22 +75,10 @@ WEAPONS = [
 ]
 WEAPON_IDS = [w[0] for w in WEAPONS]
 KIND = {w[0]: w[1] for w in WEAPONS}
-# id, flying, name
-PETS = [
-    ('pet_robot', False, 'Robot companion'),
-    ('pet_parrot', True, 'Parrot companion'),
-    ('pet_turtle', False, 'Turtle companion'),
-    ('pet_sheep', False, 'Sheep companion'),
-    ('pet_firefly', True, 'Firefly companion'),
-    ('pet_dragon', True, 'Dragon companion'),
-    ('bunny', False, 'Mochi bunny'),
-]
-PET_IDS = [p[0] for p in PETS]
-FLYING = {p[0] for p in PETS if p[1]}
 NEEDS_MUZZLE = {'blaster', 'bow', 'staff'}
 
-WEAPON_TRIS, PET_TRIS = 900, 1500
-WEAPON_GLB_LIMIT, PET_GLB_LIMIT = 500 * 1024, 300 * 1024
+WEAPON_TRIS = 900
+WEAPON_GLB_LIMIT = 500 * 1024
 ICON_LIMIT = 8 * 1024
 GRIP_TOLERANCE = 0.08
 HAND = Vector(hero_spec.HANDS['hand-right'])
@@ -111,7 +99,6 @@ def head_clearance(p):
     """Distance from a point (explorer space) to the head envelope; negative inside it."""
     d = (Vector(p) - HEAD_CENTRE).length
     return d - (HAIR_CLEAR if p[2] > HEAD_CENTRE.z else SKIN_CLEAR)
-UP = Vector((0, 0, 1))
 
 
 # ================================================================ geometry
@@ -1372,329 +1359,6 @@ def realise_weapon(W):
     return dict(weapon=W, node=node, meshes=[obj], empties=empties, handle=handle, pose=pose)
 
 
-# ==================================================================== pets
-class PetModel:
-    def __init__(self, pid):
-        self.id = pid
-        self.flying = pid in FLYING
-        self.body = Piece(pid + '_body')
-        self.wings = {}      # 'l' / 'r' -> (Piece, root)
-        self.note = ''
-
-    def m(self, part, color, rough=0.45, metal=0.0, emit=None, strength=0.0):
-        return WM(f'Pet {self.id} {part}', color, rough, metal, emit, strength)
-
-    def eyes(self):
-        return self.m('eye', '#1C1B2E', 0.15), self.m('eye glint', '#FFFFFF', 0.3)
-
-    def wing_pair(self, geo_r, root_r, material):
-        """geo_r: the right (+X) wing in pet space; the left is its mirror."""
-        pr = Piece(self.id + '_wing_r')
-        pr.add(geo_r, material)
-        pl = Piece(self.id + '_wing_l')
-        pl.add(geo_r.mirrored(), material)
-        rr = Vector(root_r)
-        self.wings['r'] = (pr, rr)
-        self.wings['l'] = (pl, Vector((-rr.x, rr.y, rr.z)))
-
-
-def face(P, head_c, head_r, eye_dir, eye_r, mouth_dir=None, blush=None, mouth_w=0.035, squash=1.22,
-         eye_mats=None):
-    dark, white = eye_mats or P.eyes()
-    for side in (-1, 1):
-        d = Vector((side * eye_dir[0], eye_dir[1], eye_dir[2]))
-        p, n = ell_point(head_c, head_r, d)
-        add_eye(P.body, p, n, eye_r, dark, white, squash=squash)
-    if blush is not None:
-        bm, bdir, br = blush
-        for side in (-1, 1):
-            decal(P.body, head_c, head_r, (side * bdir[0], bdir[1], bdir[2]), br * 1.25, br * 0.8, bm, lift=0.004)
-    if mouth_dir is not None:
-        pts, n0 = surface_arc(head_c, head_r, mouth_dir, mouth_w, mouth_w * 0.45, lift=0.006)
-        P.body.add(tube(pts, 0.008, sides=4, cap=0.004, binormal=n0), dark)
-
-
-def build_pet_robot():
-    P = PetModel('pet_robot')
-    white = P.m('shell', '#F4FAFF', 0.3)
-    blue = P.m('trim', '#35B6F2', 0.35)
-    screen = P.m('screen', '#1B2244', 0.18)
-    glow = P.m('screen glow', '#6FF3FF', 0.2, emit='#3FE6FF', strength=1.8)
-    red = P.m('antenna light', '#FF4A4A', 0.3, emit='#FF2A2A', strength=1.6)
-    grey = P.m('metal', '#8C95A5', 0.35, metal=0.2)
-    glint = P.m('eye glint', '#FFFFFF', 0.3)
-    for side in (-1, 1):
-        P.body.add(sphere(1.0, 8, 5, scale=(0.075, 0.1, 0.05)).moved((side * 0.1, -0.02, 0.05)), blue)
-    bc, br = Vector((0, 0, 0.21)), (0.2, 0.18, 0.16)
-    P.body.add(sphere(1.0, 14, 8, scale=br).moved(bc), white)
-    decal(P.body, bc, br, (0, -1, -0.1), 0.085, 0.07, blue, lift=0.004, dome=0.01)
-    decal(P.body, bc, br, (0, -1, -0.1), 0.03, 0.03, glow, lift=0.012, dome=0.006, n=8)
-    for side in (-1, 1):
-        P.body.add(sphere(1.0, 8, 5, scale=(0.055, 0.06, 0.08)).transformed(
-            xf((side * 0.215, -0.01, 0.2), (0, side * RAD(-20), 0))), blue)
-    hc, hr = Vector((0, 0, 0.5)), (0.27, 0.235, 0.21)
-    P.body.add(sphere(1.0, 14, 9, scale=hr).moved(hc), white)
-    sc, sr = Vector((0, -0.105, 0.5)), (0.205, 0.15, 0.15)
-    P.body.add(sphere(1.0, 14, 7, scale=sr).moved(sc), screen)
-    for side in (-1, 1):
-        p, n = ell_point(sc, sr, (side * 0.4, -1, 0.12))
-        add_eye(P.body, p, n, 0.052, glow, glint, squash=1.3)
-    pts, n0 = surface_arc(sc, sr, (0, -1, -0.32), 0.04, 0.02, lift=0.005)
-    P.body.add(tube(pts, 0.009, sides=4, cap=0.004, binormal=n0), glow)
-    for side in (-1, 1):
-        P.body.add(cyl((side * 0.25, 0, 0.5), (side * 0.3, 0, 0.5), 0.075, sides=12, cap=0.01), blue)
-        P.body.add(cyl((side * 0.29, 0, 0.5), (side * 0.315, 0, 0.5), 0.035, sides=10, cap=0.005), grey)
-    P.body.add(cyl((0, 0.0, 0.69), (0, 0.02, 0.79), 0.012, sides=6, cap=0.0), grey)
-    P.body.add(sphere(0.036, 8, 5).moved((0, 0.02, 0.81)), red)
-    return P
-
-
-def build_pet_parrot():
-    P = PetModel('pet_parrot')
-    red = P.m('feathers', '#EF3B3B', 0.45)
-    face_m = P.m('face', '#FFFDF6', 0.5)
-    beak = P.m('beak', '#FFD35C', 0.35)
-    beak_dark = P.m('beak dark', '#3A3D4A', 0.4)
-    green = P.m('crest', '#3FC24A', 0.45)
-    blue = P.m('wing', '#2F7BE8', 0.45)
-    tailm = P.m('tail', '#2F7BE8', 0.45)
-    yellow = P.m('tail tip', '#FFC83A', 0.45)
-    feet = P.m('feet', '#8C95A5', 0.5)
-    z0 = 0.09
-    bc, br = Vector((0, 0.04, 0.4 + z0)), (0.14, 0.14, 0.16)
-    P.body.add(sphere(1.0, 12, 8, scale=br).moved(bc), red)
-    hc, hr = Vector((0, -0.03, 0.6 + z0)), (0.17, 0.165, 0.16)
-    P.body.add(sphere(1.0, 14, 9, scale=hr).moved(hc), red)
-    for side in (-1, 1):
-        decal(P.body, hc, hr, (side * 0.5, -0.84, 0.1), 0.075, 0.085, face_m, lift=0.003, n=10)
-    face(P, hc, hr, (0.5, -0.84, 0.12), 0.047, squash=1.2)
-    tip = Vector((0, -0.25, 0.51 + z0))
-    pts = bez([(0, -0.12, 0.6 + z0), (0, -0.23, 0.6 + z0), tip], 5)
-    P.body.add(tube(pts, [0.055, 0.047, 0.035, 0.018, 0.0], sides=8, cap=0.0), beak)
-    P.body.add(sphere(1.0, 10, 6, scale=(0.04, 0.045, 0.03)).moved((0, -0.17, 0.535 + z0)), beak_dark)
-    for k, (dx, dz, a) in enumerate(((0.0, 0.0, 0.0), (-0.045, -0.01, 0.35), (0.045, -0.01, -0.35))):
-        g = slab(leaf_outline(0.13 - 0.02 * min(k, 1), 0.07, 4), 0.02, bev=0.006, dome=0.004)
-        P.body.add(g, green, xf((dx, 0.0, 0.73 + dz + z0), (RAD(-60), a * 0.5, a)))
-    for k, (dx, m, ln, a) in enumerate(((0.0, tailm, 0.3, 0.0), (-0.04, yellow, 0.24, 0.2),
-                                        (0.04, red, 0.24, -0.2))):
-        g = slab(leaf_outline(ln, 0.07, 4), 0.018, bev=0.005, dome=0.003)
-        P.body.add(g, m, xf((dx, 0.14, 0.33 + z0), (RAD(-120), 0, a)))
-    for side in (-1, 1):
-        P.body.add(sphere(1.0, 8, 4, scale=(0.035, 0.04, 0.02)).moved((side * 0.05, -0.02, 0.245 + z0)), feet)
-    wing = [(0.0, -0.05), (0.08, -0.07), (0.18, -0.04), (0.27, 0.02), (0.25, 0.06), (0.2, 0.05), (0.18, 0.1),
-            (0.12, 0.08), (0.09, 0.13), (0.03, 0.08), (0.0, 0.07)]
-    g = slab(wing, 0.03, bev=0.008, cap='ngon')
-    root = Vector((0.11, 0.04, 0.45 + z0))
-    P.wing_pair(g.transformed(xf(root, (RAD(-8), RAD(-48), RAD(-12)))), root, blue)
-    return P
-
-
-def build_pet_turtle():
-    P = PetModel('pet_turtle')
-    shell = P.m('shell', '#3AAE4A', 0.4)
-    plate = P.m('shell plate', '#9BDE5E', 0.4)
-    rim = P.m('shell rim', '#2A8A3A', 0.45)
-    belly = P.m('belly', '#FFE3A0', 0.5)
-    skin_m = P.m('skin', '#8FE07A', 0.45)
-    blush = P.m('blush', '#FF8FB0', 0.5)
-    base = 0.16
-    sc, sr = Vector((0, 0.03, base)), (0.3, 0.34, 0.31)
-    prof = [(1.0, 0.0)] + [(math.cos(RAD(a)), math.sin(RAD(a))) for a in (18, 36, 54, 72)] + [(0.0, 1.0)]
-    g = lathe(prof, 16, cap_bottom=0.0).transformed(scl(*sr)).moved(sc).outward()
-    P.body.add(g, shell)
-    P.body.add(decal_plate(sc, sr, (0, 0, 1), 0.11), plate)
-    for k in range(6):
-        a = TAU * k / 6 + TAU / 12
-        P.body.add(decal_plate(sc, sr, (math.cos(a), math.sin(a), 0.85), 0.085), plate)
-    ring = [Vector((math.cos(TAU * i / 16) * sr[0], sc.y + math.sin(TAU * i / 16) * sr[1], base + 0.005))
-            for i in range(16)]
-    P.body.add(tube(ring + [ring[0]], 0.04, sides=5, cap=0.0, binormal=(0, 0, 1)), rim)
-    P.body.add(sphere(1.0, 12, 4, scale=(0.27, 0.31, 0.06)).moved((0, 0.03, base - 0.01)), belly)
-    for sx in (-1, 1):
-        for sy in (-1, 1):
-            P.body.add(sphere(1.0, 8, 5, scale=(0.075, 0.085, 0.09)).moved((sx * 0.2, 0.03 + sy * 0.2, 0.09)),
-                       skin_m)
-    P.body.add(cone((0, 0.34, base + 0.02), (0, 0.44, base - 0.01), 0.045, 6), skin_m)
-    P.body.add(cyl((0, -0.18, base + 0.08), (0, -0.3, base + 0.16), 0.085, sides=10, cap=0.0), skin_m)
-    hc, hr = Vector((0, -0.36, 0.37)), (0.175, 0.16, 0.16)
-    P.body.add(sphere(1.0, 14, 9, scale=hr).moved(hc), skin_m)
-    face(P, hc, hr, (0.42, -0.86, 0.22), 0.05, mouth_dir=(0, -1, -0.18), blush=(blush, (0.62, -0.72, -0.08), 0.03))
-    return P
-
-
-def decal_plate(c, radii, direction, r):
-    """A hexagonal shell plate conformed to an ellipsoid (returns Geo)."""
-    tmp = Piece('tmp')
-    decal(tmp, c, radii, direction, r, r, None, lift=0.004, n=6, dome=0.012)
-    return Geo(tmp.verts, tmp.faces)
-
-
-def build_pet_sheep():
-    P = PetModel('pet_sheep')
-    wool = P.m('wool', '#FFFDF6', 0.7)
-    face_m = P.m('face', '#FFD8B8', 0.5)
-    ear = P.m('ear', '#FFB09A', 0.5)
-    leg = P.m('legs', '#5A4034', 0.55)
-    blush = P.m('blush', '#FF8FB0', 0.5)
-    for sx in (-1, 1):
-        for sy in (-1, 1):
-            P.body.add(cyl((sx * 0.11, 0.05 + sy * 0.1, 0.03), (sx * 0.11, 0.05 + sy * 0.1, 0.17), 0.058, 0.052,
-                           sides=8, cap=0.03), leg)
-    c = Vector((0, 0.05, 0.31))
-    puffs = [((0, 0, 0.1), 0.17), ((0.15, 0.08, 0.02), 0.15), ((-0.15, 0.08, 0.02), 0.15),
-             ((0.14, -0.1, 0.02), 0.14), ((-0.14, -0.1, 0.02), 0.14), ((0, 0.18, 0.0), 0.15),
-             ((0, -0.06, -0.06), 0.16), ((0, 0.12, -0.08), 0.15)]
-    for off, r in puffs:
-        P.body.add(sphere(r, 8, 5).moved(c + Vector(off)), wool)
-    P.body.add(sphere(0.07, 6, 4).moved((0, 0.29, 0.33)), wool)
-    hc, hr = Vector((0, -0.22, 0.4)), (0.145, 0.14, 0.15)
-    P.body.add(sphere(1.0, 12, 8, scale=hr).moved(hc), face_m)
-    for off, r in (((0, -0.02, 0.14), 0.075), ((0.07, 0.0, 0.11), 0.06), ((-0.07, 0.0, 0.11), 0.06)):
-        P.body.add(sphere(r, 8, 4).moved(hc + Vector(off)), wool)
-    for side in (-1, 1):
-        P.body.add(sphere(1.0, 8, 5, scale=(0.09, 0.04, 0.045)).transformed(
-            xf((side * 0.16, -0.2, 0.42), (0, side * RAD(30), side * RAD(-15)))), ear)
-    face(P, hc, hr, (0.4, -0.88, 0.1), 0.044, mouth_dir=(0, -1, -0.45), mouth_w=0.03,
-         blush=(blush, (0.62, -0.72, -0.2), 0.026))
-    return P
-
-
-def build_pet_firefly():
-    P = PetModel('pet_firefly')
-    headm = P.m('head', '#FF9A4A', 0.4)
-    body = P.m('body', '#34384A', 0.45)
-    glow = P.m('glow', '#E6FF5A', 0.3, emit='#CCFF33', strength=2.6)
-    stripe = P.m('stripe', '#2A2D3A', 0.45)
-    wing = P.m('wing', '#CDEEFF', 0.2, emit='#A8E4FF', strength=0.25)
-    tipm = P.m('antenna tip', '#FFE14A', 0.3, emit='#FFD21A', strength=1.5)
-    blush = P.m('blush', '#FF6F8F', 0.5)
-    z0 = -0.07
-    P.body.add(sphere(1.0, 12, 8, scale=(0.1, 0.1, 0.1)).moved((0, 0.05, 0.5 + z0)), body)
-    ac = Vector((0, 0.19, 0.41 + z0))
-    prof = [(0.0, -0.17)] + [(0.13 * math.sin(math.pi * k / 7) * (1.0 if k > 1 else 0.9),
-                              -0.17 * math.cos(math.pi * k / 7)) for k in range(1, 7)] + [(0.0, 0.17)]
-    g = lathe(prof, 14, tag=lambda b, s: 's' if b in (4, 5) else 'g').outward()
-    P.body.add(g, {'g': glow, 's': stripe}, xf(ac, (RAD(90 + 25), 0, 0)))
-    hc, hr = Vector((0, -0.1, 0.6 + z0)), (0.165, 0.155, 0.155)
-    P.body.add(sphere(1.0, 16, 10, scale=hr).moved(hc), headm)
-    face(P, hc, hr, (0.42, -0.86, 0.12), 0.05, mouth_dir=(0, -1, -0.3), blush=(blush, (0.6, -0.74, -0.12), 0.026))
-    for side in (-1, 1):
-        pts = bez([(side * 0.05, -0.14, 0.74 + z0), (side * 0.08, -0.2, 0.85 + z0), (side * 0.14, -0.22, 0.9 + z0)], 4)
-        P.body.add(tube(pts, [0.012, 0.011, 0.01, 0.009], sides=5, cap=0.0), body)
-        P.body.add(sphere(0.028, 8, 6).moved(pts[-1]), tipm)
-        for k, y in enumerate((0.0, 0.08)):
-            a = Vector((side * 0.06, y, 0.46 + z0))
-            P.body.add(tube([a, a + Vector((side * 0.05, -0.02, -0.08))], [0.014, 0.01], sides=5, cap=0.008), body)
-    g = slab(ellipse_outline(0.14, 0.065, 12), 0.018, bev=0.005, cap='ngon')
-    root = Vector((0.06, 0.06, 0.58 + z0))
-    P.wing_pair(g.transformed(xf(root + Vector((0.11, 0.04, 0.08)), (RAD(5), RAD(-40), RAD(18)))), root, wing)
-    return P
-
-
-def build_pet_dragon():
-    P = PetModel('pet_dragon')
-    red = P.m('scales', '#FF5A26', 0.4)
-    belly = P.m('belly', '#FFDE9A', 0.45)
-    horn = P.m('horn', '#FFF1D2', 0.35)
-    spike = P.m('spikes', '#FFC83A', 0.4)
-    wing = P.m('wing', '#FFB02E', 0.45)
-    blush = P.m('blush', '#FF8FB0', 0.5)
-    nostril = P.m('nostril', '#8A2A1A', 0.5)
-    z0 = -0.02
-    bc, br = Vector((0, 0.05, 0.4 + z0)), (0.14, 0.15, 0.17)
-    P.body.add(sphere(1.0, 10, 7, scale=br).moved(bc), red)
-    decal(P.body, bc, br, (0, -1, -0.05), 0.09, 0.12, belly, lift=0.003, dome=0.01, n=12)
-    hc, hr = Vector((0, -0.05, 0.63 + z0)), (0.2, 0.18, 0.17)
-    P.body.add(sphere(1.0, 14, 9, scale=hr).moved(hc), red)
-    sn, snr = Vector((0, -0.2, 0.575 + z0)), (0.11, 0.075, 0.075)
-    P.body.add(sphere(1.0, 10, 6, scale=snr).moved(sn), red)
-    for side in (-1, 1):
-        decal(P.body, sn, snr, (side * 0.35, -1, 0.35), 0.012, 0.009, nostril, lift=0.003, n=6)
-    face(P, hc, hr, (0.44, -0.84, 0.2), 0.05, blush=(blush, (0.66, -0.66, -0.15), 0.028))
-    pts, n0 = surface_arc(sn, snr, (0, -1, -0.5), 0.04, 0.012, lift=0.004)
-    P.body.add(tube(pts, 0.007, sides=4, cap=0.003, binormal=n0), nostril)
-    for side in (-1, 1):
-        pts = bez([(side * 0.08, -0.02, 0.76 + z0), (side * 0.1, 0.04, 0.86 + z0), (side * 0.12, 0.12, 0.88 + z0)], 4)
-        P.body.add(tube(pts, [0.035, 0.026, 0.014, 0.0], sides=6, cap=0.0), horn)
-        P.body.add(sphere(1.0, 8, 5, scale=(0.03, 0.05, 0.07)).transformed(
-            xf((side * 0.19, 0.0, 0.66 + z0), (0, side * RAD(-30), 0))), spike)
-    for k, (y, z) in enumerate(((0.04, 0.8), (0.13, 0.55), (0.17, 0.46))):
-        P.body.add(cone((0, y, z + z0 - 0.02), (0, y + 0.06, z + z0 + 0.06), 0.035, 5), spike)
-    tail = bez([(0, 0.15, 0.3 + z0), (0, 0.3, 0.24 + z0), (0, 0.4, 0.34 + z0)], 5)
-    P.body.add(tube(tail, [0.065, 0.05, 0.036, 0.024, 0.015], sides=8, cap=0.01), red)
-    P.body.add(slab([(0, 0.0), (0.06, 0.04), (0.04, 0.1), (0.0, 0.07), (-0.04, 0.1), (-0.06, 0.04)], 0.025,
-                    bev=0.006, centre=(0, 0.05)), spike, xf(tail[-1] + Vector((0, 0.0, -0.005)), (RAD(70), 0, 0)))
-    for side in (-1, 1):
-        P.body.add(sphere(1.0, 6, 4, scale=(0.045, 0.05, 0.065)).transformed(
-            xf((side * 0.12, -0.08, 0.4 + z0), (RAD(30), 0, 0))), red)
-        P.body.add(sphere(1.0, 6, 4, scale=(0.055, 0.07, 0.05)).moved((side * 0.09, -0.02, 0.25 + z0)), red)
-    wing_o = [(0.0, -0.03), (0.1, -0.06), (0.22, -0.02), (0.3, 0.06), (0.24, 0.07), (0.22, 0.12), (0.16, 0.1),
-              (0.12, 0.15), (0.07, 0.11), (0.0, 0.08)]
-    g = slab(wing_o, 0.026, bev=0.007, cap='ngon')
-    root = Vector((0.1, 0.1, 0.52 + z0))
-    P.wing_pair(g.transformed(xf(root, (RAD(-10), RAD(-35), RAD(-15)))), root, wing)
-    return P
-
-
-def build_bunny():
-    P = PetModel('bunny')
-    mochi = P.m('mochi', '#FFFBF4', 0.45)
-    inner = P.m('ear inner', '#FFB0C8', 0.5)
-    blush = P.m('blush', '#FF9CB8', 0.5)
-    nose = P.m('nose', '#FF6F9F', 0.4)
-    petal = P.m('flower', '#FF8FC0', 0.4)
-    centre = P.m('flower centre', '#FFD35C', 0.4)
-    bc, br = Vector((0, 0, 0.21)), (0.29, 0.27, 0.22)
-    prof = [(0.0, -0.21), (0.19, -0.205), (0.26, -0.17), (0.29, -0.09), (0.285, 0.0), (0.26, 0.08), (0.2, 0.15),
-            (0.11, 0.195), (0.0, 0.21)]
-    P.body.add(lathe(prof, 16).outward().moved(bc), mochi)
-    for side in (-1, 1):
-        base = Vector((side * 0.1, 0.02, 0.35))
-        pts = bez([base, base + Vector((side * 0.04, 0.03, 0.2)), base + Vector((side * 0.1, 0.1, 0.36))], 5)
-        radii = [0.055, 0.07, 0.068, 0.05, 0.0]
-        secs = [[(0, 0)] if r < 1e-4 else sec_circle(r, 10, 0.0, 0.5) for r in radii]
-        P.body.add(sweep(pts, secs, (0, 1, 0), None, 0.0, 0.0).outward(), mochi)
-        ip = [p + Vector((0, -0.02, 0)) for p in pts[1:4]]
-        P.body.add(sweep(ip, [sec_circle(0.04, 8, 0.0, 0.4), sec_circle(0.045, 8, 0.0, 0.4),
-                              sec_circle(0.025, 8, 0.0, 0.4)], (0, 1, 0), None, 0.0, 0.0).outward(), inner)
-        P.body.add(sphere(1.0, 8, 5, scale=(0.06, 0.07, 0.04)).moved((side * 0.11, -0.2, 0.04)), mochi)
-    P.body.add(sphere(0.06, 8, 5).moved((0, 0.27, 0.1)), mochi)
-    ell = (0.29, 0.27, 0.215)
-    face(P, bc, ell, (0.42, -0.9, 0.3), 0.05, blush=(blush, (0.66, -0.72, 0.08), 0.03))
-    p, n = ell_point(bc, ell, (0, -1, 0.17))
-    P.body.add(sphere(1.0, 8, 5, scale=(0.022, 0.015, 0.016)).moved(p + n * 0.004), nose)
-    for side in (-1, 1):
-        pts, n0 = surface_arc(bc, ell, (side * 0.07, -1, 0.1), 0.022, 0.012, lift=0.004)
-        P.body.add(tube(pts, 0.006, sides=4, cap=0.003, binormal=n0), P.eyes()[0])
-    fc = Vector((-0.17, -0.02, 0.4))
-    for k in range(5):
-        a = TAU * k / 5
-        P.body.add(sphere(1.0, 6, 4, scale=(0.036, 0.022, 0.012)).transformed(
-            xf(fc + Vector((math.cos(a) * 0.03, -0.02, math.sin(a) * 0.03)), (RAD(90), 0, 0)) @
-            xf((0, 0, 0), (0, 0, a))), petal)
-    P.body.add(sphere(0.018, 6, 4).moved(fc + Vector((0, -0.03, 0))), centre)
-    return P
-
-
-PET_BUILDERS = dict(pet_robot=build_pet_robot, pet_parrot=build_pet_parrot, pet_turtle=build_pet_turtle,
-                    pet_sheep=build_pet_sheep, pet_firefly=build_pet_firefly, pet_dragon=build_pet_dragon,
-                    bunny=build_bunny)
-
-
-def realise_pet(P):
-    node = new_empty(P.id, 0.2)
-    body = triangulate(P.body.build(sharp=80))
-    body.parent = node
-    wings = {}
-    for side, (piece, root) in sorted(P.wings.items()):
-        root = Vector(tuple(round(c, 4) for c in root))
-        w = triangulate(piece.build(offset=root, sharp=80))
-        w.parent = node
-        w.location = root
-        wings[side] = w
-    return dict(pet=P, node=node, body=body, wings=wings, meshes=[body] + [wings[s] for s in sorted(wings)])
-
-
 # ================================================================ checks
 def mesh_tris(obj):
     obj.data.calc_loop_triangles()
@@ -1782,56 +1446,6 @@ def check_weapon(wid, s, e):
         errors.append(f'mesh name {obj.name}/{obj.data.name}')
     for m in s['materials']:
         if not m.startswith(f'Weapon {wid} '):
-            errors.append(f'material name {m}')
-    return errors
-
-
-def pet_stats(e):
-    P = e['pet']
-    pts = world_points(e['meshes'])
-    b = bounds(pts)
-    s = dict(name=next(p[2] for p in PETS if p[0] == P.id), flying=P.flying,
-             triangles=dict(body=mesh_tris(e['body']), **{f'wing_{k}': mesh_tris(w) for k, w in e['wings'].items()}),
-             materials=sorted({m.name for o in e['meshes'] for m in o.data.materials}),
-             bounds=b, bounds_gltf=gltf_bounds(b), height=b['size'][2],
-             centre_z=round((b['min'][2] + b['max'][2]) / 2, 4))
-    s['triangles']['total'] = sum(v for k, v in s['triangles'].items())
-    if e['wings']:
-        s['wings'] = {}
-        for k, w in sorted(e['wings'].items()):
-            s['wings'][w.name] = dict(root=[round(c, 4) for c in w.location], root_gltf=gltf(w.location),
-                                      material=w.data.materials[0].name, triangles=mesh_tris(w))
-    s['emissive'] = sorted(m for m in s['materials'] if material_info(bpy.data.materials[m])['emissive'])
-    return s
-
-
-def check_pet(pid, s, e):
-    errors = []
-    if s['triangles']['total'] > PET_TRIS:
-        errors.append(f"{s['triangles']['total']} triangles > {PET_TRIS}")
-    if not 0.5 <= s['height'] <= 0.9:
-        errors.append(f"height {s['height']} outside 0.5..0.9")
-    if s['flying']:
-        if abs(s['centre_z'] - 0.5) > 0.06:
-            errors.append(f"flying centre z {s['centre_z']} (want 0.5)")
-        for side in ('l', 'r'):
-            w = e['wings'].get(side)
-            if w is None or w.name != f'{pid}_wing_{side}':
-                errors.append(f'missing {pid}_wing_{side}')
-            elif len(w.data.materials) != 1 or any(abs(r) > 1e-9 for r in w.rotation_euler):
-                errors.append(f'{w.name}: one material and no rotation')
-    else:
-        if s['bounds']['min'][2] < -0.005 or s['bounds']['min'][2] > 0.02:
-            errors.append(f"not standing on z 0 (min z {s['bounds']['min'][2]})")
-        if e['wings']:
-            errors.append('walking pet with wings')
-    if e['node'].name != pid or e['node'].matrix_world != Matrix.Identity(4):
-        errors.append('item node name/transform')
-    for o in e['meshes']:
-        if o.data.name != o.name:
-            errors.append(f'mesh data name {o.data.name}')
-    for m in s['materials']:
-        if not m.startswith(f'Pet {pid} '):
             errors.append(f'material name {m}')
     return errors
 
@@ -2134,45 +1748,6 @@ def preview_weapons_game(weapons, hero):
     _composite([top, bottom], [(0, 0), (0, H1)], (W_, H1 + H2), os.path.join(PREVIEWS, 'weapons-game.webp'))
 
 
-def preview_pets(pets, hero):
-    """pets.webp: every pet at a 3/4 view, then two beside the explorer from the game camera."""
-    W_, H1, H2 = 1200, 640, 520
-    _preview_studio((W_, H1), ground='#8BE36A')
-    yaw, elev = 24.0, 16.0
-    right = Vector((math.cos(RAD(yaw)), math.sin(RAD(yaw)), 0))
-    back = Vector((-math.sin(RAD(yaw)), math.cos(RAD(yaw)), 0))
-    offs = lineup(len(PET_IDS), 4, 1.05, 1.02 / math.sin(RAD(elev)), right, back)
-    show_only(pets, PET_IDS)
-    for pid, off in zip(PET_IDS, offs):
-        place_node(pets[pid], Matrix.Translation(off) @ Matrix.Rotation(RAD(-18), 4, 'Z'))
-    cam = _camera('Pets camera', elev, (0.0, 0, 0.42), 4.6, distance=40, yaw=yaw)
-    bpy.context.view_layer.update()
-    labels = []
-    for pid, off in zip(PET_IDS, offs):
-        u, v = project(cam, off, (W_, H1))
-        labels.append(hud_label(cam, pid, u, v - 0.02, 0.085, (W_, H1), align='CENTER'))
-    top = os.path.join(PREVIEWS, '_pets_top.png')
-    render(top)
-    _remove(labels + [cam])
-    reset_nodes(pets)
-    scene = bpy.context.scene
-    scene.render.resolution_x, scene.render.resolution_y = W_, H2
-    show_only(pets, ['pet_dragon', 'bunny', 'pet_robot'])
-    hero.place(Matrix.Identity(4))
-    place_node(pets['pet_dragon'], Matrix.Translation((1.05, 0.35, 0.0)) @ Matrix.Rotation(RAD(-10), 4, 'Z'))
-    place_node(pets['bunny'], Matrix.Translation((-1.0, 0.2, 0)) @ Matrix.Rotation(RAD(15), 4, 'Z'))
-    place_node(pets['pet_robot'], Matrix.Translation((2.4, -0.2, 0)) @ Matrix.Rotation(RAD(-25), 4, 'Z'))
-    cam = game_camera(target=(0.6, 0.0, 1.3), ortho_scale=5.0)
-    lab = hud_label(cam, 'Beside the explorer at the game camera angle, as authored (flyers centred at z 0.5)',
-                    -0.49, 0.485, 0.11, (W_, H2))
-    bottom = os.path.join(PREVIEWS, '_pets_hero.png')
-    render(bottom)
-    _remove([lab])
-    hero.clear()
-    reset_nodes(pets)
-    _composite([top, bottom], [(0, 0), (0, H1)], (W_, H1 + H2), os.path.join(PREVIEWS, 'pets.webp'))
-
-
 # =================================================================== icons
 def icon_rotation(kind):
     if kind in ('sword', 'hammer', 'scythe', 'trident', 'rod'):
@@ -2252,29 +1827,19 @@ def _render_icon(path):
     return os.path.getsize(path), q
 
 
-PET_ICON_VIEW = dict(heading=-30, elevation=14)
-
-
-def render_icons(weapons, pets):
+def render_icons(weapons):
     _icon_stage()
     os.makedirs(ICONS, exist_ok=True)
-    everything = dict(weapons)
-    everything.update(pets)
     written = {}
-    for key, e in everything.items():
-        show_only(everything, [key])
-        if key in weapons:
-            place_node(e, icon_matrix_weapon(e))
-            elevation = 14
-        else:
-            place_node(e, Matrix.Rotation(RAD(PET_ICON_VIEW['heading']), 4, 'Z'))
-            elevation = PET_ICON_VIEW['elevation']
+    for key, e in weapons.items():
+        show_only(weapons, [key])
+        place_node(e, icon_matrix_weapon(e))
         bpy.context.view_layer.update()
-        cam = icon_camera(e['meshes'], elevation, margin=1.05 if key in weapons else 1.08)
+        cam = icon_camera(e['meshes'], 14, margin=1.05)
         size, q = _render_icon(os.path.join(ICONS, key + '.webp'))
         bpy.data.objects.remove(cam, do_unlink=True)
         written[key] = dict(bytes=size, quality=q)
-    reset_nodes(everything)
+    reset_nodes(weapons)
     return written
 
 
@@ -2360,10 +1925,6 @@ def build_weapons(ids=None):
     return {wid: realise_weapon(WEAPON_BUILDERS[wid]()) for wid in WEAPON_IDS if ids is None or wid in ids}
 
 
-def build_pets(ids=None):
-    return {pid: realise_pet(PET_BUILDERS[pid]()) for pid in PET_IDS if ids is None or pid in ids}
-
-
 def report_weapons(stats):
     print('\n== weapons')
     for wid, s in stats.items():
@@ -2376,22 +1937,15 @@ def report_weapons(stats):
               f"z {s['bounds']['min'][2]:+.2f}..{s['bounds']['max'][2]:+.2f}{extra}")
 
 
-def report_pets(stats):
-    print('== pets')
-    for pid, s in stats.items():
-        print(f"  {pid:12s} {s['triangles']['total']:4d} tris  h {s['height']:.3f}  centre z {s['centre_z']:.3f}  "
-              f"size {s['bounds']['size']}")
-
-
 def main():
     opts = parse_args()
     only = opts['only']
     ids = None
-    if only in (None, 'weapons', 'pets', 'icons'):
-        sections = [only] if only else ['weapons', 'pets', 'icons']
+    if only in (None, 'weapons', 'icons'):
+        sections = [only] if only else ['weapons', 'icons']
     else:
         ids = set(only.split(','))
-        unknown = ids - set(WEAPON_IDS) - set(PET_IDS)
+        unknown = ids - set(WEAPON_IDS)
         if unknown:
             raise SystemExit(f'unknown ids {sorted(unknown)}')
         sections = ['icons']
@@ -2399,7 +1953,7 @@ def main():
     manifest['generator'] = 'art/blender/kit/build_weapons.py'
     manifest['blender'] = bpy.app.version_string
     manifest['coordinates'] = ('Blender Z up, explorer faces -Y (glTF Y up, faces +Z); metres; weapons in explorer '
-                               'space gripped at hand-right; pets stand at the origin facing -Y')
+                               'space gripped at hand-right')
     manifest['hand_right'] = dict(blender=[round(c, 4) for c in HAND], gltf=gltf(HAND))
     failures = []
 
@@ -2440,73 +1994,39 @@ def main():
             preview_weapons(weapons, hero)
             preview_weapons_game(weapons, hero)
 
-    if 'pets' in sections:
-        reset_scene()
-        pets = build_pets()
-        stats = {pid: pet_stats(e) for pid, e in pets.items()}
-        report_pets(stats)
-        for pid, s in stats.items():
-            failures += [f'{pid}: {x}' for x in check_pet(pid, s, pets[pid])]
-        objects = []
-        for pid in PET_IDS:
-            e = pets[pid]
-            objects += [e['node']] + e['meshes']
-        path = os.path.join(MODELS, 'pets.glb')
-        size = export(objects, path)
-        print(f'  pets.glb {size} bytes')
-        if size > PET_GLB_LIMIT:
-            failures.append(f'pets.glb is {size} bytes (> {PET_GLB_LIMIT})')
-        mats = sorted({m for s in stats.values() for m in s['materials']})
-        manifest['pets'] = dict(
-            file='pets.glb', bytes=size,
-            flap=('wings: rotate <id>_wing_l / <id>_wing_r about their own forward axis (glTF Z, Blender Y), '
-                  'opposite signs; about +-0.6 rad reads as a flap. _r is on +X like hand-right.'),
-            items=stats, materials=mats,
-            emissive={m: material_info(bpy.data.materials[m])['strength'] for m in mats
-                      if material_info(bpy.data.materials[m])['emissive']})
-        if opts['render']:
-            hero = HeroStandIn()
-            preview_pets(pets, hero)
-
     if 'icons' in sections:
         reset_scene()
         weapons = build_weapons(ids)
-        pets = build_pets(ids)
         if ids:
             for wid, e in weapons.items():
                 s = weapon_stats(e)
                 report_weapons({wid: s})
                 failures += [f'{wid}: {x}' for x in check_weapon(wid, s, e)]
-            for pid, e in pets.items():
-                s = pet_stats(e)
-                report_pets({pid: s})
-                failures += [f'{pid}: {x}' for x in check_pet(pid, s, e)]
-        sizes = render_icons(weapons, pets)
+        sizes = render_icons(weapons)
         for key, info in sizes.items():
             if info['bytes'] > ICON_LIMIT:
                 failures.append(f"icon {key}.webp is {info['bytes']} bytes (> {ICON_LIMIT})")
         if not ids:
             manifest['icons'] = dict(dir='icons/items', size=[160, 160], files=sizes)
         if opts['sheet']:
-            contact_sheet([k for k in WEAPON_IDS + PET_IDS if k in sizes], opts['sheet'])
+            contact_sheet([k for k in WEAPON_IDS if k in sizes], opts['sheet'])
 
     if not ids:
         save_manifest(manifest)
     if failures:
-        raise RuntimeError('Weapons/pets contract failures:\n  ' + '\n  '.join(failures))
+        raise RuntimeError('Weapons contract failures:\n  ' + '\n  '.join(failures))
 
     if opts['install'] and not ids:
         os.makedirs(PUBLIC_MODELS, exist_ok=True)
-        for sec, fname in (('weapons', 'gear-weapons.glb'), ('pets', 'pets.glb')):
-            if sec in sections:
-                shutil.copy2(os.path.join(MODELS, fname), os.path.join(PUBLIC_MODELS, fname))
-                print('installed', fname)
+        if 'weapons' in sections:
+            shutil.copy2(os.path.join(MODELS, 'gear-weapons.glb'), os.path.join(PUBLIC_MODELS, 'gear-weapons.glb'))
+            print('installed gear-weapons.glb')
         if 'icons' in sections:
             os.makedirs(PUBLIC_ICONS, exist_ok=True)
-            for key in WEAPON_IDS + PET_IDS:
+            for key in WEAPON_IDS:
                 shutil.copy2(os.path.join(ICONS, key + '.webp'), os.path.join(PUBLIC_ICONS, key + '.webp'))
-            print('installed', len(WEAPON_IDS) + len(PET_IDS), 'icons')
-    print('\nWeapons and pets OK')
+            print('installed', len(WEAPON_IDS), 'icons')
+    print('\nWeapons OK')
 
 
 if __name__ == '__main__':

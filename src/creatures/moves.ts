@@ -53,6 +53,9 @@ export const MOVES: Readonly<Record<string, Moves>> = {
   dg_comet: { gait: 'still', blow: 'dive', float: true }, dg_moonhare: { gait: 'hop', blow: 'swipe' },
   dg_morel: { gait: 'walk', blow: 'swipe', bob: .05, waddle: .09 }, dg_owl: { gait: 'still', blow: 'dive', wings: 1.7, flap: .5, float: true }, dg_anemone: { gait: 'hop', blow: 'swipe' },
   dg_bellows: { gait: 'walk', blow: 'swipe', bob: .04, waddle: .07 }, dg_empress: { gait: 'still', blow: 'swipe', wings: 1.2, flap: .45, float: true },
+  // The first companions (creatures_pets.py; the bunny moves as its big sister on the candy planet does)
+  pet_robot: { gait: 'walk', blow: 'swipe', bob: .05, waddle: .12 }, pet_turtle: { gait: 'walk', pace: 'trot', blow: 'ram', bob: .025, waddle: .04 }, pet_sheep: { gait: 'walk', blow: 'ram', bob: .05 },
+  pet_parrot: { gait: 'still', blow: 'dive', wings: 3.4, flap: .72, float: true }, pet_firefly: { gait: 'still', blow: 'sting', wings: 13, flap: .6, float: true }, pet_dragon: { gait: 'still', blow: 'bite', wings: 2.8, flap: .62, float: true },
   // The story's people
   nib: { gait: 'walk', pace: 'trot', blow: 'butt', bob: .035, waddle: .12 }, wick: { gait: 'walk', blow: 'butt', bob: .03, waddle: .07 }, bo: { gait: 'still', blow: 'butt' }, bo_sleep: { gait: 'still', blow: 'butt' },
 };
@@ -65,6 +68,7 @@ export interface Cue {
   /** Off its feet: thrown, or leaping in surprise. */ air: boolean; /** Getting its breath back after a charge. */ spent: boolean;
   /** 1-0 after a hit. */ hurt: number; /** Below a third of its health. */ weak: boolean; angry: boolean;
   /** The explorer, as an angle from straight ahead (rad), and how far. */ aim: number; away: number;
+  /** A flyer that has landed: it stands with its wings folded (0-1). */ perch?: number;
 }
 interface Swing { i: number; x: number; z: number; vx: number; vz: number; stiff: number; heavy: number }
 const clamp = (v: number, lo: number, hi: number) => v < lo ? lo : v > hi ? hi : v, ease = (t: number) => t * t * (3 - 2 * t);
@@ -73,13 +77,13 @@ const clamp = (v: number, lo: number, hi: number) => v < lo ? lo : v > hi ? hi :
 export class Mover {
   /** Nothing but the stride may move it (a herd's round must close: herd.ts): no blink, and its key turns with its steps. */ awake = false;
   readonly rig: Rig; readonly moves: Moves; private swings: Swing[] = []; private look = 0; private blink = 1; private nextBlink = 1; private roll = 0; private beat = 0; private turnOff = 0; private faced = NaN; private rest = 0; private wound = 0; private bare = 0;
-  private readonly b: Record<string, number> = {}; private readonly wings: number[][]; private readonly stems: number[]; /** More heads than one: neck, head and jaw of each. */ private readonly heads: number[][]; private readonly spine: number[]; private readonly tails: number[]; private readonly trail: Float32Array | null; private trailAt = 0;
+  private readonly b: Record<string, number> = {}; private readonly wings: number[][]; /** What hangs from a flyer, and what it stands on when it lands. */ private readonly feet: number[]; private readonly stems: number[]; /** More heads than one: neck, head and jaw of each. */ private readonly heads: number[][]; private readonly spine: number[]; private readonly tails: number[]; private readonly trail: Float32Array | null; private trailAt = 0;
   constructor(rig: Rig, moves: Moves) {
     this.rig = rig; this.moves = moves; const names = rig.shape.names, all = (test: RegExp) => names.map((n, i) => test.test(n) ? i : -1).filter(i => i >= 0);
     for (const n of ['body', 'chest', 'head', 'jaw', 'arm_l', 'arm_r', 'arm_l2', 'arm_r2', 'claw_l', 'claw_r', 'eye_l', 'eye_r', 'brow_l', 'brow_r', 'tail', 'key', 'shell']) this.b[n] = rig.bone(n);
     this.b.look = moves.look ? rig.bone(moves.look) : this.b.head;
     for (const i of all(/^(tail\d?|trunk\d?|ear_.|tuft\d?|leg_m.|scarf)$/)) this.swings.push({ i, x: 0, z: 0, vx: 0, vz: 0, stiff: /^t.+\d$/.test(names[i]) ? 60 : 90, heavy: /^ear/.test(names[i]) ? 1.5 : 1 });
-    if (moves.float) for (const i of all(/^leg_.$/)) this.swings.push({ i, x: 0, z: 0, vx: 0, vz: 0, stiff: 40, heavy: 1.8 });
+    this.feet = moves.float ? all(/^leg_.$/) : []; for (const i of this.feet) this.swings.push({ i, x: 0, z: 0, vx: 0, vz: 0, stiff: 40, heavy: 1.8 });
     for (const s of ['l', 'r']) for (const i of all(new RegExp(`^arm_${s}$`))) if (moves.gait === 'still' && !moves.float) this.swings.push({ i, x: 0, z: 0, vx: 0, vz: 0, stiff: 50, heavy: 1.4 });
     this.wings = ['l', 'r'].map(s => all(new RegExp(`^wing_${s}\\d?$`))); this.stems = all(/^stem\d?$/); this.tails = moves.blow === 'lash' ? all(/^tail\d?$/) : []; this.heads = ['l', 'r'].map(s => ['neck', 'head', 'jaw'].map(n => rig.bone(`${n}_${s}`))).filter(h => h[0] >= 0); this.spine = moves.snake ? all(/^(body|spine\d+)$/) : [];
     this.trail = moves.snake ? new Float32Array(TRAIL * 2) : null;
@@ -93,7 +97,7 @@ export class Mover {
     const want = Math.atan2(Math.sin(yaw - this.faced), Math.cos(yaw - this.faced)), most = dt * (moves.float ? 9 : 11); this.faced += clamp(want * Math.min(1, dt * 14), -most, most);
     this.turnOff = Math.atan2(Math.sin(this.faced - yaw), Math.cos(this.faced - yaw)); rig.turn(b.body, 0, this.turnOff);
     gait.size = rig.scale; gait.step(dt, x, z, this.faced, leg, cue.air); rig.air += ((cue.air ? 1 : 0) - rig.air) * Math.min(1, dt * 16); if (rig.air < .01) rig.air = 0;
-    const run = gait.blend, step = gait.phase * Math.PI * 2, fast = clamp(gait.speed / (leg * 5), 0, 1), up = 1 / rig.scale;
+    const run = gait.blend, loose = 1 - (cue.perch ?? 0), step = gait.phase * Math.PI * 2, fast = clamp(gait.speed / (leg * 5), 0, 1), up = 1 / rig.scale;
 
     // Breathing, and the body's own bob and sway over its feet.
     const breath = Math.sin(t * (cue.calm ? 1.3 : 2.4)), chest = b.chest >= 0 ? b.chest : b.body; rig.grow(chest, 1 + breath * .012 * (1 - run), 1 + breath * .018, 1 + breath * .014 * (1 - run));
@@ -110,12 +114,12 @@ export class Mover {
     }
     if (moves.roll) this.rolling(moves.roll, x, z, dt, cue);
     if (moves.float) {
-      const hover = Math.sin(t * 2.1) * .06; rig.shift(b.body, 0, hover, 0); rig.turn(b.body, clamp(gait.speed * .045, 0, .32) * (moves.blow === 'sting' ? 1 : .7), 0, clamp(-gait.spin * .05 - gait.sway * .02, -.45, .45));
+      const hover = Math.sin(t * 2.1) * .06 * loose; rig.shift(b.body, 0, hover, 0); rig.turn(b.body, clamp(gait.speed * .045, 0, .32) * (moves.blow === 'sting' ? 1 : .7) * loose, 0, clamp(-gait.spin * .05 - gait.sway * .02, -.45, .45) * loose);
     }
     if (this.wings[0].length) {
       const busy = (moves.wings ?? 3) * (moves.float ? 1 + (cue.windup > 0 ? .6 : 0) : .25 + run), glide = moves.blow === 'dive' && cue.charge ? 1 : 0; this.beat += dt * busy * Math.PI * 2;
-      const flap = Math.sin(this.beat) * (moves.flap ?? .5) * (1 - glide), tip = Math.sin(this.beat - .9) * (moves.flap ?? .5) * .7 * (1 - glide), sweep = glide * .7;
-      this.wings.forEach((w, k) => { const s = k ? 1 : -1; rig.turn(w[0], 0, s * sweep, s * (flap + .12)); if (w[1] !== undefined) rig.turn(w[1], 0, s * sweep * .5, s * (tip - .1)); });
+      const flap = Math.sin(this.beat) * (moves.flap ?? .5) * (1 - glide), tip = Math.sin(this.beat - .9) * (moves.flap ?? .5) * .7 * (1 - glide), sweep = glide * .7, folded = 1 - loose, ruffle = folded && !cue.calm && Math.sin(t * .9) > .94 ? Math.sin(t * 34) * .16 * folded : 0; // landed, they lie along its back, and now and then it shakes them out
+      this.wings.forEach((w, k) => { const s = k ? 1 : -1; rig.turn(w[0], -1.35 * folded, s * (sweep + 1.25 * folded), s * ((flap + .12) * loose + ruffle)); if (w[1] !== undefined) rig.turn(w[1], 0, s * (sweep * .5 + .3 * folded), s * (tip - .1) * loose); });
     }
     for (let k = 0; k < this.stems.length; k++) { const lag = k * .7; rig.turn(this.stems[k], Math.sin(t * 1.25 - lag) * .05, 0, Math.sin(t * 1.7 - lag) * .065); }
     this.bare += ((cue.spent ? 1 : 0) - this.bare) * Math.min(1, dt * 7); if (this.bare > .01) rig.turn(b.shell, -.95 * this.bare, 0, 0); // tipped over: what is under the shell can be hit
@@ -133,7 +137,7 @@ export class Mover {
     if (moves.blow !== 'pinch' && b.jaw >= 0 && !cue.calm) rig.turn(b.jaw, (.05 + .04 * breath) + (run > .4 ? .10 : 0), 0, 0);
 
     this.fight(cue, t);
-    if (cue.calm) this.sleep(cue.calm, breath);
+    if (cue.calm) this.sleep(cue.calm, breath, cue.perch ?? 0);
     if (cue.broken > 0) { const k = cue.broken; rig.shift(b.body, 0, -rig.shape.hip * .38 * k, 0); rig.turn(b.head, .35 * k, 0, Math.sin(t * 5) * .16 * k); rig.turn(b.arm_l, .25 * k, 0, 0); rig.turn(b.arm_r, .25 * k, 0, 0); }
     else if (cue.stun) { rig.turn(b.head, .06, 0, Math.sin(t * 11) * .22); if (b.head < 0) rig.turn(b.body, 0, 0, Math.sin(t * 11) * .1); }
 
@@ -142,7 +146,7 @@ export class Mover {
     for (const s of this.swings) {
       const tail = s.i === b.tail || s.stiff === 60, wag = tail ? Math.sin(t * (cue.angry ? 9 : 4.5) - s.i) * (cue.calm ? .03 : .11 + run * .06) : 0;
       s.vx += (-s.x * s.stiff - s.vx * 9 + push * s.heavy * (tail ? 1 : -1) * .9 + (gait.kind === 'hop' ? gait.press * 16 : Math.cos(step * 2) * run * 7)) * h; s.vz += (-s.z * s.stiff - s.vz * 9 + sway * s.heavy * .9) * h; s.x = clamp(s.x + s.vx * h, -.7, .7); s.z = clamp(s.z + s.vz * h, -.7, .7);
-      if (tail) rig.turn(s.i, s.x * .6, wag + s.z * .7, 0); else rig.turn(s.i, s.x, 0, s.z);
+      if (tail) rig.turn(s.i, s.x * .6, wag + s.z * .7, 0); else { const free = s.heavy === 1.8 ? loose : 1; rig.turn(s.i, s.x * free, 0, s.z * free); }
     }
     this.eyes(cue, dt);
   }
@@ -171,12 +175,12 @@ export class Mover {
     }
   }
   /** At peace: it lies or sits down where it stands, its feet folding under it. */
-  private sleep(k: number, breath: number) {
+  private sleep(k: number, breath: number, perch: number) {
     const { rig, b } = this, hip = rig.shape.hip, how = this.moves.sleep;
     if (how === 'belly') { // tipped forward onto its belly, the head laid back so the chin rests on the paws
       rig.air = Math.max(rig.air, k); rig.turn(b.body, 1.36 * k, 0, 0); rig.shift(b.body, 0, .42 * k, -.85 * k); rig.turn(b.head, (-1.18 + breath * .025) * k, 0, .10 * k); rig.shift(b.head, 0, .06 * k, .10 * k);
       rig.turn(b.arm_l, -2.5 * k, 0, -.45 * k); rig.turn(b.arm_r, -2.5 * k, 0, .45 * k); rig.turn(b.arm_l2, -.25 * k, 0, .5 * k); rig.turn(b.arm_r2, -.25 * k, 0, -.5 * k);
-    } else { rig.shift(b.body, 0, -hip * (how ? .62 : .50) * k, 0); rig.turn(b.head, ((how ? .02 : .14) + breath * .02) * k, 0, 0); rig.turn(b.arm_l, .12 * k, 0, .10 * k); rig.turn(b.arm_r, .12 * k, 0, -.10 * k); }
+    } else { const down = perch ? .05 : hip * (how ? .62 : .50); rig.shift(b.body, 0, -down * k, 0); if (perch) for (const i of this.feet) rig.shift(i, 0, down * k, 0); /* a bird on its post only sinks into its feathers */ rig.turn(b.head, ((how ? .02 : .14) + breath * .02) * k, 0, 0); rig.turn(b.arm_l, .12 * k, 0, .10 * k); rig.turn(b.arm_r, .12 * k, 0, -.10 * k); }
   }
   /** Eyes blink, squeeze shut at a blow, stay shut in sleep; the brows lift when it is not cross. */
   private eyes(cue: Cue, dt: number) {

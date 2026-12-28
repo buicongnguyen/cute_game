@@ -364,7 +364,7 @@ export const SPLITS = {
 
 const kb = n => `${(n / 1024).toFixed(1)} KB`;
 /** Creatures are 1-3 m of soft skin, drawn small, and trees and rocks are leaves and stone: half a millimetre is enough for them. */
-export const positionBitsOf = file => /^(creatures|scenery|wilds|worlds-)|-pets\.glb$/.test(path.basename(file)) ? 12 : POSITION_BITS;
+export const positionBitsOf = file => /^(creatures|scenery|wilds|worlds-)|pets\.glb$/.test(path.basename(file)) ? 12 : POSITION_BITS;
 async function main(args) {
   if (args[0] === '--decode') { writeFileSync(args[2], await decodeGlb(readFileSync(args[1]))); return; }
   const all = readdirSync(MODELS).filter(n => n.endsWith('.glb')).sort().map(n => path.join(MODELS, n));

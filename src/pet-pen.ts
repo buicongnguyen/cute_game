@@ -23,8 +23,6 @@ export type PetStyle = 'perch' | 'hover' | 'walk';
 /** Pets drawn flying (world.ts petFor keeps the same list). */
 export const FLYING_PETS: readonly string[] = ['pet_parrot', 'pet_firefly', 'pet_dragon', 'pet_t_crystal', 'pet_t_whale', 'pet_t_eye', 'pet_b_frostowl', 'pet_b_phoenix', 'pet_b_dragon', 'pet_b_shadowlord', 'pet_dg_owl', 'pet_dg_empress', 'pet_dg_owl', 'pet_dg_empress'];
 const PERCHERS = ['pet_parrot', 'pet_dragon'];
-/** How high the feet are above a percher's model origin (metres, from the pet kit's models): it stands on the perch. */
-export const PERCH_FEET: Record<string, number> = { pet_parrot: .3, pet_dragon: .19 };
 export const petStyle = (id: string | undefined): PetStyle => !id ? 'walk' : PERCHERS.includes(id) ? 'perch' : FLYING_PETS.includes(id) ? 'hover' : 'walk';
 /** Where the pet trails the explorer (metres behind and to the right), as the companion always has. */
 export const PET_BEHIND = 1.1, PET_SIDE = .9;
@@ -32,6 +30,9 @@ export const PET_BEHIND = 1.1, PET_SIDE = .9;
 export const PET_FLY = 14, PET_RUN = 11, PET_FAR = 40;
 /** Following height of a flyer above the explorer's feet (and its bob), as before. */
 export const PET_HOVER = 1.1;
+
+/** Every third stop at the pen is a long one (seconds more): time enough to fall asleep there (pet-body.ts PET_NAP). */
+export const PET_REST = 32;
 
 export interface Spot { x: number; y: number; z: number }
 /** Pen-local perches (+z toward the gate and the garden): fence post tops, the coop roof, the hay bale (farm-view.ts). */
@@ -71,14 +72,14 @@ export interface PetLink {
 export const newPetLink = (): PetLink => ({ place: 'pen', x: 0, y: 0, z: 0, heading: 0, speed: 0, spot: 0, wait: 2, hop: null, seq: 0, resting: true });
 const frac = (n: number) => { const v = Math.sin(n * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); };
 const turnTo = (from: number, to: number, max: number) => from + Math.max(-max, Math.min(max, Math.atan2(Math.sin(to - from), Math.cos(to - from))));
-/** The resting height of the model origin at a spot: perchers stand on it, hover pets float over it, walkers stand. */
-export function restY(style: PetStyle, spot: Spot, feet = 0) { return style === 'perch' ? spot.y - feet : style === 'hover' ? Math.max(.9, spot.y + .65) : spot.y; }
+/** The height of a pet's feet at a spot: perchers and walkers stand on it, hover pets float over it. */
+export function restY(style: PetStyle, spot: Spot) { return style === 'hover' ? Math.max(.9, spot.y + .65) : spot.y; }
 
 /**
  * One step. `follow` says where the pet belongs now (petFollows, false while visiting); `spots` are the pen spots
  * ([] when this world has no pen: another planet); `groundY` is the explorer's feet. Returns the new place.
  */
-export function stepPet(p: PetLink, dt: number, follow: boolean, player: { x: number; z: number }, facing: number, groundY: number, spots: readonly Spot[], style: PetStyle, feet = 0, side = PET_SIDE): PetPlace {
+export function stepPet(p: PetLink, dt: number, follow: boolean, player: { x: number; z: number }, facing: number, groundY: number, spots: readonly Spot[], style: PetStyle, side = PET_SIDE): PetPlace {
   if (!(dt > 0)) return p.place;
   const flyer = style !== 'walk';
   if (follow && p.place === 'pen' && !spots.length) { const at = petTrail(player, facing + Math.PI * .6, side); p.x = at.x; p.z = at.z; p.y = groundY + (flyer ? PET_HOVER : 0); p.speed = 0; }
@@ -102,7 +103,7 @@ export function stepPet(p: PetLink, dt: number, follow: boolean, player: { x: nu
   if (!spots.length) { p.place = 'pen'; return p.place; }
   p.spot = Math.max(0, Math.min(spots.length - 1, p.spot | 0));
   if (p.place === 'return') {
-    const goal = spots[p.spot], gy = restY(style, goal, feet), dx = goal.x - p.x, dz = goal.z - p.z, dist = Math.hypot(dx, dz);
+    const goal = spots[p.spot], gy = restY(style, goal), dx = goal.x - p.x, dz = goal.z - p.z, dist = Math.hypot(dx, dz);
     // Sent home from far away (a respawn, a landing): it is simply back at the pen.
     if (dist > PET_FAR * 1.6 || dist < .12) { p.x = goal.x; p.z = goal.z; p.y = gy; p.place = 'pen'; p.speed = 0; p.wait = 3 + 4 * frac(p.seq); return p.place; }
     const want = Math.min(flyer ? PET_FLY * .7 : PET_RUN * .6, Math.max(1.4, dist * 2.2));
@@ -117,14 +118,14 @@ export function stepPet(p: PetLink, dt: number, follow: boolean, player: { x: nu
   // At the pen: rest, then hop or flutter to another spot.
   if (p.hop) {
     const h = p.hop; h.t = Math.min(1, h.t + dt / h.dur); const k = h.t * h.t * (3 - 2 * h.t);
-    const fy = restY(style, h.from, feet), ty = restY(style, h.to, feet), arc = Math.sin(h.t * Math.PI) * (style === 'walk' ? .12 : .9);
+    const fy = restY(style, h.from), ty = restY(style, h.to), arc = Math.sin(h.t * Math.PI) * (style === 'walk' ? .12 : .9);
     const nx = h.from.x + (h.to.x - h.from.x) * k, nz = h.from.z + (h.to.z - h.from.z) * k;
     p.speed = Math.hypot(nx - p.x, nz - p.z) / dt; p.x = nx; p.z = nz; p.y = fy + (ty - fy) * k + arc;
     p.heading = turnTo(p.heading, Math.atan2(h.to.x - h.from.x, h.to.z - h.from.z), 8 * dt);
-    if (h.t >= 1) { p.hop = null; p.wait = (style === 'walk' ? 3 : 5) + 6 * frac(p.seq + .5); }
+    if (h.t >= 1) { p.hop = null; p.wait = (style === 'walk' ? 3 : 5) + 6 * frac(p.seq + .5) + (p.seq % 3 === 2 ? PET_REST : 0); }
     return p.place;
   }
-  const at = spots[p.spot]; p.x = at.x; p.z = at.z; p.y += (restY(style, at, feet) - p.y) * (1 - Math.exp(-dt * 8)); p.speed = 0; p.resting = true;
+  const at = spots[p.spot]; p.x = at.x; p.z = at.z; p.y += (restY(style, at) - p.y) * (1 - Math.exp(-dt * 8)); p.speed = 0; p.resting = true; p.heading = turnTo(p.heading, 0, 4 * dt); /* its face to the garden */
   if ((p.wait -= dt) <= 0 && spots.length > 1) {
     p.seq++; let next = Math.floor(frac(p.seq) * (spots.length - 1)); if (next >= p.spot) next++;
     const to = spots[next], d = Math.hypot(to.x - at.x, to.z - at.z);

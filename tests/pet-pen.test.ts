@@ -11,7 +11,7 @@ import { INDOOR_Y } from '../src/house.ts';
 import { PEN } from '../src/farm.ts';
 import { CombatSimulation } from '../src/combat.ts';
 import { PetCompanion } from '../src/pet-world.ts';
-import { FLYING_PETS, PERCH_FEET, PET_FAR, PET_FLY, PET_HOVER, newPetLink, penSpots, petFollows, petMayFight, petStyle, petTrail, restY, stepPet } from '../src/pet-pen.ts';
+import { FLYING_PETS, PET_FAR, PET_FLY, PET_HOVER, newPetLink, penSpots, petFollows, petMayFight, petStyle, petTrail, restY, stepPet } from '../src/pet-pen.ts';
 import { createAccountStore } from '../server/account-store.mjs';
 import { createCombatAuthority } from '../server/combat-authority.mjs';
 import { enemyRoster } from '../src/enemy-roster.ts';
@@ -43,27 +43,27 @@ test('pen spots: perches on the fence posts, coop roof and hay bale; ground spot
   assert.ok(perch.length >= 4 && perch.every(s => s.y > .4), 'up on things'); assert.ok(walk.every(s => s.y === 0)); assert.deepEqual(bare, walk);
   for (const s of [...perch, ...walk]) assert.ok(Math.hypot(s.x - PEN.x, s.z - PEN.z) < 5, 'around the pen');
   const shelter = { x: perch[0].x, z: perch[0].z + .2 }; assert.ok(!penSpots('perch', PEN, true, [shelter]).some(s => Math.hypot(s.x - shelter.x, s.z - shelter.z) < .9));
-  assert.equal(restY('perch', perch[0], PERCH_FEET.pet_parrot), perch[0].y - PERCH_FEET.pet_parrot, 'feet on the perch');
+  assert.equal(restY('perch', perch[0]), perch[0].y, 'feet on the perch');
   assert.ok(restY('hover', { x: 0, y: 0, z: 0 }) >= .9);
 });
 
 test('pen -> follow -> return -> pen: waits and hops at the pen, flies out smoothly, trails, flies home and lands on a perch', () => {
-  const spots = penSpots('perch', PEN), p = newPetLink(), feet = PERCH_FEET.pet_parrot, player = { x: -5, z: 2 };
-  p.x = spots[0].x; p.z = spots[0].z; p.y = restY('perch', spots[0], feet);
+  const spots = penSpots('perch', PEN), p = newPetLink(), player = { x: -5, z: 2 };
+  p.x = spots[0].x; p.z = spots[0].z; p.y = restY('perch', spots[0]);
   // In the village it stays at the pen whatever the explorer does, resting or moving between perches.
   const seen = new Set<number>();
-  for (let i = 0; i < 60 * 40; i++) { player.x = -5 + Math.sin(i / 50) * 8; assert.equal(stepPet(p, dt, false, player, 0, 0, spots, 'perch', feet), 'pen'); seen.add(p.spot); assert.ok(Math.hypot(p.x - PEN.x, p.z - PEN.z) < 5); }
+  for (let i = 0; i < 60 * 80; i++) { player.x = -5 + Math.sin(i / 50) * 8; assert.equal(stepPet(p, dt, false, player, 0, 0, spots, 'perch'), 'pen'); seen.add(p.spot); assert.ok(Math.hypot(p.x - PEN.x, p.z - PEN.z) < 5); }
   assert.ok(seen.size >= 3, 'it moves between several perches'); assert.ok(p.hop || p.resting);
   // Leaving the village: it sets off from the pen (no jump to the explorer) and catches up without teleporting.
   const start = { x: p.x, z: p.z }; player.x = 0; player.z = 22;
-  assert.equal(stepPet(p, dt, true, player, 0, 0, spots, 'perch', feet), 'follow'); assert.ok(Math.hypot(p.x - start.x, p.z - start.z) < PET_FLY * dt + 1e-6);
+  assert.equal(stepPet(p, dt, true, player, 0, 0, spots, 'perch'), 'follow'); assert.ok(Math.hypot(p.x - start.x, p.z - start.z) < PET_FLY * dt + 1e-6);
   let maxStep = 0;
-  for (let i = 0; i < 60 * 6; i++) { player.z += 3 * dt; const bx = p.x, bz = p.z; stepPet(p, dt, true, player, 0, 0, spots, 'perch', feet); maxStep = Math.max(maxStep, Math.hypot(p.x - bx, p.z - bz)); }
+  for (let i = 0; i < 60 * 6; i++) { player.z += 3 * dt; const bx = p.x, bz = p.z; stepPet(p, dt, true, player, 0, 0, spots, 'perch'); maxStep = Math.max(maxStep, Math.hypot(p.x - bx, p.z - bz)); }
   const trail = petTrail(player, 0); assert.ok(Math.hypot(p.x - trail.x, p.z - trail.z) < 1, 'beside the explorer'); assert.ok(maxStep <= PET_FLY * dt + 1e-6, 'never jumps');
   assert.ok(Math.abs(p.y - PET_HOVER) < .05, 'hovers at the old companion height');
   // Back inside: it flies home to the nearest perch and the pen takes it over there.
-  player.z = 5; assert.equal(stepPet(p, dt, false, player, 0, 0, spots, 'perch', feet), 'return');
-  let place = 'return'; for (let i = 0; i < 60 * 12 && place !== 'pen'; i++) place = stepPet(p, dt, false, player, 0, 0, spots, 'perch', feet);
+  player.z = 5; assert.equal(stepPet(p, dt, false, player, 0, 0, spots, 'perch'), 'return');
+  let place = 'return'; for (let i = 0; i < 60 * 12 && place !== 'pen'; i++) place = stepPet(p, dt, false, player, 0, 0, spots, 'perch');
   assert.equal(place, 'pen'); assert.ok(spots.some(s => Math.hypot(s.x - p.x, s.z - p.z) < .2));
 });
 
@@ -80,7 +80,7 @@ test('far away (a respawn, a long ride) it is placed, never stuck: beside the ex
 /** A minimal host for the companion controller (world.ts passes itself). */
 function host(pet = 'pet_parrot') {
   const s = M.newGame(); s.bag[pet] = 1; s.gear.pet = pet; s.farm.built = true;
-  const companion = new T.Group(); companion.userData.wings = [{ node: new T.Object3D(), base: .2, side: 1 }];
+  const companion = new T.Group();
   return { companion, planet: 'home', position: new T.Vector3(-4, 0, 3), facing: 0, boarded: false, time: 0, state: s, farmView: { isBuilt: true }, interior: undefined as unknown, petStaysHome: () => false };
 }
 test('the companion controller: at the pen at home, out with you in the wilds, at your own pen while you visit a friend', () => {
@@ -88,8 +88,6 @@ test('the companion controller: at the pen at home, out with you in the wilds, a
   for (let i = 0; i < 120; i++) { h.time += dt; c.update(h, dt); }
   assert.equal(c.place, 'pen'); assert.equal(c.shown, true); assert.ok(Math.hypot(h.companion.position.x - PEN.x, h.companion.position.z - PEN.z) < 5);
   assert.equal(c.mayFight(h.planet, h.position), false, 'no fighting from the pen');
-  // Perched: wings folded (at their rest angle, apart from a rare ruffle).
-  if (c.link.resting) assert.ok(Math.abs((h.companion.userData.wings[0].node as T.Object3D).rotation.z - .2) <= .36);
   h.position.set(0, 0, 30);
   for (let i = 0; i < 60 * 5; i++) { h.time += dt; c.update(h, dt); }
   assert.equal(c.place, 'follow'); assert.ok(h.companion.position.distanceTo(new T.Vector3(h.position.x, h.companion.position.y, h.position.z)) < 2.2);
