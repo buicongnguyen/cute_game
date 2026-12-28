@@ -30,9 +30,9 @@ This page lists every decision that waits for the owner's yes. **Nothing on this
 | D12 | Farm pen: animals leave after 2 hours, or a ranch where they stay? | Keep the pen | Ranch | M |
 | D13 | Defeat: keep the whole bag, or drop only the trip's loot? | Keep the bag | Keep the bag | S |
 | D14 | The 16 small tuning questions (section 5.6) | Each row's default | All defaults | S each |
-| D15 | Move `PARITY.md` and the reference notes out of the public repo? | Stay public | Yes | S |
+| D15 | Move the older comparison notes out of the public repo? | Stay public | Yes | S |
 | D16 | Reword the 228 source comments that mention the reference? | Stay | Yes, in round 3 | S-M |
-| D17 | Ship the new README pitch (draft in section 6)? | Old README stays | Yes | S |
+| D17 | Ship a new README opening? | Done 2026-12-28 | Yes | S |
 | D18 | Colossus beginner lid: level 15, 20 or 30? | 20 | 20 | S |
 | D19 | Automatic Colossus pay: round-1 rule, or always full pay? | Round-1 rule | Round-1 rule | S |
 | D20 | A PC-only "Fancy effects" switch? | No switch | Yes, in round 2 | M |
@@ -357,23 +357,9 @@ From [evaluation section 8](https://github.com/buicongnguyen/cute_game/blob/467a
 
 | # | Question | Default | Our pick | Cost if yes | What the player sees | Cost to undo |
 |---|---|---|---|---|---|---|
-| D15 | [`docs/PARITY.md`](PARITY.md), `PARITY_REVIEW.md` in the repo root and `docs/reference-update-plan-2026-10-02.md` (661 lines in all) list what was matched to the reference. Move them to private notes? | Stay public | Yes. Files are removed going forward; git history is not rewritten | S | Nothing in the game; the repo reads as our own game | S: the files come back from history |
+| D15 | `PARITY_REVIEW.md` in the repo root, `docs/reference-update-plan-2026-10-02.md` and two pages in `docs/history/` still compare the game with another one. Move them to private notes? (`PARITY.md` was rewritten as [`FEATURES.md`](FEATURES.md) on 2026-12-28) | Stay public | Yes. Files are removed going forward; git history is not rewritten | S | Nothing in the game; the repo reads as our own game | S: the files come back from history |
 | D16 | 228 lines in `src/` mention the reference, 5 by its product name. Reword them? | Stay | Yes, in round 3 with the identity pass: comments describe our rule, not where it came from | S-M (comments only, no behaviour) | Nothing | None needed |
-| D17 | Ship the new README pitch below in place of today's first paragraph ("built against the gameplay of...")? | Old README stays | Yes | S | Visitors read what the game is, not what it copies | S: one file |
-
-**Draft README pitch** (ships only after a yes to D17; the name follows D3):
-
-> # Zoo Garden
->
-> A cozy garden at the edge of the wilds, and a starship waiting behind the cottage.
->
-> Grow a garden that keeps working while you are away. Cook, fish, craft, and decorate a village that is yours. Then step through a gate: the meadow, the forest, the swamp and the canyon are full of creatures, bosses with their own tricks, and friends who need a way home. Every friend you rescue moves in and lends a hand.
->
-> When the Ember Well under the village stirs, follow its sparks to other planets, bring their springs back to life, and come home with something new for the garden.
->
-> - Plays in the browser on a phone or a PC. No install, no account.
-> - Solo first: your save lives on your device.
-> - Original code, art, music and story.
+| D17 | A README opening that says what the game is? | Done | Yes, 2026-12-28 | S | Visitors read what the game is | S: one file |
 
 ---
 
@@ -402,7 +388,7 @@ These were decided for you so round 1 could move. Each is small and easy to undo
 | R4 | Story rewards collect themselves | Yes, when the step is done and things are calm, at most one every 2 s; the button stays | One flag |
 | R5 | Default name "Clover" | The title suggests an original name with a dice; old saves unchanged; the farmer is shown as Barley | Remove the suggestion; revert one name |
 | R6 | Our own names | 4 skills and 17 bosses now, ids unchanged; planet names in round 3; the game's name does not change | Revert one table and its Vietnamese keys |
-| R7 | README pitch and PARITY.md | A draft only (section 6); nothing ships until you say yes | Nothing to undo |
+| R7 | README opening and the feature list | You said yes on 2026-12-28: the README opens with the game, and `PARITY.md` became [`FEATURES.md`](FEATURES.md) | One commit |
 | R8 | Story source | Homeward Book tone for the home arc, ember springs for the planets, on your rescue motif; written fresh | Scenes are data; Settings has "Story scenes: Off" |
 | R9 | When Pepper arrives | As today: the first harvest by hand brings her home with the 10,000 energy; before that she writes postcards | Nothing to undo (scene data) |
 | R10 | Where seen scenes, medals and new settings are remembered | On the device, per profile slot; no save or server change | Add a save field later (S) |

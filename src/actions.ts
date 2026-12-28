@@ -183,7 +183,7 @@ function reduceAction(state: Game.SaveState, intent: GameIntent, context: Action
     case 'lightBrazier': result = Game.lightBrazier(state, index(), random); break;
     case 'claimCaveChest': result = Game.claimCaveChest(state, now, random); break;
     case 'recoverBag': result = Game.recoverBag(state, p.id === undefined ? undefined : string(p.id, 40), now); break;
-    // Backpack +4 slots / chest +10 slots for energy and materials (storage-slots.ts, the reference's expansion table).
+    // Backpack +10 slots / chest +20 slots for energy and one world's materials (storage-slots.ts EXPANSIONS).
     case 'expandStorage': if (!Game.isStorageKind(p.kind)) return invalid(); result = Game.expandStorage(state, p.kind); break;
     // The Delvers' Vault (dungeon-rules.ts): one of today's runs, then each stage's rewards in order (server dice online).
     case 'dungeonStart': result = startRun(state, string(p.runId, 64), now, p.party === undefined ? 1 : integer(p.party)); break;

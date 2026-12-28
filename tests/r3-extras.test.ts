@@ -8,10 +8,10 @@ import { slotMeterHtml, expandCardHtml } from '../src/bag-slots-ui.ts';
 import { titleCardHtml } from '../src/title-card.ts';
 import { installButtonHtml, iosGuideHtml } from '../src/install-app.ts';
 
-// Round 3 extras: bag/chest slots with the reference's expansion table, dropped bags, title card and install markup.
-const RESERVED = new Set(['carrot', 'radish', 'potion', 'meat', 'cooked_meat', 'starshard', 'leather', 'tusk', 'pearl', 'moonstone', 'vine', 'amber', 'thunderstone', 'dragonscale', 'stone', 'plot_kit', 'wood', 'hat_straw', 'sword_wood', 'sugar', 'fish_perch']);
+// Round 3 extras: bag/chest slots with their own expansion table, dropped bags, title card and install markup.
+const RESERVED = new Set(['carrot', 'radish', 'potion', 'meat', 'cooked_meat', 'starshard', 'leather', 'tusk', 'pearl', 'moonstone', 'vine', 'amber', 'thunderstone', 'dragonscale', 'sap', 'feather', 'shadow', 'gear', 'bone', 'icecrystal', 'coral', 'obsidian', 'firecore', 'stone', 'plot_kit', 'wood', 'hat_straw', 'sword_wood', 'sugar', 'fish_perch']);
 const FILLER = Object.keys(M.ITEMS).filter(id => !M.ITEMS[id].slot && !RESERVED.has(id) && !/^(deco_|pet_)/.test(id) && M.ITEMS[id].type !== 'placeable');
-// Sizes come from the storage table (the owner chose roomier storage than the reference); the costs keep the reference's table.
+// Sizes and costs come from the storage tables (storage-slots.ts STORAGE and EXPANSIONS).
 const BAG = M.STORAGE.bag, CHEST = M.STORAGE.chest, B = M.bagCapacity(M.newGame()), C = M.chestCapacity(M.newGame());
 assert.equal(B, BAG.base); assert.equal(C, CHEST.base);
 assert.ok(FILLER.length > C + 5, `enough real item ids to over-fill the chest (${FILLER.length} filler ids for ${C} slots)`);
@@ -90,30 +90,35 @@ test('rewards that must not be lost go to the chest when the bag is full', () =>
   if (entry) { const chestBefore = JSON.stringify(quest.chest); assert.equal(P.claimProgress(quest, 'daily', entry.id, now), true); assert.notEqual(JSON.stringify(quest.chest), chestBefore, 'the reward item went to the chest'); }
 });
 
-test('expansion costs follow the reference table exactly and use backpack materials only', () => {
-  assert.deepEqual([0, 1, 2, 3, 4].map(t => M.expansionCost('bag', t)), [
-    { energy: 200, materials: { leather: 8, tusk: 2, starshard: 1 } },
-    { energy: 400, materials: { leather: 12, tusk: 3, starshard: 2, pearl: 1 } },
-    { energy: 600, materials: { leather: 16, tusk: 4, starshard: 3, pearl: 2 } },
-    { energy: 800, materials: { leather: 20, tusk: 5, starshard: 4, pearl: 3, moonstone: 1 } },
-    { energy: 1000, materials: { leather: 24, tusk: 6, starshard: 5, pearl: 4, moonstone: 2 } },
-  ]);
-  assert.deepEqual([0, 1, 2, 3].map(t => M.expansionCost('chest', t)), [
-    { energy: 300, materials: { vine: 6, amber: 1, starshard: 1 } },
-    { energy: 600, materials: { vine: 10, amber: 2, starshard: 2, thunderstone: 1 } },
-    { energy: 900, materials: { vine: 14, amber: 3, starshard: 3, thunderstone: 2, dragonscale: 1 } },
-    { energy: 1200, materials: { vine: 18, amber: 4, starshard: 4, thunderstone: 3, dragonscale: 2 } },
-  ]);
-  const s = M.newGame(); s.energy = 10_000; Object.assign(s.chest, { leather: 99, tusk: 99, starshard: 99 });
+test('nine expansions, one for each world: reachable in order, made of that world, and never dearer than they were', () => {
+  const steps = (['bag', 'chest'] as const).flatMap(kind => M.EXPANSIONS[kind].map((step, level) => ({ kind, level, ...step })));
+  assert.equal(M.EXPANSIONS.bag.length, BAG.max); assert.equal(M.EXPANSIONS.chest.length, CHEST.max);
+  assert.deepEqual(steps.map(s => s.world).sort(), Object.keys(M.PLANETS).sort(), 'each world makes exactly one');
+  const reach = (w: M.PlanetId) => M.PLANETS[w].level, worth = (m: M.Inventory) => Object.entries(m).reduce((sum, [id, n]) => sum + M.ITEMS[id].sell! * n!, 0);
+  // What a world gives: its mine, and what its creatures, guardians and Titan drop.
+  const mine: Partial<Record<M.PlanetId, string>> = { candy: 'sugar', ice: 'icecrystal', toy: 'gear', jungle: 'vine', ocean: 'coral', cloud: 'feather', shadow: 'shadow' };
+  // Energy and worth of the materials of each step before 2026-12-28.
+  const before = { bag: [[200, 132], [400, 288], [600, 444], [800, 690], [1000, 936]], chest: [[300, 187], [600, 420], [900, 773], [1200, 1126]] };
+  for (const { kind, level, world, energy, materials } of steps) {
+    const ids = Object.keys(materials), own = mine[world] ?? { home: 'sap', lava: 'obsidian' }[world as 'home' | 'lava'];
+    assert.ok(ids.includes(own), `${world} gives ${own}`); assert.ok(ids.every(id => M.ITEMS[id]?.type === 'material' && Number.isInteger(materials[id]) && materials[id]! > 0), `${kind} ${level}`);
+    assert.ok(energy < before[kind][level][0] && worth(materials) < before[kind][level][1], `${kind} step ${level + 1}: ϟ${energy} and materials worth ${worth(materials)}`);
+    if (level) { const last = M.EXPANSIONS[kind][level - 1]; assert.ok(energy > last.energy && worth(materials) > worth(last.materials) && reach(world) > reach(last.world), `${kind} step ${level + 1} comes later and costs more than the one before`); }
+  }
+});
+
+test('an expansion takes its energy and its materials from the backpack, one step at a time', () => {
+  const s = M.newGame(), sum = (kind: M.StorageKind, id: string) => M.EXPANSIONS[kind].reduce((n, e) => n + (e.materials[id] ?? 0), 0); s.energy = 10_000;
+  const first = M.EXPANSIONS.bag[0].materials; for (const [id, n] of Object.entries(first)) { s.chest[id] = n!; delete s.bag[id]; }
   assert.throws(() => act(s, 'expandStorage', { kind: 'bag' }), /missing some materials/, 'chest materials do not count');
-  Object.assign(s.bag, { leather: 100, tusk: 30, starshard: 30, pearl: 20, moonstone: 5 });
+  for (const step of M.EXPANSIONS.bag) for (const id of Object.keys(step.materials)) s.bag[id] = sum('bag', id) + 3;
   const sizes = [1, 2, 3, 4, 5].map(() => (act(s, 'expandStorage', { kind: 'bag' }) as { size: number }).size);
   assert.deepEqual(sizes, [1, 2, 3, 4, 5].map(n => BAG.base + n * BAG.add)); assert.equal(M.bagCapacity(s), BAG.base + BAG.max * BAG.add); assert.equal(s.bagUp, BAG.max);
-  assert.equal(s.energy, 10_000 - 3000); assert.equal(s.bag.leather, 100 - 80); assert.equal(s.bag.moonstone, 5 - 3);
+  assert.equal(s.energy, 10_000 - M.EXPANSIONS.bag.reduce((n, e) => n + e.energy, 0)); assert.equal(s.bag.leather, 3); assert.equal(s.bag.moonstone, 3);
   assert.throws(() => act(s, 'expandStorage', { kind: 'bag' }), /already as big as it gets/);
-  const c = M.newGame(); c.energy = 100; Object.assign(c.bag, { vine: 6, amber: 1, starshard: 1 });
-  assert.throws(() => act(c, 'expandStorage', { kind: 'chest' }), /You need 300 energy/);
-  c.energy = 300; assert.deepEqual(act(c, 'expandStorage', { kind: 'chest' }), { kind: 'chest', level: 1, size: CHEST.base + CHEST.add }); assert.equal(c.energy, 0); assert.equal(M.chestCapacity(c), CHEST.base + CHEST.add);
+  const c = M.newGame(), step = M.EXPANSIONS.chest[0]; c.energy = step.energy - 1; Object.assign(c.bag, step.materials);
+  assert.throws(() => act(c, 'expandStorage', { kind: 'chest' }), new RegExp(`You need ${step.energy} energy`));
+  c.energy = step.energy; assert.deepEqual(act(c, 'expandStorage', { kind: 'chest' }), { kind: 'chest', level: 1, size: CHEST.base + CHEST.add }); assert.equal(c.energy, 0); assert.equal(M.chestCapacity(c), CHEST.base + CHEST.add);
   assert.throws(() => act(c, 'expandStorage', { kind: 'pocket' }), /not available/);
   const r = M.parseSave(JSON.stringify({ ...c, bagUp: 9, chestUp: 2.7 }))!; assert.equal(r.bagUp, 5); assert.equal(r.chestUp, 2);
   assert.equal(M.parseSave(JSON.stringify({ ...c, bagUp: -1, chestUp: 'x' }))!.bagUp, undefined);
@@ -149,10 +154,11 @@ test('picking a bag up takes what fits and leaves the rest; saves keep bags and 
 
 test('bag panel markup: slot meter, expand card with have/need chips, maxed card', () => {
   const t = (x: string, p?: Record<string, string | number>) => x.replace(/\{(\w+)\}/g, (_, k) => String(p?.[k] ?? ''));
-  const s = filled(B - 1); s.energy = 150; s.bag.leather = 9;
+  const s = filled(B - 1); s.energy = M.EXPANSIONS.bag[0].energy - 1; s.bag.leather = 9;
   assert.match(slotMeterHtml(s, 'bag', t), new RegExp(`class="slot-meter full".*<b>${B} / ${B}</b>`));
   const card = expandCardHtml(s, 'bag', t, id => id);
-  assert.match(card, /data-action="expand-storage" data-kind="bag" disabled/); assert.match(card, /chip chip-energy chip-miss">ϟ 200/); assert.match(card, /Leather<\/span> 9\/8/);
+  assert.match(card, /data-action="expand-storage" data-kind="bag" disabled/); assert.match(card, new RegExp(`chip chip-energy chip-miss">ϟ ${M.EXPANSIONS.bag[0].energy}`)); assert.match(card, new RegExp(`Leather</span> 9/${M.EXPANSIONS.bag[0].materials.leather}`));
+  assert.ok(card.includes('🌱 Clover Village'), 'the card names the world the materials come from');
   assert.ok(card.includes(`Step 1/${BAG.max}: +${BAG.add} slots (${B} → ${B + BAG.add})`), card);
   s.bagUp = BAG.max; assert.ok(expandCardHtml(s, 'bag', t, id => id).includes(`Fully expanded: ${BAG.base + BAG.max * BAG.add} slots`));
 });

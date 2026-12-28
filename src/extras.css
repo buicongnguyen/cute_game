@@ -10,6 +10,7 @@
 .expand-card > div { flex: 1; min-width: 0; display: grid; gap: 4px; }
 .expand-card strong { font-size: 14px; }
 .expand-card strong em { font-style: normal; margin-left: 6px; padding: 1px 8px; border-radius: 99px; background: #3f3549; color: #fff; font-size: 11px; vertical-align: 1px; }
+.expand-card strong em.expand-world { background: #ffe2a6; color: #5b4326; }
 .expand-card small { color: var(--ink-soft); font-size: 12px; line-height: 1.35; }
 .expand-card .chips { display: flex; flex-wrap: wrap; gap: 4px; }
 .expand-card .expand-button { flex: none; min-width: 92px; }

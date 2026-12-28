@@ -2415,7 +2415,7 @@ app.addEventListener('click',async event=>{
     case 'title-profiles':toggleProfiles();break;
     // Install as app (install-app.ts): the browser's own dialog, or the Add to Home Screen steps on iPhone and iPad.
     case 'install-app':{const mode=installMode();if(mode==='ios')openDialog('install','Add Zoo Garden to your Home Screen',iosGuideHtml(t),'INSTALL AS APP','📲');else if(mode==='prompt'&&await promptInstall()==='accepted')toast(t('Zoo Garden is installed. Your offline adventure is ready anywhere.'),'📲');syncInstallButtons();break;}
-    // Backpack +4 / chest +10 slots (storage-slots.ts).
+    // Backpack +10 / chest +20 slots (storage-slots.ts).
     case 'expand-storage':{const kind=button.dataset.kind==='chest'?'chest':'bag',r=await perform<{size:number}>('expandStorage',{kind});if(r){tone('rewardSmall');toast(t(kind==='bag'?'Your backpack now has {size} slots.':'Your chest now has {size} slots.',{size:r.size}),kind==='bag'?'🎒':'📦');}if(modal==='chest')storage();else if(modal==='bag')inventory();break;}
     case 'profile':{const slot=Number(button.dataset.slot);if(slot!==activeSlot()&&setActiveSlot(slot))location.reload();break;}
     case 'friend-call':{const id=button.dataset.kind as FriendId;if(await perform('callFriend',{id}))friendDialog(id);break;}

@@ -289,8 +289,8 @@ export function stowItem(s: SaveState, raw: ItemId, count = 1): 'bag' | 'chest' 
     clearFullNote(); s.chest[id] = (s.chest[id] || 0) + count; s.collection[id] = 1; return 'chest';
 }
 /**
- * Expands the backpack (+4 slots, 5 times) or the chest (+10 slots, 4 times) for the reference's energy and materials
- * (storage-slots.ts expansionCost), taken from the backpack. Returns the new size.
+ * Expands the backpack (+10 slots, 5 times) or the chest (+20 slots, 4 times) for energy and one world's materials
+ * (storage-slots.ts EXPANSIONS), taken from the backpack. Returns the new size.
  */
 export function expandStorage(s: SaveState, kind: StorageKind): { kind: StorageKind; level: number; size: number } | false {
     if (!isStorageKind(kind)) return false; const next = nextExpansion(s, kind);

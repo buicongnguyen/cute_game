@@ -168,7 +168,7 @@ test('stored choices and the legacy low-graphics flag are respected', () => {
   assert.equal(new GraphicsGovernor(desktop, { setting: 'bogus' as never }).setting, 'auto');
 });
 
-test('Render resolution: Auto caps phones at the reference 1.25x (487x1055 at 390x844) and leaves desktops alone; choices are ceilings', () => {
+test('Render resolution: Auto caps phones at 1.25x (487x1055 at 390x844) and leaves desktops alone; choices are ceilings', () => {
   const p = new GraphicsGovernor(phone), d = new GraphicsGovernor(desktop);
   assert.equal(p.resolution, 'auto'); assert.equal(p.ratio, PHONE_AUTO_RATIO); assert.equal(Math.round(390 * p.ratio), 488); assert.equal(Math.round(844 * p.ratio), 1055);
   assert.equal(d.ratio, 2, 'desktop Auto is unchanged');

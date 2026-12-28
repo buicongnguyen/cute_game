@@ -44,10 +44,10 @@ test('online defeat drops a bag at the server pose; slots, expansion and gifts f
   assert.deepEqual((await f.command('alice', 'die', { x: 99, z: 99 })).result, { dropped: true });
   const bag = (await f.profile('alice')).deathBags[0]; assert.deepEqual([bag.x, bag.z, bag.items], [5, 6, { carrot: 2 }], 'the server pose, not the client\'s');
   // Expansion through the server.
-  const g = await fixture(t, s => { s.energy = 250; Object.assign(s.bag, { leather: 8, tusk: 2, starshard: 1 }); });
+  const g = await fixture(t, s => { s.energy = M.EXPANSIONS.bag[0].energy + 50; Object.assign(s.bag, M.EXPANSIONS.bag[0].materials); });
   assert.equal((await g.command('alice', 'expandStorage', { kind: 'bag' })).result.size, BAG.base + BAG.add);
   const saved = await g.profile('alice'); assert.equal(saved.bagUp, 1); assert.equal(saved.energy, 50); assert.equal(saved.bag.leather, undefined);
-  await assert.rejects(g.command('alice', 'expandStorage', { kind: 'bag' }), /You need 400 energy/);
+  await assert.rejects(g.command('alice', 'expandStorage', { kind: 'bag' }), new RegExp(`You need ${M.EXPANSIONS.bag[1].energy} energy`));
   // A full backpack refuses a harvest with the clear message; a friend's full chest refuses a gift of a new kind.
   const h = await fixture(t, s => { for (const id of FILLER.slice(0, BAG.base)) s.bag[id] = 1; const p = s.plots[0]; p.crop = 'carrot'; p.plantedAt = 0; p.growDuration = 1; s.bag.radish = undefined; });
   await assert.rejects(h.command('alice', 'harvest', { index: 0 }), new RegExp(M.BAG_FULL.slice(0, 25)));
