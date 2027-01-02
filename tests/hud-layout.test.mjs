@@ -438,6 +438,31 @@ for (const size of ['320x568', '390x844', '768x1024', '844x390', '1280x720']) {
   });
 }
 
+// Every button size in every hand, with and without Jump, on phones that are turned while the game runs (the menu column once slid
+// off the edge then): in a boss fight, with loot coming in, nothing covers anything.
+for (const size of ['390x844', '360x640', '667x375', '740x360']) {
+  test(`controls: Small, Normal and Large stay clear in a fight for both hands at ${size}, and after a turn`, { skip: !url && 'set HUD_LAYOUT_URL to a running DEV server', timeout: 180000 }, async () => {
+    const [width, height] = size.split('x').map(Number), browser = await launchGame(await chromium());
+    try {
+      const context = await browser.newContext({ viewport: { width: height, height: width }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
+      await context.addInitScript(([s]) => { try { localStorage.setItem('cute-game-save-v1', s); localStorage.setItem('cute-game-slot', '0'); localStorage.setItem('cute-game-language', 'en'); localStorage.setItem('cute-game-tutorial', 'done'); localStorage.setItem('zoo-power-hold-hint', '1'); } catch { /* storage blocked */ } }, [fullSave]);
+      const page = await context.newPage();
+      await page.routeWebSocket(socketUrl => new URL(socketUrl).searchParams.has('token'), () => {});
+      await page.goto(url, { waitUntil: 'load', timeout: 60000 });
+      await page.waitForSelector('[data-action="start"]', { timeout: 60000 }); await page.evaluate(() => document.querySelector('[data-action="start"]').click());
+      await page.waitForFunction(() => !!window.__zoo?.world, null, { timeout: 30000 }); await page.waitForTimeout(6000);
+      await page.evaluate(() => { document.querySelector('.tutorial,.welcome')?.remove(); document.querySelectorAll('dialog[open]').forEach(d => d.close()); (document.querySelector('#dialog-layer [data-action="close"]') || document.querySelector('#dialog-close'))?.click(); const s = window.__zoo.state; s.bag.gun_ice = 1; s.gear.side = 'gun_ice'; delete s.gear.weapon; s.bag.apple = 5; });
+      await STATES.fight(page); await STATES.charged(page); await page.setViewportSize({ width, height }); await page.waitForTimeout(800);
+      for (const scale of ['small', 'normal', 'large']) for (const side of ['right', 'left']) for (const air of [true, false]) {
+        const where = `${size} ${scale} ${side}${air ? '' : ', no Jump'}`;
+        await page.evaluate(([scale, side, air]) => { const c = window.__zoo.controls; c.prefs.size = scale; c.prefs.side = side; c.apply(); window.__zoo.fight.on = air; }, [scale, side, air]); await page.waitForTimeout(350);
+        // The counter and the list move over within half a second: what still overlaps after that is real.
+        let m, bad; for (let i = 0; i < 6; i++) { m = await page.evaluate(measureHud); bad = findings(m); if (!bad.length) break; await page.waitForTimeout(250); }
+        assert.deepEqual(bad, [], where); assert.ok(m.groups.boss.length && m.groups.target.length && m.groups.call.length, `${where}: the boss bar, the target and the call button show`);
+      }
+    } finally { await browser.close(); }
+  });
+}
 // The news board lives inside the leaderboard dialog: Ranking | News tabs, updates announced by one News inbox entry (no count in the dock), the unread count on
 // the News tab, no News button in the dock. Everything the board did still works there (cards, NEW tags, read marks, Coming soon).
 // The power strike on the Attack pad and the hit counter (power-hud.ts, combo-counter.ts): on phones, for both hands, no button

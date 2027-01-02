@@ -668,7 +668,8 @@ function updateHud() {
   // Target frame and boss bar (hud-combat.ts). While a fight is near (or on a phone in the wild) the trackers fold into one chip.
   const hud=app,shown=combatHud.panels(world.enemies,world.selected,world.position.x,world.position.z,started,world.time);hud.classList.toggle('boss-on',shown.boss);hud.classList.toggle('target-on',shown.target);
   const fight=fightNear(world.enemies,world.position.x,world.position.z);if(fight&&!wasFight&&trackerMode==='open')trackerMode='auto';wasFight=fight;
-  const folded=trackerMode==='fold'||trackerMode==='auto'&&(fight||shown.boss||viewWidth()<600&&(state.planet!=='home'||world.lastZone!=='Clover Village'));
+  const hc=$('#hud').classList,paw=hc.contains('joystick-right')&&viewWidth()>viewHeight()&&viewHeight()<=400; // on its side, left-handed: the paw reaches the slips
+  const folded=trackerMode==='fold'||trackerMode==='auto'&&(fight||shown.boss||paw||viewWidth()<600&&(state.planet!=='home'||world.lastZone!=='Clover Village'));
   $('.tracker-stack').classList.toggle('folded',folded);$('#tracker-chip').hidden=!folded;
   const one=oneGoal(state),bounty=one?undefined:progressEntries(state,'bounties')[0];$('#bounty-tracker').hidden=!bounty; // one goal at a time on a new save (first-run.ts oneGoal)
   if(bounty){$('#bounty-title').textContent=t(bounty.title);$('#bounty-task').textContent=t(`${bounty.title} · ${bounty.progress}/${bounty.target}`);$('#bounty-count').textContent=t(bounty.claimed?'✓':`${bounty.progress}/${bounty.target}`);}
@@ -2558,7 +2559,7 @@ spaceView=new m.SpaceView($('#space-labels'),spaceKit);
 // The craft room's upgrade bench (upgrade-bench.ts): gear levels and skill levels, both run through actions.ts.
 bench=m.initUpgradeBench({state:()=>state,perform:(type,payload)=>perform(type,payload) as never,openDialog,modal:()=>modal,toast,tone:kind=>tone(kind as Parameters<typeof tone>[0]),ui:()=>({art,chips:materialChips,skills:[...ownSkills(M.weaponStats({...state,gear:{...state.gear,disguise:undefined}}).special??'fist'),...(airOn()?[CHAIN_SKILL]:[])],moves:airOn(),jump:airOn(),disguised:!!state.gear.disguise,weaponKind:M.weaponStats({...state,gear:{...state.gear,disguise:undefined}}).kind})});
 // The daily world boss (colossus.ts): offline it runs here on the local clock, online it mirrors the server's.
-colossus=new m.ColossusEvent({world,state:()=>state,online:()=>!!actionHandler,playing:()=>started&&!visiting&&!flight,
+colossus=new m.ColossusEvent({world,state:()=>state,online:()=>!!actionHandler,playing:()=>started&&!visiting&&!flight,paused:()=>uiBlocked(),
   defence:()=>M.activeStats(state).defense+combat.defenseBonus,hurt:(amount,cls)=>world.onDamage(amount,'melee',COLOSSUS_ID,cls),
   change,toast,news:(title,text)=>inbox.announce({kind:'other',icon:'🌋',title,text,open:'map'}),floating:(text,x,z,style)=>floating(text,x,z,style),gain:(kind,n)=>gainStat(kind,n),spawnLoot:(loot,x,z)=>drops.spawnLoot(loot,x,z),tone:kind=>tone(kind as Parameters<typeof tone>[0]),hud:$('#hud')});
 if(new URLSearchParams(location.search).get('colossus')==='1')colossus.start();

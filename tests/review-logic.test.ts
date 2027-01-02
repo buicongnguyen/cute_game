@@ -105,3 +105,14 @@ test('the "helpers stored" card waits while a panel is open instead of covering 
   const ui = readFileSync(new URL('../src/delivery-ui.ts', import.meta.url), 'utf8'), main = readFileSync(new URL('../src/main.ts', import.meta.url), 'utf8');
   assert.match(ui, /if \(host\.covered\?\.\(\)\) \{ homeFor = 0;/); assert.match(main, /covered:\(\)=>!!modal\}/);
 });
+
+// ---- The second review (second-review.test.ts holds the rules; these are the wires to them) ---------------------
+const text = (name: string) => readFileSync(new URL('../src/' + name, import.meta.url), 'utf8');
+test('whatever acts in the story asks for its own deed, so the player\'s land never blocks it', () => {
+  const play = text('story/play.ts'); assert.doesNotMatch(play, /currentDeed/);
+  for (const wire of [/deed: \(\) => told\(\) && known \? storyDeed\(save\(\)\)/, /let heard = false; const deed = storyDeed\(save\(\)\)/, /dine = storyDeed\(st\)/, /queue\.has\(scene\)\) stage\?\.cast\.calmedNear\(deed\.finish\.beat, scene\)/]) assert.match(play, wire);
+});
+test('the Colossus is told when a panel is open, and the card after a rescue offers no run the resting team cannot give', () => {
+  assert.match(text('main.ts'), /paused:\(\)=>uiBlocked\(\)/);
+  const card = text('rescue.ts'); assert.doesNotMatch(card, /data-rescue="again"/); assert.match(card, /class="primary" data-rescue="home"/);
+});

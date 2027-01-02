@@ -50,6 +50,7 @@ function eatReason(s: M.SaveState, p: Payload) {
   if (!it || !it.heal && !it.buff) return 'You cannot eat that.';
   if (!(s.bag[id(p)] ?? 0)) return 'You have none of that left.';
   if (!it.buff && s.hp >= M.maxHp(s)) return 'Your health is already full.';
+  if (!M.foodHelps(s, it)) return 'A stronger effect is still working.';
   return 'You cannot eat that right now.';
 }
 function plantReason(s: M.SaveState, p: Payload) {

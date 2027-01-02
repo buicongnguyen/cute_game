@@ -43,7 +43,7 @@ test('a question waits for its answer, the answer is kept, and only its own line
   }
   const s = M.newGame(), q = new S.SceneQueue(() => s); q.add('nib-talk'); q.tick(0, false); q.skip(); assert.equal(s.tale!.choices.nib, 'lantern', 'skipped: the first answer');
   // Every condition names a question that is asked before it, and one of its answers.
-  for (const [id, script] of Object.entries(L.SCRIPT as L.Script)) { const asked: Record<string, string[]> = {}; for (const x of script) if ('ask' in x) { asked[x.ask] = x.options.map(o => o[0]); assert.ok(x.options.length === 2 && x.options.every(o => o[1].length <= 34), `${id}: two short answers`); } else if (x[2]) { const [q, a] = x[2].split('='); assert.ok(asked[q]?.includes(a), `${id}: ${x[2]}`); } }
+  for (const [id, script] of Object.entries(L.SCRIPT as L.Script)) { const asked: Record<string, string[]> = {}; for (const x of script) if ('ask' in x) { asked[x.ask] = x.options.map(o => o[0]); assert.ok(x.options.length === 2 && x.options.every(o => o[1].length <= 34), `${id}: two short answers`); } else if (x[2]?.startsWith('done:')) assert.ok(D.DEEDS.some(d => d.id === x[2]!.slice(5)), `${id}: ${x[2]}`); else if (x[2]) { const [q, a] = x[2].split('='); assert.ok(asked[q]?.includes(a), `${id}: ${x[2]}`); } }
 });
 test('a scene that belongs at home waits until the explorer is there, and lets the others by', () => {
   const s = M.newGame(), q = new S.SceneQueue(() => s); s.planet = 'candy'; q.add('nib-home'); q.add('candy-land'); assert.equal(q.tick(0, false)!.scene, 'candy-land'); q.skip(); assert.equal(q.tick(5, false), null); assert.ok(q.has('nib-home'));

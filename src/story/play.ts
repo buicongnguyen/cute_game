@@ -20,7 +20,7 @@ import { dayLine, today } from './days.ts';
 import { moodOf } from './moods.ts';
 import type { Mood } from '../assets.ts';
 import { Feast } from './feast.ts';
-import { CHAPTER_NAMES, CROPS_FOR_MEAL, DEEDS, ENDING, advance, beaten, chapterOpen, currentDeed, deedProgress, deedTarget, due, keepTale, landingLevels, makeMeal, mealWanted, openTale, placesOnMap, soonRipe, talk, taleKey, visit, waitsFor, warmBeds, type DeedDone, type Speaker } from './deeds.ts';
+import { CHAPTER_NAMES, CROPS_FOR_MEAL, DEEDS, ENDING, advance, beaten, chapterOpen, deedProgress, deedTarget, due, keepTale, landingLevels, leadDeed, makeMeal, mealWanted, openTale, placesOnMap, storyDeed, soonRipe, talk, taleKey, visit, waitsFor, warmBeds, type DeedDone, type Speaker } from './deeds.ts';
 import { SceneQueue, CALL_EVERY_S, isFilm, owedScenes, pickCall, sceneFor, scenesAfter, scenesFor, type Page } from './scenes.ts';
 import { gifted, isGuardian } from './guardians.ts';
 import { Guardians, GUARDIAN_ICON } from './calm.ts';
@@ -54,11 +54,11 @@ export function mount(s: GameServices) {
   const banners = s.home.homeMap().data.places.flatMap(p => { const calm = CALM_HINTS[p.id]; return calm ? [{ place: p as { hint: string }, cold: p.hint, region: calm[0], calm: calm[1] }] : []; });
   const guardians = new Guardians(w, save, at), queue = new SceneQueue(save);
   let known: SaveState | null = null, clock = 0, cropCount = 0, stored = '', fallen = 0, callClock = 3, callTurn = 0, asked = -9999, cramped = 0, held: { scene: SceneId; until: number } | null = null, foe: Enemy | null = null, hail: { e: Enemy; sight: number; until: number } | null = null, gifts = false, opened = 0;
-  let feast: Feast | null = null, stage: Stage | null = null, lastDeed: string | null | undefined, filming = '', filmed = new Set<string>();
+  let feast: Feast | null = null, stage: Stage | null = null, lastDeed: string | null | undefined, lastStory: string | null = null, filming = '', filmed = new Set<string>();
   const note = (text: string) => g.change(() => { const notes = save().tale!.notes; if (!notes.includes(text)) notes.push(text); });
   /** What there is to see of the story; without it the words go on, and it is asked for again. */
   const loadStage = (wait: number) => void import('./stage.ts').then(m => {
-    stage = m.mountStage(s, { deed: () => told() && known ? currentDeed(save()) : null, done: id => told() && !!save().tale?.done.includes(id), has: x => !!save().tale?.notes.includes(x), note, tell: id => { queue.add(id); }, telling: id => queue.has(id), hello: who => dayLine(who, today()), over: () => { cramped = performance.now() + 300; } });
+    stage = m.mountStage(s, { deed: () => told() && known ? storyDeed(save()) : null, done: id => told() && !!save().tale?.done.includes(id), has: x => !!save().tale?.notes.includes(x), note, tell: id => { queue.add(id); }, telling: id => queue.has(id), hello: who => dayLine(who, today()), over: () => { cramped = performance.now() + 300; } });
   }).catch(error => { console.error(error); setTimeout(() => loadStage(Math.min(60_000, wait * 2)), wait); });
   loadStage(8000);
 
@@ -122,7 +122,7 @@ export function mount(s: GameServices) {
     const fresh = !save().tale; let changed = false;
     if (fresh) g.change(() => { changed = openTale(save(), kept); });
     stored = '';
-    for (const id of owedScenes(save(), currentDeed(save())?.id ?? null, changed)) queue.add(id);
+    for (const id of owedScenes(save(), leadDeed(save())?.id ?? null, changed)) queue.add(id);
     guardians.built();
   }
   /** Holds the colour back until this scene's first words are on the bar (features/warmth-view.ts waits for it), a few seconds at most. */
@@ -143,11 +143,13 @@ export function mount(s: GameServices) {
     s.tone(last.deed.sweeps || last.deed.gift ? 'rewardLarge' : 'rewardMedium');
     queue.expire();
     let old = false;
-    for (const id of scenesAfter(done, currentDeed(save())?.id ?? null)) {
+    for (const id of scenesAfter(done, leadDeed(save())?.id ?? null)) {
       // Done before the story came to it (a boss beaten early): its scene would play far from its place, so it is only noted.
       const finish = done.find(d => sceneFor('done', d.deed.id) === id)?.deed.finish;
       if (finish && ('calm' in finish || 'home' in finish) && performance.now() - opened < 4000) { old = true; save().tale!.seen.push(id); } else queue.add(id);
     }
+    // A planet's big one, beaten before the story came to it, is back for its words.
+    for (const { deed, swept } of done) if (!swept && 'beat' in deed.finish && deed.planet === w.planet) { const scene = sceneFor('done', deed.id); if (scene && queue.has(scene)) stage?.cast.calmedNear(deed.finish.beat, scene); }
     if (old) queue.say(['pepper', OLD_NEWS]);
     if (last.deed.id === 'f.feast' && feast) { feast.over = true; feast.toast(); }
     guardians.sync();
@@ -157,7 +159,7 @@ export function mount(s: GameServices) {
   /** Pepper, or the stone hand in her place: the deed's talk, or the meal. True when that was what the player came for. */
   function ask(who: 'pepper' | 'hand'): boolean {
     if (!told()) return false;
-    let heard = false; const deed = currentDeed(save()); if (!deed) return false;
+    let heard = false; const deed = storyDeed(save()); if (!deed) return false;
     if ('talk' in deed.finish) { g.change(() => { heard = talk(save(), who); }); if (heard) { asked = performance.now(); s.tone('success'); finish(); turn(0); } return heard; }
     const meal = mealWanted(save()); if (!meal) return false;
     const used: string[] = []; let made: string | null = null;
@@ -172,7 +174,7 @@ export function mount(s: GameServices) {
   const spot = (x: number, z: number, radius: number) => ({ id: 'story-spot', kind: 'story', name: '', icon: '', x, z, radius } as unknown as Entity);
   /** Where the deed leads from here. */
   function lead(): StoryGoal | null {
-    const st = save(), deed = currentDeed(st); if (!deed) return null;
+    const st = save(), deed = leadDeed(st); if (!deed) return null;
     const owns = !st.gear.weapon && Object.keys(st.bag).some(id => (st.bag[id] ?? 0) > 0 && rules.ITEMS[id]?.slot === 'weapon' && rules.ITEMS[id]?.weapon?.kind !== 'rod');
     const goal = deedTarget(st, deed, owns, cropCount), find = (test: (e: Entity) => boolean) => w.entities.find(test), go = (target: Entity | undefined, label: string, isSpot?: true): StoryGoal | null => target ? { place: 'story', target, label, ...(isSpot && { spot: isSpot }) } : null;
     const hand = () => go(find(e => e.kind === 'well'), '🔥 The stone hand');
@@ -221,7 +223,7 @@ export function mount(s: GameServices) {
   w.story = {
     tracker() {
       if (!told() || !known) return null;
-      const st = save(), deed = currentDeed(st);
+      const st = save(), deed = leadDeed(st);
       if (!deed) return { icon: '🔥', title: t(ENDING.title), task: t(ENDING.title), count: '', chapter: '✓', part: 1 };
       const level = waitsFor(st, deed); if (level) return { icon: ICONS[deed.speaker], title: t(deed.title), task: t('Reach level {n}', { n: level }), count: `${st.level}/${level}`, chapter: t(CHAPTER_NAMES[deed.chapter]), part: st.level / level };
       const p = deedProgress(st, deed, cropCount);
@@ -233,11 +235,11 @@ export function mount(s: GameServices) {
       const d = Math.hypot(goal.target.x - w.position.x, goal.target.z - w.position.z);
       return walk || d > (goal.spot ? goal.target.radius + 2 : NEAR[goal.target.kind] ?? 5) ? goal : null;
     },
-    mark() { if (!told() || !known) return null; const goal = lead(), deed = currentDeed(save()); return goal?.target ? { x: goal.target.x, z: goal.target.z, name: deed ? t(deed.goal) : '' } : null; },
+    mark() { if (!told() || !known) return null; const goal = lead(), deed = leadDeed(save()); return goal?.target ? { x: goal.target.x, z: goal.target.z, name: deed ? t(deed.goal) : '' } : null; },
     tap(e) {
       if (!told()) return false;
       if (stage?.cast.tap(e)) return true;
-      if (e.kind === 'well' && currentDeed(save())?.id === 'm.light') { note('light'); finish(); turn(0); return true; }
+      if (e.kind === 'well' && storyDeed(save())?.id === 'm.light') { note('light'); finish(); turn(0); return true; }
       const calm = guardians.of(e); if (calm) { meet(calm); return true; }
       if (e.id === 'friend:pepper') { if (performance.now() - asked < 1200) return true; /* the same press, or its echo */ return ask('pepper'); }
       // The hand's own page tells what is next; it only speaks for Pepper while she is not about.
@@ -250,7 +252,7 @@ export function mount(s: GameServices) {
     },
     tells(what) {
       if (!told() || !known) return false;
-      if (what === 'gift') { hold('first-coal'); return true; }
+      if (what === 'gift') { queue.add('first-coal'); hold('first-coal'); return true; }
       const region = REGIONS.find(r => GUARDIANS[r].boss === what || GUARDIANS[r].friend === what); return !!region && chapterOpen(region);
     },
     page: dialog => dialog === 'journal' ? journal() : hand(),
@@ -274,7 +276,7 @@ export function mount(s: GameServices) {
 
   // ---- pages ----
   function card(button: string): string {
-    const st = save(), deed = currentDeed(st);
+    const st = save(), deed = leadDeed(st);
     if (!deed) return `<div class="story-now"><i>🔥</i><strong>${esc(t(ENDING.title))}</strong><p>${esc(t(ENDING.reason))}</p></div>`;
     const p = waitsFor(st, deed) ? { have: st.level, need: waitsFor(st, deed) } : deedProgress(st, deed, cropCount), reward = `ϟ ${deed.reward[0]}${deed.reward[2] ? ` · 🧪 ×${deed.reward[2]}` : ''} · EXP`;
     return `<div class="story-now"><i>${ICONS[deed.speaker]}</i><strong>${esc(t(deed.title))}</strong><p>${esc(t(deed.reason))}</p><p><b>${p.have}/${p.need} ${esc(waitsFor(st, deed) ? t('Reach level {n}', { n: p.need }) : t(deed.goal))}</b> · ${reward}</p>${button}</div>`;
@@ -287,7 +289,7 @@ export function mount(s: GameServices) {
   }
   function hand(): string {
     if (!told()) return '';
-    const deed = currentDeed(save()), asks = deed && ('talk' in deed.finish || mealWanted(save()));
+    const deed = storyDeed(save()), asks = deed && ('talk' in deed.finish || mealWanted(save()));
     return `<div class="story-page"><p class="intro">${esc(t(isWarm(save(), 'village') ? 'A coal glows in the palm. The village is warm.' : 'The palm is cold. Harvest something, and it may wake up.'))}</p>${lands()}${card(asks ? `<button class="primary" data-story="ask">${esc(t('talk' in deed.finish ? 'Tell Pepper you are here' : 'Hand over three crops'))}</button>` : `<button class="primary" data-story="go">${esc(t('Show me the way'))}</button>`)}</div>`;
   }
 
@@ -304,7 +306,7 @@ export function mount(s: GameServices) {
   }
   /** Walking up to a guardian whose approach has a scene: it dozes until the words are said, so they are not lost to the fight. */
   function approach() {
-    const deed = currentDeed(save()), scene = deed && sceneFor('visit', deed.id);
+    const deed = storyDeed(save()), scene = deed && sceneFor('visit', deed.id);
     if (hail && (w.time > hail.until || !hail.e.definition || !queue.has(sceneFor('visit', deed?.id ?? '') ?? 'hollow') || hail.e.hp < hail.e.maxHp)) { if (hail.e.definition) hail.e.definition = { ...hail.e.definition, sight: hail.sight }; hail = null; }
     if (!scene || !deed || !('calm' in deed.finish) || save().tale?.seen.includes(scene) || hail) return;
     const type = GUARDIANS[deed.finish.calm].boss, e = w.enemies.find(x => x.type === type); if (!e?.definition || Math.hypot(e.x - w.position.x, e.z - w.position.z) > HAIL.from) return;
@@ -346,12 +348,14 @@ export function mount(s: GameServices) {
         const st = save(); cropCount = countCrops();
         for (const b of banners) b.place.hint = st.tale?.settled.includes(GUARDIANS[b.region].boss) ? b.calm : b.cold;
         // Pepper in the middle of her beds: while a deed wants her, she comes before the bed under her feet.
-        const cook = w.entities.find(e => e.id === 'friend:pepper') as (Entity & { awaited?: boolean }) | undefined; if (cook) { const f = currentDeed(st)?.finish; cook.awaited = !!f && ('talk' in f || 'meal' in f && cropCount >= CROPS_FOR_MEAL); }
+        const cook = w.entities.find(e => e.id === 'friend:pepper') as (Entity & { awaited?: boolean }) | undefined; if (cook) { const f = storyDeed(st)?.finish; cook.awaited = !!f && ('talk' in f || 'meal' in f && cropCount >= CROPS_FOR_MEAL); }
         // A deed that comes up without the one before it being finished (a level gained) has its opening too; the rocket knows the way to its planet.
-        const now = currentDeed(st), id = now?.id ?? null; if (id !== lastDeed) { if (lastDeed !== undefined && id) for (const x of scenesFor('deed', id)) queue.add(x); lastDeed = id; const to = now?.planet; if (to && !waitsFor(st, now) && !st.discovered.includes(to)) g.change(() => { st.discovered.push(to); }); }
+        const id = leadDeed(st)?.id ?? null, now = storyDeed(st), story = now?.id ?? null;
+        // Whoever leaves the land's deed on the tracker and plays on hears the story's own openings all the same.
+        if (id !== lastDeed || story !== lastStory) { const opens = id !== lastDeed ? id : story; if (lastDeed !== undefined && opens) for (const x of scenesFor('deed', opens)) queue.add(x); lastDeed = id; lastStory = story; const to = now?.planet; if (to && !waitsFor(st, now) && !st.discovered.includes(to)) g.change(() => { st.discovered.push(to); }); }
         const before = st.tale?.notes.length ?? 0; if (!w.interior && w.planet === 'home') { visit(st, w.position.x, w.position.z); approach(); fight(step); hello(st); }
         if (mealWanted(st) && w.planet === 'home') warm(st);
-        const dine = currentDeed(st)?.id === 'f.feast';
+        const dine = storyDeed(st)?.id === 'f.feast';
         if (dine) feast ??= new Feast(s);
         feast?.tick(step, dine || queue.has('feast'));
         if (due(st).length) finish(); else if ((st.tale?.notes.length ?? 0) !== before) g.change(() => {});

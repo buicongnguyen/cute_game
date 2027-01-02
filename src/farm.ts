@@ -142,6 +142,9 @@ export function canBuildPen(s: SaveState): BuildCheck {
 /** Builds the pen on its marked plot: the yard, coop and troughs appear and animals can be bought. */
 export function buildPen(s: SaveState) { if (canBuildPen(s) !== 'ok') return false; s.energy -= PEN_BUILD.price; farmOf(s).built = true; return true; }
 // Leave room for timer additions; corrupt clocks cannot create rewards or consume feed.
+/** A stored moment cannot lie further ahead than `ahead` ms from now: the device's clock ran ahead when it was written and is right again, and
+ *  nothing may stay frozen until that date. Ten minutes of difference between two clocks are let be (house-activities.ts STAMP_SKEW_MS). */
+export const notAfter = (stamp: number, ahead: number, now = Date.now()) => stamp > now + ahead + 600_000 ? now + ahead : stamp;
 const MAX_FARM_TIME = Number.MAX_SAFE_INTEGER - ANIMAL_LIFESPAN_MS - 120_000;
 function validTime(value: unknown): value is number { return typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= MAX_FARM_TIME; }
 function arrival(a: Animal) { return a.acquiredAt ?? a.bornAt; }
@@ -365,10 +368,13 @@ export function parseFarm(raw: unknown): FarmState {
     if (!Object.hasOwn(ANIMALS, kind) || uid < 1 || uid >= Number.MAX_SAFE_INTEGER || seen.has(uid) ||
       typeof a.bornAt !== 'number' || !Number.isFinite(a.bornAt) || Math.abs(a.bornAt) > MAX_FARM_TIME) continue;
     if (room[kind] >= capacity(kind, farm.penLevel)) continue;
-    const bornAt = a.bornAt, acquiredAt = a.acquiredAt === undefined ? bornAt : a.acquiredAt;
-    if (!validTime(acquiredAt) || bornAt < acquiredAt - ANIMALS[kind].growMs || bornAt > acquiredAt) continue;
-    const cycleAt = a.cycleAt === undefined ? bornAt + ANIMALS[kind].growMs : a.cycleAt;
-    if (!validTime(cycleAt)) continue;
+    const since = a.acquiredAt === undefined ? a.bornAt : a.acquiredAt; if (!validTime(since)) continue; let bornAt = a.bornAt, acquiredAt = since;
+    if (bornAt < acquiredAt - ANIMALS[kind].growMs || bornAt > acquiredAt) continue;
+    const cycle = a.cycleAt === undefined ? bornAt + ANIMALS[kind].growMs : a.cycleAt;
+    if (!validTime(cycle)) continue; let cycleAt = cycle;
+    // Bought while the clock ran ahead: the whole animal moves back. Collected from then: its next product counts from now (a young one's from when it is grown).
+    const late = acquiredAt - notAfter(acquiredAt, 0); acquiredAt -= late; bornAt -= late; cycleAt = Math.max(0, cycleAt - late);
+    cycleAt = notAfter(cycleAt, Math.max(0, bornAt + ANIMALS[kind].growMs - Date.now()));
     seen.add(uid); room[kind]++;
     // Saves from before breeds get a stable coat from the animal's id (the same one on every load).
     const coat = coatOf({ kind, uid, coat: a.coat as number | undefined });

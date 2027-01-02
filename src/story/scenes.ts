@@ -64,13 +64,13 @@ const GAP = .7;
 export interface Page { scene: SceneId | null; lines: readonly Line[]; page: number; pages: number; /** The page waits for an answer. */ ask?: Ask }
 
 const asks = (x: Line | Ask): x is Ask => !Array.isArray(x);
-/** A scene's pages: one speaker each, at most LINES_PER_PAGE lines; a question ends its page. Lines for another answer than the one in `choices` are left out. */
-export function pagesOf(all: Script[string], choices: Readonly<Record<string, string>> = {}): { lines: Line[]; ask?: Ask }[] {
+/** A scene's pages: one speaker each, at most LINES_PER_PAGE lines; a question ends its page. Lines for another answer than the one in `choices`, or for a deed not among `finished`, are left out. */
+export function pagesOf(all: Script[string], choices: Readonly<Record<string, string>> = {}, finished: readonly string[] = []): { lines: Line[]; ask?: Ask }[] {
   const out: { lines: Line[]; ask?: Ask }[] = [];
   for (const x of all) {
     const last = out.at(-1);
     if (asks(x)) { if (last) last.ask = x; continue; }
-    if (x[2]) { const [question, answer] = x[2].split('='); if (choices[question] !== answer) continue; }
+    if (x[2]?.startsWith('done:')) { if (!finished.includes(x[2].slice(5))) continue; } else if (x[2]) { const [question, answer] = x[2].split('='); if (choices[question] !== answer) continue; }
     if (last && !last.ask && last.lines.length < LINES_PER_PAGE && last.lines[0][0] === x[0]) last.lines.push(x); else out.push({ lines: [x] });
   }
   return out;
@@ -102,7 +102,7 @@ export class SceneQueue {
     if (!this.view && !this.page) { const at = this.waiting.findIndex(w => this.here(w)); if (at < 0) return null; if (at) this.waiting.unshift(...this.waiting.splice(at, 1)); }
     const id = this.waiting[0]; if (!id) return null;
     if (!this.view) {
-      const choices = this.save().tale?.choices ?? {}, pages = pagesOf(typeof id === 'string' ? SCRIPT[id] : id, choices), { lines, ask } = pages[this.page];
+      const choices = this.save().tale?.choices ?? {}, pages = pagesOf(typeof id === 'string' ? SCRIPT[id] : id, choices, this.save().tale?.done), { lines, ask } = pages[this.page];
       this.view = { scene: typeof id === 'string' ? id : null, lines, page: this.page, pages: pages.length, ...(ask && !choices[ask.ask] && { ask }) }; this.left = pageSeconds(lines.map(l => read(l[1])));
     } else if (!this.view.ask && (this.left -= dt) <= 0) { this.next(); return this.tick(0, false, read); }
     return this.view;

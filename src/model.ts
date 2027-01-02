@@ -1,4 +1,4 @@
-import { ITEMS, CROPS, PLANETS, RECIPES, DISGUISES, FISH, FISH_WEIGHTS, LOOT_TABLES, UPGRADES, STARTING_PLOTS, MAX_EXTRA_PLOTS, LEGACY_MAX_PLOTS, MAX_DECORATIONS, STORY_STEPS, canonicalItem, type ItemId, type Inventory, type GearSlot, type CropId, type PlanetId, type BuffKey, type BuffDef, type WeaponDef } from './content.ts';
+import { ITEMS, CROPS, PLANETS, RECIPES, DISGUISES, FISH, FISH_WEIGHTS, LOOT_TABLES, UPGRADES, STARTING_PLOTS, MAX_EXTRA_PLOTS, LEGACY_MAX_PLOTS, MAX_DECORATIONS, STORY_STEPS, canonicalItem, type ItemDef, type ItemId, type Inventory, type GearSlot, type CropId, type PlanetId, type BuffKey, type BuffDef, type WeaponDef } from './content.ts';
 import { createProgression, normalizeProgression, recordEvent, claimProgress, type ProgressionState } from './progression.ts';
 import { parseHelper, type HelperState } from './helper-state.ts';
 import { parseFriends, parseBosses, noteBossDefeat, type Friend } from './friends-state.ts';
@@ -10,7 +10,7 @@ import { parseLooks, type Looks } from './looks.ts';
 import { uniformSpecial } from './uniform-skills.ts';
 import { dropUnownedFriendLooks } from './friend-looks.ts';
 import { HAND_CLEAR } from './hand.ts';
-import { clearOfPen, inYard, emptyFarm, parseFarm, type FarmState } from './farm.ts';
+import { clearOfPen, inYard, emptyFarm, notAfter, parseFarm, type FarmState } from './farm.ts';
 import { forgeLevel, parseForge } from './weapon-forge.ts';
 import { sideGun, isGun, SIDE_ATK_SHARE, type Hand } from './weapon-pair.ts';
 import { reachBonus, weaponTier } from './weapon-growth.ts';
@@ -267,10 +267,18 @@ export function addBuff(s: SaveState, buff: BuffDef, source = 'effect', now = Da
         if (typeof value !== 'number' || !Number.isFinite(value) || value <= 0)
             continue;
         const old = s.buffs[key], remaining = Math.max(0, (old?.expiresAt || 0) - now) / 1000;
-        // A weaker effect never lengthens a stronger one still running (a nap must not stretch a cooked-berry XP buff).
-        if (remaining && old!.value > value) continue;
-        s.buffs[key] = { value: Math.max(value, remaining ? old!.value : 0), expiresAt: now + Math.min(600, buff.time + remaining * .5) * 1000, source };
+        // A weaker effect never lengthens a stronger one still running (a nap must not stretch a cooked-berry XP buff), and an equal one never shortens it.
+        const expiresAt = now + Math.min(600, buff.time + remaining * .5) * 1000;
+        if (remaining && (old!.value > value || old!.value === value && old!.expiresAt >= expiresAt)) continue;
+        s.buffs[key] = { value, expiresAt, source };
     }
+}
+/** Whether eating this changes anything now: health to fill, or an effect that is stronger or lasts longer than the one running. */
+export function foodHelps(s: SaveState, item: ItemDef, now = Date.now()) {
+    if (item.heal && s.hp < maxHp(s)) return true;
+    if (!item.buff) return false;
+    const trial = { ...s, buffs: { ...s.buffs } }; addBuff(trial, item.buff, '', now);
+    return Object.keys(trial.buffs).some(key => trial.buffs[key as BuffKey] !== s.buffs[key as BuffKey]);
 }
 export function tickEffects(s: SaveState, dt: number, now = Date.now()) { if (!Number.isFinite(dt) || dt < 0)
     return; for (const key of Object.keys(s.buffs) as BuffKey[])
@@ -688,7 +696,7 @@ export function unequip(s: SaveState, slot: GearSlot, auto = false) { if (!Objec
     // The shore's automatic weapon swap (context-gear.ts) is not the player taking it off: it never fails on slots.
     if (!auto && !fits(s, { [s.gear[slot]!]: 1 })) { noteFull('bag'); return false; }
     delete s.gear[slot]; s.hp = Math.min(s.hp, maxHp(s)); return true; }
-export function eat(s: SaveState, raw: ItemId, now = Date.now()) { const id = canonicalItem(raw), item = Object.hasOwn(ITEMS, id) ? ITEMS[id] : undefined; if (!item || !item.heal && !item.buff || !item.buff && s.hp >= maxHp(s) || !removeItem(s.bag, id))
+export function eat(s: SaveState, raw: ItemId, now = Date.now()) { const id = canonicalItem(raw), item = Object.hasOwn(ITEMS, id) ? ITEMS[id] : undefined; if (!item || !foodHelps(s, item, now) || !removeItem(s.bag, id))
     return false; if (item.heal)
     s.hp = Math.min(maxHp(s), s.hp + item.heal); if (item.buff)
     addBuff(s, item.buff, id, now); return true; }
@@ -978,7 +986,7 @@ export function parseSave(raw: string | null): SaveState | null {
             const level = record(p) && Number.isSafeInteger(p.level) && p.level > 0 ? { level: Math.min(BED_MAX_LEVEL, p.level) } : {};
             const rotation = record(p) && typeof p.rotation === 'number' && Number.isFinite(p.rotation) && p.rotation ? { rotation: p.rotation } : {};
             // Fertilizer may legitimately advance a synthetic-clock planting before epoch zero.
-            const plantedAt = record(p) && Number.isSafeInteger(p.plantedAt) && p.plantedAt >= -14*86400000 ? p.plantedAt : 0;
+            const plantedAt = record(p) && Number.isSafeInteger(p.plantedAt) && p.plantedAt >= -14*86400000 ? notAfter(p.plantedAt, 0) : 0;
             const duration = crop ? CROPS[crop].duration / (oldCropTimers && LEGACY_CROP_IDS.includes(crop) ? 10 : 1) : 0;
             const growDuration = crop && record(p) && typeof p.growDuration === 'number' && Number.isFinite(p.growDuration) && p.growDuration > 0 && p.growDuration <= 14 * 86400000 ? p.growDuration : duration;
             const generation = crop ? record(p) && typeof p.generation === 'string' && /^[a-zA-Z0-9:_-]{1,100}$/.test(p.generation) ? p.generation : `legacy:${i}:${plantedAt}:${crop}` : undefined;
@@ -1004,12 +1012,12 @@ export function parseSave(raw: string | null): SaveState | null {
             for (const [key, times] of Object.entries(rewards.mineReadyAt)) {
                 const planet = planetId(key);
                 if (planet && planet !== 'home' && Array.isArray(times))
-                    s.worldRewards.mineReadyAt[planet] = [integer(times[0]), integer(times[1])];
+                    s.worldRewards.mineReadyAt[planet] = [notAfter(integer(times[0]), MINE_REGROW_MS), notAfter(integer(times[1]), MINE_REGROW_MS)];
             }
         if (record(rewards.collectedGifts) && Array.isArray(rewards.collectedGifts.toy))
             s.worldRewards.collectedGifts.toy = [...new Set<number>(rewards.collectedGifts.toy.filter((n: unknown): n is number => typeof n === 'number' && Number.isInteger(n) && n >= 0 && n < 6))];
         if (record(rewards.giftReadyAt) && Array.isArray(rewards.giftReadyAt.toy))
-            s.worldRewards.giftReadyAt.toy = Array.from({ length: GIFT_COUNT }, (_, i) => integer(rewards.giftReadyAt.toy[i]));
+            s.worldRewards.giftReadyAt.toy = Array.from({ length: GIFT_COUNT }, (_, i) => notAfter(integer(rewards.giftReadyAt.toy[i]), GIFT_REGROW_MS));
         else if (s.worldRewards.collectedGifts.toy?.length) {
             s.worldRewards.giftReadyAt.toy = Array(GIFT_COUNT).fill(0);
             for (const index of s.worldRewards.collectedGifts.toy)
@@ -1018,7 +1026,7 @@ export function parseSave(raw: string | null): SaveState | null {
         if (record(rewards.resourceReadyAt))
             for (const [key, time] of Object.entries(rewards.resourceReadyAt))
                 if (/^[a-zA-Z0-9:_-]{1,100}$/.test(key) && !['constructor', '__proto__', 'prototype'].includes(key))
-                    s.worldRewards.resourceReadyAt[key] = integer(time);
+                    s.worldRewards.resourceReadyAt[key] = notAfter(integer(time), 86400000);
         if (record(rewards.lava)) {
             s.worldRewards.lava.gateOpen = rewards.lava.gateOpen === true;
             s.worldRewards.lava.braziers = Array.isArray(rewards.lava.braziers) ? [...new Set<number>(rewards.lava.braziers.filter((n: unknown): n is number => typeof n === 'number' && Number.isInteger(n) && n >= 0 && n < 3))] : [];
@@ -1061,7 +1069,8 @@ export function parseSave(raw: string | null): SaveState | null {
         const awayStore = inventory(v.awayStore); if (Object.keys(awayStore).length) s.awayStore = awayStore;
         const friends = parseFriends(v.friends), bosses = parseBosses(v.bosses); if (friends.length) s.friends = friends;
         // Gear given before borrowing (ab819d1) left the bag: put that copy back once, so taking it off or the cook's change of clothes never destroys it.
-        for (const f of friends) if (!f.borrowed) { for (const item of Object.values(f.gear)) if (item && !(s.bag[item] ?? 0)) addItem(s, item); f.borrowed = true; } if (bosses.length) s.bosses = bosses; const house = parseHouse(v.house); if (house) s.house = house;
+        for (const f of friends) if (!f.borrowed) { for (const item of Object.values(f.gear)) if (item && !(s.bag[item] ?? 0)) stowItem(s, item); f.borrowed = true; } // a full bag: the chest
+        if (bosses.length) s.bosses = bosses; const house = parseHouse(v.house); if (house) s.house = house;
         const dungeon = parseDungeon(v.dungeon); if (dungeon) s.dungeon = dungeon;
         const ctf = parseCtf(v.ctf); if (ctf) s.ctf = ctf;
         const rescue = parseRescue(v.rescue); if (rescue) s.rescue = rescue;

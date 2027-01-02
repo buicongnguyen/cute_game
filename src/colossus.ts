@@ -51,6 +51,8 @@ export interface ColossusHost {
   online(): boolean;
   /** Fighting is possible: the game has started, no visit, not in the starship. */
   playing(): boolean;
+  /** A panel is open: alone, the whole fight waits like every other creature. */
+  paused(): boolean;
   /** The explorer's defence as the hurt rule counts it (gear, skills, armour buff). */
   defence(): number;
   /** The game's own hurt path (invulnerability frames, death and so on); amount before defence. */
@@ -181,7 +183,7 @@ export class ColossusEvent {
   // ---- The frame ----
   /** One fixed step of the fight (world.onStep, at the start of each world step). */
   step(dt: number) {
-    if (!(dt > 0)) return;
+    if (!(dt > 0) || !this.h.online() && this.h.paused()) return;
     this.time += dt;
     const now = Date.now(), w = this.h.world, clock = this.window(now), online = this.h.online();
     const awake = online ? !!this.server?.on && !this.server?.killed : clock.phase === 'active' && this.killedDay !== clock.day && this.lid(clock.day) !== 'asleep';

@@ -201,12 +201,14 @@ export function currentDeed(s: SaveState, land = true): Deed | null {
   }
   return later;
 }
-/** What the friends wait for: the same without the land. */
-const storyDeed = (s: SaveState) => currentDeed(s, false);
+/** What everybody in the story waits for: the same without the land. Whatever acts (a talk, a page, a place at the table) asks for this one. */
+export const storyDeed = (s: SaveState) => currentDeed(s, false);
+/** The deed that leads (tracker, pointer, journal): the land's comes first, but not while the explorer stands on the story's planet. */
+export function leadDeed(s: SaveState): Deed | null { const story = storyDeed(s); return story?.planet && story.planet === s.planet ? story : currentDeed(s); }
 export interface TrackerView { title: string; reason: string; goal?: string; /** Untranslated parts: "0/1" and the goal. */ count?: string; have: number; need: number; deed: string | null; speaker: Speaker }
 /** What the main tracker shows: `${count} ${t(goal)}` is "0/1 Find Sprout". */
 export function trackerView(s: SaveState, crops = 0): TrackerView {
-  const d = currentDeed(s);
+  const d = leadDeed(s);
   if (!d) return { ...ENDING, have: 1, need: 1, deed: null, speaker: 'story' };
   const p = deedProgress(s, d, crops);
   return { title: d.title, reason: d.reason, goal: d.goal, count: `${p.have}/${p.need}`, have: p.have, need: p.need, deed: d.id, speaker: d.speaker };
@@ -359,7 +361,8 @@ export function due(s: SaveState): { deed: Deed; swept?: true }[] {
     if (isDone(s, d.id)) continue;
     if (ofLand(d)) { if (deedProgress(s, d).complete) out.push({ deed: d }); continue; }
     if (!chapterOpen(d.chapter) || strict(d) && [...waiting].some(c => c !== d.chapter)) { waiting.add(d.chapter); continue; }
-    if (waiting.has(d.chapter) && !d.sweeps || !deedProgress(s, d).complete) { waiting.add(d.chapter); continue; }
+    // The fence waits for the Ember: Pepper, who speaks for it, only comes to a warm hand.
+    if (waiting.has(d.chapter) && (!d.sweeps || d.id === 'p.gate' && open('p.ember')) || !deedProgress(s, d).complete) { waiting.add(d.chapter); continue; }
     if (d.sweeps) { for (const e of DEEDS) { if (e === d) break; if (e.chapter === d.chapter && open(e.id)) out.push({ deed: e, swept: true }); } waiting.delete(d.chapter); }
     out.push({ deed: d });
   }

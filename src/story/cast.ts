@@ -85,6 +85,11 @@ export class Cast {
   }
   /** A big one was beaten: it comes back at peace for its scene. */
   calmed(type: string, x: number, z: number, scene: SceneId) { this.fell = { type, x, z, scene, wait: 1.1 }; }
+  /** Beaten before its turn, it is long gone when its scene comes: it returns beside the explorer, unless it still stands in sight. */
+  calmedNear(type: string, scene: SceneId) {
+    const p = this.w.position, a = this.peace?.type === type ? this.peace.actor : this.fell?.type === type ? this.fell : null; if (a && Math.hypot(a.x - p.x, a.z - p.z) < 30) return;
+    const at = freeSpot(this.w, p.x + 4, p.z - 5, 2); this.calmed(type, at.x, at.z, scene);
+  }
   tap(e: Entity) { for (const who of ['nib', 'wick'] as const) if (this.entities[who] === e) { this.speak(who, this.o.hello(who)); if (who === 'nib' && this.nib) { this.nib.act = 'wave'; this.away = 1.6; } return true; } return false; }
   speak(who: 'nib' | 'wick', text: string) { const a = this[who]; if (a) this.o.s.story.bubble('friend:' + who, this.o.s.t(text), () => ({ x: a.x, z: a.z })); }
   /** Off the stage while a film is on. */

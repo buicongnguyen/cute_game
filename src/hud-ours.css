@@ -112,8 +112,9 @@ svg.hi { display: block; width: 1em; height: 1em; flex: none; overflow: visible;
   position: absolute; left: auto; right: calc(var(--edge) + var(--safe-right)); top: calc(var(--edge) + var(--safe-top));
   bottom: calc(var(--dock-room) + var(--safe-bottom)); width: auto; max-width: none;
   display: grid; grid-auto-flow: column; grid-template-rows: repeat(auto-fill, var(--dock)); grid-auto-columns: var(--dock);
-  /* Columns are added leftwards from the screen edge. */
-  direction: rtl; place-items: center; align-content: start; gap: 0;
+  /* Columns are added leftwards from the screen edge. They start at that edge whatever the box's own width is: Chrome keeps
+     the old width when only the number of rows changes (a turned phone), and the buttons must not slide with it. */
+  direction: rtl; place-items: center; align-content: start; justify-content: start; gap: 0;
 }
 #app #hud .top-actions > *, #app #hud .top-actions button { direction: ltr; }
 #app #hud #social-slot, #app #hud #platform-slot, #app #hud #platform-slot .platform-tools { display: contents; }
@@ -462,8 +463,8 @@ body.in-rescue #app #hud .home-button { right: calc(var(--edge) + var(--safe-rig
 /* Short landscape 600 px wide and less (the portrait phone rules match its width): the target frame and the boss bar
    stand in the middle column between the stick and the paw, above the context button, not over the left column or the paw. */
 @media (max-height: 520px) and (orientation: landscape) and (max-width: 600px) {
-  #app #hud #boss-bar { left: 50%; right: auto; top: auto; bottom: calc(58px + var(--safe-bottom)); width: 220px; transform: translateX(-50%); }
-  #app #hud #target-frame { left: 50%; right: auto; top: auto; bottom: calc(116px + var(--safe-bottom)); width: 176px; transform: translateX(-50%); }
+  #app #hud #boss-bar { top: auto; bottom: calc(58px + var(--safe-bottom)); } /* across: controls.css */
+  #app #hud #target-frame { left: 130px; right: auto; top: auto; bottom: calc(116px + var(--safe-bottom)); width: 176px; transform: none; }
 }
 /* Short landscape phones (440 px and less): the stick is a little smaller and lower, so it clears the left column's quick-eat button. */
 @media (max-height: 440px) and (orientation: landscape) {

@@ -47,8 +47,8 @@ export const ELITE_ROLES: Readonly<Record<EliteRoleId, EliteRole>> = {
   },
   shielded: {
     id: 'shielded', planet: 'ocean', species: 'crab', share: 1 / 6, hp: 1.4, damage: 1.1, size: 1.2, xp: 1.6, loot: .6,
-    name: 'Crystal-shell {name}', tag: 'Shielded', icon: '🛡️', hint: 'Shots bounce off: break the shell up close', color: '#3f6dff',
-    toast: 'An elite! Shots bounce off its crystal shell: break it up close, with a skill or a dive.',
+    name: 'Crystal-shell {name}', tag: 'Shielded', icon: '🛡️', hint: 'Some shots bounce off: close hits and skills break the shell', color: '#3f6dff',
+    toast: 'An elite! Some shots bounce off its crystal shell: close hits, skills and dives break it.',
   },
 };
 export const ELITE_PLANETS: ReadonlySet<string> = new Set(Object.values(ELITE_ROLES).map(r => r.planet));

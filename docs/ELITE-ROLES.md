@@ -40,7 +40,7 @@ It wears a crystal barrier. The simulation (`combat.ts`) tags every hit with a `
 
 | Source | Set by | While the barrier stands |
 |---|---|---|
-| `shot` | a basic attack's projectile (a gun, the air shot) | 15% gets through, 'Deflected', the barrier flashes |
+| `shot` | a basic attack's projectile (a gun, the air shot) | 15% gets through, 'Deflected', the barrier flashes. On the ground with jumping on, the attack chain's shots count as `skill` instead, so they crack it: the hint says "some shots" |
 | `pet` | a pet's shot, the dog's toss | 15%, deflected |
 | `summon` | turrets, cannons, clones, trees | 15%, deflected |
 | `melee` | a basic sword or fist hit | full damage, 1 crack |

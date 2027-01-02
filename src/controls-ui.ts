@@ -89,7 +89,7 @@ export function initControls(host: ControlsHost) {
     // The older sheets call "paw on the left, stick on the right" #hud.joystick-right; it now follows the skill buttons' side.
     hud.classList.toggle('joystick-right', side === 'left');
     root.style.setProperty('--ctl-scale', String(SIZES[size])); root.style.setProperty('--ctl-alpha', String(alpha / 100));
-    hud.classList.toggle('ctl-faded', alpha < 100); hud.classList.toggle('ctl-sized', size !== 'normal');
+    hud.classList.toggle('ctl-faded', alpha < 100); hud.classList.toggle('ctl-sized', size !== 'normal'); hud.classList.toggle('ctl-large', size === 'large');
     place(); watch?.takeRecords();
   }
   // Re-place on what can move the buttons, coalesced to one frame; never while editing.

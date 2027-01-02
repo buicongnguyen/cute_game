@@ -63,7 +63,8 @@ export function mountTalkBar(o: { hud: HTMLElement; next(): void; skip(): void; 
     bar.style.width = at.right - at.left + 'px'; bar.style.left = at.left + 'px'; bar.style.top = at.top + rise() + 'px';
     document.body.style.setProperty('--talk-top', at.top + 'px'); // the small notices move up over the bar (story.css)
   }
-  addEventListener('resize', () => requestAnimationFrame(place));
+  // A turned phone: no room now means it steps off and comes again later, never that it lies outside the screen.
+  addEventListener('resize', () => requestAnimationFrame(() => { if (!bar.hidden && !place()) api.show(null); }));
   // First in line for the keyboard: while a page is up these keys are the bar's.
   addEventListener('keydown', e => {
     if (bar.hidden || e.ctrlKey || e.metaKey || e.altKey || (e.target as HTMLElement | null)?.matches?.('input,textarea,select')) return;
@@ -74,7 +75,7 @@ export function mountTalkBar(o: { hud: HTMLElement; next(): void; skip(): void; 
     const say = (document.activeElement as HTMLElement | null)?.dataset?.say;
     if (out || document.activeElement === skip && e.code !== 'KeyF') o.skip(); else if (fresh()) return; else if (asked && !(one && line + 1 < words.length)) o.answer(say ?? q<HTMLElement>('[data-say]').dataset.say!); else onward();
   }, true);
-  return {
+  const api: TalkBar = {
     get open() { return !bar.hidden; },
     settle() { const mine = bar.getBoundingClientRect(); if (!bar.hidden && taken().some(b => hits(mine, b, 0))) { bar.classList.remove('tight'); if (!place()) this.show(null); } },
     show(page) {
@@ -90,4 +91,5 @@ export function mountTalkBar(o: { hud: HTMLElement; next(): void; skip(): void; 
     },
     face(url) { if (img.getAttribute('src') !== url) { if (url) img.src = url; else img.removeAttribute('src'); } img.hidden = !url; q('.talk-face').classList.toggle('plain', !url); },
   };
+  return api;
 }

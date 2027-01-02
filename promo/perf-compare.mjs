@@ -129,6 +129,8 @@ export function compareRows(baseline, current, ledger = { entries: [] }) {
 // Start button), for each window's total and for each type in it (so no new audio, model,
 // image or font slips in under the code's 1%). After Start the named lazy chunks are counted apart, against their own allowances.
 export const DOWNLOAD_NOISE = 0.01;
+/** The least a file may vary, in bytes: index.html weighs 0.7 KB and holds the built files' random names, which pack a few bytes better or worse. */
+export const DOWNLOAD_NOISE_BYTES = 16;
 export const DOWNLOAD_TYPES = ['js', 'css', 'glb', 'audio', 'image', 'font', 'other'];
 /** The lazy chunks that may arrive after Start, with the most each may weigh (gzip bytes; section 7's install-list table). */
 export const LAZY_ALLOWANCE = { features: 30 * 1024, 'features-audio': 30 * 1024, 'features-story': 30 * 1024, 'features-stage': 30 * 1024, 'features-land': 30 * 1024, 'features-practice': 30 * 1024, 'features-guardians': 30 * 1024, 'features-looks': 30 * 1024, 'features-vi': 30 * 1024, 'features-vi2': 30 * 1024 };
@@ -151,7 +153,7 @@ export function foldDownload(runs) {
 }
 /** Compare measured cases with the baseline's download section. Returns { ok, failures, report }. */
 export function compareDownload(baseline, current) {
-  const failures = [], report = [], seen = new Set(), limitOf = n => Math.floor(n * (1 + DOWNLOAD_NOISE));
+  const failures = [], report = [], seen = new Set(), limitOf = n => n && n + Math.max(DOWNLOAD_NOISE_BYTES, Math.floor(n * DOWNLOAD_NOISE));
   for (const c of current) {
     seen.add(c.key);
     const base = baseline?.cases?.[c.key];

@@ -1,5 +1,5 @@
 // The story's rules (docs/REDESIGN.md): warm places, the save's story record, deeds, scenes and guardians.
-import { test } from 'node:test';
+import { mock, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as M from '../src/model.ts';
@@ -22,7 +22,9 @@ import { VI_PACK } from '../src/locales/vi-pack.ts';
 
 const raw = (name: string) => readFileSync(new URL(`../promo/${name}.json`, import.meta.url), 'utf8');
 /** An old save; its tree is fed already (the deeds of the land have a test of their own), except in `bare`. */
-const bare = (name: string) => M.parseSave(raw(name))!;
+/** Read at the time it was saved: stamps ahead of the clock are pulled back (farm.ts notAfter). */
+const then = <T>(name: string, run: () => T) => { mock.timers.enable({ apis: ['Date'], now: JSON.parse(raw(name)).savedAt }); try { return run(); } finally { mock.timers.reset(); } };
+const bare = (name: string) => then(name, () => M.parseSave(raw(name))!);
 const load = (name: string) => { const s = bare(name); if (name !== 'save-new') s.land = { forest: { n: 2, f: 0, t: 0 } }; return s; };
 const again = (s: M.SaveState) => M.parseSave(JSON.stringify(s))!;
 const host: D.TaleHost = { gainXp: (s, n) => M.gainXp(s, n), xpNeeded: M.xpNeeded, give: (s, id, n) => M.stowItem(s, id, n) };
@@ -58,7 +60,7 @@ test('save content 4: old saves are read and written as 4, and a build that know
   for (const name of ['save-new', 'save-mid', 'save-late', 'save']) {
     assert.match(raw(name), /"contentVersion":3/, 'the file is a save from before the story');
     const s = load(name), old = JSON.parse(raw(name)); assert.equal(s.contentVersion, 4); assert.equal(s.tale, undefined);
-    D.openTale(s); const back = again(s); assert.deepEqual(back, s, name + ': nothing is lost on the way through the store');
+    D.openTale(s); const back = then(name, () => again(s)); assert.deepEqual(back, s, name + ': nothing is lost on the way through the store');
     for (const key of ['bag', 'chest', 'plots', 'decorations', 'friends', 'energy', 'level', 'progression', 'quest', 'counters', 'placeFlags'] as const) assert.deepEqual(back[key], load(name)[key], `${name}: ${key}`);
     assert.equal(back.level, old.level); assert.equal(back.energy, old.energy);
   }

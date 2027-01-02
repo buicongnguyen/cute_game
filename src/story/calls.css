@@ -41,7 +41,8 @@
   body.air-combat #app #hud.joystick-right .ally-call { right: auto; left: calc(var(--pad) / 2 + var(--sk) * .97 - 23px); }
 }
 @media (max-height: 520px) and (orientation: landscape) {
-  #app #hud.joystick-right .ally-call { left: calc(var(--sk) * 1.2 + 16px); }
+  #app #hud .ally-call { right: calc(var(--sk) * 1.2 + 28px); } /* clear of a second menu column */
+  #app #hud.joystick-right .ally-call { right: auto; left: calc(var(--sk) * 1.2 + 16px); }
   body.air-combat #app #hud .ally-call { right: calc(var(--sk) * 3.36 - 14px); bottom: 0; }
   body.air-combat #app #hud.joystick-right .ally-call { right: auto; left: calc(var(--sk) * 3.36 - 14px); }
 }

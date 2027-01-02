@@ -12,9 +12,11 @@
    there too (--stick-cap). tests/hud-layout.test.mjs checks Large at every size it measures. */
 #app { --sk-base: var(--sk); }
 #app #hud .skills { --sk: max(44px, min(var(--sk-cap, 999px), calc(var(--sk-base) * var(--ctl-scale, 1)))); }
-@media (orientation: portrait) and (max-width: 360px) { #app { --sk-cap: 48px; } }
-@media (orientation: portrait) and (max-width: 340px) { #app { --sk-cap: 44px; --stick-cap: 1; } }
-@media (max-height: 400px) and (orientation: landscape) { #app { --sk-cap: 50px; } #app #hud.joystick-right .skills { --sk-cap: 46px; } }
+@media (orientation: portrait) and (max-width: 360px) { :root { --sk-cap: 48px; } }
+@media (orientation: portrait) and (max-width: 340px) { :root { --sk-cap: 44px; --stick-cap: 1; } }
+/* Without Jump the paw is wider at the stick's height. */
+@media (orientation: portrait) and (min-width: 361px) and (max-width: 420px) { body:not(.air-combat) { --sk-cap: 56px; } }
+@media (max-height: 400px) and (orientation: landscape) { :root { --sk-cap: 50px; --stick-cap: 1; } #app #hud.joystick-right .skills { --sk-cap: 46px; } }
 /* The dock leaves room under it for the paw: as tall as the scaled paw. */
 @media (pointer: coarse), (max-width: 900px), (max-height: 520px) {
   :root { --dock-room: calc(max(44px, min(var(--sk-cap, 999px), var(--sk) * var(--ctl-scale, 1))) * 2.38 + 44px); }
@@ -23,6 +25,46 @@
 /* The joystick scales from the corner it stands in (its input radius is the same; only the drawing grows). */
 #app #hud .movement-joystick { scale: min(var(--ctl-scale, 1), var(--stick-cap, 9)); transform-origin: left bottom; }
 #app #hud.joystick-right .movement-joystick { transform-origin: right bottom; }
+
+/* ------------------------------------------------------------------ What stands beside the paw moves with its size and its side */
+/* These pieces stand outside .skills: they work out the paw's own skill width too, so their places follow Small and Large. The paw
+   reaches 18 px + 3.66 skills across (the call button 50 px + 3.36 skills) and 22 px + 4 skills up (the fourth skill's top). */
+#app #hud :is(#boss-bar, #target-frame, #context-prompt, #reel-button, #fish-hint) { --sk: max(44px, min(var(--sk-cap, 999px), calc(var(--sk-base) * var(--ctl-scale, 1)))); }
+@media (orientation: portrait) and (max-width: 600px) {
+  body.air-combat #app #hud.ctl-large.joystick-on #target-frame { bottom: calc(var(--sk) * 4 + 26px + var(--safe-bottom)); }
+  /* Over the stick, beside the call button; over the target frame while there is one. */
+  body.air-combat #app #hud.ctl-large.joystick-on #context-prompt { left: 16px; right: auto; transform: none; max-width: calc(100vw - 168px); bottom: calc(var(--sk) * 4 + 26px + var(--safe-bottom)); }
+  body.air-combat #app #hud.ctl-large.joystick-on.joystick-right #context-prompt { left: auto; right: 16px; }
+  body.air-combat #app.target-on #hud.ctl-large.joystick-on #context-prompt { bottom: calc(var(--sk) * 4 + 84px + var(--safe-bottom)); }
+  body:not(.air-combat) #app #hud.ctl-large #reel-button + #fish-hint { max-width: calc(100vw - var(--col) - var(--safe-left) - 184px); }
+}
+@media (orientation: portrait) and (max-width: 340px) { body.air-combat #app:not(.target-on) #hud.joystick-on #context-prompt { bottom: calc(232px + var(--safe-bottom)); } }
+/* Tablets, and phones on their side up to 800 px: the boss bar lies between the stick and the paw, not in the screen's middle. */
+@media (min-width: 601px) and (max-width: 900px) and (min-height: 521px) {
+  #app #hud.ctl-large #boss-bar { left: 190px; right: calc(var(--sk) * 3.36 + 64px); width: auto; transform: none; }
+  #app #hud.ctl-large.joystick-right #boss-bar { left: calc(var(--sk) * 3.36 + 80px); right: 190px; }
+}
+@media (max-height: 520px) and (orientation: landscape) and (max-width: 800px) {
+  #app #hud #boss-bar { left: 150px; right: calc(var(--sk) * 3.36 + 64px); width: auto; max-width: 340px; margin: 0 auto; transform: none; }
+  #app #hud.joystick-right #boss-bar { left: calc(var(--sk) * 3.36 + 80px); right: 150px; }
+}
+@media (max-height: 520px) and (orientation: landscape) and (max-width: 600px) {
+  #app #hud #boss-bar { left: 130px; }
+  #app #hud.joystick-right #boss-bar { right: 130px; }
+  #app #hud.joystick-right #target-frame { left: calc(var(--sk) * 3.36 + 80px); }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  /* Left-handed the paw fills the left column: quick eat stands beside the hero plate, under the target frame. */
+  #app #hud.joystick-right .quick-eat { position: fixed; margin: 0; left: calc(var(--edge) + var(--safe-left) + var(--hero-w)); top: calc(var(--edge) + var(--safe-top) + 48px); }
+  /* The cast / reel button stands beside the paw without Jump too, not over the quest slips or the pickup list. */
+  body:not(.air-combat) #app #hud #reel-button, body:not(.air-combat) #app #hud #reel-button + #fish-hint { right: calc(18px + var(--safe-right) + var(--sk) * 3.66 + 14px); bottom: calc(26px + var(--safe-bottom)); }
+  body:not(.air-combat) #app #hud #reel-button + #fish-hint { bottom: calc(90px + var(--safe-bottom)); }
+  body:not(.air-combat) #app #hud.joystick-right #reel-button, body:not(.air-combat) #app #hud.joystick-right #reel-button + #fish-hint { right: auto; left: calc(18px + var(--safe-left) + var(--sk) * 3.66 + 14px); }
+}
+/* 320 px high: one line of the pickup list fits above the paw. */
+@media (max-height: 340px) and (orientation: landscape) { #app #hud .pf-line:not(:last-child) { display: none; } #app #hud #pickup-feed { margin-top: -4px; } #app #hud.joystick-right .tracker-stack { gap: 1px; } }
+/* The lowest screens have no room for it under the quest chip either. */
+@media (max-height: 360px) and (orientation: landscape) { #app #hud .quick-eat { position: fixed; margin: 0; left: calc(var(--edge) + var(--safe-left) + var(--hero-w)); top: calc(var(--edge) + var(--safe-top) + 48px); } }
 
 /* ------------------------------------------------------------------ Opacity: the resting look; a pressed button is solid */
 #app #hud.ctl-faded .skills .skill, #app #hud.ctl-faded .attack-pad, #app #hud.ctl-faded .jump-pad, #app #hud.ctl-faded .movement-joystick { opacity: var(--ctl-alpha, 1); transition: opacity .12s; }

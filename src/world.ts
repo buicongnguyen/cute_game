@@ -1058,7 +1058,7 @@ export class World {
   grantEnvironmentReward(eventId:string,rewards:EnvironmentReward[]){
     const valid=rewards.filter(r=>Object.hasOwn(M.ITEMS,r.id)&&Number.isSafeInteger(r.count)&&r.count>0&&r.count<=100);if(!valid.length)return false;
     if(!M.claimEnvironmentResource(this.state,'loot:'+eventId,valid[0].id,Date.now(),86400000))return false;
-    valid.forEach((reward,index)=>M.addItem(this.state,reward.id,reward.count-(index===0?1:0)));this.onEnvironmentEvent?.({kind:'resource-collected',message:t('Meteor minerals collected.')});return true;
+    valid.forEach((reward,index)=>M.stowItem(this.state,reward.id,reward.count-(index===0?1:0)));this.onEnvironmentEvent?.({kind:'resource-collected',message:t('Meteor minerals collected.')});return true;
   }
   private requestProgress(e:Entity,type:string,payload:Record<string,unknown>){
     if(!this.authoritativeAction)return false;this.progressPending??=new Set();if(this.progressPending.has(e.id))return true;
@@ -1081,7 +1081,7 @@ export class World {
       const action:EnvironmentAction={kind:'collect-ore',id:e.id};if(this.networkRole){this.onEnvironmentAction?.(action);return {message:t('Collecting shared meteor minerals…')};}
       const result=this.applyEnvironmentAction(action);if(result.ok)this.grantEnvironmentReward(action.id+':'+Date.now(),result.rewards??[]);return {message:t(result.ok?'Meteor minerals collected!':'This meteor was already collected.')};
     }
-    if(e.kind==='fruit'){if((this.state.worldRewards.resourceReadyAt[e.id]??0)>Date.now())return {message:t('This tree needs a minute to grow more fruit.')};if(this.requestProgress(e,'environmentResource',{nodeId:e.id}))return {message:t('Collecting…')};this.state.worldRewards.resourceReadyAt[e.id]=Date.now()+60000;this.state.hp=Math.min(maxHp(this.state),this.state.hp+Math.round(maxHp(this.state)*.3));M.addBuff(this.state,Math.random()<.5?{regen:4,time:30}:{haste:.3,time:30},'jungle-fruit');if(Math.random()<.35)M.addItem(this.state,'vine');this.refreshEnvironmentNodes();return {message:t('Jungle fruit restores health and grants a 30-second boost.')};}
+    if(e.kind==='fruit'){if((this.state.worldRewards.resourceReadyAt[e.id]??0)>Date.now())return {message:t('This tree needs a minute to grow more fruit.')};if(this.requestProgress(e,'environmentResource',{nodeId:e.id}))return {message:t('Collecting…')};this.state.worldRewards.resourceReadyAt[e.id]=Date.now()+60000;this.state.hp=Math.min(maxHp(this.state),this.state.hp+Math.round(maxHp(this.state)*.3));M.addBuff(this.state,Math.random()<.5?{regen:4,time:30}:{haste:.3,time:30},'jungle-fruit');if(Math.random()<.35)M.stowItem(this.state,'vine');this.refreshEnvironmentNodes();return {message:t('Jungle fruit restores health and grants a 30-second boost.')};}
     if(e.kind==='brazier'){if(this.requestProgress(e,'lightBrazier',{index}))return {message:t('Lighting the brazier…')};const success=M.lightBrazier(this.state,index);this.refreshEnvironmentNodes();return {message:t(success?M.furnaceReady(this.state)?'All three flames are lit. The ancient furnace is awake!':t('Brazier lit: {count}/3.', { count: this.state.worldRewards.lava.braziers.length }):this.state.worldRewards.lava.braziers.includes(index)?'This brazier is already burning.':'Bring one fire crystal from the cave entrance.')};}
     if(e.kind==='furnace')return {message:t(M.furnaceReady(this.state)?'The ancient furnace is ready to smelt.':'Light all three braziers with fire crystals first.'),openCrafting:M.furnaceReady(this.state)};
     if(e.kind==='cave-gate'){
@@ -1098,7 +1098,7 @@ export class World {
       const rules=e.kind==='clam'?{hits:3,loot:[['coral',1,1,2]] as [string,number,number,number][]}:LAVA_ORE_RULES[e.kind==='fire-crystal'?'ore_fire':e.kind==='magma-ore'?'ore_magma':'ore_obsidian'];
       if(rules){e.mesh.userData.hits=(e.mesh.userData.hits??0)+1;this.burst(e.x,e.z,'#d3bc88',5);if(e.mesh.userData.hits<rules.hits)return {message:t('Mining {count}/{total} strikes.', { count: e.mesh.userData.hits, total: rules.hits })};e.mesh.userData.hits=0;}
       const item=e.kind==='fire-crystal'?'fcrystal':e.kind==='magma-ore'?'mcrystal':e.kind==='obsidian-ore'?'obsidian':'coral';const success=M.claimEnvironmentResource(this.state,e.id,item,Date.now(),e.kind==='obsidian-ore'?180000:e.kind==='fire-crystal'?120000:150000);
-      if(success){this.burst(e.x,e.z,e.kind==='clam'?'#d3f5fa':'#ffc76b');if(e.kind==='clam'&&Math.random()<.3)M.addItem(this.state,'pearl');if(rules)for(const [id,chance,min,max] of rules.loot)if(Math.random()<chance)M.addItem(this.state,id,min+Math.floor(Math.random()*(max-min+1))-(id===item?1:0));}
+      if(success){this.burst(e.x,e.z,e.kind==='clam'?'#d3f5fa':'#ffc76b');if(e.kind==='clam'&&Math.random()<.3)M.stowItem(this.state,'pearl');if(rules)for(const [id,chance,min,max] of rules.loot)if(Math.random()<chance)M.stowItem(this.state,id,min+Math.floor(Math.random()*(max-min+1))-(id===item?1:0));}
       this.refreshEnvironmentNodes();return {message:t(!success&&!M.canAddItem(this.state,item)?M.BAG_FULL:success?e.kind==='clam'?'Clam opened: coral and a chance of a pearl.':t('{name} collected.', { name: t(M.ITEMS[item]?.name??item) }):'This resource is regrowing.')};
     }
     return null;
@@ -2014,7 +2014,7 @@ export class World {
     const chasing=!!target&&(sinceHit<LEASH.hitGrace||(e.phase==='return'?distance<def.sight&&homeDistance<20:wasChasing?keepsChasing(distance,def.sight,homeDistance,sinceHit,leash):distance<def.sight&&homeDistance<leash));
     if(e.boss&&chasing&&!e.enraged&&e.hp<e.maxHp*.3)this.enrageBoss(e);
     let returning=!chasing&&(wasChasing||e.phase==='return');
-    if(returning){e.phase='return';if(!this.authoritativeAction)e.hp=Math.min(e.maxHp,e.hp+e.maxHp*.3*dt);if(homeDistance<.8||def.speed===0){if(!this.authoritativeAction)e.hp=e.maxHp;e.phase='idle';returning=false;e.enraged=false;e.scaled=false;}}
+    if(returning){e.phase='return';if(!this.authoritativeAction)e.hp=Math.min(e.maxHp,e.hp+e.maxHp*.3*dt);if(homeDistance<.8||def.speed===0){if(!this.authoritativeAction){e.hp=e.maxHp;e.damage=e.baseDamage??e.damage;}e.phase='idle';returning=false;e.enraged=false;e.scaled=false;}}
     let goal:Point=chasing?target!:returning?{x:e.homeX,z:e.homeZ}:{x:e.homeX+Math.sin(this.time*.25+e.homeZ)*2,z:e.homeZ+Math.cos(this.time*.25+e.homeX)*2};
     if(fleeing&&target)goal={x:e.x+(e.x-target.x),z:e.z+(e.z-target.z)};
     const canWindup=!!def.titan&&distance<24||distance<(e.type==='lavaworm'?1.2:def.reach+(e.boss?BOSS_REACH.windup:0))||(e.type==='boar'||['firebat','thunderbird','jellyzap','wisp'].includes(e.type??''))&&distance<8;
@@ -2239,7 +2239,7 @@ export class World {
       else{
         // A summon in the way takes the shot (decoys, clones, the wall, combat.ts SUMMON_HP).
         const sp=shot.mesh.position;for(const d of this.decoyList??[]){if(shot.life<=0)break;const at=d.ring?decoyPoint(d,sp):d;if(Math.hypot(sp.x-at.x,sp.z-at.z)<.4+d.r){this.onDecoyDamage?.(d.owner,d.id,shot.damage,'shot',shot.ownerId);shot.life=0;}}
-        if(shot.life>0&&Math.hypot(sp.x-this.position.x,sp.z-this.position.z)<.65){this.onDamage(shot.damage,'shot',shot.ownerId);shot.life=0;}
+        if(shot.life>0&&Math.hypot(sp.x-this.position.x,sp.z-this.position.z)<.65){this.onDamage(shot.damage,'shot',shot.ownerId);if(this.environment!==environmentForFrame)return;shot.life=0;}
         for(const [id,remote] of this.remotePlayers??[])if(shot.life>0&&remote.mesh.visible&&Math.hypot(sp.x-remote.pose.x,sp.z-remote.pose.z)<.65){this.onRemoteDamage?.(id,shot.damage,'shot',shot.ownerId);shot.life=0;}
       }
       }

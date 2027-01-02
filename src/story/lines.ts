@@ -6,7 +6,7 @@
 import type { Speaker } from './deeds.ts';
 import { AWAY } from './lines-away.ts';
 
-/** `when`: said only after this answer, "question=answer". */
+/** `when`: said only after this answer, "question=answer", or once this deed is finished, "done:deed" (a friend still in a cage, a name nobody knows yet). */
 export type Line = readonly [who: Speaker, text: string, when?: string];
 /** A question the player answers; the answer is kept for good (tale-save.ts `choices`). It follows the line before it. */
 export interface Ask { ask: string; options: readonly (readonly [answer: string, text: string])[] }
@@ -127,13 +127,13 @@ const HOME = {
   'lagoon': [['story', 'Two eyes in the cold mud. A sign says HOT BATH. Somebody has crossed out HOT.']],
   'croc-calm': [
     ['croc', '(He sinks into the warm mud up to his chin. Nobody knew crocodiles could smile.)'],
-    ['nib', 'Nib took his hot water too. Nib is writing a list of sorries. It is a long list.'],
+    ['nib', 'Nib took his hot water too. Nib is writing a list of sorries. It is a long list.', 'done:k1.nib'],
   ],
   'meadow-cold': [['clover', 'The meadow is cold too. The Mushroom King pulled his hat down and will not talk.']],
   'court': [['story', 'A very big hat sits in the middle of the court. Under it, somebody is sniffling.']],
   'mushking-calm': [
     ['mushking', '(He tips his hat. A hundred tiny mushrooms pop up and wave at you.)'],
-    ['clover', 'I put my ear on the ground today. To check for moles. ...Boss, dirt has no heartbeat.'],
+    ['clover', 'I put my ear on the ground today. To check for moles. ...Boss, dirt has no heartbeat.', 'done:c2.home'],
   ],
 
   'feast-ready': [['pepper', 'All four lands are warm! Come and sit with us, boss. I cooked everything we own.']],

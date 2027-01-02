@@ -40,6 +40,6 @@ export const GROVE_WORDS: Readonly<Record<GroveId, readonly [tree: string, line:
   ocean: ['Palm tree', '(It sings to the roots. The fish know all the words.)'],
   lava: ['Ember tree', '(It warms the soil with one finger. Only one. It is careful.)'],
   cloud: ['Cloud tree', '(It sits down on the nest it made. The nest is mostly your socks.)'],
-  shadow: ['Moonlight tree', '(He reads to it at night. He does all the voices.)'],
+  shadow: ['Moonlight tree', '(She reads to it at night. She does all the voices.)'],
 };
 export const SIZE_NAMES = ['Seed', 'Sapling', 'Tree', 'Grown tree'] as const;

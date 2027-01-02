@@ -106,7 +106,6 @@ export function initRescue(h: RescueHooks) {
     if (what === 'leave') { confirmLeave(); return; }
     if (what === 'leave-yes') { h.closeDialog(); leave(); return; }
     if (what === 'close') { h.closeDialog(); return; }
-    if (what === 'again') { h.closeDialog(); const mission = s?.m.mission ?? briefing?.mission ?? 'toy', picks = s ? s.m.units.slice(1).map(u => u.id) : briefing?.picks ?? []; if (s) exit(); start(mission, picks); return; }
     if (what === 'home') { h.closeDialog(); exit(); return; }
     if (!s) return;
     if (what === 'tab') { s.tab = (el.dataset.tab as Session['tab']) ?? 'defences'; renderPanel(true); }
@@ -575,8 +574,8 @@ export function initRescue(h: RescueHooks) {
       ${pay}${gift}
       <div class="rescue-stats"><span>⚔️ ${esc(t('Kills'))}: <b>${m.stats.kills}</b></span><span>💔 ${esc(t('Leaks'))}: <b>${m.stats.leaks}</b></span><span>✨ ${m.stats.spark}</span><span>⭐ ${m.stats.stars}</span></div>
       <table class="rescue-table">${squad}</table>
-      <p class="center muted"><small>${esc(t('Nothing is ever lost in a rescue. Try again?'))} · ${esc(t('Rescues with full rewards left today: {n}', { n: c?.winsLeft ?? fullWinsLeft(h.state(), Date.now()) }))}</small></p>
-      <div class="rescue-actions"><button class="primary" data-rescue="again">📯 ${esc(t('Play again'))}</button><button data-rescue="home">🏡 ${esc(t('Back home'))}</button></div></div>`, 'RESCUE CALL', r.won ? '🏆' : '💪');
+      <p class="center muted"><small>${esc(t('Choose a rescue any time. The team rests for 3 minutes after each run.'))} · ${esc(t('Rescues with full rewards left today: {n}', { n: c?.winsLeft ?? fullWinsLeft(h.state(), Date.now()) }))}</small></p>
+      <div class="rescue-actions"><button class="primary" data-rescue="home">🏡 ${esc(t('Back home'))}</button></div></div>`, 'RESCUE CALL', r.won ? '🏆' : '💪');
     void md;
   }
 

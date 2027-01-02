@@ -13,6 +13,7 @@ export const VI_REFUSALS: Record<string, string> = {
   'You cannot eat that.': 'Món này không ăn được.',
   'You have none of that left.': 'Bạn không còn món này.',
   'You cannot eat that right now.': 'Bây giờ chưa ăn món này được.',
+  'A stronger effect is still working.': 'Một hiệu ứng mạnh hơn vẫn đang có tác dụng.',
   'That cannot be planted.': 'Thứ này không trồng được.',
   'That crop unlocks at level {level}.': 'Cây này mở khóa ở cấp {level}.',
   'You need a seed for that crop.': 'Bạn cần hạt giống cho cây này.',

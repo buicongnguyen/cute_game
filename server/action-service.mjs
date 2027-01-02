@@ -206,7 +206,7 @@ export function createActionService({store,getPeer,getWorld=()=>null,afterCommit
         if(node.kind==='fire-crystal'&&distance(node,layout.cave)<layout.cave.r&&!state.worldRewards.lava.gateOpen)fail(409,'Open the cave gate before mining inside.');
         if(now<(state.worldRewards.resourceReadyAt[node.id]||0))fail(409,'This resource is growing back.');
         if(node.kind==='fruit'){
-          state.hp=Math.min(Game.maxHp(state),state.hp+Math.round(Game.maxHp(state)*.3));Game.addBuff(state,random()<.5?{regen:4,time:30}:{haste:.3,time:30},'jungle-fruit',now);if(random()<.35)Game.addItem(state,'vine');state.worldRewards.resourceReadyAt[node.id]=now+60000;result={kind:'fruit'};
+          state.hp=Math.min(Game.maxHp(state),state.hp+Math.round(Game.maxHp(state)*.3));Game.addBuff(state,random()<.5?{regen:4,time:30}:{haste:.3,time:30},'jungle-fruit',now);if(random()<.35)Game.stowItem(state,'vine');state.worldRewards.resourceReadyAt[node.id]=now+60000;result={kind:'fruit'};
         }else if(node.item){
           const progress=strike(account,node.id,node.hits,now);
           if(progress)result={kind:node.kind,...progress};

@@ -82,6 +82,10 @@ test('enrage fires once when a boss drops below 30% in the fight, and resets whe
   step(w,5);assert.equal(toasts.length,1);
   e.lastHitAt=-99;w.position.set(0,0,0);e.x+=6;for(let i=0;i<800;i++){e.cooldown=999;step(w);if(e.phase==='idle')break;}
   assert.equal(e.phase,'idle');assert.equal(e.hp,e.maxHp);assert.equal(e.enraged,false);
+  // A creature a titan called up three times goes home with its own strength again.
+  const c=w.spawnSpecies('wolf',30,0,0)!,own=c.baseDamage!;c.damage=own*1.3**3;c.hp*=.5;c.phase='return';c.lastHitAt=-99;
+  for(let i=0;i<800;i++){c.cooldown=999;step(w);if(c.phase==='idle')break;}
+  assert.equal(c.phase,'idle');assert.equal(c.damage,own);
 });
 
 test('bosses with a skill list never throw the plain slam; their off-beat attacks are ordinary blows within range + 0.6 m',()=>{
