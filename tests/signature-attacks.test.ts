@@ -127,3 +127,18 @@ test('only the dive goes under the ground: there the crocodile is out of sight, 
 });
 
 test('every new word is there in Vietnamese',()=>{for(const s of Object.values(SIGNATURES))for(const text of [s.callout,s.word])assert.ok((vi as Record<string,string>)[text],text);});
+
+test('a run that was broken off does not stop the next one',()=>{
+  const {w,e}=fight('ram');w.position.set(33,0,12);for(let i=0;i<300&&!(e.signature?.stage==='run'&&e.signature.age>.1);i++)w.update(DT,true,false);assert.ok(e.signatureGo);const marks=structuredClone(e.signature!.marks);
+  w.staggerBreak(e);assert.equal(e.signature,undefined);e.attackCount=(e.attackCount??0)+1;e.skill='ram';e.x-=1;e.z-=1;e.telegraphs=marks;w.signatures!.cast(e);const at={x:e.x,z:e.z};w.signatures!.step(e,DT);assert.equal(e.signature!.stage,'run');assert.ok(Math.hypot(e.x-at.x,e.z-at.z)>.1);
+});
+test('the crocodile beaten under the ground comes up for its last moment; the mushroom in the air stays where it is seen',()=>{
+  const {w,e}=fight('ambush');for(let i=0;i<300&&e.signature?.stage!=='lurk';i++)w.update(DT,true,false);w.update(DT,true,false);const ground=Math.max(-.7,terrainHeight(w.environment.layout,e));assert.ok(e.mesh.position.y<ground-3);
+  w.damageEnemy(e,1e9);assert.equal(e.hp,0);assert.ok(Math.abs(e.mesh.position.y-ground)<.01);w.update(DT,true,false);assert.ok(e.mesh.position.y>ground-.2);assert.equal(e.mesh.visible,true);
+});
+test('an explorer nobody can see is not followed by the dive nor by the next bounce, and a decoy near by is gone for first',()=>{
+  const {w,e}=fight('ambush'),aim=()=>(w.signatures as unknown as {targets(e:Enemy):{id:string;hidden?:boolean;lure?:boolean}[]}).targets(e);w.playerStealth=true;assert.equal(aim()[0].hidden,true);
+  for(let i=0;i<300&&e.signature?.stage!=='follow';i++)w.update(DT,true,false);const at={x:e.x,z:e.z};w.playerStealth=true;for(let i=0;i<20;i++)w.signatures!.step(e,DT);assert.ok(Math.hypot(e.x-at.x,e.z-at.z)<.2);
+  w.playerStealth=false;w.decoyList=[{id:1,kind:'doll',x:e.x,z:e.z+7,r:.45,hp:5,maxHp:5,taunt:true,life:5,owner:null}];assert.deepEqual(aim().map(t=>!!t.lure),[false,true]);
+  const a=beginSignature('bounce',{x:0,z:0},signatureMarks('bounce',{x:0,z:0},{x:0,z:1}),1);for(let i=0;i<40&&a.stage==='air';i++)stepSignature(a,DT,{x:0,z:0},[{id:'me',x:5,z:1,hidden:true}]);assert.deepEqual([a.marks[1].x,a.marks[1].z],[0,1],'on the spot');
+});

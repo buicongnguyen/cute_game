@@ -3,7 +3,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { toonMaterial } from './toon.ts';
 import { blocked as standsIn } from './navigation.ts';
 import { terrainHeight } from './environments.ts';
-import { decoyPoint } from './combat.ts';
+import { DECOY, decoyPoint } from './combat.ts';
 import { attackClass } from './jump-rules.ts';
 import type { Cue } from './creatures/bodies.ts';
 import type { World, Enemy } from './world.ts';
@@ -39,13 +39,13 @@ export class Signatures {
   /** The marks of a wind-up that has just begun: a first bounce does not aim into water or a wall. */
   plan(e: Enemy) { const m = e.telegraphs?.[0]; if (e.skill !== 'bounce' || !m) return; const ok = this.stands(e); for (let i = 0; i < 5 && !ok(m); i++) { m.x = e.x + (m.x - e.x) * .7; m.z = e.z + (m.z - e.z) * .7; } }
   /** The wind-up is over. */
-  cast(e: Enemy) { if (!isSignature(e.skill) || e.signature?.id === (e.attackCount ?? 0)) return; e.signature = beginSignature(e.skill, e, e.telegraphs ?? [], e.attackCount ?? 0); this.show(e, e.signature); }
+  cast(e: Enemy) { if (!isSignature(e.skill) || e.signature?.id === (e.attackCount ?? 0)) return; e.signature = beginSignature(e.skill, e, e.telegraphs ?? [], e.attackCount ?? 0); e.signatureGo = undefined; /* of a run that was broken off */ this.show(e, e.signature); }
 
   /** Everybody it can hit: the explorers outside the village and the summons, each with what World needs to hand on a blow. */
   private targets(e: Enemy): SignatureTarget[] {
-    const w = this.world, out: SignatureTarget[] = []; this.aims.clear(); const add = (id: string, x: number, z: number, aim: Aim) => { this.aims.set(id, aim); out.push({ id, x, z }); };
-    for (const t of w.titanTargets()) add(t.id, t.x, t.z, t.id === (w.localPlayerId ?? 'local') ? { x: t.x, z: t.z } : { x: t.x, z: t.z, id: t.id });
-    for (const d of w.decoyList ?? []) { const p = decoyPoint(d, e); add(`decoy ${d.owner ?? ''} ${d.id}`, p.x, p.z, { x: p.x, z: p.z, decoy: { owner: d.owner, id: d.id } }); }
+    const w = this.world, out: SignatureTarget[] = []; this.aims.clear(); const add = (id: string, x: number, z: number, aim: Aim, sign: Pick<SignatureTarget, 'hidden' | 'lure'>) => { this.aims.set(id, aim); out.push({ id, x, z, ...sign }); };
+    for (const t of w.titanTargets()) { const me = t.id === (w.localPlayerId ?? 'local'); add(t.id, t.x, t.z, me ? { x: t.x, z: t.z } : { x: t.x, z: t.z, id: t.id }, { hidden: me ? !!w.playerStealth : !!w.remotePlayers?.get(t.id)?.pose.visual?.stealth }); }
+    for (const d of w.decoyList ?? []) { const p = decoyPoint(d, e); add(`decoy ${d.owner ?? ''} ${d.id}`, p.x, p.z, { x: p.x, z: p.z, decoy: { owner: d.owner, id: d.id } }, { lure: d.taunt && Math.hypot(p.x - e.x, p.z - e.z) <= DECOY.lure }); }
     return out;
   }
   /** One step of its attack; `own`: this browser moves it and deals its blows (solo or host). `harmless`: blinded. */

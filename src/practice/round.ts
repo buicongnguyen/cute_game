@@ -72,7 +72,9 @@ export function mountRound(s: GameServices, host: RoundHost) {
   // ---- a round
   async function start(index: number, mode: Mode) {
     if (on) end(); const mine = ++token, e = EXERCISES[index]; let note = '';
-    if (mode === 'camera') { const got = await openCamera(); if (mine !== token) { got?.stop(); return; } if (!got) { note = t('No camera here. The button works just as well!'); mode = 'button'; } else cam = got; }
+    if (mode === 'camera') { const got = await openCamera(); if (mine !== token) { got?.stop(); return; } if (!got) { note = t('No camera here. The button works just as well!'); mode = 'button'; } else cam = got;
+      // The browser's question leaves the game running: whoever walked off, fights or flies by the time it is answered is left alone.
+      if (!s.story.free() || Math.hypot(w.position.x - YARD.x, w.position.z - YARD.z) > YARD.r + 3) { stopCamera(); return; } }
     if (w.planet !== 'home' || w.interior || document.hidden) { stopCamera(); return; }
     const fog = w.scene.fog as T.Fog, pace = mode === 'camera' ? e.camPace : e.pace, beats = beatTimes(pace, BEATS);
     on = { index, mode, round: new Round(beats, mode), beats, state: mode === 'camera' ? 'ready' : 'count', zero: performance.now(), drummed: 0, kick: 9, side: 1, gap: pace[0], tired: 0, flags: new Set(), flagged: -1, misses: 0, cheer: 0, root: w.root, was: { fov: w.camera.fov, near: fog.near, far: fog.far, facing: w.facing } };

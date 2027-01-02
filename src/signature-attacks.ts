@@ -18,7 +18,8 @@ export const AMBUSH = { dive: .45, follow: 1.4, speed: 3.6, near: .3, warn: 1.1,
 /** The bear's run: metres a second; the longest it may take; how long it stands when it hit somebody. */
 export const RUN = { speed: 18, most: .8, rest: .7 } as const;
 
-export interface SignatureTarget extends SignaturePoint { id: string }
+/** `hidden`: unseen (stealth), so it is not followed; `lure`: a decoy near enough to go for first, as every creature does (world.ts enemyTarget). A blow lands on both all the same. */
+export interface SignatureTarget extends SignaturePoint { id: string; hidden?: boolean; lure?: boolean }
 export interface SignatureStep {
   hits: { id: string; multiplier: number }[]; /** Marks that struck in this step. */ bursts: SignatureMark[];
   /** Metres it wants to walk; what is in its way is the caller's to find. */ go?: SignaturePoint; /** Where it is, for a bounce in the air. */ at?: SignaturePoint;
@@ -26,7 +27,7 @@ export interface SignatureStep {
 }
 export const beginSignature = (skill: SignatureSkill, source: SignaturePoint, marks: readonly SignatureMark[], id: number): SignatureAttack => ({ id, skill, stage: skill === 'ambush' ? 'dive' : skill === 'bounce' ? 'air' : 'run', age: 0, total: 0, x: source.x, z: source.z, marks: marks.map(m => ({ ...m })), next: 0, struck: [] });
 
-const nearest = (p: SignaturePoint, targets: readonly SignatureTarget[]) => { let best: SignatureTarget | undefined, far = 24; for (const t of targets) { const d = Math.hypot(t.x - p.x, t.z - p.z); if (d < far) { far = d; best = t; } } return best; };
+const nearest = (p: SignaturePoint, targets: readonly SignatureTarget[]) => { let best: SignatureTarget | undefined, far = 24; for (const t of targets) { const d = Math.hypot(t.x - p.x, t.z - p.z), first = !!t.lure && !best?.lure; if (!t.hidden && d < 24 && (first || !!t.lure === !!best?.lure && d < far)) { far = d; best = t; } } return best; };
 /**
  * One step of `dt` seconds. `blocked`: what it ran into has stopped it (the bear); `walk`: whether it could stand on a
  * spot (the next bounce falls short of water and walls; the server, which has no map, leaves that to the host).
@@ -92,9 +93,10 @@ export function sanitizeSignature(value: unknown): SignatureAttack | undefined {
 }
 /**
  * The server's word on an attack this browser already runs: the same attack at nearly the same moment keeps its own clock
- * (or every report would jerk it back and land a blow twice) and takes only the marks, which are where the blows fall.
+ * (or every report would jerk it back and land a blow twice) and takes only the marks, which are where the blows fall. The
+ * host, who moves it, keeps its clock however slow the line is.
  */
 export function mergeSignature(own: SignatureAttack | undefined, theirs: SignatureAttack | undefined, host: boolean): SignatureAttack | undefined {
-  if (!theirs) return host ? own : undefined; if (!own || own.id !== theirs.id || own.skill !== theirs.skill || Math.abs(own.total - theirs.total) > .4) return theirs;
+  if (!theirs) return host ? own : undefined; if (!own || own.id !== theirs.id || own.skill !== theirs.skill || !host && Math.abs(own.total - theirs.total) > .4) return theirs;
   for (let i = own.next; i < own.marks.length && i < theirs.marks.length; i++) own.marks[i] = theirs.marks[i]; return own;
 }

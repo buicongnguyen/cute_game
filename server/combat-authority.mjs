@@ -2,7 +2,7 @@ import {randomUUID} from 'node:crypto';
 import * as Game from '../src/model.ts';
 import {ContextGearSelection} from '../src/context-gear.ts';
 import {WeaponPair,sideGun,withHand} from '../src/weapon-pair.ts';
-import {CombatSimulation,BASE_SKILLS,SPECIALS,DZ,shareableDecoys,decoyPoint} from '../src/combat.ts';
+import {CombatSimulation,BASE_SKILLS,SPECIALS,DZ,shareableDecoys,decoyPoint,DECOY} from '../src/combat.ts';
 import {ENEMY_TYPES} from '../src/enemy-types.ts';
 import {enemyRoster} from '../src/enemy-roster.ts';
 import {zoneAt,createEnvironmentLayout,EnvironmentSimulation} from '../src/environments.ts';
@@ -142,7 +142,8 @@ export function createCombatAuthority({store,peers,rooms,remember,send,broadcast
     const area=(p,r,multiplier,source='melee',inner=-1)=>{for(const peer of targets){const d=dist(peer.pose,p);if(d<r&&d>inner)hurtEnemyTarget(peer,enemy,multiplier,source);for(const decoy of engineFor(peer).sim.decoys()){const q=dist(decoyPoint(decoy,p),p);if(q<r&&q>inner)hurtDecoy(peer,enemy,decoy.id,multiplier,source,true);}}};
     // A guardian's own attack (signature-attacks.ts): the same steps as solo. The host walks it, so what stops the bear's run is the host's word; where it bounces and comes up is the server's.
     if(isSignature(c.skill)){
-      for(const peer of targets)for(const decoy of engineFor(peer).sim.decoys()){const q=decoyPoint(decoy,enemy);points.push({id:'decoy',x:q.x,z:q.z,peer,decoy:decoy.id});}
+      for(const peer of targets)for(const decoy of engineFor(peer).sim.decoys()){const q=decoyPoint(decoy,enemy);points.push({id:'decoy',x:q.x,z:q.z,peer,decoy:decoy.id,lure:decoy.taunt&&dist(q,enemy)<=DECOY.lure});}
+      for(const p of points)if(p.decoy===undefined)p.hidden=engineFor(peers.get(p.id)).sim.statuses.stealth>0;
       const a=c.signature??=beginSignature(c.skill,enemy,c.marks,c.id),reached=points.map(p=>p.decoy===undefined?p:{...p,id:`decoy ${p.peer.account.id} ${p.decoy}`});
       const result=stepSignature(a,dt,enemy,reached,{blocked:enemy.hostSignature?.id===c.id&&enemy.hostSignature.stage==='open'});
       for(const hit of result.hits){const at=reached.find(p=>p.id===hit.id);if(!at)continue;if(at.peer)hurtDecoy(at.peer,enemy,at.decoy,hit.multiplier,'melee',true);else{const target=peers.get(hit.id);if(target?.room===room.id)hurtEnemyTarget(target,enemy,hit.multiplier);}}

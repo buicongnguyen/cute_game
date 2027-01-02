@@ -117,7 +117,7 @@ export function mount(s: GameServices) {
   // ---- a save comes into play ----
   function open() {
     known = save(); lastDeed = undefined; opened = performance.now(); held = null; w.holdWarmth = false; queue.clear(); guardians.built(); foe = null; hail = null;
-    if (!told()) { bar.show(null); return; }
+    if (!told()) { shown = null; if (w.story) w.story.speaker = undefined; bar.show(null); return; }
     let kept: string | null = null; try { kept = localStorage.getItem(taleKey(g.saveKey())); } catch { /* no storage: nothing kept */ }
     const fresh = !save().tale; let changed = false;
     if (fresh) g.change(() => { changed = openTale(save(), kept); });

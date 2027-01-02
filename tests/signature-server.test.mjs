@@ -5,9 +5,12 @@ import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {createAccountStore} from '../server/account-store.mjs';
 import {createCombatAuthority} from '../server/combat-authority.mjs';
+import * as T from 'three';
 import * as Game from '../src/model.ts';
+import {World} from '../src/world.ts';
+import {Signatures} from '../src/signature-world.ts';
 import {enemyRoster} from '../src/enemy-roster.ts';
-import {zoneAt} from '../src/environments.ts';
+import {EnvironmentSimulation,createEnvironmentLayout,zoneAt} from '../src/environments.ts';
 import {SIGNATURES,signatureMarks} from '../src/signature-rules.ts';
 import {beginSignature,stepSignature} from '../src/signature-attacks.ts';
 
@@ -47,4 +50,30 @@ test('the server too leaves whoever stepped aside alone, and then the guardian i
 test('an older host still sends the shared attack, a newer one something unknown: the first is played, the second left alone',async t=>{
   const f=await fixture(t),d=enemyRoster('home').find(e=>e.type==='bear'),[x,z]=PLACE.bear;Object.assign(f.peer.pose,{x,z:z+4});const send=(skill,attackCount,signature)=>f.authority.acceptSnapshots(f.room,[{id:d.id,type:'bear',x,z,facing:0,phase:'windup',skill,attackCount,signature}]);
   send('something-new',2,{skill:'something-new'});const bear=f.authority.state(f.room).enemies.get(d.id);assert.equal(bear.cast,undefined);for(let i=0;i<40;i++)t.mock.timers.tick(50);send('charge',3);assert.equal(bear.cast.skill,'charge');for(let i=0;i<60;i++)t.mock.timers.tick(50);assert.ok(bear.hp>0);
+});
+
+// The host's own browser with the real world code, and its reports coming back from the server late, as they do online.
+function hostWorld(e){
+  const w=Object.assign(Object.create(World.prototype),{state:Game.newGame(),scene:new T.Scene(),camera:new T.OrthographicCamera(-3,3,3,-3,.1,20),root:new T.Group(),player:new T.Group(),companion:new T.Group(),position:new T.Vector3(),destination:null,route:[],selected:null,obstacles:[],entities:[],enemies:[],plotMeshes:[],cropSignatures:[],particles:[],keys:new Set(),facing:0,time:0,planet:'home',hazardTimer:0,
+    marker:new T.Mesh(),ring:new T.Mesh(),cameraTarget:new T.Vector3(),sun:new T.DirectionalLight(),raycaster:new T.Raycaster(),onInteract(){},onAttackEnemy(){},onDamage(){},onZone(){},networkRole:'host',localPlayerId:'actor'});
+  w.environment=new EnvironmentSimulation(createEnvironmentLayout('home'));w.signatures=new Signatures(w);const [x,z]=PLACE.bear,bear=w.spawnSpecies('bear',x,z,0);bear.id=e.id;return{w,bear};
+}
+for(const trip of [0,40,100,200,400])for(const ahead of [7,0])test(`online, ${trip} ms there and back: the bear's run ${ahead?'reaches whoever stands in its lane':'goes its whole length when nobody does'}`,async t=>{
+  const f=await fixture(t),d=enemyRoster('home').find(e=>e.type==='bear'),{w,bear}=hostWorld(d),[x,z]=PLACE.bear,post=[];let hurt=0,clock=0,told=0,read=0;w.onDamage=()=>{hurt++;};
+  w.position.set(x,0,z+7);Object.assign(f.peer.pose,{x,z:z+7});
+  const step=(ms=16)=>{t.mock.timers.tick(ms);clock+=ms;f.messages.slice(read).forEach(m=>{if(m.type==='enemies')post.push([clock+trip/2,()=>w.applyEnemySnapshots(m.enemies)]);});read=f.messages.length;
+    if(clock-told>=150){told=clock;const report=structuredClone(w.enemySnapshots());post.push([clock+trip/2,()=>{const back=structuredClone(f.authority.acceptSnapshots(f.room,report));post.push([clock+trip/2,()=>w.applyEnemySnapshots(back)]);}]);}
+    for(let i=0;i<post.length;i++)if(post[i][0]<=clock)post.splice(i--,1)[0][1]();};
+  // The wind-up, both sides agreed on it; then the run as the host's browser plays it.
+  for(let i=0;i<20;i++)step();bear.attackCount=2;bear.skill='ram';bear.telegraphs=signatureMarks('ram',bear,w.position,1,2);bear.phase='windup';bear.phaseTime=SIGNATURES.ram.windup;for(let i=0;i<74;i++)step();
+  const from={x:bear.x,z:bear.z};bear.skill='ram';bear.attackCount=2;bear.telegraphs=signatureMarks('ram',bear,w.position,1,2);w.signatures.cast(bear);assert.equal(bear.signature?.skill,'ram');if(!ahead){w.position.x+=6;f.peer.pose.x+=6;}
+  let end='';for(let i=0;i<60&&!end;i++){w.signatures.step(bear,.016);if(bear.signature?.stage!=='run')end=bear.signature?.stage??'gone';step();}
+  const far=Math.hypot(bear.x-from.x,bear.z-from.z);assert.equal(end,ahead?'rest':'open',`after ${far.toFixed(1)} m`);assert.ok(ahead?far>4.5:far>8,`${far.toFixed(1)} m`);if(ahead)assert.ok(hurt<=1);
+  // And there it stays while it can not fight, however late the reports come back.
+  for(let i=0;i<35;i++){w.signatures.step(bear,.016);step();assert.ok(Math.hypot(bear.x-from.x,bear.z-from.z)>far-.05,`pulled back after ${i} steps`);}
+});
+test('the server too: an unseen explorer is not followed under the ground, a decoy is gone for first',async t=>{
+  const walk=(stealth,decoys)=>{let at=null;const a=beginSignature('ambush',{x:0,z:0},[],1);a.stage='follow';const points=[{id:'actor',x:5,z:0,hidden:stealth},...decoys];at=stepSignature(a,.05,{x:0,z:0},points).go;return at;};
+  assert.ok(walk(false,[]).x>0);assert.equal(walk(true,[]),undefined);assert.ok(walk(false,[{id:'decoy a 1',x:0,z:7,lure:true}]).z>0);assert.ok(walk(false,[{id:'decoy a 1',x:0,z:7,lure:false}]).x>0);
+  const f=await fixture(t);f.engine().sim.statuses.stealth=9;const r=play(t,f,'croc','ambush');assert.ok(r.stages.includes('lurk'),'and the attack runs to its end');
 });
