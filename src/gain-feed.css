@@ -24,6 +24,8 @@
   /* In a boss fight it steps under the boss bar and keeps to picture and count, clear of the context button in the middle. */
   #app.boss-on #hud #pickup-feed { top: calc(var(--row3) + 58px); }
   #app.boss-on #hud .pf-name { display: none; }
+  /* Left-handed, the target frame stands on the right (joystick.css): the list takes the left edge. */
+  #app.boss-on #hud.joystick-right #pickup-feed { right: auto; left: calc(var(--edge) + var(--safe-left)); align-items: flex-start; }
   /* The zone banner (2.8 s, a quarter down the screen) shares this band: the list steps down under it while it shows. */
   #app #hud #pickup-feed { transition: transform .25s ease; }
   #app #hud #zone-banner.show ~ #pickup-feed { transform: translateY(max(0px, calc(24vh + 58px - var(--menu-bottom, 180px) - 8px))); }

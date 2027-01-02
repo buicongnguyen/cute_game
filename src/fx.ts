@@ -147,7 +147,7 @@ export class ParticlePool {
 type TransientKind = 'ring' | 'flash' | 'arc' | 'spark';
 /** A ring, light, swing or impact star that is alive: painted as a glow card every frame, and pooled when it is over. */
 interface Transient { kind: TransientKind; x: number; y: number; z: number; color: string; t: number; life: number; from: number; to: number; opacity: number; facing: number; a: number; b: number }
-interface Floater { el: HTMLElement; pos: T.Vector3; t: number; life: number; vx: number; lane?: boolean }
+interface Floater { el: HTMLElement; pos: T.Vector3; t: number; life: number; vx: number; lane?: boolean; /** A word: never higher on the screen than this (px), so the boss's health bar does not cover it. */ roof?: number }
 
 /** Scene-level effects plus camera shake and hit-stop state shared by the game loop. */
 export class Effects {
@@ -263,7 +263,7 @@ export class Effects {
       return;
     }
     const side = this.side = -this.side, centred = style.includes('callout') || style.includes('alert') || style.includes('skillname');
-    this.floaters.push({ el, pos: new T.Vector3(at.x + (centred ? 0 : side * between(.25, .5)), (at.y ?? 0) + 1.8, at.z + (centred ? 0 : between(-.3, .3))), t: 0, life: style.includes('callout') ? 1.6 : style.includes('big') ? 1.3 : 1, vx: centred ? 0 : side * .6 });
+    this.floaters.push({ el, pos: new T.Vector3(at.x + (centred ? 0 : side * between(.25, .5)), (at.y ?? 0) + 1.8, at.z + (centred ? 0 : between(-.3, .3))), t: 0, life: style.includes('callout') ? 1.6 : style.includes('big') ? 1.3 : 1, vx: centred ? 0 : side * .6, roof: centred ? this.roof() : undefined });
     if (this.floaters.length > 40) { const old = this.floaters.shift()!; old.el.remove(); }
   }
 
@@ -300,6 +300,9 @@ export class Effects {
     this.transients.length = kept; cards.commit();
   }
 
+  /** Just under the boss's health bar where that hangs at the top (upright phones), else 0. Read once per word. */
+  private roof() { const bar = document.getElementById('boss-bar')?.getBoundingClientRect(); return bar?.height && bar.bottom < innerHeight / 2 ? bar.bottom + 18 : 0; }
+
   /** Floating text follows its world point every frame, so it never lags the camera. */
   updateText(dt: number, width: number, height: number) {
     this.textClock += dt;
@@ -310,7 +313,7 @@ export class Effects {
       this.project.copy(f.pos).project(this.camera);
       // Phones get 0.8x text so numbers and loot lines cover less of a narrow fight.
       const pop = (f.t < .12 ? .6 + f.t / .12 * .7 : 1.3 - Math.min(.3, (f.t - .12) * 1.5)) * (width < 600 ? .8 : 1);
-      f.el.style.transform = `translate(${(this.project.x * .5 + .5) * width}px,${(-this.project.y * .5 + .5) * height}px) translate(-50%,-50%) scale(${pop.toFixed(3)})`;
+      f.el.style.transform = `translate(${(this.project.x * .5 + .5) * width}px,${Math.max(f.roof ?? -height, (-this.project.y * .5 + .5) * height)}px) translate(-50%,-50%) scale(${pop.toFixed(3)})`;
       f.el.style.opacity = r > .7 ? String((1 - r) / .3) : '1';
     }
   }

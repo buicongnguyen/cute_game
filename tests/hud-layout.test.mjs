@@ -420,6 +420,12 @@ for (const size of ['390x844', '320x568', '844x390']) for (const hand of ['right
       await STATES.fight(page); await STATES.charged(page);
       const m = await page.evaluate(measureHud), g = m.groups;
       assert.deepEqual(findings(m), [], `charged at ${size}, ${hand}-handed`);
+      // Loot picked up in the middle of it covers nothing either, whichever hand holds the stick.
+      await page.evaluate(() => window.__zoo.gainDemo?.()); await page.waitForTimeout(450);
+      { const loot = await page.evaluate(measureHud); assert.ok(loot.groups.pickups.length && loot.groups.target.length && loot.groups.boss.length, 'the list, the target and the boss show together'); assert.deepEqual(findings(loot), [], `loot at ${size}, ${hand}-handed`); }
+      // A word over a tall boss ("Dizzy!") stays clear of the boss's health bar, however high up the screen the boss is.
+      const word = await page.evaluate(async () => { const w = window.__zoo.world, bar = document.querySelector('#boss-bar').getBoundingClientRect(); w.fx.text({ x: w.position.x, y: 9, z: w.position.z - 14 }, 'Belly flop!', 'callout'); await new Promise(r => setTimeout(r, 500)); const el = [...document.querySelectorAll('#floating-text .float')].find(f => f.textContent === 'Belly flop!'), b = el.getBoundingClientRect(); return { bar: [bar.top, bar.bottom].map(Math.round), word: [b.top, b.bottom].map(Math.round) }; });
+      assert.ok(word.word[0] >= word.bar[1] || word.word[1] <= word.bar[0], `the word and the boss bar: ${JSON.stringify(word)}`);
       assert.equal(await page.evaluate(() => document.querySelectorAll('#power-pad, .power-pad, [data-action="power"]').length), 0, 'no button of its own'); assert.equal(g.counter.length, 1, 'the counter shows');
       // The number is written on the game's next frame after a hit, and this test lands a hit itself every quarter of a second: wait for a moment when both agree.
       assert.equal(await page.waitForFunction(() => { const c = document.querySelector('#combo-counter'); return !!c.querySelector('.cc-shield') && Number(c.querySelector('.cc-n').textContent) === window.__zoo.fight.streak.count; }, null, { polling: 20, timeout: 5000 }).then(() => true, () => false), true, 'the counter shows the untouched streak, with its shield');
@@ -431,11 +437,12 @@ for (const size of ['390x844', '320x568', '844x390']) for (const hand of ['right
       // Real touches on the pad: taps never unleash it, a hold does once, and a finger that slides off cancels.
       await page.evaluate(() => { clearInterval(window.__probeChain); const c = window.__zoo.fight.powerCharge; window.__keepCharge = setInterval(() => { if (c.level) c.left = 12; }, 100); });
       const cdp = await context.newCDPSession(page), pad = g.pad[0], x = (pad.l + pad.r) / 2, y = (pad.t + pad.b) / 2, touch = (type, tx = x, ty = y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: tx, y: ty, id: 1 }] });
-      for (let i = 0; i < 10; i++) { await touch('touchStart'); await page.waitForTimeout(60 + i * 20); await touch('touchEnd'); await page.waitForTimeout(40); }
+      // Well under HOLD.time (.35 s) even when a busy PC stretches every wait.
+      for (let i = 0; i < 10; i++) { await touch('touchStart'); await page.waitForTimeout(40 + i * 10); await touch('touchEnd'); await page.waitForTimeout(40); }
       assert.ok((await look()).level >= 1, 'ten quick taps: the strike is still charged');
       await touch('touchStart'); await page.waitForTimeout(150); const mid2 = await look(); assert.equal(mid2.held, true); assert.match(mid2.cls, /\bholding\b/, 'held: the pad fills'); await touch('touchMove', x + (hand === 'right' ? -140 : 140), y - 180); await page.waitForTimeout(600);
       const slid = await look(); assert.equal(slid.held, false, 'slid off: the hold is over'); assert.ok(slid.level >= 1, 'and nothing was unleashed'); await touch('touchEnd'); await page.waitForTimeout(100);
-      await touch('touchStart'); await page.waitForTimeout(250); await touch('touchEnd'); await page.waitForTimeout(400); assert.ok((await look()).level >= 1, 'released early: nothing');
+      await touch('touchStart'); await page.waitForTimeout(160); await touch('touchEnd'); await page.waitForTimeout(400); assert.ok((await look()).level >= 1, 'released early: nothing');
       await page.evaluate(() => { window.__zoo.fight.powerCharge.hits = 20; }); await page.waitForTimeout(150);
       await touch('touchStart'); await page.waitForTimeout(900); const fired = await look(); await touch('touchEnd');
       assert.equal(fired.level, 0, 'held: the charge is spent'); assert.doesNotMatch(fired.cls, /\bready\b|\bholding\b/, 'and the glow is gone');
