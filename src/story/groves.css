@@ -1,0 +1,23 @@
+/* A place that grows (groves.ts): its three sizes, what the seed brings, the food it wants. */
+.grove-page { display: grid; gap: 12px; }
+.grove-page p, .grove-page ul { margin: 0; }
+.grove-page .button-row { margin: 0; } .grove-page .button-row button { width: 100%; min-height: 48px; }
+.grove-page .mini-art { display: inline-grid; place-items: center; width: 26px; height: 26px; flex: none; } .grove-page .mini-art img { width: 26px; height: 26px; object-fit: contain; }
+.grove-sizes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.grove-sizes > span { display: grid; justify-items: center; gap: 2px; padding: 8px 4px; border-radius: 14px; background: #f1ead9; color: #5b4636; text-align: center; }
+.grove-sizes i { font-style: normal; font-size: 26px; line-height: 1.1; filter: grayscale(.8); opacity: .7; }
+.grove-sizes b { font-size: 13px; line-height: 1.15; }
+.grove-sizes small { display: flex; align-items: center; gap: 2px; font-size: 13px; font-weight: 800; }
+.grove-sizes .done { background: #d8f3b4; color: #2c5a12; }
+.grove-sizes .now { background: linear-gradient(180deg, #ffe27a, #ffb347); color: #4a2408; box-shadow: 0 0 0 3px #fff, 0 0 0 6px #ff9d2e; }
+.grove-sizes .done i, .grove-sizes .now i { filter: none; opacity: 1; }
+.grove-gifts { display: grid; gap: 8px; padding: 12px 14px; border-radius: 16px; background: #fff4cf; color: #4a2c14; list-style: none; font-size: 14.5px; font-weight: 700; line-height: 1.3; }
+.grove-gifts li { display: flex; align-items: center; gap: 10px; } .grove-gifts li > span:first-child { width: 26px; flex: none; text-align: center; font-size: 20px; }
+.grove-bar { position: relative; height: 30px; border-radius: 15px; overflow: hidden; background: #ead9b8; box-shadow: inset 0 2px 0 rgba(58, 36, 51, .18); }
+.grove-bar i { display: block; height: 100%; min-width: 14px; border-radius: 15px; background: linear-gradient(180deg, #9be84a, #55b81f); }
+.grove-bar b { position: absolute; inset: 0; display: grid; place-items: center; font-size: 15px; color: #33240f; }
+.grove-meal { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.grove-meal > span { display: flex; align-items: center; gap: 4px; padding: 4px 10px; border: 2px dashed #e7d5ad; border-radius: 14px; color: #3a2433; font-size: 13px; }
+.grove-next { display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 14px; font-weight: 700; }
+.grove-line, .grove-about { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 16px; background: linear-gradient(180deg, #ffe9a8, #ffd27a); color: #4a2408; font-size: 14.5px; font-weight: 700; line-height: 1.3; }
+.grove-line > span, .grove-about > span { font-size: 24px; flex: none; }

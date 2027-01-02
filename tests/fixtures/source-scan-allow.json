@@ -9,6 +9,7 @@
     "attack-intent.test.ts",
     "authority-state-controller.test.mjs",
     "bots-routing.test.mjs",
+    "calls.test.ts",
     "catalog-locale.test.ts",
     "client-action-review.test.mjs",
     "colossus-sleep.test.ts",

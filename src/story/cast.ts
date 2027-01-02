@@ -60,7 +60,7 @@ export class Cast {
   constructor(o: CastHost) { this.o = o; this.w = o.s.world; }
 
   /** True once this body can be shown; asks for it the first time. */
-  private body(type: string) { if (this.have.has(type)) return true; if (!this.wanted.has(type)) { this.wanted.add(type); void loadBody(type).then(() => this.have.add(type)); } return false; }
+  body(type: string) { if (this.have.has(type)) return true; if (!this.wanted.has(type)) { this.wanted.add(type); void loadBody(type).then(() => this.have.add(type)); } return false; }
   private add(type: string, at: Spot, size = 1) { const a = Actor.make(type, size); a.put(at.x, at.z); a.clear = p => this.w.resolveOverlap(p, this.w.obstacles, .3 * size); this.w.root.add(a.root); return a; }
   private puff(at: Spot, y = .5) { this.w.fx?.burst({ x: at.x, y, z: at.z }, PUFF); }
 

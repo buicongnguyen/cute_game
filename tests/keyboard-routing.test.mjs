@@ -143,16 +143,16 @@ test('with jumping switched off the keys are the ones from before: Space attacks
   f.fire('keydown','ShiftLeft','Shift');assert.equal(f.jumpInput.held,false);f.ctx.spaceKey='attack';f.fire('keydown','ShiftLeft','Shift');assert.equal(f.jumpInput.held,false,'not even with the old-way choice saved');
 });
 
-test('G is free, and so is the fourth skill key while there are three specials; in a disguise the fourth key casts again',()=>{
+test('G calls a friend where one can come, and the fourth skill key is free while there are three specials; in a disguise the fourth key casts again',()=>{
   for(const layout of ['classic','wasd']){
     const fourth=layout==='classic'?['KeyR','r']:['Semicolon',';'],third=layout==='classic'?'KeyE':'KeyL';
-    const f=fixture(layout);f.fire('keydown','KeyG');assert.deepEqual(f.calls,[],layout+': G does nothing');
+    const f=fixture(layout);f.fire('keydown','KeyG');assert.deepEqual(f.calls,[],layout+': nobody to call');f.ctx.world.ally={press:()=>f.calls.push(['call'])};f.fire('keydown','KeyG');assert.deepEqual(f.calls.splice(0),[['call']]);
     f.ctx.skills=3;f.fire('keydown',...fourth);assert.deepEqual(f.calls,[],layout+': the fourth key is free');f.fire('keydown',third);assert.deepEqual(f.calls,[['skill',2]]);
     f.ctx.skills=4;f.fire('keydown',...fourth);assert.deepEqual(f.calls.at(-1),['skill',3],layout+': four skills in a disguise');
     const off=fixture(layout);off.ctx.air=false;off.fire('keydown','KeyG');assert.deepEqual(off.calls,[]);off.fire('keydown',...fourth);assert.deepEqual(off.calls,[['skill',3]],layout+': switched off, the fourth skill is where it was');
     assert.equal(Controls.skillKeyIndex(fourth[1],layout,3),-1);assert.equal(Controls.skillKeyIndex(fourth[1],layout,4),3);assert.equal(Controls.skillKeyIndex(fourth[1],layout),3);assert.equal(Controls.skillKeyIndex('g',layout),-1);
   }
-  assert.doesNotMatch(source,/POWER.key|key==='g'/,'no key of its own for the power strike');
+  assert.doesNotMatch(source,/POWER.key/,'no key of its own for the power strike');
 });
 
 test('holding an attack key holds the attack (F, N, or Space when it attacks); the release, a blur or a menu ends it; switched off nothing is held',()=>{

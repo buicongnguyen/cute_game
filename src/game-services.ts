@@ -39,7 +39,7 @@ export interface ServiceHost {
   /** The hands of somebody who helps the explorer in a fight, in solo play (story/calls.ts). */
   aid: {
     /** A blow that is not the explorer's own: its look, sound, defeat and loot. Parts of the full health; seconds nothing hurts; the explorer's own blows do more for a while. */
-    strike(e: Enemy, amount: number): void; heal(share: number): void; shield(seconds: number): void; mark(id: string): void; /** The explorer's attack. */ attack(): number;
+    strike(e: Enemy, amount: number): void; heal(share: number): void; shield(seconds: number): void; mark(id: string): void; /** The explorer's attack. */ attack(): number; /** The key that calls a friend, as the player reads it. */ key(): string;
   };
   /** A buzz of the phone, in ms or as a pattern: behind the Vibration switch, and only on a touch screen. */
   vibrate(pattern: number | number[]): void;

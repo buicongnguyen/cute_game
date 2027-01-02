@@ -110,9 +110,9 @@ test('presets: the keys the game always had', () => {
 });
 
 test('rebinding: a free key just moves; a used key swaps; keys the game needs are refused', () => {
-  const a = rebind({}, 'attack', 'g', wasd); assert.ok(a.ok); assert.deepEqual(a.ok && a.keys, { attack: 'g' });
-  const b = rebind(a.ok ? a.keys : {}, 'skill0', 'g', wasd);
-  assert.ok(b.ok); assert.deepEqual(b.ok && b.keys, { attack: 'j', skill0: 'g' }); assert.equal(b.ok && b.swapped, 'attack');
+  const a = rebind({}, 'attack', 'b', wasd); assert.ok(a.ok); assert.deepEqual(a.ok && a.keys, { attack: 'b' });
+  const b = rebind(a.ok ? a.keys : {}, 'skill0', 'b', wasd);
+  assert.ok(b.ok); assert.deepEqual(b.ok && b.keys, { attack: 'j', skill0: 'b' }); assert.equal(b.ok && b.swapped, 'attack');
   assert.deepEqual(rebind({}, 'eat', 'w', wasd), { ok: false, reason: 'move' });
   assert.ok(rebind({}, 'eat', 'w', classic).ok && rebind({}, 'eat', 'w', classic).ok); // W is the second skill there: a swap
   assert.equal((rebind({}, 'eat', 'w', classic) as { swapped?: string }).swapped, 'skill1');

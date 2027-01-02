@@ -21,9 +21,10 @@ import { compareStart } from './perf-compare.mjs';
 
 /** Where each lazy source module must be built: the first rule that matches a module's path decides. */
 export const LAZY_HOMES = [
+  ['features-vi2', /^src\/features-vi\/calls\.ts$/],
   ['features-vi', /^src\/features-vi\//],
   ['features-audio', /^src\/(features-audio\.ts$|features-audio\/)/],
-  ['features-stage', /^src\/story\/(stage|films|cast|actor|book)\.ts$/],
+  ['features-stage', /^src\/story\/((stage|films|cast|actor|book|call-lines|call-rules|grove-rules)\.ts|(calls|groves)\.(ts|css))$/],
   ['features-story', /^src\/story\//],
   ['features-land', /^src\/land\//],
   ['features-practice', /^src\/practice\//],

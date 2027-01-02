@@ -88,7 +88,7 @@ export function placeCounter(view: { W: number; H: number }, hero: Box, target: 
 }
 
 /** Every piece of the HUD the counter must keep off: the pieces themselves, not their containers (a container may span the screen). */
-export const HUD_PIECES = '#hud .player-card,#hud .top-actions button,#hud .minimap,#hud .home-button,#hud .tracker-panels > *,#hud #tracker-chip,#hud #quick-eat,#hud .quick-eat-pick,#hud #buff-bar > *,#hud .skill,#hud .attack-pad,#hud .jump-pad,#movement-joystick,#boss-bar,#target-frame,.colossus-banner,#context-prompt button,#keys-guide,#environment-bar > *,#toasts .toast,#reel-button,#fish-hint,#discovery-progress,.almanac-chip';
+export const HUD_PIECES = '#hud .player-card,#hud .top-actions button,#hud .minimap,#hud .home-button,#hud .tracker-panels > *,#hud #tracker-chip,#hud #quick-eat,#hud .quick-eat-pick,#hud #buff-bar > *,#hud .skill,#hud .attack-pad,#hud .jump-pad,#hud .pair-swap,#ally-call,#movement-joystick,#boss-bar,#target-frame,.colossus-banner,#context-prompt button,#keys-guide,#environment-bar > *,#toasts .toast,#reel-button,#fish-hint,#discovery-progress,.almanac-chip';
 /** The boxes of the HUD's visible pieces. A layout read: main.ts asks when a chain starts and at most twice a second while it runs, never per frame. */
 export function readHudBoxes(doc: Pick<Document, 'querySelectorAll'>, selector: string = HUD_PIECES): Box[] {
   const out: Box[] = [];

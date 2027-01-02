@@ -42,6 +42,7 @@ const ROWS: ReadonlyArray<readonly [string, string, string]> = [
   ['Crossing water', SWIM_HELP_VI[0], SWIM_HELP_VI[1]],
   ['Breakable trees and stones', BREAK_HELP_VI[0], BREAK_HELP_VI[1]],
   ['Bond Surge', SURGE_HELP_VI[0], SURGE_HELP_VI[1]],
+  ['Friends who help', 'Bạn bè giúp sức', 'Ai được sếp giúp thì sếp gọi là đến. Trong trận đánh, [[nhấn G hoặc bấm||chạm]] vào khuôn mặt phía trên các kỹ năng: bạn bè thay phiên nhau ra giúp, rồi nghỉ 25 giây. Khi trùm còn nửa máu, nút hóa vàng: một trùm lớn đã dịu lại sẽ lao đến, mỗi trận một lần. Trồng hạt giống phát sáng mà trùm đã dịu để lại, nó sẽ giữ chân trùm kế tiếp lâu hơn. Chỉ có khi chơi một mình.'],
 ];
 const VI_BY_TITLE = new Map(ROWS.map(([title, viTitle, viBody]) => [title, [viTitle, viBody] as const]));
 /** English title and text → Vietnamese, as a PC (`touch` false) or a touch screen reads Help. */

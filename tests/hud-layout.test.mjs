@@ -67,7 +67,7 @@ for (const [name, view] of Object.entries(VIEWS)) {
         if (r.air) {
           // The five-button paw (docs/FIGHT-PLAN.md section 11): Attack is the big pad in the corner, Jump beside it on the inner side, three
           // specials on an arc above them. The rules (sizes, a thumb on Attack or Jump covers no special) are pawFindings of support/hud-measure.mjs.
-          const centre = b => [(b.l + b.r) / 2, (b.t + b.b) / 2], apart = (p, q) => Math.hypot(centre(p)[0] - centre(q)[0], centre(p)[1] - centre(q)[1]) - (p.r - p.l + q.r - q.l) / 4;
+          const centre = b => [(b.l + b.r) / 2, (b.t + b.b) / 2], apart = roundGap; // px between the outlines
           const check = (m, hand, toes) => {
             const attack = m.groups.pad[0], jump = m.groups.jump[0], specials = m.groups.skills, where = `${name} ${hand} ${toes} toes`;
             assert.deepEqual(pawFindings(m), [], where); assert.equal(specials.length, toes, where);
@@ -299,7 +299,7 @@ for (const name of ['phone 390x844', 'landscape 844x390']) {
 // leaves the screen and every touch control is a full target, at every supported size, in English and Vietnamese, while
 // calm, in a boss fight with a target and a timed task, and by the pond with the harpoon out.
 import { readFileSync } from 'node:fs';
-import { SIZES, STATES, measureHud, measureReadable, readableFindings, findings, plateFindings, pawFindings } from './support/hud-measure.mjs';
+import { SIZES, STATES, measureHud, measureReadable, readableFindings, findings, plateFindings, pawFindings, roundGap } from './support/hud-measure.mjs';
 const fullSave = readFileSync(new URL('../promo/save.json', import.meta.url), 'utf8');
 for (const size of Object.keys(SIZES)) for (const lang of ['en', 'vi']) {
   test(`our HUD: nothing overlaps or leaves the screen at ${size} in ${lang}`, { skip: !url && 'set HUD_LAYOUT_URL to a running DEV server', timeout: 180000 }, async () => {
@@ -393,6 +393,47 @@ for (const size of Object.keys(SIZES)) for (const lang of ['en', 'vi']) {
         else assert.ok(g.slips.every(s => s.r <= map.l && s.t >= g.hero[0].b - .5), 'on phones the quest chips stay under the hero plate, left of the map');
       }
       if (process.env.HUD_SHOTS) await page.screenshot({ path: `${process.env.HUD_SHOTS}/ours-${size}-${lang}.png` });
+    } finally { await browser.close(); }
+  });
+}
+
+// The rules themselves, without a browser: two discs 40 px apart with radii of 25 px overlap by 10 px and must be reported (an older rule
+// compared with half the radii and let this pass), and two whose boxes meet at a corner only must not.
+test('the layout rules report round buttons that overlap, and only those', () => {
+  const disc = (x, y, r) => ({ l: x - r, t: y - r, r: x + r, b: y + r }), at = groups => findings({ W: 400, H: 800, coarse: true, air: false, small: [], groups: { hero: [], skills: [], pad: [], jump: [], stick: [], swap: [], call: [], ...groups } }).filter(f => f.includes('overlaps'));
+  assert.equal(roundGap(disc(100, 100, 25), disc(140, 100, 25)), -10);
+  for (const [a, b] of [['skills', 'pad'], ['skills', 'jump'], ['skills', 'stick'], ['skills', 'swap'], ['skills', 'call'], ['pad', 'jump'], ['pad', 'stick'], ['pad', 'swap'], ['pad', 'call'], ['jump', 'stick'], ['jump', 'swap'], ['jump', 'call'], ['stick', 'swap'], ['stick', 'call'], ['swap', 'call']]) {
+    const hit = at({ [a]: [disc(100, 100, 25)], [b]: [disc(140, 100, 25)] }); assert.equal(hit.length, 1, `${a} and ${b}: ${hit}`); assert.match(hit[0], /by 10\.0 px/);
+    assert.deepEqual(at({ [a]: [disc(100, 100, 25)], [b]: [disc(137, 137, 25)] }), [], `${a} and ${b}: the boxes meet, the discs do not`);
+  }
+  assert.equal(at({ skills: [disc(100, 100, 25), disc(140, 100, 25)] }).length, 1, 'two skills');
+  // A rounded square reaches further into its corner than a disc: the same two places overlap once the corners are only 10 px round.
+  assert.equal(at({ skills: [{ ...disc(100, 100, 25), c: 10 }], swap: [{ ...disc(137, 137, 25), c: 10 }] }).length, 1);
+});
+
+// The weapon swap button (weapon-pair.ts), worn side gun, in a boss fight: clear of everything for both hands, with normal and Large buttons.
+// Known and not its doing: with jumping OFF and Large buttons at 390x844 the inner skill reaches 9 to 11 px into the stick's rim.
+for (const size of ['320x568', '390x844', '768x1024', '844x390', '1280x720']) {
+  test(`the weapon swap button covers nothing and nothing covers it at ${size}`, { skip: !url && 'set HUD_LAYOUT_URL to a running DEV server', timeout: 180000 }, async () => {
+    const [width, height, touch] = SIZES[size], browser = await launchGame(await chromium());
+    try {
+      const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: touch ? 2 : 1, hasTouch: touch, isMobile: touch });
+      await context.addInitScript(([s]) => { try { localStorage.setItem('cute-game-save-v1', s); localStorage.setItem('cute-game-slot', '0'); localStorage.setItem('cute-game-language', 'en'); localStorage.setItem('cute-game-tutorial', 'done'); localStorage.setItem('zoo-power-hold-hint', '1'); } catch { /* storage blocked */ } }, [fullSave]);
+      const page = await context.newPage();
+      await page.routeWebSocket(socketUrl => new URL(socketUrl).searchParams.has('token'), () => {});
+      await page.goto(url, { waitUntil: 'load', timeout: 60000 });
+      await page.waitForSelector('[data-action="start"]', { timeout: 60000 });
+      await page.evaluate(() => document.querySelector('[data-action="start"]').click());
+      await page.waitForFunction(() => !!window.__zoo?.world, null, { timeout: 30000 }); await page.waitForTimeout(6000);
+      await page.evaluate(() => { document.querySelector('.tutorial,.welcome')?.remove(); document.querySelectorAll('dialog[open]').forEach(d => d.close()); (document.querySelector('#dialog-layer [data-action="close"]') || document.querySelector('#dialog-close'))?.click(); });
+      await page.evaluate(() => { const s = window.__zoo.state; s.bag.gun_ice = 1; s.bag.apple = 3; delete s.gear.weapon; s.gear.side = 'gun_ice'; });
+      await page.waitForSelector('#pair-swap:not([hidden])', { timeout: 8000 }); await STATES.fight(page); await STATES.charged(page);
+      for (const buttons of ['normal', 'large']) for (const side of ['right', 'left']) for (const air of touch ? [true, false] : [true]) {
+        await page.evaluate(([buttons, side, air]) => { const c = window.__zoo.controls; c.prefs.size = buttons; c.prefs.side = side; c.apply(); document.body.classList.toggle('air-combat', air); }, [buttons, side, air]); await page.waitForTimeout(350);
+        const m = await page.evaluate(measureHud), where = `${size}, ${buttons}, ${side}-handed, jumping ${air ? 'on' : 'off'}`;
+        assert.equal(m.air, air, where); assert.equal(m.groups.swap.length, 1, where + ': the button shows');
+        assert.deepEqual(findings(m).filter(f => /\bswap\b|pair-swap/.test(f)), [], where);
+      }
     } finally { await browser.close(); }
   });
 }

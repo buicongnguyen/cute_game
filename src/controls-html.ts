@@ -35,7 +35,7 @@ export function controlsSectionHtml(v: ControlsView, joystickRow: string, keyboa
     + (v.pc ? `<div class="settings-row keyboard-settings"><div><strong>Keys</strong><small data-i18n-skip>${keysSummary(v.keys)}</small></div><button class="soft-button" data-action="ctl-keys">${v.customKeys ? 'Change keys (custom)' : 'Change keys'}</button></div>` : '')
     + `</section>`;
 }
-export const KEY_ROW_NAMES: Record<KeyAction, string> = { skill0: 'Skill 1', skill1: 'Skill 2', skill2: 'Skill 3', skill3: 'Skill 4', attack: 'Basic attack', jump: 'Jump', eat: 'Eat', interact: 'Interact' };
+export const KEY_ROW_NAMES: Record<KeyAction, string> = { skill0: 'Skill 1', skill1: 'Skill 2', skill2: 'Skill 3', skill3: 'Skill 4', attack: 'Basic attack', jump: 'Jump', eat: 'Eat', interact: 'Interact', call: 'Call a friend' };
 /** The keys panel: one row per action, its key on a button; the row being changed listens for the next key. */
 export function keysPanelHtml(keys: Record<KeyAction, string[]>, o: { listening: KeyAction | null; status: string; air: boolean; skillNames: string[] }) {
   const rows = KEY_ACTIONS.map(a => {

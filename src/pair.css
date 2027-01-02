@@ -13,9 +13,24 @@
 #app #hud .pair-swap.manual { background: linear-gradient(160deg, #ffe08a, #f2a640); }
 #app #hud .pair-swap:active { translate: 0 2px; filter: brightness(.94); }
 @media (pointer: coarse), (max-width: 900px), (max-height: 520px) {
-  #app #hud .pair-swap { width: 44px; height: 44px; right: calc(var(--paw-edge, 18px) + var(--safe-right, 0px) + var(--sk) * .1); bottom: calc(22px + var(--safe-bottom, 0px) + var(--sk) * 2.38 + 12px); }
-  #app #hud.joystick-right .pair-swap { right: auto; left: calc(var(--paw-edge, 18px) + var(--safe-left, 0px) + var(--sk) * .1); }
+  /* The button stands outside .skills, so it works out the paw's own skill width again (controls.css: Small / Large). */
+  #app #hud .pair-swap { --sk: max(44px, min(var(--sk-cap, 999px), calc(var(--sk-base) * var(--ctl-scale, 1)))); width: 44px; height: 44px; right: calc(var(--paw-edge, 18px) + var(--safe-right, 0px)); bottom: calc(22px + var(--safe-bottom, 0px) + var(--sk) * 2.38 + 12px); }
+  #app #hud.joystick-right .pair-swap { right: auto; left: calc(var(--paw-edge, 18px) + var(--safe-left, 0px)); }
   /* Jump and air combat: the paw is a 3.36-skill square; the button stands over its outer column, clear of the toes and the crown. */
   body.air-combat #app #hud .pair-swap { bottom: calc(22px + var(--safe-bottom, 0px) + var(--sk) * 3.15 + 10px); }
+  /* A line in the water or ready to cast again: the reel button needs this place, and the weapon waits (Tab still swaps). */
+  #app #hud:has(#reel-button:not([hidden])) .pair-swap { display: none; }
+}
+/* Short landscape: the dock reaches down to the paw, so the button stands beside the paw on its inner side, above the boss bar. Left-handed the hit
+   counter stands there: the button goes between the counter and the paw, and its paw never grows on a low screen (controls.css). */
+@media (max-height: 520px) and (orientation: landscape) {
+  #app #hud .pair-swap, body.air-combat #app #hud .pair-swap { bottom: calc(124px + var(--safe-bottom, 0px)); }
+  #app #hud .pair-swap { right: calc(var(--paw-edge, 18px) + var(--safe-right, 0px) + var(--sk) * 3.36 + 14px); }
+  #app #hud.joystick-right .pair-swap { right: auto; left: calc(var(--paw-edge, 18px) + var(--safe-left, 0px) + var(--sk) * 3.36 + 1px); }
+  #app #hud.joystick-right .pair-swap, body.air-combat #app #hud.joystick-right .pair-swap { bottom: calc(99px + var(--safe-bottom, 0px)); }
+}
+@media (max-height: 400px) and (orientation: landscape) {
+  #app #hud.joystick-right .pair-swap { --sk-cap: 46px; left: calc(var(--paw-edge, 18px) + var(--safe-left, 0px) + var(--sk) * 3.36 + 8px); }
+  #app #hud.joystick-right .pair-swap, body.air-combat #app #hud.joystick-right .pair-swap { bottom: calc(80px + var(--safe-bottom, 0px)); }
 }
 body.indoors #app #hud .pair-swap { display: none; }

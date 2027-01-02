@@ -259,7 +259,7 @@ export function mount(s: GameServices) {
   // ---- calm guardians ----
   function meet(e: Enemy) {
     const type = e.type as keyof typeof VISITS, ready = guardians.ready(e, Date.now());
-    s.openDialog('guardian', SPEAKERS[type], `<p class="intro">${esc(t(VISITS[type][0]))}</p><p>${esc(t(VISITS[type][1]))}</p><div class="button-row"><button class="primary" data-story="match" ${ready ? '' : 'disabled'}>${esc(t(ready ? REMATCH : 'It is still catching its breath'))}</button><button class="soft-button" data-action="close">${esc(t('Not now'))}</button></div>`, t('A CALM GUARDIAN'), GUARDIAN_ICON[type]);
+    s.openDialog('guardian', SPEAKERS[type], `<p class="intro">${esc(t(VISITS[type][0]))}</p><p>${esc(t(VISITS[type][1]))}</p>${stage?.groves.about(type) ?? ''}<div class="button-row"><button class="primary" data-story="match" ${ready ? '' : 'disabled'}>${esc(t(ready ? REMATCH : 'It is still catching its breath'))}</button><button class="soft-button" data-action="close">${esc(t('Not now'))}</button></div>`, t('A CALM GUARDIAN'), GUARDIAN_ICON[type]);
     meeting = e;
   }
   let meeting: Enemy | null = null;
@@ -283,7 +283,7 @@ export function mount(s: GameServices) {
   function journal(): string {
     if (!told()) return '';
     const done = DEEDS.filter(d => save().tale?.done.includes(d.id));
-    return `<div class="story-page">${card(`<button class="primary" data-story="go">${esc(t('Show me the way'))}</button>`)}${lands()}${done.length ? `<details class="story-done"><summary>${esc(t('What you have done so far ({n})', { n: done.length }))}</summary><ul>${done.map(d => `<li>${ICONS[d.speaker]} ${esc(t(d.title))}</li>`).join('')}</ul></details>` : ''}${stage?.shelf(id => !!save().tale?.notes.includes(id), id => !!save().tale?.seen.includes(id)) ?? ''}<h3>${esc(t('Side goals'))}</h3></div>`;
+    return `<div class="story-page">${card(`<button class="primary" data-story="go">${esc(t('Show me the way'))}</button>`)}${lands()}${done.length ? `<details class="story-done"><summary>${esc(t('What you have done so far ({n})', { n: done.length }))}</summary><ul>${done.map(d => `<li>${ICONS[d.speaker]} ${esc(t(d.title))}</li>`).join('')}</ul></details>` : ''}${stage?.calls.row() ?? ''}${stage?.shelf(id => !!save().tale?.notes.includes(id), id => !!save().tale?.seen.includes(id)) ?? ''}<h3>${esc(t('Side goals'))}</h3></div>`;
   }
   function hand(): string {
     if (!told()) return '';

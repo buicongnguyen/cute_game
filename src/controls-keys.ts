@@ -20,7 +20,7 @@
  */
 import { gameplayKey, keyboardBindings } from './gameplay-controls.ts';
 
-export const KEY_ACTIONS = ['skill0', 'skill1', 'skill2', 'skill3', 'attack', 'jump', 'eat', 'interact'] as const;
+export const KEY_ACTIONS = ['skill0', 'skill1', 'skill2', 'skill3', 'attack', 'jump', 'eat', 'interact', 'call'] as const;
 export type KeyAction = typeof KEY_ACTIONS[number];
 export type CustomKeys = Partial<Record<KeyAction, string>>;
 export interface KeyContext { layout?: string; air: boolean; space: 'jump' | 'attack' }
@@ -67,7 +67,7 @@ export function presetKeys(ctx: KeyContext): Record<KeyAction, string[]> {
     // With jumping off Space is the basic attack; with it on N attacks (F too, when nothing is near), and Space as well if the Space setting says attack.
     attack: !ctx.air ? [' '] : ctx.space === 'attack' ? [' ', 'n'] : ['n'],
     jump: !ctx.air ? [] : [ctx.space === 'jump' ? ' ' : 'ShiftLeft'],
-    eat: ['h'], interact: ['f'],
+    eat: ['h'], interact: ['f'], call: ['g'],
   };
 }
 /** What a key is refused for, or 'none'. */

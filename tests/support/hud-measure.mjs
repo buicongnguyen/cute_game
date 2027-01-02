@@ -6,12 +6,13 @@ export const SIZES = { '1600x900': [1600, 900, false], '1280x720': [1280, 720, f
 /** Runs in the page: the visible box of every HUD piece, by group. */
 export function measureHud() {
   const seen = el => { if (!el) return false; const cs = getComputedStyle(el); if (cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity === 0) return false; if (el.closest('[hidden]')) return false; const b = el.getBoundingClientRect(); return b.width > 1 && b.height > 1; };
-  const box = el => { const b = el.getBoundingClientRect(); return { l: b.left, t: b.top, r: b.right, b: b.bottom }; };
+  // `c` = the corner radius as drawn (a joystick is scaled by a transform, so a px radius is scaled with it): findings() needs the true shape of the fight buttons.
+  const box = el => { const b = el.getBoundingClientRect(), v = getComputedStyle(el).borderTopLeftRadius, n = parseFloat(v) || 0; return { l: b.left, t: b.top, r: b.right, b: b.bottom, c: Math.min(v.includes('%') ? n / 100 * b.width : n * b.width / (el.offsetWidth || b.width), b.width / 2, b.height / 2) }; };
   const all = sel => [...document.querySelectorAll(sel)].filter(seen).map(box);
   const groups = {
     hero: all('#hud .player-card'), dock: all('#hud .top-actions button'), map: all('#hud .minimap'), home: all('#hud .home-button'),
     slips: all('#hud .tracker-panels > *, #hud #tracker-chip'), eat: all('#hud #quick-eat, #hud .quick-eat-pick'), buffs: all('#hud #buff-bar > *'),
-    skills: all('#hud .skill'), pad: all('#hud .attack-pad'), jump: all('#hud .jump-pad'), stick: all('#movement-joystick'), boss: all('#boss-bar'), target: all('#target-frame'),
+    skills: all('#hud .skill'), pad: all('#hud .attack-pad'), jump: all('#hud .jump-pad'), stick: all('#movement-joystick'), swap: all('#hud .pair-swap'), call: all('#ally-call'), boss: all('#boss-bar'), target: all('#target-frame'),
     colossus: all('.colossus-banner'), prompt: all('#context-prompt button'), counter: all('#combo-counter'), keys: all('#keys-guide'), reel: all('#reel-button'), fishHint: all('#fish-hint'), weather: all('#environment-bar > *'), goals: all('#hud #goals-flag'),
     pickups: all('#hud #pickup-feed > .pf-line'), // the pickup list by the backpack (gain-feed-ui.ts): STATES fill it before measuring
   };
@@ -67,10 +68,11 @@ export function measureReadable(scope) {
 }
 /** The findings of measureReadable, as lines. */
 export const readableFindings = r => [...r.tiny.map(t => `text under 11 px ${JSON.stringify(t)}`), ...r.small.map(t => `touch target under 44 px ${JSON.stringify(t)}`), ...(r.sideways ? ['the page scrolls sideways'] : [])];
-/** Toes and the pad are round: two of them overlap when their centres are closer than their radii allow, not when their boxes meet.
+/** Toes, pads, the weapon swap and the call button are round: two of them overlap when their outlines meet, not when their boxes do.
     The stick is a disc too (joystick.css, border-radius 50%): with jumping on, the attack toe sits by its lower corner, where the boxes
     meet on a 320 px phone while the discs are over 20 px apart. */
-const ROUND = new Set(['skills|skills', 'skills|pad', 'skills|jump', 'pad|jump', 'pad|stick', 'jump|stick', 'skills|stick']);
+const ROUND = new Set(['skills|skills', 'skills|pad', 'skills|jump', 'pad|jump', 'pad|stick', 'jump|stick', 'skills|stick',
+  'skills|swap', 'pad|swap', 'jump|swap', 'stick|swap', 'skills|call', 'pad|call', 'jump|call', 'stick|call', 'swap|call']);
 /** Pieces made to sit on another: the goals badge is a tag on the map panel's corner (goals.css). It must stay inside the map's box. */
 const ATTACHED = new Set(['map|goals', 'map|colossus']); // and the Colossus badge, closed, sits in the map's top-left corner (hud-ours.css)
 /**
@@ -101,15 +103,22 @@ export function pawFindings(m) {
 }
 /** Controls allowed under 44 px: none since WP16 (the timed-task pill, a slim 26 px row on phones, got a 44 px hit area in tap-targets.css). */
 export const KNOWN_SMALL = [];
+/** The gap in px between the outlines of two round or round-cornered buttons (under 0: they overlap by that much). Such a button is a smaller
+    box grown by its corner radius `c`; for a disc (`c` is half its width, also when `c` is not given) that box is its centre, so the gap is the
+    distance of the centres less both radii. */
+export function roundGap(a, b) {
+  const core = s => { const c = s.c ?? Math.min(s.r - s.l, s.b - s.t) / 2; return { l: s.l + c, t: s.t + c, r: s.r - c, b: s.b - c, c }; }, p = core(a), q = core(b);
+  return Math.hypot(Math.max(0, p.l - q.r, q.l - p.r), Math.max(0, p.t - q.b, q.t - p.b)) - p.c - q.c;
+}
 export function findings(m) {
   const out = [], names = Object.keys(m.groups), boxes = (a, b) => a.l < b.r - .5 && b.l < a.r - .5 && a.t < b.b - .5 && b.t < a.b - .5;
-  const rounds = (a, b) => Math.hypot((a.l + a.r - b.l - b.r) / 2, (a.t + a.b - b.t - b.b) / 2) < (a.r - a.l + b.r - b.l) / 4 - .5;
+  const rounds = (a, b) => roundGap(a, b) < -.5;
   for (let i = 0; i < names.length; i++) for (let j = i; j < names.length; j++) {
     const A = m.groups[names[i]], B = m.groups[names[j]];
     const pair = names[i] + '|' + names[j];
     if (ATTACHED.has(pair)) { for (const b of B) if (!A.some(a => b.l >= a.l - .5 && b.t >= a.t - .5 && b.r <= a.r + .5 && b.b <= a.b + .5)) out.push(`${names[j]} is not on its ${names[i]} ${JSON.stringify([b.l, b.t, b.r, b.b].map(Math.round))}`); continue; }
     const hit = ROUND.has(pair) ? rounds : boxes;
-    for (let x = 0; x < A.length; x++) for (let y = i === j ? x + 1 : 0; y < B.length; y++) if (hit(A[x], B[y])) out.push(`${names[i]} overlaps ${names[j]} ${JSON.stringify([A[x], B[y]].map(b => [b.l, b.t, b.r, b.b].map(Math.round)))}`);
+    for (let x = 0; x < A.length; x++) for (let y = i === j ? x + 1 : 0; y < B.length; y++) if (hit(A[x], B[y])) out.push(`${names[i]} overlaps ${names[j]} ${JSON.stringify([A[x], B[y]].map(b => [b.l, b.t, b.r, b.b].map(Math.round)))}${hit === rounds ? ` by ${(-roundGap(A[x], B[y])).toFixed(1)} px` : ''}`);
   }
   for (const [name, boxes] of Object.entries(m.groups)) for (const b of boxes) if (b.l < -.5 || b.t < -.5 || b.r > m.W + .5 || b.b > m.H + .5) out.push(`${name} leaves the screen ${JSON.stringify([b.l, b.t, b.r, b.b].map(Math.round))}`);
   for (const s of m.small) if (!KNOWN_SMALL.some(k => String(s.el).includes(k))) out.push(`touch target ${JSON.stringify(s)}`);

@@ -54,7 +54,7 @@ export interface StoryHost {
   /** Where this profile's save is stored. */
   saveKey(): string;
   /** A speech bubble over a spot; off the screen it waits at the edge, unless `edge` is false. */
-  bubble(who: string, text: string, at: () => { x: number; z: number }, edge?: boolean): void;
+  bubble(who: string, text: string, at: () => { x: number; z: number; y?: number }, edge?: boolean): void;
   /** An entry for the News inbox. */
   note(note: { icon: string; title: string; text: string }): void;
   /** A friend's face as a picture, drawn now; '' when it cannot be. */

@@ -9,6 +9,8 @@ import type { GameServices } from '../game-services.ts';
 import type { FriendId } from '../friends-state.ts';
 import { Actor, loadBody } from './actor.ts';
 import { Cast, type CastHost } from './cast.ts';
+import { mountCalls } from './calls.ts';
+import { mountGroves } from './groves.ts';
 import { BOOK, pageOf } from './book.ts';
 import { FILMS, type Film, type Move, type Shot } from './films.ts';
 import { SPEAKERS, type Line } from './lines.ts';
@@ -26,7 +28,7 @@ const CHIN = { nib: .33, wick: .74 } as const;
 export type StageHost = Omit<CastHost, 's' | 'found'> & { /** After a film: the explorer goes on. */ over(): void };
 export function mountStage(s: GameServices, host: StageHost) {
   const w = s.world, { t } = s, esc = (v: string) => v.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
-  const cast = new Cast({ ...host, s, found: id => { s.tone('discover'); openPage(id); } });
+  const cast = new Cast({ ...host, s, found: id => { s.tone('discover'); openPage(id); } }), calls = mountCalls(s, cast), groves = mountGroves(s, type => calls.large?.type === type);
 
   // ---- the book
   const art = (id: string) => `<svg class="book-art" viewBox="0 0 240 120" aria-hidden="true">${pageOf(id)?.art ?? ''}</svg>`;
@@ -108,8 +110,8 @@ export function mountStage(s: GameServices, host: StageHost) {
   return {
     /** A portrait for the talk bar; '' while the body is not there. */
     face(who: 'nib' | 'wick') { if (!creatureKit.has(who)) { void loadBody(who); return ''; } return s.story.shot(() => { const a = Actor.make(who), head = new T.Group(), up = CHIN[who] + .13; a.root.userData.environment = false; a.step(.01, 1); head.name = 'head'; head.position.y = up; a.root.position.y = -up; head.add(a.root); return new T.Group().add(head); }); },
-    cast, play, shelf, openPage, end, get on() { return !!on; }, get shot() { return on ? on.shot : -1; },
-    frame(dt: number) { cast.frame(dt); frame(dt); },
+    cast, calls, groves, play, shelf, openPage, end, get on() { return !!on; }, get shot() { return on ? on.shot : -1; },
+    frame(dt: number) { cast.frame(dt); groves.frame(dt); frame(dt); },
   };
 }
 export type Stage = ReturnType<typeof mountStage>;

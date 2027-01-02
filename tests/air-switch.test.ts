@@ -39,15 +39,15 @@ test('off: the keys are the old ones (Space attacks, nothing jumps) whatever the
   // F asks the shared Attack rule first (attack-intent.ts); switched off it never swings at nothing: it uses the thing beside you, hits a creature in reach, or picks one to walk to.
   assert.match(main, /else if\(key==='f'\)\{fKey\(event\.code\);\}/);
   assert.match(main, /if\(!airOn\(\)\)\{if\(hostile\)basicAttack\(\);else pick\(\);return;\}/, 'F is interact only, as before');
-  // H is Eat, as before, and G does nothing.
+  // H is Eat, as before, and G is not for the hands: it calls a friend (story/calls.ts).
   assert.equal(eatKey(false), 'h'); assert.equal(handKey('h', false), 'eat'); assert.equal(handKey('g', false), '');
 });
 
 test('on: N is the basic attack for the right hand, a key no layout uses, and H still eats; off: H eats', () => {
   assert.equal(eatKey(true), 'h'); assert.equal(handKey('n', true), 'attack'); assert.equal(handKey('h', true), 'eat'); assert.equal(handKey('n', false), ''); assert.equal(handKey('f', true), ''); assert.equal(handKey('j', true), '');
   // G (and H) are free in both layouts: not a skill, the journal, a WASD move, or one of the fixed keys of main.ts (F, I, M, R).
-  for (const layout of ['classic', 'wasd']) { const b = keyboardBindings(layout), taken = [...b.skills, b.journal, 'w', 'a', 's', 'd', 'f', 'i', 'm', 'r'] as string[]; assert.ok(!taken.includes('n') && !taken.includes('h'), layout); }
-  assert.deepEqual([...new Set([...main.matchAll(/key==='([a-z])'/g)].map(m => m[1]))].sort(), ['f', 'i', 'm', 'r'], 'the fixed letter keys of the key handler');
+  for (const layout of ['classic', 'wasd']) { const b = keyboardBindings(layout), taken = [...b.skills, b.journal, 'w', 'a', 's', 'd', 'f', 'g', 'i', 'm', 'r'] as string[]; assert.ok(!taken.includes('n') && !taken.includes('h'), layout); }
+  assert.deepEqual([...new Set([...main.matchAll(/key==='([a-z])'/g)].map(m => m[1]))].sort(), ['f', 'g', 'i', 'm', 'r'], 'the fixed letter keys of the key handler (G calls a friend)');
   assert.match(main, /else if\(handKey\(key,airOn\(\)\)==='eat'\)void quickEat\(\);else if\(handKey\(key,airOn\(\)\)==='attack'\)attackDown\('key:'\+event\.code\);/);
   assert.match(main, /function attackDown\(source:string\)\{if\(airOn\(\)\)attackHold\.down\(source\);basicAttack\(\);\}/, 'switched off a press is one attack and nothing is held');
   // The guide: on, H joins the basic attack and Eat shows G in both layouts and both Space choices; off, it is the old guide.

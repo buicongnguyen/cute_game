@@ -15,6 +15,8 @@
 // The basic attack is the three-hit chain (five-rules.ts), so the routes' 'Strike x3' is three presses of it. With the
 // `power` option the hero holds Attack as soon as a strike is charged and the boss stands in its area: no attack for the
 // hold's time, then the strike, and with it the sword's own special (the one-move scripts fight without that special).
+// Friends who come when called (story/call-rules.ts): CALLS=1 node --experimental-strip-types promo/fight-sim.mts plays the
+// fights with and without them, in four processes, and prints one table (SEEDS=24, DELAY=5 and HOLD=3 change it).
 // The damage bonus is the untouched streak: hits landed since the hero was last hurt.
 import * as T from 'three';
 import { World, type Enemy } from '../src/world.ts';
@@ -36,6 +38,11 @@ import { ENEMY_TYPES } from '../src/enemy-types.ts';
 import { ELITE_ROLES, SPLIT, type EliteRoleId } from '../src/elite-roles.ts';
 import { makeChildren, makeElite } from '../src/elite-world.ts';
 import { WeaponPair, DRAW_TIME } from '../src/weapon-pair.ts';
+import { BIGS, CALL, Turns } from '../src/story/call-rules.ts';
+import { STAGGER, staggerBroken } from '../src/boss-stagger.ts';
+import type { FriendId } from '../src/friends-state.ts';
+import { execFile } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 
 /**
  * Pets in a scripted fight (promo/pet-sim.mts): the pets worn (one or two ids), their bench level, a pack of ordinary
@@ -59,7 +66,7 @@ const quiet = { text() {}, burst() {}, ring() {}, spark() {}, shake() {}, flash(
 const DOZEN = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
 function seeded(seed: number) { return () => { seed = Math.imul(seed ^ seed >>> 15, 1 | seed); seed ^= seed + Math.imul(seed ^ seed >>> 7, 61 | seed); return ((seed ^ seed >>> 14) >>> 0) / 4294967296; }; }
 
-export interface FightResult { /** Weapon pair: hand changes made by the auto swap. */ swaps?: number; won: boolean; seconds: number; taken: number; hits: number; dodged: number; perfect: number; biggest: number; bossHp: number; blocked: number; /** Times the script's route ran to its end, and the longest chain. */ routes: number; combo: number; finishers: number; /** Power strikes used (power-rules.ts), and the damage dealt in all. */ powers: number; damage: number; /** Pets (pet-guard.ts): damage they dealt, damage their guards took off (in full healths, like `taken`), guards fired by kind, health mended. */ petDamage: number; /** EXP of every creature beaten (an elite's children too), and the barrier's deflects and breaks (elite-roles.ts). */ xp: number; deflected: number; breaks: number; saved: number; guards: Record<string, number>; mended: number; /** The longest untouched streak, and the average damage bonus it gave over the fight (0.12 = +12%). */ streak: number; bonus: number; /** Bond Surges started, and signatures that staggered a boss (pet-surge.ts). */ surges?: number; staggers?: number }
+export interface FightResult { /** Weapon pair: hand changes made by the auto swap. */ swaps?: number; won: boolean; seconds: number; taken: number; hits: number; dodged: number; perfect: number; biggest: number; bossHp: number; blocked: number; /** Times the script's route ran to its end, and the longest chain. */ routes: number; combo: number; finishers: number; /** Power strikes used (power-rules.ts), and the damage dealt in all. */ powers: number; damage: number; /** Pets (pet-guard.ts): damage they dealt, damage their guards took off (in full healths, like `taken`), guards fired by kind, health mended. */ petDamage: number; /** EXP of every creature beaten (an elite's children too), and the barrier's deflects and breaks (elite-roles.ts). */ xp: number; deflected: number; breaks: number; saved: number; guards: Record<string, number>; mended: number; /** The longest untouched streak, and the average damage bonus it gave over the fight (0.12 = +12%). */ streak: number; bonus: number; /** Bond Surges started, and signatures that staggered a boss (pet-surge.ts). */ surges?: number; staggers?: number; /** Friends who came when called, by id; the part of the boss's full health their blows took; health they mended (in full healths, never taken off `taken`); blows their shield stopped; true when a friend's blow was the last. */ called?: Record<string, number>; friends?: number; healed?: number; shielded?: number; friendWon?: boolean }
 export function fight(boss: string, planet: M.PlanetId, zone: [number, number], level: number, gear: Partial<M.SaveState['gear']>, script: Script, seed = 1, blockOverride?: number, /** `power`: the hero holds Attack for the power strike whenever it is charged and the boss is in its area. */ opts: { /** Told of every blow that lands on a creature: the blow, whether it broke a boss, whether it killed, the game time (the hit-feel probe counts the stops with it). */ onHit?: (impact: CombatHit, broke: boolean, kill: boolean, time: number) => void; power?: boolean; pets?: PetOptions; /** More creatures of these kinds round the first: the fight is won when all are down. */ pack?: readonly string[];
   /** The creature carries this elite role (elite-roles.ts); a splitter's children must be beaten too. */ elite?: EliteRoleId;
   /** The hero keeps this far from the creature's edge (m) and attacks from there (a gun kept at range); default: beside it. */ range?: number;
@@ -67,6 +74,7 @@ export function fight(boss: string, planet: M.PlanetId, zone: [number, number], 
   /** The hero starts this far from the creature's edge (m) and walks in; default: in reach. */ start?: number;
   /** No skills at all: basic attacks only (and the Lob with the 'only-lob' script). */ basicOnly?: boolean;
   /** The home guardians fight with the shared attacks only, as before they had their own. */ shared?: boolean;
+  /** Who comes when called (story/call-rules.ts): friends of the village and big creature types. Called the moment they can come, or `callDelay` seconds later; `hold`: seconds a big one holds the boss (default: the shortest). */ calls?: readonly string[]; callDelay?: number; hold?: number;
   /** False: the crown (the weapon's own special, slot 3) is left alone. */ crown?: boolean } = {}): FightResult {
   let random = seeded(seed * 7919); const realRandom = Math.random; Math.random = random;
   try {
@@ -111,6 +119,7 @@ export function fight(boss: string, planet: M.PlanetId, zone: [number, number], 
         guarded: (event: { kind: string }) => { out.guards[event.kind] = (out.guards[event.kind] ?? 0) + 1; },
         surged: (event: SurgeEvent) => { if (event.phase === 'start') out.surges = (out.surges ?? 0) + 1; else if (event.phase === 'big' && !event.reflect && event.boss) out.staggers = (out.staggers ?? 0) + 1; } } : {}),
       hit: (target, impact) => {
+        if (cheer > 0 && !impact.helper) impact = { ...impact, amount: impact.amount * 1.15 }; // Sprout's radish
         if (pairs && !impact.helper) { const m = pairs.takeBonus(); if (m !== 1) impact = { ...impact, amount: impact.amount * m }; } // the first hit after a swap: +20%
         const en = target as Enemy, before = en.hp, wasOpen = (en.barrier?.open ?? 0) > 0; const struck = w.damageEnemy(en, impact.amount, impact.stun, false, impact.source); opts.onHit?.(impact, struck === 'break', before > 0 && en.hp <= 0, w.time); if (before > 0 && en.hp <= 0) out.xp += en.xp; if (en.barrier && !wasOpen) { if (en.barrier.open > 0) out.breaks++; else if (impact.source === 'shot' || impact.source === 'pet' || impact.source === 'summon') out.deflected++; } out.biggest = Math.max(out.biggest, before - en.hp); out.damage += before - en.hp; if (impact.blocked) out.blocked++; if (impact.helper) { out.petDamage += before - en.hp; return; } if (on) charge.hit();
         if (impact.lift && en.hp > 0) w.knockUpEnemy(en, impact.lift, .75);
@@ -118,6 +127,29 @@ export function fight(boss: string, planet: M.PlanetId, zone: [number, number], 
       },
     }, random);
     if (pets?.nosurge || pets?.before) sim.surge.enabled = false;
+    // Friends who come when called: what each does, and when after the call, as the game shows it.
+    const turns = opts.calls ? new Turns() : null, small = (opts.calls ?? []).filter(id => !Object.hasOwn(BIGS, id)) as FriendId[], big = (opts.calls ?? []).filter(id => Object.hasOwn(BIGS, id));
+    let soon: { at: number; run: () => boolean | void }[] = [], clock = 0, readySmall = 0, readyBig = 0, guarded = 0, cheer = 0, bell = 0; const post = { x: 0, z: 0 };
+    if (turns) { Object.assign(out, { called: {}, friends: 0, healed: 0, shielded: 0, friendWon: false });
+      // Barley's bell: not for a boss already on its way in a straight line, or the run would turn round in the middle.
+      w.localDecoys = () => bell > 0 && e.signature?.skill !== 'ram' && e.phase !== 'charge' ? [{ id: -1, kind: 'bell', x: post.x, z: post.z, r: .5, hp: 1, maxHp: 1, taunt: true, life: bell }] : []; }
+    const friendBlow = (share: number) => { if (!turns || e.hp <= 0) return; const before = e.hp, amount = turns.blow(share, e.hp, e.maxHp) / (staggerBroken(e.stagger, w.time) ? STAGGER.vulnerable : 1); /* on its knees a boss takes more: what it loses stays what blow() allows, within the cap and never the last of it */ if (!(amount > 0)) return; w.damageEnemy(e, amount); out.friends! += (before - e.hp) / e.maxHp; if (e.hp <= 0) out.friendWon = true; };
+    const later = (after: number, run: () => boolean | void) => { soon.push({ at: clock + after, run }); };
+    const come = (id: string) => {
+      out.called![id] = (out.called![id] ?? 0) + 1; turns!.came(id);
+      if (id === 'pepper') later(1.3, () => { friendBlow(CALL.pan); const got = Math.min(1 - hp, CALL.soup); hp += got; out.healed! += got; guarded = CALL.shield; });
+      else if (id === 'sprout') later(1.5, () => { friendBlow(CALL.radish); cheer = 4; });
+      else if (id === 'clover') { later(.9, () => { const dx = w.position.x - e.x, dz = w.position.z - e.z, d = Math.hypot(dx, dz) || 1; post.x = e.x - dz / d * 5; post.z = e.z + dx / d * 5; bell = CALL.bell; }); later(1.4, () => friendBlow(CALL.hay)); }
+      // A big one holds the boss only between its attacks: it waits for such a moment, and else it only strikes.
+      else { const end = clock + .9 + 2.5; later(.9, () => { const free = !e.signature && (e.phase === 'chase' || e.phase === 'idle'); if (!free && clock < end) return false; friendBlow(CALL.slam); if (free && e.hp > 0) e.stun = Math.max(e.stun, opts.hold ?? CALL.hold[0]); }); }
+    };
+    const friendsStep = (dt: number) => {
+      clock += dt; guarded = Math.max(0, guarded - dt); cheer = Math.max(0, cheer - dt); bell = Math.max(0, bell - dt); turns!.tick(dt); turns!.facing(e.boss && e.hp > 0 ? e.id : null);
+      const due = soon.filter(s => s.at <= clock); soon = soon.filter(s => s.at > clock); for (const s of due) if (e.hp > 0 && s.run() === false) soon.push(s);
+      const wait = opts.callDelay ?? 0, one = turns!.fight && turns!.wait <= 0 ? turns!.next(small, hp) : null, giant = turns!.big(big, e.type, e.hp / e.maxHp);
+      if (!one) readySmall = 0; else if ((readySmall += dt) > wait) { readySmall = 0; come(one); }
+      if (!giant) readyBig = 0; else if ((readyBig += dt) > wait) { readyBig = 0; come(giant); }
+    };
     const share = blockOverride ?? J.blockShare(boss, M.PLANETS[planet].level);
     if (on) {
       sim.edge.moves = true; sim.edge.chain = true; sim.edge.launch = J.AIR.launch; sim.edge.target = () => e as CombatTarget; sim.edge.spent = () => { sure = 0; };
@@ -129,9 +161,10 @@ export function fight(boss: string, planet: M.PlanetId, zone: [number, number], 
     w.onDamage = (amount, source = 'melee', _id, cls = 'body') => {
       if (on && J.dodges(cls, w.jump.height)) { out.dodged++; if (J.perfectDodge(cls, w.jump.height, w.jump.airTime)) { out.perfect++; sure = J.DODGE.sure; sim.edge.sure = true; } return; }
       if (!(amount > 0) || invulnerable > 0 || sim.invulnerable) return;
+      if (guarded > 0) { out.shielded!++; return; }
       const scale = 60 / (stats().defense + sim.defenseBonus + 60);
       if (pets && !pets.before && _id) { const left = sim.guardIncoming(amount, source, foes.find(f => f.id === _id)); out.saved += (amount - left) * scale / stats().maxHp; amount = left; if (!(amount > 0)) return; }
-      const damage = Math.max(1, Math.round(amount * scale)); if (pets) { hp -= damage / stats().maxHp; if (hp <= 0) hp = 1; } out.taken += damage / stats().maxHp; out.hits++; invulnerable = .55; combo.break(); streak.hurt(damage); void source;
+      const damage = Math.max(1, Math.round(amount * scale)); if (pets || turns) { hp -= damage / stats().maxHp; if (hp <= 0) hp = 1; } out.taken += damage / stats().maxHp; out.hits++; invulnerable = .55; combo.break(); streak.hurt(damage); void source;
     };
     w.onLanded = landing => {
       const finisher = combo.finisherReady, dive = () => sim.dive(J.diveMultiplier(landing.from) * (finisher ? J.COMBO.finisher : 1), J.DIVE.radius, J.DIVE.stun, J.DIVE.knock, t => J.diveCritical(landing.jumps, landing.from, t), J.diveCap).length;
@@ -183,6 +216,7 @@ export function fight(boss: string, planet: M.PlanetId, zone: [number, number], 
       if ((pack.length || opts.elite) && e.hp <= 0) { const next = nearest(Infinity); if (next) e = next; } // a pack: on to the nearest creature still standing
       invulnerable = Math.max(0, invulnerable - dt); attackCd = Math.max(0, attackCd - dt); for (let i = 0; i < 4; i++) { cds[i] = Math.max(0, cds[i] - dt); airCds[i] = Math.max(0, airCds[i] - dt); }
       if (on) { combo.step(dt); streak.step(dt); sim.edge.bonus = streak.bonus; bonusTime += (streak.bonus - 1) * dt; if (sure > 0 && (sure -= dt) <= 0) sim.edge.sure = false; }
+      if (turns) friendsStep(dt);
       // The hero keeps beside the boss, at walking speed.
       { const dx = e.x - w.position.x, dz = e.z - w.position.z, d = Math.hypot(dx, dz), want = e.radius + (opts.range ?? 1.2), flee = careful && !sim.locksMovement ? danger() : null;
         if (flee) { w.move(flee.x * stats().speed * dt, flee.z * stats().speed * dt); fled += dt; }
@@ -393,7 +427,52 @@ export function pairReport(seeds: readonly number[] = DOZEN) {
   });
 }
 
-if (process.argv[1]?.endsWith('fight-sim.mts') && process.env.PAIR) {
+/**
+ * Friends who come when called (story/call-rules.ts): every boss with and without them, at the boss's own level with the gear
+ * of that time (the bear as in FIGHTS), for a player who calls the moment somebody can come. A fight may not get longer, nor
+ * cost more than .1 of full health or 5% more. Then each helper alone.
+ */
+const BEAR = FIGHTS[0];
+export const CALL_FIGHTS: Record<string, { planet: M.PlanetId; at: [number, number]; level: number; gear: Partial<M.SaveState['gear']>; calls: readonly string[] }> = {
+  treant: { planet: 'home', at: [-98, 9], level: 7, gear: { weapon: 'sword_wood', outfit: 'armor_leather', hat: 'hat_straw' }, calls: ['pepper'] },
+  bear: { planet: BEAR.planet, at: BEAR.at, level: BEAR.level, gear: BEAR.gear, calls: ['pepper', 'sprout', 'treant'] },
+  croc: { planet: 'home', at: [9, -113], level: 10, gear: { weapon: 'sword_tusk', outfit: 'armor_leather', hat: 'hat_leather' }, calls: ['pepper', 'sprout', 'clover', 'treant', 'bear'] },
+  mushking: { planet: 'home', at: [-32, 102], level: 7, gear: { weapon: 'sword_wood', outfit: 'armor_leather', hat: 'hat_straw' }, calls: ['pepper', 'sprout', 'clover', 'treant', 'bear'] },
+  robot: { planet: 'toy', at: [60, 0], level: 10, gear: { weapon: 'sword_tusk', outfit: 'armor_leather', hat: 'hat_leather' }, calls: ['pepper', 'sprout', 'treant'] },
+  cake: { planet: 'candy', at: [60, 0], level: 13, gear: { weapon: 'sword_tusk', outfit: 'armor_wolf', hat: 'hat_leather' }, calls: ['pepper', 'sprout', 'robot'] },
+};
+export const callFight = (boss: string, script: Script, seed: number, calls?: readonly string[], more: { callDelay?: number; hold?: number } = {}) => { const f = CALL_FIGHTS[boss]; return fight(boss, f.planet, f.at, f.level, f.gear, script, seed, undefined, { calls, ...more }); };
+/** Every group of fights of the table; `calls` absent: nobody comes. */
+function callGroups() {
+  const out: { boss: string; script: Script; calls?: readonly string[] }[] = [];
+  for (const script of ['careless', 'single'] as const) for (const boss in CALL_FIGHTS) {
+    out.push({ boss, script }, { boss, script, calls: CALL_FIGHTS[boss].calls });
+    if (boss === 'bear' || boss === 'treant') for (const id of ['pepper', 'sprout', 'clover', boss === 'bear' ? 'treant' : 'bear']) if (CALL_FIGHTS[boss].calls.join() !== id) out.push({ boss, script, calls: [id] });
+  }
+  return out;
+}
+/** The whole table. The fights are dealt out one by one to four processes (CALLS_PART), so that none waits long for another. */
+export async function callReport(seeds: number) {
+  const groups = callGroups(), parts = 4, results: FightResult[][] = groups.map(() => []);
+  await Promise.all(Array.from({ length: parts }, (_, part) => new Promise<void>((done, fail) => execFile(process.execPath, ['--experimental-strip-types', fileURLToPath(import.meta.url)], { env: { ...process.env, CALLS: '1', CALLS_PART: `${part}/${parts}`, SEEDS: String(seeds) }, maxBuffer: 1e8 }, (error, text) => {
+    if (error) { fail(error); return; } for (const [g, r] of JSON.parse(text) as [number, FightResult][]) results[g].push(r); done(); }))));
+  const mean = (r: FightResult[], k: keyof FightResult) => r.reduce((a, x) => a + Number(x[k] ?? 0), 0) / r.length;
+  return groups.flatMap((g, i) => { if (!g.calls) return []; const without = results[groups.findIndex(o => o.boss === g.boss && o.script === g.script && !o.calls)], runs = results[i];
+    const seconds = [mean(without, 'seconds'), mean(runs, 'seconds')], taken = [mean(without, 'taken'), mean(runs, 'taken')], called: Record<string, number> = {}; for (const r of runs) for (const id in r.called) called[id] = (called[id] ?? 0) + r.called[id] / runs.length;
+    return [{ ...g, calls: g.calls, seconds, taken, healed: mean(runs, 'healed'), shielded: mean(runs, 'shielded'), friends: mean(runs, 'friends'), most: Math.max(...runs.map(r => r.friends!)), friendWon: runs.filter(r => r.friendWon).length, won: [without, runs].map(l => l.filter(r => r.won).length), called, pass: seconds[1] <= seconds[0] && taken[1] <= taken[0] + Math.max(.1, taken[0] * .05) }]; });
+}
+
+if (process.argv[1]?.endsWith('fight-sim.mts') && process.env.CALLS) {
+  const seeds = Number(process.env.SEEDS) || DOZEN.length;
+  if (process.env.CALLS_PART) {
+    const [part, parts] = process.env.CALLS_PART.split('/').map(Number), more = { callDelay: Number(process.env.DELAY) || 0, hold: Number(process.env.HOLD) || undefined }, out: [number, FightResult][] = []; let n = 0;
+    callGroups().forEach((g, i) => { for (let seed = 1; seed <= seeds; seed++) if (n++ % parts === part) out.push([i, callFight(g.boss, g.script, seed, g.calls, more)]); });
+    process.stdout.write(JSON.stringify(out));
+  } else {
+    console.log(`Friends who come when called (story/call-rules.ts): without -> with, ${seeds} seeds, called ${Number(process.env.DELAY) || 0} s after they can come (taken and mended in full healths; friends: part of the boss's health, average and most)`);
+    for (const r of await callReport(seeds)) console.log(`  ${r.boss.padEnd(8)} ${r.script.padEnd(8)} ${r.calls.join('+').padEnd(31)} ${r.seconds[0].toFixed(1).padStart(5)} -> ${r.seconds[1].toFixed(1).padStart(5)} s  taken ${r.taken[0].toFixed(2).padStart(5)} -> ${r.taken[1].toFixed(2).padStart(5)}  mended ${r.healed.toFixed(2)}  stopped ${r.shielded.toFixed(1)}  friends ${(r.friends * 100).toFixed(1).padStart(4)}% (${(r.most * 100).toFixed(1)}%)  calls ${Object.values(r.called).reduce((a, n) => a + n, 0).toFixed(1)}  won ${r.won.join('/')}  ${r.pass ? 'pass' : 'FAIL'}${r.friendWon ? `  A FRIEND ENDED ${r.friendWon}` : ''}`);
+  }
+} else if (process.argv[1]?.endsWith('fight-sim.mts') && process.env.PAIR) {
   console.log('Weapon pair (weapon-pair.ts): one weapon vs the same weapon + a side gun on the auto swap, from 9 m, 12 seeds (damage per second, time to win, damage taken in full healths)');
   for (const r of pairReport()) console.log(`  ${r.name.padEnd(19)} single ${r.single.dps.toFixed(0).padStart(4)}/s ${r.single.seconds.toFixed(1).padStart(5)} s  pair ${r.pair.dps.toFixed(0).padStart(4)}/s ${r.pair.seconds.toFixed(1).padStart(5)} s  ${(r.change >= 0 ? '+' : '') + (r.change * 100).toFixed(1)}%  swaps ${r.pair.swaps.toFixed(1)}  taken ${r.single.taken.toFixed(2)} -> ${r.pair.taken.toFixed(2)}${r.gun ? `  (gun alone ${r.gun.dps.toFixed(0)}/s ${r.gun.seconds.toFixed(1)} s)` : ''}`);
 } else if (process.argv[1]?.endsWith('fight-sim.mts') && process.env.ELITE) {

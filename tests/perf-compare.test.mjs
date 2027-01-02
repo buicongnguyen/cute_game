@@ -197,7 +197,7 @@ test('the download: exact plus 1% noise for each window and each type', () => {
 
 test('the download: the named lazy chunks are counted apart, after Start only, within their allowances', () => {
   assert.equal(lazyChunkOf('assets/features-audio-B9H_C_4f.js'), 'features-audio', 'the audio features are a lazy chunk of their own, not part of "features"'); assert.equal(LAZY_ALLOWANCE['features-audio'], 30 * 1024);
-  assert.equal(lazyChunkOf('assets/features-B1x2.js'), 'features'); assert.equal(lazyChunkOf('assets/features-vi-9aZ.js'), 'features-vi');
+  assert.equal(lazyChunkOf('assets/features-B1x2.js'), 'features'); assert.equal(lazyChunkOf('assets/features-vi-9aZ.js'), 'features-vi'); assert.equal(lazyChunkOf('assets/features-vi2-9aZ.js'), 'features-vi2');
   assert.equal(lazyChunkOf('assets/features-B1x2.css'), 'features'); assert.equal(lazyChunkOf('assets/world-B1x2.js'), null);
   const b = foldDownload([[visit('new/vi')]]);
   assert.equal(compareDownload(b, [visit('new/vi', {}, { lazy: { features: LAZY_ALLOWANCE.features, 'features-vi': LAZY_ALLOWANCE['features-vi'] } })]).ok, true);

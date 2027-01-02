@@ -46,6 +46,7 @@ export function manualChunk(id: string) {
   const path = id.replace(/\\/g, '/');
   // The features' Vietnamese phrases: plain tables that import nothing, fetched only in Vietnamese. Pinned, or the small
   // chunk would be folded into the start download (experimentalMinChunkSize below).
+  if (path.endsWith('/src/features-vi/calls.ts')) return 'features-vi2'; // the friends who come when called and the places that grow: the first table is full
   if (path.includes('/src/features-vi/')) return 'features-vi';
   // src/features.ts, src/features/, src/features-audio.ts, src/features-audio/ and src/story/ are NOT pinned, on purpose: Rollup moves the static imports of a pinned
   // module into its chunk, so the first feature to import i18n.ts or sfx.ts would carry that module into "features" and

@@ -1,0 +1,58 @@
+/* The call button (calls.ts): a friend's face in a ring that fills while friends rest. It is a child of the fight buttons, so it
+   goes with the left hand and the button size; hud-ours.css has the paw it stands over. */
+#app #hud .ally-call {
+  position: absolute; z-index: 6; width: 46px; height: 46px; min-width: 0; padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center; cursor: pointer;
+  background: conic-gradient(#ffd23f calc(var(--full, 1) * 1turn), #6b4a63 0); box-shadow: 0 0 0 2px var(--plum, #3a2433), 0 4px 0 2px rgba(58, 36, 51, .5);
+  touch-action: manipulation; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none;
+}
+/* A line in the water, or ready to cast again: the reel button and its hint need this place. */
+#app #hud .ally-call[hidden], #app #hud:has(#reel-button:not([hidden])) .ally-call { display: none; }
+#app #hud .ally-call > i, #app #hud .ally-call > img { grid-area: 1 / 1; width: calc(100% - 9px); height: calc(100% - 9px); border-radius: 50%; background: linear-gradient(180deg, #8fe0ff, #59c93c); }
+#app #hud .ally-call > i { display: grid; place-items: center; font-style: normal; font-size: 23px; line-height: 1; }
+#app #hud .ally-call > img { object-fit: cover; pointer-events: none; }
+#app #hud .ally-call > img[hidden] { display: none; }
+#app #hud .ally-call > b { grid-area: 1 / 1; z-index: 1; color: #fff; font: 900 17px/1 var(--font); -webkit-text-stroke: 4px #3a2433; paint-order: stroke fill; pointer-events: none; }
+#app #hud .ally-call > kbd, #app #hud .ally-call > kbd:empty { display: none; }
+#app #hud .ally-call[data-state="rest"] > img, #app #hud .ally-call[data-state="rest"] > i { filter: saturate(.45) brightness(.72); }
+#app #hud .ally-call[data-state="live"] { animation: ally-live 1.1s ease-in-out infinite alternate; }
+#app #hud .ally-call[data-state="gold"] { background: linear-gradient(160deg, #fff3a8, #ffb01f); animation: ally-gold .45s ease-in-out infinite alternate; box-shadow: 0 0 0 2px var(--plum, #3a2433), 0 0 0 6px #ffe14d, 0 0 18px 8px rgba(255, 200, 40, .75); }
+#app #hud .ally-call[data-state="gold"] > img, #app #hud .ally-call[data-state="gold"] > i { background: linear-gradient(180deg, #fff3c4, #ffb14a); }
+#app #hud .ally-call.no { animation: ally-no .3s linear; }
+#app #hud .ally-call.new { animation: ally-new .6s ease-out 3; }
+#app #hud .ally-call:active { translate: 0 2px; filter: brightness(.94); }
+#app #hud .ally-call:focus-visible { outline: 3px solid #2f6bff; outline-offset: 3px; }
+@keyframes ally-live { to { box-shadow: 0 0 0 2px var(--plum, #3a2433), 0 0 0 5px rgba(255, 225, 77, .95), 0 4px 0 2px rgba(58, 36, 51, .5); } }
+@keyframes ally-gold { from { scale: 1; } to { scale: 1.1; } }
+@keyframes ally-no { 25% { translate: -3px 0; } 75% { translate: 3px 0; } }
+@keyframes ally-new { 40% { scale: 1.08; rotate: -9deg; } 70% { rotate: 9deg; } }
+
+/* On a desk: over the tray, left of the swap button, with its key. */
+@media (pointer: fine) and (min-width: 901px) and (min-height: 521px) {
+  #app #hud .ally-call { width: 58px; height: 58px; right: 78px; bottom: calc(100% + 12px); }
+  #app #hud .ally-call > i { font-size: 29px; }
+  #app #hud .ally-call > kbd:not(:empty) { display: block; position: absolute; top: -7px; right: -7px; left: auto; bottom: auto; min-width: 18px; padding: 0 4px; box-sizing: border-box; border-radius: 7px; background: var(--plum, #3a2433); border: 1.5px solid var(--cream, #fff6e0); color: var(--cream, #fff6e0); font: 900 11px/16px var(--font); text-align: center; }
+}
+/* Touch: over the paw, between the crown skill and the swap button; beside Jump when the phone lies on its side, where the picked-up things are listed over the paw. */
+@media (pointer: coarse), (max-width: 900px), (max-height: 520px) {
+  #app #hud .ally-call { right: calc(var(--sk) * 1.2); bottom: calc(100% + 10px); }
+  #app #hud.joystick-right .ally-call { right: auto; left: calc(var(--sk) * 1.2); }
+  body.air-combat #app #hud .ally-call { right: calc(var(--pad) / 2 + var(--sk) * .97 - 23px); bottom: calc(var(--pad) / 2 + var(--sk) * 3.27 - 23px); }
+  body.air-combat #app #hud.joystick-right .ally-call { right: auto; left: calc(var(--pad) / 2 + var(--sk) * .97 - 23px); }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  #app #hud.joystick-right .ally-call { left: calc(var(--sk) * 1.2 + 16px); }
+  body.air-combat #app #hud .ally-call { right: calc(var(--sk) * 3.36 - 14px); bottom: 0; }
+  body.air-combat #app #hud.joystick-right .ally-call { right: auto; left: calc(var(--sk) * 3.36 - 14px); }
+}
+@media (prefers-reduced-motion: reduce) { #app #hud .ally-call { animation: none !important; } }
+
+/* The Journal's list of everybody who comes. */
+.ally-list ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 6px; }
+.ally-list p { margin: 0 0 8px; }
+.ally-list li { display: flex; align-items: center; gap: 9px; margin: 0; padding: 6px 9px; border-radius: 13px; background: linear-gradient(180deg, #fff3d6, #ffe0a8); color: #3a2433; }
+.ally-list li > img, .ally-list li > i { flex: none; width: 46px; height: 46px; border-radius: 50%; background: linear-gradient(180deg, #8fe0ff, #59c93c); display: grid; place-items: center; font-style: normal; font-size: 25px; object-fit: cover; }
+.ally-list li span { display: grid; min-width: 0; }
+.ally-list li b { font-size: 14px; }
+.ally-list li small { font-size: 12px; line-height: 1.25; }
+.ally-list li.dark { background: linear-gradient(180deg, #3b4fc4, #5b3fb0); color: #fff; }
+.ally-list li.dark > i { background: #241a52; filter: brightness(0) drop-shadow(0 0 3px #b9a8ff); }
