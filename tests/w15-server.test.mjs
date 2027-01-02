@@ -42,6 +42,17 @@ test('F. houseUse needs your own cottage: an indoor pose within reach of the thi
   f.box.peer = null; await assert.rejects(f.command('houseUse', { id: 'tea' }), /Go inside your cottage first/, 'no socket, no cottage');
 });
 
+test('F2. an upgrade, a find and a dust sheet follow the same rule, and the server keeps their price and pay', async t => {
+  const f = await service(t, s => { s.bag.leather = 2; s.house = { dust: ['sofa'] }; }), sofa = activity('sofa').at;
+  const peer = { active: true, planet: 'home', room: 'public:home', visit: null, pose: { x: sofa.x, z: sofa.z, y: 0 } }; f.box.peer = peer;
+  for (const [type, id] of [['houseUpgrade', 'sofa'], ['houseClean', 'sofa'], ['houseFind', 'key']]) await assert.rejects(f.command(type, { id }), /Go inside your cottage first/);
+  f.box.peer = { ...peer, pose: { ...peer.pose, y: INDOOR_Y } }; await f.command('houseClean', { id: 'sofa' }); const r = await f.command('houseUpgrade', { id: 'sofa' });
+  assert.equal(r.result.level, 2); assert.equal(r.profile.energy, 4920); assert.equal(r.profile.bag.leather ?? 0, 0);
+  const found = await f.command('houseFind', { id: 'key' }); assert.equal(found.profile.energy, 4980); assert.deepEqual(found.profile.house, { levels: { sofa: 2 }, finds: ['key'] });
+  await assert.rejects(f.command('houseFind', { id: 'key' }));
+  f.box.peer = { ...peer, pose: { x: sofa.x + 6, z: sofa.z, y: INDOOR_Y } }; await assert.rejects(f.command('houseUpgrade', { id: 'sofa' }), /Walk up to it first/);
+});
+
 test('Server: without a game socket the client cannot send the harvest to the chest', async t => {
   const T = Date.now(), f = await service(t, p => { H.buyHelper(p); for (const i of [0, 1]) { p.plots[i].crop = 'carrot'; p.plots[i].plantedAt = T - M.CROPS.carrot.duration - 1000 - 300000; } });
   let r = await f.command('helperHarvest', { index: 0, away: true }); assert.equal(r.profile.bag.carrot, 1); assert.equal(r.profile.chest.carrot, undefined);

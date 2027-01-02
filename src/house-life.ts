@@ -12,7 +12,8 @@ import type { Entity, World } from './world.ts';
 import type { HouseSession, ActivityEntity } from './house-session.ts';
 import { TalkBag, lineFor, exchangeFor, bossLine, bossSelfLine } from './house-talk.ts';
 import type { RoomId } from './house.ts';
-import { ACTIVITIES, activity, collectionLog, cooldownLeft, decorPlacements, decorSignature, friendLabel, trophies, photos, type Activity, type UseResult } from './house-activities.ts';
+import { ACTIVITIES, activity, collectionLog, cooldownLeft, decorPlacements, decorSignature, friendLabel, ownActivity, trophies, photos, type Activity, type UseResult } from './house-activities.ts';
+import { cottage, pieceLevel } from './house-upgrades.ts';
 import { PLANETS, type BuffDef } from './content.ts';
 import * as T from 'three';
 import { activityBox } from './house-hotspots.ts';
@@ -73,9 +74,12 @@ export function initHouseLife(d: LifeDeps) {
     else f?.text(at, t(a.verb) + '!', 'callout');
     d.tone(a.id === 'bath' || a.id === 'sink' || a.id === 'tea' ? 'splash' : a.id === 'bed' ? 'rewardSmall' : 'success');
     const note = a.id === 'easel' ? t('A new painting for the craft room wall! +{n} XP', { n: Math.round(r.xp) }) : a.note ? t(a.note, { n: r.buff?.regen ?? 0 }) : t(a.verb);
+    // The plan's notes name level 1's numbers; an upgraded piece says its own.
+    if (r.buff && pieceLevel(world.state, a.id) > 1) return d.toast(`${t(a.name)}: ${buffText(r.buff)}`, a.icon);
     d.toast(r.buff ? `${note} · ${Math.round(r.buff.time / 60 * 10) / 10} ${t('min')}` : note, a.icon);
   };
   const use = async (a: Activity) => {
+    if (!d.visiting() && cottage.use?.(a.id)) return; // the dust sheet comes off first (features/cottage.ts)
     if (a.kind === 'open') {
       if (a.id === 'trophies') return trophyWall();
       if (a.id === 'books') return collectionPanel();
@@ -113,15 +117,15 @@ export function initHouseLife(d: LifeDeps) {
     const log = collectionLog(world.state);
     d.tone('pop');
     d.openDialog('house-collection', t('Collection log'), `<div class="house-log-total"><b>${log.pct}%</b><span>${t('of the encyclopaedia complete')}</span></div>`
-      + log.rows.map(r => `<div class="house-log-row"><span class="house-log-icon">${r.icon}</span><div><strong>${esc(t(r.label))}</strong><div class="house-bar"><i style="width:${r.pct}%"></i></div></div><b>${r.have}/${r.total}</b></div>`).join(''), t('STUDY'), '📚');
+      + log.rows.map(r => `<div class="house-log-row"><span class="house-log-icon">${r.icon}</span><div><strong>${esc(t(r.label))}</strong><div class="house-bar"><i style="width:${r.pct}%"></i></div></div><b>${r.have}/${r.total}</b></div>`).join('') + (d.visiting() ? '' : cottage.finds?.() ?? ''), t('STUDY'), '📚');
   };
 
   /** Trophies, photos and paintings follow the save (rebuilds the batch only when they change). */
-  const syncDecor = () => { if (view.setDecor(decorSignature(world.state), decorPlacements(world.state))) void 0; };
+  const syncDecor = () => { const s = world.state, look = cottage.look?.(s); view.setDecor(decorSignature(s) + (look?.sig ?? ''), look ? [...decorPlacements(s), ...look.list] : decorPlacements(s), look); };
 
   const project = (x: number, y: number, z: number) => { v.set(x, y, z).project(world.camera); return [(v.x + 1) / 2 * viewWidth(), (1 - v.y) / 2 * viewHeight()] as const; };
   const frame = (dt: number) => {
-    if (!house.inside) { if (!prompt.hidden) prompt.hidden = true; if (!bubble.hidden) bubble.hidden = true; view.highlight.visible = false; if (music.playing || radio.want) music.stop(); return; }
+    if (!house.inside) { cottage.near = null; if (!prompt.hidden) prompt.hidden = true; if (!bubble.hidden) bubble.hidden = true; view.highlight.visible = false; if (music.playing || radio.want) music.stop(); return; }
     if (music.playing && !d.soundOn()) music.stop(); // sound switched off in Settings
     radio.box?.tick(dt);
     if ((decorClock -= dt) <= 0) { decorClock = .5; syncDecor(); }
@@ -129,10 +133,12 @@ export function initHouseLife(d: LifeDeps) {
     if ((scan -= dt) <= 0) {
       scan = .12; near = d.blocked() ? null : nearestActivity(world.position.x, world.position.z);
       const left = near ? cooldownLeft(world.state, near.id, now()) : 0;
-      const label = near ? `${near.icon}|${t(near.verb)}|${left > 0 ? mmss(left) : ''}|${near.id === 'radio' && music.playing ? 1 : 0}` : '';
+      const own = near && ownActivity(world.state, near.id), cover = near && !d.visiting() ? cottage.verb?.(near.id) : null;
+      cottage.near = near && !d.visiting() ? near.id : null;
+      const label = near ? `${near.icon}|${cover ?? t(near.verb)}|${own?.buff ? buffText(own.buff) : ''}|${left > 0 ? mmss(left) : ''}|${near.id === 'radio' && music.playing ? 1 : 0}` : '';
       if (label !== shown) {
         shown = label; prompt.hidden = !near;
-        if (near) { prompt.innerHTML = `<span class="hp-icon">${near.icon}</span><span class="hp-text"><span class="hp-verb">${esc(near.id === 'radio' && music.playing ? t('Stop music') : t(near.verb))}</span>${left > 0 ? `<small>⏳ ${mmss(left)}</small>` : near.buff ? `<small>${esc(buffText(near.buff))}</small>` : ''}</span>`; prompt.classList.toggle('cooling', left > 0); prompt.setAttribute('aria-label', t(near.verb)); }
+        if (near) { prompt.innerHTML = `<span class="hp-icon">${cover ? '🧹' : near.icon}</span><span class="hp-text"><span class="hp-verb">${esc(cover ?? (near.id === 'radio' && music.playing ? t('Stop music') : t(near.verb)))}</span>${left > 0 ? `<small>⏳ ${mmss(left)}</small>` : own?.buff && !cover ? `<small>${esc(buffText(own.buff))}</small>` : ''}</span>`; prompt.classList.toggle('cooling', left > 0); prompt.setAttribute('aria-label', cover ?? t(near.verb)); }
       }
       // The ring goes round the thing itself (its footprint), not the spot where you stand to use it.
       view.placeRing(view.highlight, near ? activityBox(near.id) ?? { x0: near.at.x - .5, x1: near.at.x + .5, z0: near.at.z - .5, z1: near.at.z + .5 } : null);

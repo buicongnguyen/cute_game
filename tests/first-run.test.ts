@@ -21,8 +21,8 @@ const KILL_STEP = STORY_STEPS.findIndex(s => s.event === 'kill');
 test('a new player save carries firstRun; an older save loads without it and a saved one round-trips', () => {
   assert.equal(M.newGame().firstRun, undefined, 'model saves (bots, tests) stay plain');
   assert.deepEqual(freshStart(M.newGame()).firstRun, { beds: 4 });
-  const reset = M.newGame(); reset.level = 9; assert.ok(applyGameAction(reset, { type: 'reset', payload: {} })); assert.deepEqual(reset.firstRun, {}, 'a reset starts a new adventure with the help');
-  assert.match(readFileSync(new URL('../server/server.mjs', import.meta.url), 'utf8'), /firstRun: \{\} \} \};/, 'a new account too');
+  const reset = M.newGame(); reset.level = 9; assert.ok(applyGameAction(reset, { type: 'reset', payload: {} })); assert.deepEqual(reset.firstRun, { beds: 4 }, 'a reset starts a new adventure with the help');
+  assert.match(readFileSync(new URL('../server/server.mjs', import.meta.url), 'utf8'), /profile: freshStart\(Game\.newGame\(/, 'a new account too');
   assert.equal(old().firstRun, undefined);
   const s = M.newGame(); s.firstRun = { plants: 2, fought: 1 };
   assert.deepEqual(M.parseSave(JSON.stringify(s))!.firstRun, { plants: 2, fought: 1 });

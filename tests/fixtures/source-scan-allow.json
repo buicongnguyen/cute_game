@@ -86,6 +86,7 @@
     "welcome.test.ts"
   ],
   "planned": [
+    "house-upgrades.test.ts",
     "own-names.test.ts",
     "sound-mix.test.ts"
   ]

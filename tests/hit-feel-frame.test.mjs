@@ -31,7 +31,7 @@ function frameFixture({ role = null, hitstop = 0, posed = true } = {}) {
       update(dt) { log.steps.push(dt); this.time += dt; }, hold: dt => log.holds.push(dt), syncCrops: noop, applyGraphics: noop, render() { log.renders++; },
     },
     $: () => ({ hidden: true }), autoAttack: noop, questWalk: { update: noop, holds: () => false }, updateContextWeapon: noop, updateHunting: noop, updateGuardian: noop, positionLabels: noop,
-    minimap: { frame: noop }, frameListeners: new Set([dt => log.listeners.push(dt)]), updateHud: noop, updateLabels: noop, measureHud: noop, hudFresh: false,
+    minimap: { frame: noop }, frameListeners: new Set([dt => log.listeners.push(dt)]), updateHud: noop, wakeBeds: noop, updateLabels: noop, measureHud: noop, hudFresh: false,
     save: noop, saveGraphics: noop, requestAnimationFrame: noop,
   };
   const ctx = frames.context(context);

@@ -21,7 +21,7 @@ test('who leaves the story alone gets the same beds by level', () => {
   const s = fresh(); s.level = 3; assert.equal(M.wakeGarden(s), 2); s.level = 5; assert.equal(M.wakeGarden(s), 3); assert.equal(s.plots.length, 9);
   assert.equal(bedsAwake({ level: 1, tale: { done: [] } }), 4); assert.deepEqual([...WAKE_ORDER].sort(), [0, 1, 2, 3, 4, 5, 6, 7, 8]); assert.equal(GARDEN_WAKES.at(-1)!.beds, M.newGame().plots.length);
 });
-test('saves from before keep every bed, and so does an account on the server', () => {
+test('saves and accounts from before keep every bed', () => {
   for (const firstRun of [undefined, {}, { plants: 3 }]) { const s = again({ ...M.newGame('Old'), firstRun }); assert.equal(s.plots.length, 9); assert.equal(M.sleepingBeds(s), 0); assert.equal(M.wakeGarden(s), 0); }
   for (const beds of [0, 3, 9, 99, 4.5, '4']) assert.equal(parseFirstRun({ beds })!.beds, undefined, String(beds));
 });

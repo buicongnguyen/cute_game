@@ -12,6 +12,7 @@ import { FISH, ITEMS, PLANETS, type BuffDef } from './content.ts';
 import { TITANS } from './titan-content.ts';
 import { FRIENDS, FRIEND_IDS } from './friends-state.ts';
 import { spreadActivity, type Point, type RoomId } from './house.ts';
+import { atLevel, cleanPiece, parseCare, pieceLevel, type Piece } from './house-upgrades.ts';
 
 export type ActivityId = 'sofa' | 'fire' | 'trophies' | 'radio' | 'stove' | 'tea' | 'workbench' | 'bench' | 'easel' | 'bed' | 'wardrobe' | 'mirror' | 'bath' | 'duck' | 'sink' | 'globe' | 'books' | 'diary';
 /** buff: a rule in this file; open: an existing panel (main.ts routes kind 'cook'/'craft'/'travel'); fun: sound and sparkle only. */
@@ -63,14 +64,17 @@ const ACTIVITIES_PLAN: Activity[] = [
 export const ACTIVITIES: Activity[] = ACTIVITIES_PLAN.map(a => ({ ...a, at: spreadActivity(a.at) }));
 export const activity = (id: string) => ACTIVITIES.find(a => a.id === id);
 
-export interface HouseState { used?: Partial<Record<ActivityId, number>>; paintings?: number }
+/** `levels` (2 to 5; level 1 is not written), `finds` and `dust`: house-upgrades.ts. */
+export interface HouseState { used?: Partial<Record<ActivityId, number>>; paintings?: number; levels?: Partial<Record<Piece, number>>; finds?: string[]; dust?: Piece[] }
 type WithHouse = Game.SaveState & { house?: HouseState };
 /** The house's saved part; older saves have none. */
 export function houseOf(s: Game.SaveState): HouseState { return (s as WithHouse).house ?? {}; }
 export const MAX_PAINTINGS = 4;
+/** An activity as the save's piece does it now (house-upgrades.ts); at level 1 the plan's own entry. */
+export function ownActivity(s: Game.SaveState, id: string) { const a = activity(id); return a && atLevel(a, pieceLevel(s, id)); }
 /** Milliseconds until `id` can be used again (0 = ready); never more than its cooldown, so a clock set back cannot lock it for days. */
 export function cooldownLeft(s: Game.SaveState, id: ActivityId, now = Date.now()) {
-  const a = activity(id), at = houseOf(s).used?.[id];
+  const a = ownActivity(s, id), at = houseOf(s).used?.[id];
   return a?.cooldownMin && at !== undefined ? Math.min(a.cooldownMin * 60000, Math.max(0, at + a.cooldownMin * 60000 - now)) : 0;
 }
 /** Friends at home, who make the sofa nicer. */
@@ -83,8 +87,9 @@ export interface UseResult { id: ActivityId; healed: number; buff?: BuffDef; xp:
  * not available (cooling down, away from home, or not a rule here). The sofa's regeneration grows with friends at home.
  */
 export function useActivity(s: Game.SaveState, id: string, now = Date.now()): UseResult | null {
-  const a = activity(id);
+  const a = ownActivity(s, id);
   if (!a || (a.kind !== 'buff' && a.kind !== 'paint') || s.planet !== 'home' || cooldownLeft(s, a.id, now) > 0) return null;
+  cleanPiece(s, id); // a sheet over it is no obstacle (and an older page knows none)
   const before = s.hp; let buff = a.buff;
   if (a.id === 'sofa' && buff) buff = { ...buff, regen: (buff.regen ?? 0) + Math.min(3, homeFriends(s)) };
   if (a.heal === 'full') s.hp = Game.maxHp(s); else if (a.heal) s.hp = Math.min(Game.maxHp(s), s.hp + a.heal);
@@ -102,8 +107,9 @@ export function parseHouse(raw: unknown, now = Date.now()): HouseState | undefin
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
   const v = raw as Record<string, unknown>, out: HouseState = {};
   if (v.used && typeof v.used === 'object') for (const a of ACTIVITIES) { const t = (v.used as Record<string, unknown>)[a.id]; if (typeof t === 'number' && Number.isFinite(t) && t >= 0 && t <= now + STAMP_SKEW_MS) (out.used ??= {})[a.id] = t; }
-  if (typeof v.paintings === 'number' && Number.isSafeInteger(v.paintings) && v.paintings >= 0) out.paintings = Math.min(99, v.paintings);
-  return out.used || out.paintings ? out : undefined;
+  if (typeof v.paintings === 'number' && Number.isSafeInteger(v.paintings) && v.paintings > 0) out.paintings = Math.min(99, v.paintings);
+  parseCare(v, out);
+  return Object.keys(out).length ? out : undefined;
 }
 
 /** The trophy shelf: one cup per boss beaten (newest last), at most this many shown. */

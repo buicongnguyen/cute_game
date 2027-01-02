@@ -55,6 +55,7 @@ helper-state.ts
 helper.ts
 home-care.ts
 house-activities.ts
+house-upgrades.ts
 house.ts
 i18n.ts
 insight-history.ts
@@ -99,6 +100,7 @@ tree-crops.ts
 uniform-skills.ts
 upgrades.ts
 visit-rules.ts
+warmth.ts
 weapon-forge.ts
 weapon-growth.ts
 weapon-pair.ts

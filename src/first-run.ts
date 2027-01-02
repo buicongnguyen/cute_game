@@ -17,6 +17,7 @@
  * Pure rules here (model.ts and the server use tutorialGrow); the DOM and world parts take what they need as arguments.
  */
 import { CROPS, ITEMS, STORY_STEPS } from './content.ts';
+import { DUSTY, type Piece } from './house-upgrades.ts';
 
 /** Present only on saves started after this change; missing = an older save (full HUD, no tutorial crops). */
 export interface FirstRun { /** Starting beds awake, while fewer than nine are (GARDEN_WAKES). */ beds?: number; plants?: number; fought?: 1; food?: 1; seen?: FirstSeen[] }
@@ -34,9 +35,9 @@ export const CALM_UNTIL_LEVEL = 3;
 
 interface RunSave { /** The story's record (tale-save.ts). */ tale?: { done: readonly string[] }; level: number; firstRun?: FirstRun; counters: { harvests: number; kills: number }; progression: { story: { index: number } }; bag: Record<string, number | undefined> }
 
-/** Marks a save a player is starting now (the browser's new game, a reset, a new account): it gets the first-minutes help. */
-export function freshStart<T extends { firstRun?: FirstRun; plots: unknown[] }>(s: T): T {
-  const beds = GARDEN_WAKES[0].beds; s.firstRun = { beds }; s.plots = WAKE_ORDER.slice(0, beds).map(i => s.plots[i]); return s;
+/** Marks a save a player is starting now (the browser's new game, a reset, a new account): it gets the first-minutes help, a garden that wakes up, and a cottage with a few dust sheets to pull off. */
+export function freshStart<T extends { firstRun?: FirstRun; plots: unknown[]; house?: { dust?: Piece[] } }>(s: T): T {
+  const beds = GARDEN_WAKES[0].beds; s.firstRun = { beds }; s.house = { dust: [...DUSTY] }; s.plots = WAKE_ORDER.slice(0, beds).map(i => s.plots[i]); return s;
 }
 
 // ---- A garden that wakes up: four beds, then six, then all nine ----

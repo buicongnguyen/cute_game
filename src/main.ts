@@ -21,6 +21,7 @@ import { KitLibrary, refinedAssets, sceneryKit, cropKit, fishKit, heroKit, space
 import { onArtLoaded } from './art-retry.ts';
 import { LateArtQueue } from './late-art.ts';
 import { parseHouse, activity } from './house-activities.ts';
+import { cottage } from './house-upgrades.ts';
 import { HOUSE_FILE } from './house-view.ts';
 import { initArtNote } from './art-status.ts';
 import { SpaceFlight, planRoutes, type RouteOption, type SpaceEvent } from './space.ts';
@@ -66,7 +67,7 @@ import { mountTouchButtons, cancelButtonTouches } from './touch-buttons.ts';
 import { previewGear, canTryOn, autoHeld } from './try-on.ts';
 import './quick-eat.css';
 import './hud-first.css';
-import { CALM_UNTIL_LEVEL, freshStart, tutorialPreview, calmHud, applyCalm, tendCritters, nearestCritter, type CritterWorld, welcomeCardsDue, oneGoal, chapterOneGuide, type FirstSeen } from './first-run.ts';
+import { CALM_UNTIL_LEVEL, bedsAwake, freshStart, tutorialPreview, calmHud, applyCalm, tendCritters, nearestCritter, type CritterWorld, welcomeCardsDue, oneGoal, chapterOneGuide, type FirstSeen } from './first-run.ts';
 import { foldLists } from './fold-lists.ts';
 import { CombatTimers, FishingInput, MovementControls, gameplayKey, handKey, keyboardBindings, movementKey, skillKeyIndex } from './gameplay-controls.ts';
 import {mountJoystick} from './joystick.ts';
@@ -693,8 +694,8 @@ function updatePrompt(){
   const now=performance.now(),dt=Math.min(.5,(now-promptAt)/1000),box=$('#context-prompt');promptAt=now;
   if(!started||modal){promptFocus.reset();promptKey='';if(promptShown||!box.hidden){promptShown='';clearTimeout(promptHide);box.hidden=true;box.classList.remove('leaving');}placeFocusRing(null);attackFace('','');return;}
   const e=promptFocus.step(dt,world.nearest()??null,promptReach,promptGap);let key='',icon='',text='';
-  if(e){const plot=e.kind==='plot'?world.state.plots[e.index!]:undefined,aid=(e as Entity&{activity?:string}).activity,act=aid?activity(aid):undefined; // house things carry their own verb (house-activities.ts)
-    const l=promptLabel(e,{plot:e.kind!=='plot'?undefined:!plot?.crop?'empty':M.cropProgress(plot)===1?'ripe':'growing',ready:e.kind==='animal'&&M.readyAnimals(state).some(a=>a.uid===e.animalUid),verb:act?{icon:act.icon,text:act.verb}:undefined});
+  if(e){const plot=e.kind==='plot'?world.state.plots[e.index!]:undefined,aid=(e as Entity&{activity?:string}).activity,act=aid?activity(aid):undefined,cover=act&&!visiting?cottage.verb?.(act.id):null; // house things carry their own verb (house-activities.ts)
+    const l=promptLabel(e,{plot:e.kind!=='plot'?undefined:!plot?.crop?'empty':M.cropProgress(plot)===1?'ripe':'growing',ready:e.kind==='animal'&&M.readyAnimals(state).some(a=>a.uid===e.animalUid),verb:act?{icon:cover?'🧹':act.icon,text:cover??act.verb}:undefined});
     icon=l.icon;text=t(l.text,{name:t(e.name)});key=icon+'|'+text;}
   promptKey=key;
   // Attack shows the thing's icon while a fresh press would use it. On a touch screen where the Attack button is shown, the big
@@ -869,10 +870,11 @@ function harvestBurst(index:number,crop:M.CropId,source:GainSource='own',by?:{x:
   setTimeout(()=>{if(world.root!==startedIn)return;gainStat('xp',xp);tone('pop');},HARVEST.xpDelay*1000); // as the motes land
 }
 /** The story wakes the sleeping beds of a new garden (model.ts wakeGarden): seen, so only at home, with no window or film in front. */
-function wakeBeds(){
-  if(!state.firstRun?.beds||!started||visiting||state.planet!=='home'||uiBlocked()||document.body.classList.contains('in-film'))return;
-  const n=M.wakeGarden(state);if(!n)return;world.syncCrops();for(let i=state.plots.length-n;i<state.plots.length;i++)plantBurst(i);
-  tone('plant');toast(t('{n} garden beds woke up! More room to grow.',{n}),'🌱');save();
+let waking=false;
+async function wakeBeds(){
+  if(waking||!state.firstRun?.beds||state.firstRun.beds>=bedsAwake(state)||!started||visiting||state.planet!=='home'||uiBlocked()||document.body.classList.contains('in-film'))return;
+  waking=true;const n=await perform<number>('wakeGarden',{},{quiet:true});setTimeout(()=>{waking=false;},n?0:5000);if(!n||state.planet!=='home')return;world.syncCrops();for(let i=state.plots.length-n;i<state.plots.length;i++)plantBurst(i);
+  tone('plant');toast(t('{n} garden beds woke up! More room to grow.',{n}),'🌱');
 }
 function plantBurst(index:number,source:GainSource='own'){if(!gainShows(source))return;const e=world.entities.find(x=>x.kind==='plot'&&x.index===index);if(e)world.fx?.burst({x:e.x,z:e.z},{n:6,color:['#8a5a3a','#6a3f2a'],size:.1,speed:2,up:3,y:.25});}
 /** Ripe tap: harvest every ripe bed in the garden (the user's rule; the reference stops at 5 m), nearest first, 140 ms apart, then one summary toast. */
@@ -2431,7 +2433,7 @@ app.addEventListener('click',async event=>{
     case 'cook-dish':if(await perform('cookDish',{id})){tone('success');toast(`${t(M.ITEMS[id].name)} is ready. Enjoy!`,M.ITEMS[id].icon);cooking();}break;case 'camera-view':setCameraPitch(button.dataset.kind??'classic');saveCameraPitch();world.resize();settings();break;case 'graphics':graphics.choose(button.dataset.kind as QualitySetting);world.applyGraphics(graphics.profile,graphics.ratio);saveGraphics(graphics);await perform('settings',{settings:{lowGraphics:graphics.level==='low'}});settings();break;
     case 'zoom-in':case 'zoom-out':world.zoom=clampZoom(Math.round((world.zoom+(action==='zoom-in'?-ZOOM.button:ZOOM.button))*100)/100,'wheel');world.resize();$('#zoom-value').textContent=t(`${Math.round(world.zoom*100)}%`);break;
     case 'reset-confirm':openDialog('reset','Begin a brand-new story?',`<p class="intro">This replaces your ${persistence?'online account adventure':'offline adventure in this browser'}, including your garden, items, and levels.</p><div class="button-row"><button class="soft-button" data-action="settings">Keep my adventure</button><button class="primary danger-button" data-action="reset">Start fresh</button></div>`,'A FRESH START');break;
-    case 'reset':{const offline=!actionHandler;if(!await perform('reset'))break;if(offline){neighbours.reset();freshStart(state);}state=structuredClone(state);world.state=state;rebuildHomePresentation('home');world.refreshPlayer();resetCombat();selectedItem=null;setGuideOff(false);save();closeDialog();if(welcomeCardsDue(state))welcomeCards.show();updateHud();toast('Every adventure starts with a little seed.','🌱');break;} // the new story's welcome cards at once, not on the next reload (Pepper comes with the first harvest)
+    case 'reset':{const offline=!actionHandler;if(!await perform('reset'))break;if(offline)neighbours.reset();state=structuredClone(state);world.state=state;rebuildHomePresentation('home');world.refreshPlayer();resetCombat();selectedItem=null;setGuideOff(false);save();closeDialog();if(welcomeCardsDue(state))welcomeCards.show();updateHud();toast('Every adventure starts with a little seed.','🌱');break;} // the new story's welcome cards at once, not on the next reload (Pepper comes with the first harvest)
   }
 });
 $('#dialog-layer').addEventListener('click',e=>{if(e.target===$('#dialog-layer'))closeDialog();});
@@ -2518,7 +2520,7 @@ function frame(now:number){
   const graphicsChange=graphics.sample(realDt,started&&!document.hidden&&!uiBlocked()&&performance.now()>settledAt);if(graphicsChange)world.applyGraphics(graphics.profile,graphics.ratio);if(graphics.takeSave())saveGraphics(graphics);
   world.render();positionLabels();minimap.frame(realDt);fx?.updateText(realDt,viewWidth(),viewHeight());
   for(const listener of frameListeners)listener(dt);
-  if(uiElapsed>.12){uiElapsed=0;wakeBeds();world.syncCrops();updateHud();updateLabels();if(modal==='plot'||modal==='plant'){const p=state.plots[activePlot],seen=p?`${activePlot}|${p.crop??''}|${p.generation??''}|${state.plots.filter(q=>!q.crop).length}|${autoPlantRow(state,activePlot)}`:'';if(plotSeen&&seen&&seen!==plotSeen)refreshPlot();plotSeen=seen;}else plotSeen='';if(modal==='plot'){const p=state.plots[activePlot];if(p?.crop&&$('#grow-fill')){$('#grow-fill').style.width=`${M.cropProgress(p)*100}%`;$('#grow-time').textContent=t(growText(p));ripeHarvestButton(p);}}if(modal==='pen'){if(penSignature(state)!==penShown)penDialog();else tickPen($('#dialog-body'),state);}
+  if(uiElapsed>.12){uiElapsed=0;void wakeBeds();world.syncCrops();updateHud();updateLabels();if(modal==='plot'||modal==='plant'){const p=state.plots[activePlot],seen=p?`${activePlot}|${p.crop??''}|${p.generation??''}|${state.plots.filter(q=>!q.crop).length}|${autoPlantRow(state,activePlot)}`:'';if(plotSeen&&seen&&seen!==plotSeen)refreshPlot();plotSeen=seen;}else plotSeen='';if(modal==='plot'){const p=state.plots[activePlot];if(p?.crop&&$('#grow-fill')){$('#grow-fill').style.width=`${M.cropProgress(p)*100}%`;$('#grow-time').textContent=t(growText(p));ripeHarvestButton(p);}}if(modal==='pen'){if(penSignature(state)!==penShown)penDialog();else tickPen($('#dialog-body'),state);}
     // Helpers keep working while the market, chest or kitchen is open: redraw it when the bag or chest changes, so no row offers what is gone.
     if(modal==='sell'||modal==='chest'||modal==='cook'){const k=stockKey();if(stockShown&&k!==stockShown){if(modal==='sell')market();else if(modal==='chest')storage();else cooking();}stockShown=k;}else stockShown='';}
   if(elapsed>8){elapsed=0;if(started)save();}requestAnimationFrame(frame);
