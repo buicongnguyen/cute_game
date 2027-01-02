@@ -7,8 +7,8 @@
 #app #hud .talk-face { position: relative; width: 52px; height: 52px; border-radius: 14px; overflow: hidden; background: linear-gradient(180deg, #ffd98a, #ff9f5a); display: grid; place-items: center; align-self: start; }
 #app #hud .talk-face i { font-style: normal; font-size: 28px; line-height: 1; }
 #app #hud .talk-face img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; background: linear-gradient(180deg, #ffd98a, #ff9f5a); }
-#app #hud .talk-bar:not(.tight) .talk-face:not(.plain) { width: 84px; height: 84px; margin-top: -28px; border: 3px solid #fff; border-radius: 22px; box-shadow: 0 0 0 3px #ffb347, 0 5px 10px rgba(58, 36, 51, .35); }
-#app #hud .talk-bar.in .talk-face img { animation: talk-face .3s cubic-bezier(.2, 1.5, .4, 1); transform-origin: 50% 100%; }
+#app #hud .talk-bar:not(.tight) .talk-face:not(.plain) { width: 84px; height: 84px; margin-top: -28px; border: 3px solid #fff; border-radius: 22px; box-shadow: 0 0 0 3px #ffb347; }
+#app #hud .talk-bar.in .talk-face img { animation: talk-face .25s ease-out; transform-origin: bottom; }
 @keyframes talk-face { from { scale: .8 .7; } }
 #app #hud .talk-words { display: grid; gap: 1px; min-width: 0; }
 #app #hud .talk-name { font-size: 13px; font-weight: 900; color: #c2410c; line-height: 1.2; }

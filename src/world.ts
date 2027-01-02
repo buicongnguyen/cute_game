@@ -863,7 +863,7 @@ export class World {
     const disguise=gear.disguise?M.DISGUISES[gear.disguise]:undefined,id=gear.disguise??'';
     const kitDisguise=!!id&&!!this.kitFor(id)&&heroKit.ready;
     // A body style downloads on first use; the default explorer stands in until it arrives.
-    const combo=own?DEFAULT_LOOK:toLook(look)??DEFAULT_LOOK,styled=own?personKit(...own):heroKitFor(combo);if(styled!==heroKit&&!styled.requested)if(this.farOff)this.plain=true;else void styled.load().then(()=>{if(styled.ready)this.refreshAvatars();});
+    const combo=own?DEFAULT_LOOK:toLook(look)??DEFAULT_LOOK,styled=own?personKit(...own):heroKitFor(combo);if(styled!==heroKit&&!styled.requested&&!(own&&this.peopleLater))if(this.farOff)this.plain=true;else void styled.load().then(()=>{if(styled.ready)this.refreshAvatars();});
     const base=styled.ready&&heroKit.ready?styled:heroKit,tint=disguise&&!kitDisguise?disguise.color:color,c=base.instance(tint)??this.chibi(tint);
     c.userData.look=base===heroKit?DEFAULT_LOOK:combo;const fit=fitOf(combo);if(base!==heroKit&&Object.keys(fit).length)c.userData.fit=fit;
     // The sprout pokes through hats and most costumes; the fairy crown and hero mask leave it showing.
@@ -1180,6 +1180,8 @@ export class World {
   }
   /** Someone beyond the view wears stand-ins, and no costume file is fetched for them, until they or the explorer come near (`plain`: something was left out). */
   private farOff=false;private plain=false;
+  /** Before Start the villagers wear stand-ins: their file is not part of the start download (friend-crew.ts asks for it). */
+  peopleLater=true;
   /** The ground in view from the camera target: east and west, north, south. */ private viewEdges=[40,-40,40];
   /** More than 14 m (two seconds' walk and a half) outside the ground in view. */
   private outOfSight(p:{x:number;z:number}){const [x,n,s]=this.viewEdges??[40,-40,40],dz=p.z-this.position.z;return Math.abs(p.x-this.position.x)>x+14||dz<n-14||dz>s+14;}

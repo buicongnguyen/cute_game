@@ -27,6 +27,7 @@ export const LAZY_HOMES = [
   ['features-story', /^src\/story\//],
   ['features-land', /^src\/land\//],
   ['features-practice', /^src\/practice\//],
+  ['features-guardians', /^src\/signature-world\.ts$/],
   ['features-looks', /^src\/(skill-visuals|own-looks)\.ts$/],
   ['features', /^src\/(features\.ts$|features\/)/],
 ];

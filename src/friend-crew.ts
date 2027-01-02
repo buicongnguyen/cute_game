@@ -1,6 +1,6 @@
 import * as T from 'three';
 import * as M from './model.ts';
-import { cageKit, heroKit, wearKit, weaponKit, petKit } from './assets.ts';
+import { cageKit, heroKit, wearKit, weaponKit, petKit, personKit } from './assets.ts';
 import { buildFriend, friendModel, friendSignature, poseFriend, FRIEND_SCALE, type FriendPose } from './friend-view.ts';
 import { CAGES, FRIENDS, FRIEND_IDS, canChangeOutfit, cageState, friendsOf, inVillage, nextFriendTask, resting, friendStage, friendHeight, type CageState, type Friend, type FriendId, type FriendTask, type WorkResult } from './friends.ts';
 import type { World, Entity, Enemy } from './world.ts';
@@ -95,7 +95,7 @@ export class FriendCrew {
   private kitSig() { return `${heroKit.ready}${wearKit.ready}${weaponKit.ready}${petKit.ready}`; }
 
   // ---- Cages ----
-  private cageSignature() { const s = this.host.world.state; return FRIEND_IDS.map(id => cageState(s, id)).join() + cageKit.ready + this.kitSig(); }
+  private cageSignature() { const s = this.host.world.state; return FRIEND_IDS.map(id => cageState(s, id) + +personKit(id).ready).join() + cageKit.ready + this.kitSig(); }
   private buildCages() {
     const w = this.host.world, s = w.state;
     for (const c of this.cages.values()) { dropTree(c.group); if (c.door && !c.door.parent) dropTree(c.door); w.entities = w.entities.filter(e => e !== c.entity); }
@@ -207,6 +207,7 @@ export class FriendCrew {
     this.dt = dt;
     const w = this.host.world, s = w.state, own = this.host.own(), visiting = this.host.visiting(), mine = s === own && !visiting;
     this.group.visible = !this.host.flying();
+    if (w.peopleLater && this.host.started()) { w.peopleLater = false; this.cageSig = ''; for (const a of this.actors.values()) a.sig = ''; } // now their own bodies may come
     if (!this.host.flying()) this.updateCages(dt);
     const friends = friendsOf(s), now = Date.now();
     for (const [id, a] of this.actors) if (!friends.some(f => f.id === id)) { dropTree(a.root); this.setEntity(a, false); this.actors.delete(id); }

@@ -29,6 +29,7 @@ const CHUNK_NAMES: Array<[string, RegExp]> = [
   ['features-stage', /\/src\/story\/stage\.ts$/], // the story's cast, book and films, asked for by the story
   ['features-land', /\/src\/land\/play\.ts$/], // the player's own land, asked for by the features chunk (src/features/land.ts)
   ['features-practice', /\/src\/practice\/play\.ts$/], // the Practice Yard, asked for by the features chunk (src/features/practice.ts)
+  ['features-guardians', /\/src\/signature-world\.ts$/], // the home guardians' own attacks, asked for by the features chunk (src/features/signatures.ts)
   ['features-looks', /\/src\/skill-visuals\.ts$/], // how the costume skills look, asked for by the world once it stands (src/disguise-fx.ts)
   ['features-audio', /\/src\/features-audio\.ts$/], // the audio features, asked for by the features chunk once it has mounted
 ];
@@ -39,6 +40,7 @@ export function chunkName(chunk: Pick<PreRenderedChunk, 'isEntry' | 'name' | 'mo
 }
 /** Game modules the Vietnamese pack (src/locales) imports at run time, besides help-topics.ts. Checked by tests/build-await-cycle.test.mjs. */
 const PACK_TABLES = ['boss-pet-content.ts', 'ctf-content.ts', 'dungeon-content.ts'];
+const RULES = /\/src\/(combat|five-rules|guard-dog|home-care|moves|pet-card|pet-surge|power-rules|settings-extras|skill-info)\.ts$/;
 /** Chunks pinned by hand: three.js on its own (it changes least), and the guide's text, fetched when it first opens. */
 export function manualChunk(id: string) {
   const path = id.replace(/\\/g, '/');
@@ -52,6 +54,8 @@ export function manualChunk(id: string) {
   // Rollup from folding the chunk into another. `npm run perf:bytes` reads the chunk map (below) and fails if this stops being true.
   if (path.includes('/node_modules/three/build/')) return 'three';
   if (path.endsWith('/src/help-topics.ts')) return 'help';
+  // The rules only the page itself uses go with the rest of the rules: by itself Rollup makes two chunks of them, one more request at start.
+  if (RULES.test(path)) return 'rules';
   // The content tables the Vietnamese pack reads its English names from. i18n.ts awaits the pack at start (top-level await), so the
   // pack must never import the chunk that holds i18n.ts, or the two wait on each other and the page stays blank. These tables
   // import nothing at run time; tests/build-await-cycle.test.mjs fails the build check if a locale file reaches further.

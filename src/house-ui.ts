@@ -101,6 +101,7 @@ export function initHouse(d: HouseDeps) {
     transition(() => { house.leave(); doorOpen = 1; sync(); });
   };
   /** A swinging door in front of the cottage's painted one (the cottage model is one baked piece). */
+  let played = 0;
   const ensureOutdoorDoor = () => {
     if (house.inside || world.interior) return; // indoors the entity list is the interior's: keep the door we have
     const home = world.planet === 'home' ? world.entities.find(e => e.kind === 'home') : null;
@@ -108,7 +109,7 @@ export function initHouse(d: HouseDeps) {
     if (outdoorDoor) { dropTree(outdoorDoor); outdoorDoor = null; } // the cottage was rebuilt or left behind: free the old door
     if (!home) return;
     const parts = houseKit.ready ? ['doorway', 'door'].map(n => houseKit.parts(n) ?? []) : null;
-    if (!parts) { void houseKit.load(); return; }
+    if (!parts) { if (played > 20) void houseKit.load(); return; } // the rooms are a big file: after the first rush of downloads (or when somebody steps in, enter())
     const group = new T.Group(); group.name = 'cottage-door';
     const z = 2.585, piece = (list: typeof parts[number]) => { const g = mergeGeometries(list.map(p => { const geo = (p.geometry.index ? p.geometry.toNonIndexed() : p.geometry.clone()); for (const k of Object.keys(geo.attributes)) if (k !== 'position' && k !== 'normal') geo.deleteAttribute(k); geo.applyMatrix4(p.matrix); const c = (p.material as T.MeshToonMaterial).color, n = geo.getAttribute('position').count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) a.set([c.r, c.g, c.b], i * 3); geo.setAttribute('color', new T.BufferAttribute(a, 3)); return geo; }), false); return g ? new T.Mesh(g, toonMaterial({ color: '#ffffff', vertexColors: true })) : null; };
     const dark = piece(parts[0]); if (dark) { dark.position.set(0, .36, z); group.add(dark); }
@@ -140,7 +141,7 @@ export function initHouse(d: HouseDeps) {
   };
   const frame = (dt: number) => {
     if ((hoverScan -= dt) <= 0) { hoverScan = .05; const e = house.inside && mouse && !d.blocked() && !pending ? house.pick(mouse.x, mouse.y) : null; if (e || hovered) hover(e); }
-    if (!d.started()) return;
+    if (!d.started()) return; played += dt;
     if (!resumed) { resumed = true; if (remembered() && !d.visiting() && world.planet === 'home') enter(true); }
     // Any change: a world rebuild (travel, visit, reset, the globe's flight) drops the interior without leave(), so a
     // check of house.inside alone never saw it and the indoor HUD stayed on.
