@@ -1,6 +1,31 @@
 {
   "news": [
     {
+      "id": "2027-01-02-practice",
+      "date": "2027-01-02",
+      "icon": "🏋️",
+      "title": {
+        "en": "A Practice Yard, and friends with faces of their own",
+        "vi": "Sân Tập mới, và những người bạn có gương mặt riêng"
+      },
+      "items": {
+        "en": [
+          "🏋️ The Practice Yard is open outside the north gate. Do push-ups, squats, high knees and jumping jacks to raise your fighting skills: press a button on the beat, or move in front of your camera. The picture never leaves your device.",
+          "😊 Pepper, Sprout and Barley have bodies, clothes and faces of their own. They walk up to you, and you can see how they feel.",
+          "👑 The four guardians at home each have an attack of their own. Step aside, and they are stuck, dizzy or flat on their belly: your chance!",
+          "🏠 The cottage grows with you: better furniture, and eight small secrets to find.",
+          "🌱 A new garden starts with four beds and soon wakes up to nine. Your own beds stay as they are. And no creature sinks into the ground any more."
+        ],
+        "vi": [
+          "🏋️ Sân Tập đã mở cửa ngay ngoài cổng bắc. Hãy hít đất, đứng lên ngồi xuống, chạy nâng gối và bật nhảy dang tay để tăng kỹ năng chiến đấu: bấm nút đúng nhịp, hoặc tập trước camera. Hình ảnh không bao giờ rời khỏi máy của bạn.",
+          "😊 Hạt Tiêu, Mầm Non và Lúa Mạch nay có dáng người, quần áo và gương mặt riêng. Họ bước tới nói chuyện với bạn, và bạn thấy được họ đang vui hay lo.",
+          "👑 Bốn kẻ canh giữ ở nhà, mỗi con có một đòn riêng. Né sang một bên là chúng bị mắc kẹt, chóng mặt hoặc nằm bẹp: cơ hội của bạn đấy!",
+          "🏠 Ngôi nhà lớn lên cùng bạn: đồ đạc tốt hơn, và tám bí mật nhỏ đang chờ bạn tìm.",
+          "🌱 Khu vườn mới bắt đầu với bốn luống và sớm có đủ chín luống. Các luống bạn đang có vẫn giữ nguyên. Và không còn quái vật nào bị lún xuống đất nữa."
+        ]
+      }
+    },
+    {
       "id": "2026-12-28-costumes",
       "date": "2026-12-28",
       "icon": "🎭",

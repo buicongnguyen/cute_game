@@ -563,6 +563,12 @@ The village landmark (it stands where the old well's dialog is opened), the keep
 - The material `Land cloth` is white here and gets the explorer's colour in the game; `Mushroom spots` are the posts, `Hand gold` the knobs and every second flag. `src/land/ground.ts` merges flags, board and flowers of one land into one mesh.
 - 112 KB after compression, 54 KB after gzip. Preview: `land.webp`.
 
+## People (`people.py`, `sculpt_people.py` → `people.glb`, and the heads of `hero*.glb`)
+
+- `pepper`, `sprout`, `clover` (Barley): each has the explorer's parts at the explorer's pivots (`hero_spec.py`): `head`, `body`, two arms with a `hand-` empty, two legs. Under `head` lie `head-leaf` (what gives way to a hat: the chef's hat, the two leaves, the straw hat) and one child for each face, `mood-calm`, `mood-worry`, `mood-joy`; the game keeps one.
+- About 3,900 triangles a person with all three faces, 100 KB for the file after compression.
+- A head must fit every hat: no hair above the hat line, nothing wider than the head's envelope in `hero_spec.py`. Draw them all with the game's own renderer before a release.
+
 ## Practice yard (`build_yard.py` → `yard.glb`)
 
 - `yard_gate` (858 triangles): an entrance with a barbell of two pumpkins for a sign. `yard_mat` (270): a round mat whose cushion is `Land cloth` and takes the colour of its exercise; the game shows it at half height (`MAT` in `src/practice/play.ts`), so that feet stand on it and not in it. `yard_dummy` (894), `yard_sack` (523) and `yard_rack` (884): scenery.

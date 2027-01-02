@@ -875,6 +875,8 @@ export class World {
       if(gear.outfit&&!this.wearKit(c,gear.outfit,'body'))this.simpleOutfit(c,gear.outfit);
       if(gear.boots&&!this.wearKit(c,gear.boots,'body'))for(const x of [-.18,.18])c.add(box(gear.boots.includes('flipper')?'#66a9d6':'#b88c73',.27,.23,gear.boots.includes('flipper')?.6:.34,x,.17,.1));
     }
+    // An apron or a skirt stands out from the body: under other clothes it is pulled in, or it would show through them.
+    if((id?kitDisguise:gear.outfit)&&(own?own[0]==='pepper':base!==heroKit&&/^(girl|woman)/.test(combo)))for(const o of c.getObjectByName('body')?.children??[])if(!o.name.includes('@'))o.scale.set(.86,1,own?.78:.86);
     if(kitDisguise){this.wearKit(c,id,'body');
       // A costume's own hand prop (the dawn star dancer's wand) gives way to a weapon that is equipped.
       if(gear.weapon)for(const own of [...(c.getObjectByName('hand-right')?.children??[])])own.removeFromParent();}

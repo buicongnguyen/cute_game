@@ -152,6 +152,43 @@ The 60 creatures of the ten planets, the nine titans and the Vault's fifteen are
 
 Next, not built: beds and buildings on the land, and new seeds further out when a guardian is calm.
 
+## People
+
+Pepper, Sprout and Barley were recoloured explorers; now each has a body, clothes and three faces of their own, and the explorer's four heads were sculpted anew.
+
+- **Bodies.** `art/blender/kit/people.py` says what each looks like, `sculpt_people.py` melts it together. `people.glb` holds the explorer's tree of parts three times, so poses, hats and outfits fit as on the explorer. A friend the player has dressed up at the mirror keeps that look.
+- **Faces.** `mood-calm`, `mood-worry` and `mood-joy` lie in the file; `personKit(who, mood)` bakes one of them into the head. `src/story/moods.ts` says how a friend feels in each scene, and by line where the mood turns.
+- **Telling.** While a friend's words are on the talk bar (`world.story.speaker`), the friend comes up to the explorer at home, both turn to each other, and it talks with its hands (`tell` in `friend-crew.ts`).
+- **Under other clothes** an apron or a skirt is pulled in (`avatar` in `world.ts`), or it would show through.
+
+## The first garden
+
+A new game starts with four beds, so that the first minute has one clear job. The first harvest wakes the next two, and the saved fence the last three: nine, as before. Every older save keeps all of its beds.
+
+## The cottage
+
+`src/house-upgrades.ts` has the rules, `src/features/cottage.ts` the words and the card. Seven pieces of furniture have five levels; a level makes a rest a little stronger, longer or sooner ready. Eight small secrets of the people who lived here are found one after the other. In a new game five pieces wait under a dust sheet; using one uncovers it.
+
+## The guardians' own attacks
+
+Each home guardian has one attack nobody else has, and it is open for a moment afterwards: the Treant's roots (then it is stuck), King Bear's headlong run (dizzy when it misses), the Crocodile King's dive (belly flop) and the Mushroom King's three bounces (squashed). Names, times and marks are in `src/signature-rules.ts`, the run of an attack in `signature-attacks.ts` (page and server step the same one), the looks in `signature-world.ts`. Until they have loaded, a guardian uses the shared attack they replace. `promo/fight-sim.mts` compares the damage: no fight may get harder.
+
+## The Practice Yard
+
+Outside the north gate. Four exercises, one for each skill; whoever would rather spend energy can still raise a skill in the old way.
+
+| Exercise | Trains |
+|---|---|
+| Jumping jacks | Petal Gale |
+| High knees | Breeze Step |
+| Squats | Root Quake |
+| Push-ups | The weapon's special |
+
+- **A round** is twenty beats: a ring closes, a press on the beat (button, Space or a game pad) makes the explorer do the exercise. Nothing is lost by a miss.
+- **With the camera** the player does the exercise, and a movement where the bubbles are is the press. `src/practice/motion.ts` compares small pictures (48 x 36) on the device; nothing is stored or sent, and the camera stops with the round. Without a camera the round goes on with the button.
+- **What it pays** is in `src/practice-rules.ts`, for page and server: points into the skill's bar (20, 50, 100, 180, 280 for the levels 1 to 5), double for the first three rounds of a day, and warm muscles (+10% attack for three minutes).
+- **Loading.** `src/practice/` is a chunk of its own, asked for 15 seconds after Start or on the way out of the village; `yard.glb` has 46 KB.
+
 ## Phases
 
 | Phase | Result |

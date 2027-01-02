@@ -16,6 +16,8 @@ Built with Blender by headless generators (5.2.5 LTS since 2026-11-27; earlier m
 - `blender/kit/build_wilds.py`: the home wilds pieces: swamp tree, log, toadstools, red rock, dead tree, dry bush, crystals, fern and reeds.
 - `blender/kit/build_places_west.py`: the road to Sprout's Hollow: bridge, heart tree, two hedges, tent, campfire with a separate flame, lantern post, signpost, log gate and stump seat.
 - `blender/kit/build_ember.py`: the stone hand with its cold and lit coal, the friend lamp, and the feast table, bench, soup and cake.
+- `blender/kit/people.py`, `sculpt_people.py`: the three villagers with three faces each, and the heads of the explorer's four bodies.
+- `blender/kit/build_yard.py`: the Practice Yard: gate, mat, straw dummy, punching sack and a rack of garden weights.
 - `blender/kit/build_places_land.py`: canyon cliffs, arch, cart, bear den and shell; swamp boardwalk, lily and totem; giant mushrooms and a stepping stone.
 - `blender/kit/build_worlds_bright.py`: candy, toy, cloud, jungle and ocean scenery.
 - `blender/kit/build_worlds_harsh.py`: ice, lava and night-world scenery.
@@ -59,6 +61,8 @@ Built with Blender by headless generators (5.2.5 LTS since 2026-11-27; earlier m
 | `places-west.glb` | Eleven pieces for the road to Sprout's Hollow and the places along it | 125–1,616 each | 60 KB |
 | `ember.glb` | Nine pieces: the stone hand, its coal, the friend lamp and the feast | 50–1,656 each | 44 KB |
 | `places-land.glb` | Thirteen pieces for the canyon, swamp and meadow places | 57–1,174 each | 73 KB |
+| `people.glb` | Pepper, Sprout and Barley, with three faces each | about 3,900 each | 100 KB |
+| `yard.glb` | Five pieces for the Practice Yard | 270–894 each | 46 KB |
 | `worlds-bright.glb` | Lollipop tree, candy cane, gumdrops, donut, cupcake, toy blocks, toy ball, cloud tree, sky rock, jungle tree, palm, coral | 150–435 each | 51 KB |
 | `worlds-harsh.glb` | Snowy pine, ice spire, snow rock, snowman, lava rock, obsidian, ash tree, small volcano, night tree | 105–416 each | 37 KB |
 
