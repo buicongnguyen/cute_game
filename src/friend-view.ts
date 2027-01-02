@@ -109,8 +109,14 @@ export function friendWear(f: Pick<Friend, 'id' | 'gear' | 'look'>): Friend['gea
 export const friendModel = (f: Friend, look = friendLook(f), mood: Mood = 'calm') => buildFriend(f.id, friendWear({ ...f, look }), friendStage(f), look, mood);
 /** What friendModel depends on, for rebuild checks: gear, stage, look and whether the look's body file has arrived. */
 export const friendSignature = (f: Friend, look = friendLook(f)) => JSON.stringify(f.gear) + friendStage(f) + look + ((isThemselves(look) ? personKit(f.id) : heroKitFor(look)).ready ? 1 : 0);
+/** A friend with this face, for its portrait; null while that face is still on its way (asked for here, so the next try has it). */
+export function friendFace(f: Friend, mood: Mood = 'calm'): T.Group | null {
+  if (!friendSignature(f).endsWith('1')) return null;
+  if (isThemselves(friendLook(f))) { const kit = personKit(f.id, mood); if (!kit.ready) { if (!kit.requested) void kit.load(); return null; } }
+  return friendModel(f, undefined, mood);
+}
 
-export type FriendPose = 'idle' | 'walk' | 'sad' | 'harvest' | 'plant' | 'collect' | 'feed' | 'cook' | 'cheer' | 'sit';
+export type FriendPose = 'idle' | 'walk' | 'sad' | 'harvest' | 'plant' | 'collect' | 'feed' | 'cook' | 'cheer' | 'sit' | 'talk' | 'fret' | 'glad';
 /**
  * Small rigid poses on the hero's named parts (arm-left/right, leg-left/right, head) and a lean of the whole model.
  * `t` is the friend's clock in seconds. `gait` (walk-cycle.ts) swings the legs and arms over the pose while it walks and
@@ -134,6 +140,12 @@ export function poseFriend(root: T.Group, pose: FriendPose, t: number, gait?: Ga
       armR?.rotation.set(-1.1 + Math.sin(t * 6) * .25, 0, .25 + Math.cos(t * 6) * .25); armL?.rotation.set(-.9, 0, -.2); head?.rotation.set(.2 + Math.sin(t * 3) * .06, Math.sin(t * 1.5) * .2, 0); lean = .12; break;
     case 'sit': // on a bench (0.4 m), hands on the table, looking from one neighbour to the other
       legL?.rotation.set(-1.45, 0, 0); legR?.rotation.set(-1.45, 0, 0); armL?.rotation.set(-.8, 0, -.1); armR?.rotation.set(-.8 - Math.max(0, Math.sin(t * 2.2)) * .9, 0, .1); head?.rotation.set(.05, Math.sin(t * .8) * .5, 0); lift = .44 - hipOf(model) * root.scale.x; break;
+    case 'talk': // telling: one hand draws it in the air, the head nods along
+      armR?.rotation.set(-1.05 + Math.sin(t * 4.1) * .4, 0, .4 + Math.sin(t * 2.3) * .3); armL?.rotation.set(-.35 + Math.sin(t * 2) * .2, 0, -.35); head?.rotation.set(Math.sin(t * 4.1) * .08, Math.sin(t * 1.3) * .12, Math.sin(t * 1.7) * .07); lift = Math.abs(Math.sin(t * 2)) * .012; break;
+    case 'fret': { // worried: both hands before the chest, a shaking head, weight from foot to foot
+      const k = Math.sin(t * 7) * .1; armL?.rotation.set(-1.35 + k, .5, .1); armR?.rotation.set(-1.35 - k, -.5, -.1); head?.rotation.set(.1, Math.sin(t * 3.4) * .26, 0); lean = .07; roll = Math.sin(t * 2.1) * .05; break; }
+    case 'glad': { // good news: bouncing on the toes, arms wide
+      const k = Math.abs(Math.sin(t * 5)); armL?.rotation.set(-1.5 - k * .5, 0, -.75); armR?.rotation.set(-1.5 - k * .5, 0, .75); head?.rotation.set(-.08, 0, Math.sin(t * 5) * .1); lift = k * .07; break; }
     case 'cheer': { const k = Math.abs(Math.sin(t * 8)); armL?.rotation.set(-2.6, 0, -.4); armR?.rotation.set(-2.6, 0, .4); lift = k * .12; break; }
     default: armL?.rotation.set(0, 0, -.3 - Math.sin(t * 2) * .05); armR?.rotation.set(0, 0, .3 + Math.sin(t * 2) * .05); head?.rotation.set(0, Math.sin(t * .6) * .3, 0); lift = Math.sin(t * 2.4) * .004;
   }

@@ -17,6 +17,8 @@ import { addSettingsRow } from '../settings-extras.ts';
 import { inFight } from '../fight-state.ts';
 import { AFTER_DEFEAT, CALLS, OLD_NEWS, REMATCH, SCRIPT, SPEAKERS, VISITS, type Line, type SceneId } from './lines.ts';
 import { dayLine, today } from './days.ts';
+import { moodOf } from './moods.ts';
+import type { Mood } from '../assets.ts';
 import { Feast } from './feast.ts';
 import { CHAPTER_NAMES, CROPS_FOR_MEAL, DEEDS, ENDING, advance, beaten, chapterOpen, currentDeed, deedProgress, deedTarget, due, keepTale, landingLevels, makeMeal, mealWanted, openTale, placesOnMap, soonRipe, talk, taleKey, visit, waitsFor, warmBeds, type DeedDone, type Speaker } from './deeds.ts';
 import { SceneQueue, CALL_EVERY_S, isFilm, owedScenes, pickCall, sceneFor, scenesAfter, scenesFor, type Page } from './scenes.ts';
@@ -66,12 +68,12 @@ export function mount(s: GameServices) {
 
   // ---- faces ----
   const faces = new Map<string, string>();
-  function face(who: Speaker): string {
+  function face(who: Speaker, mood: Mood = 'calm'): string {
     if (who === 'story' || who === 'bo' || isGuardian(who)) return '';
     if (who === 'nib' || who === 'wick') { let url = faces.get(who) ?? ''; if (!url) { try { url = stage?.face(who) ?? ''; } catch { /* the emoji stands in */ } if (url.length > 4000) faces.set(who, url); else url = ''; } return url; }
     const own = save().friends?.find(f => f.id === who), friend: Friend = own ?? { id: who as FriendId, role: who === 'clover' ? 'farm' : who === 'sprout' ? 'garden' : 'cook', rescuedAt: 0, gear: {}, look: 'girl-chibi-none-bare' };
-    const key = who + JSON.stringify(friend.gear) + friend.look + (friend.grown ?? 0), known = faces.get(key); if (known !== undefined) return known;
-    let url = ''; try { url = g.face(friend); } catch { /* the emoji stands in */ }
+    const key = who + mood + JSON.stringify(friend.gear) + friend.look + (friend.grown ?? 0), known = faces.get(key); if (known !== undefined) return known;
+    let url = ''; try { url = g.face(friend, mood); } catch { /* the emoji stands in */ }
     if (url.length > 4000) faces.set(key, url); else url = ''; // a face is over 10 KB; less means its parts have not arrived: the emoji stands in, and the next line asks again
     return url;
   }
@@ -82,7 +84,8 @@ export function mount(s: GameServices) {
     hero: () => { const p = w.screen(w.position.x, 1, w.position.z); return { left: p.x - 34, right: p.x + 34, top: p.y - 52, bottom: p.y + 44 }; },
   });
   const name = (who: Speaker) => who === 'story' ? '' : t(SPEAKERS[who]);
-  let shown: Page | null = null;
+  let shown: Page | null = null, pages = 0;
+  const feels = (page: Page) => moodOf(page.scene, page.lines[0][1]);
   /** Shows the page the queue is at, or puts the bar away. */
   function turn(dt: number) {
     const busy = !told() || !g.free() || inFight(w.enemies, w.position.x, w.position.z) || performance.now() < fallen || performance.now() < cramped;
@@ -95,15 +98,16 @@ export function mount(s: GameServices) {
     }
     while (page && !spoken()) { quietly(page); queue.next(); page = queue.tick(0, false, t); }
     if (page === shown && !!page === bar.open) return;
-    shown = page;
+    shown = page; if (w.story) w.story.speaker = undefined;
     if (!page) { bar.show(null); return; }
     const who = page.lines[0][0], lines = page.lines.map(l => t(l[1]));
-    if (!bar.show({ key: `${page.scene ?? lines[0]}:${page.page}`, name: name(who), face: face(who), icon: ICONS[who], lines, more: page.page + 1 < page.pages, said: `${name(who)} ${lines.join(' ')}`, ...(page.ask && { ask: page.ask.options.map(([id, text]) => [id, t(text)] as const) }) })) { later(); return; }
+    if (!bar.show({ key: `${page.scene ?? lines[0]}:${page.page}`, name: name(who), face: face(who, feels(page)), icon: ICONS[who], lines, more: page.page + 1 < page.pages, said: `${name(who)} ${lines.join(' ')}`, ...(page.ask && { ask: page.ask.options.map(([id, text]) => [id, t(text)] as const) }) })) { later(); return; }
     if (page.page === 0) { s.tone(page.scene ? 'open' : 'pop'); s.audio.duck('music', 6, 2.5); }
+    if (w.story && save().friends?.some(f => f.id === who)) w.story.speaker = { id: who as FriendId, mood: feels(page), page: ++pages, seconds: 1 + lines.join('').length * .045 };
     const seat = w.story?.seats?.[who as FriendId]; if (seat && page.scene === 'feast') seat.cheer = 1.6;
   }
   /** No room on the screen just now: the scene waits a second, like for a dialog. */
-  function later() { cramped = performance.now() + 1000; shown = null; }
+  function later() { cramped = performance.now() + 1000; shown = null; if (w.story) w.story.speaker = undefined; }
   /** Story talk is off: the same words as a line at the top and an entry in News. */
   function quietly(page: Page) {
     const who = page.lines[0][0], text = page.lines.map(l => t(l[1])).join(' ');
@@ -352,7 +356,7 @@ export function mount(s: GameServices) {
         feast?.tick(step, dine || queue.has('feast'));
         if (due(st).length) finish(); else if ((st.tale?.notes.length ?? 0) !== before) g.change(() => {});
         keep();
-        if (shown && bar.open) { bar.face(face(shown.lines[0][0])); bar.settle(); if (!bar.open) later(); } // the model may have arrived meanwhile
+        if (shown && bar.open) { bar.face(face(shown.lines[0][0], feels(shown))); bar.settle(); if (!bar.open) later(); } // the model may have arrived meanwhile
       }
     }
     if (queue.busy || bar.open) turn(dt);

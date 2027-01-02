@@ -48,14 +48,14 @@ const itemAim: IconAim = (cam, holder) => {
   cam.position.set(centre.x, centre.y + Math.sin(tilt) * distance, centre.z + Math.cos(tilt) * distance); cam.lookAt(centre);
 };
 /**
- * One 128 px picture of a model on this module's renderer (the only icon WebGL context: hero-portrait.ts borrows it too
+ * One picture (`px` wide, 128 as a rule) of a model on this module's renderer (the only icon WebGL context: hero-portrait.ts borrows it too
  * rather than opening another), as a PNG data URL; '' when the build, the render or the read-back fails. Nothing is
  * cached here. `free` gets the holder afterwards to release what the caller built.
  */
-export function modelShot(build: () => T.Object3D | null, aim: IconAim = itemAim, free?: (holder: T.Group) => void): string {
+export function modelShot(build: () => T.Object3D | null, aim: IconAim = itemAim, free?: (holder: T.Group) => void, px = 128): string {
   let url = ''; const holder = new T.Group();
   try {
-    if (!renderer) setup();
+    if (!renderer) setup(); if (renderer!.domElement.width !== px) renderer!.setSize(px, px, false);
     const model = build(); if (!model) return '';
     holder.add(model); scene!.add(holder); holder.updateMatrixWorld(true);
     aim(camera!, holder);

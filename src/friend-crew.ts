@@ -34,6 +34,12 @@ export function followGoal(hero: { x: number; z: number }, facing: number, slot:
   const back = 1.6 + slot * .8, side = .8 * (slot % 2 ? -1 : 1);
   return { x: hero.x - Math.sin(facing) * back - Math.cos(facing) * side, z: hero.z - Math.cos(facing) * back + Math.sin(facing) * side };
 }
+/** A friend with something to tell stands this near to the explorer, and comes from no farther than this. */
+const TELL_NEAR = 1.55, TELL_FAR = 24;
+/** Beside the explorer, on the side the friend comes from; never straight before or behind, where one would hide the other. */
+export function tellSpot(hero: { x: number; z: number }, from: { x: number; z: number }) {
+  const side = from.x < hero.x ? -1 : 1, depth = Math.max(-.7, Math.min(.35, from.z - hero.z)); return { x: hero.x + side * Math.sqrt(TELL_NEAR ** 2 - depth ** 2), z: hero.z + depth };
+}
 const WORK_TIME: Record<FriendTask['kind'], number> = { harvest: .9, plant: 1.1, collect: .8, feed: 1 };
 const POSE_OF: Record<FriendTask['kind'], FriendPose> = { harvest: 'harvest', plant: 'plant', collect: 'collect', feed: 'feed' };
 
@@ -72,6 +78,8 @@ interface Actor {
   trip: 0 | 1 | 2; inT: number; jobs: number; tripAt: number; nice: number;
   /** Idle life: seconds without a job, when it next does something, the stops of the stroll it is on and the seconds left looking at the current one. */
   idleT: number; idleAt: number; stroll: Stop[]; look: number;
+  /** While its words are on the talk bar: the spot by the explorer, the page it is at and the seconds left talking. */
+  by?: { x: number; z: number; page: number; left: number };
 }
 interface Cage { id: FriendId; group: T.Group; door: T.Object3D | null; prisoner: T.Group | null; entity: Entity; x: number; z: number; state: CageState; pop?: { t: number; vx: number; vz: number } }
 
@@ -217,7 +225,7 @@ export class FriendCrew {
       }
       if (w.planet !== 'home') { this.hide(a); continue; }
       a.root.visible = true; this.setEntity(a, true);
-      const seat = mine && w.story?.seats?.[f.id]; if (seat) this.sit(a, seat, dt); else this.work(a, f, s, mine, dt, now);
+      const seat = mine && w.story?.seats?.[f.id]; if (seat) this.sit(a, seat, dt); else if (!mine || !this.tell(a, dt)) this.work(a, f, s, mine, dt, now);
     }
     if (mine && !this.arriving && s.planet === 'home' && w.planet === 'home' && friends.some(f => !f.home) && inVillage(w.position)) {
       this.arriving = true; const at = { x: w.position.x, z: w.position.z };
@@ -228,6 +236,18 @@ export class FriendCrew {
   private sit(a: Actor, seat: Seat, dt: number) {
     a.task = null; a.trip = 0; a.stroll = []; if (!this.walk(a, seat, dt, 2.6)) return;
     this.turn(a, seat.face, dt); this.place(a, seat.cheer && (seat.cheer = Math.max(0, seat.cheer - dt)) ? 'cheer' : seat.pose);
+  }
+  /** The talk bar has this friend's words: it comes up to the explorer, turns to them and tells it with its hands. False: nothing to tell, or too far away. */
+  private tell(a: Actor, dt: number): boolean {
+    const w = this.host.world, say = w.story?.speaker, hero = w.position, far = Math.hypot(hero.x - a.x, hero.z - a.z);
+    if (say?.id !== a.id || w.interior || far > TELL_FAR || !inVillage(hero)) { a.by = undefined; return false; }
+    if (a.trip === 2) { a.trip = 0; a.x = COTTAGE_DOOR.x; a.z = COTTAGE_DOOR.z + .5; a.root.visible = true; this.setEntity(a, true); }
+    a.task = null; a.trip = 0; a.workT = 0; a.stroll = [];
+    if (!a.by || Math.hypot(a.by.x - hero.x, a.by.z - hero.z) > TELL_NEAR + 1.4) a.by = { ...tellSpot(hero, a), page: a.by?.page ?? 0, left: a.by?.left ?? 0 };
+    if (a.by.page !== say.page) { a.by.page = say.page; a.by.left = say.seconds; }
+    if (!this.walk(a, a.by, dt, 4.6, .05)) return true;
+    const to = Math.atan2(hero.x - a.x, hero.z - a.z); this.turn(a, to, dt); if (!w.moving && !w.destination) w.facing += Math.atan2(Math.sin(to + Math.PI - w.facing), Math.cos(to + Math.PI - w.facing)) * Math.min(1, dt * 7);
+    a.by.left -= dt; this.place(a, a.by.left > 0 ? say.mood === 'worry' ? 'fret' : say.mood === 'joy' ? 'glad' : 'talk' : 'idle'); return true;
   }
   /** Moves towards `goal` and poses; true once within `stand` of it. */
   private walk(a: Actor, goal: { x: number; z: number }, dt: number, speed = 1.9, stand = .06) {

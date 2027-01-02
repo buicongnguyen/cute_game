@@ -4,6 +4,7 @@
  */
 import type { Object3D } from 'three';
 import type { Entity } from '../world.ts';
+import type { Mood } from '../assets.ts';
 import type { Friend, FriendId } from '../friends-state.ts';
 import type { Seat } from '../friend-crew.ts';
 
@@ -24,6 +25,8 @@ export interface StorySeam {
   tells(what: string): boolean;
   /** The friends' places at the feast (feast.ts), while it is on. */
   seats?: Partial<Record<FriendId, Seat>>;
+  /** The friend whose words are on the talk bar: at home it comes up to the explorer (friend-crew.ts). `page` counts the pages. */
+  speaker?: { id: FriendId; mood: Mood; page: number; seconds: number };
   /** Extra page of a dialog (HTML, translated). */
   page(dialog: 'journal' | 'hand'): string;
 }
@@ -45,7 +48,7 @@ export interface StoryHost {
   /** An entry for the News inbox. */
   note(note: { icon: string; title: string; text: string }): void;
   /** A friend's face as a picture, drawn now; '' when it cannot be. */
-  face(friend: Friend): string;
+  face(friend: Friend, mood?: Mood): string;
   /** The same of any body (hero-portrait.ts portraitShot). */
   shot(build: () => Object3D | null): string;
 }

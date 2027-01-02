@@ -50,15 +50,17 @@ export function mountTalkBar(o: { hud: HTMLElement; next(): void; skip(): void; 
   function write() { q('.talk-lines').replaceChildren(...(one ? [words[line]] : words).map(text => { const p = document.createElement('span'); p.textContent = text; return p; })); }
   /** Goes on: to the page's other line when they come one at a time, else the caller's next page. */
   const onward = () => { if (one && line + 1 < words.length) { line++; upAt = performance.now(); write(); place(); } else if (!asked) o.next(); };
+  /** How far the portrait stands up out of the bar (story.css `.talk-face`). */
+  const rise = () => bar.classList.contains('tight') || q('.talk-face').classList.contains('plain') ? 0 : 22;
   function place(): boolean {
     if (bar.hidden) return true;
     const view = { width: innerWidth, height: innerHeight }, sizes: { width: number; height: number }[] = [];
-    for (const width of [460, 400, 340, 290, 250]) { const w = Math.min(width, view.width - 12); if (sizes.at(-1)?.width === w) continue; bar.style.width = w + 'px'; sizes.push({ width: w, height: bar.offsetHeight }); }
+    for (const width of [460, 400, 340, 290, 250]) { const w = Math.min(width, view.width - 12); if (sizes.at(-1)?.width === w) continue; bar.style.width = w + 'px'; sizes.push({ width: w, height: bar.offsetHeight + rise() }); }
     const at = findSpot(view, sizes, taken(), [o.hero()]); if (!at && tighten()) return place();
     if (at) put(at); return !!at;
   }
   function put(at: Box) {
-    bar.style.width = at.right - at.left + 'px'; bar.style.left = at.left + 'px'; bar.style.top = at.top + 'px';
+    bar.style.width = at.right - at.left + 'px'; bar.style.left = at.left + 'px'; bar.style.top = at.top + rise() + 'px';
     document.body.style.setProperty('--talk-top', at.top + 'px'); // the small notices move up over the bar (story.css)
   }
   addEventListener('resize', () => requestAnimationFrame(place));
@@ -86,6 +88,6 @@ export function mountTalkBar(o: { hud: HTMLElement; next(): void; skip(): void; 
       bar.classList.toggle('last', !page.more); bar.hidden = false; document.body.classList.add('talking'); bar.classList.remove('in'); void bar.offsetWidth; bar.classList.add('in');
       return place() || !this.show(null);
     },
-    face(url) { if (img.getAttribute('src') !== url) { if (url) img.src = url; else img.removeAttribute('src'); } img.hidden = !url; },
+    face(url) { if (img.getAttribute('src') !== url) { if (url) img.src = url; else img.removeAttribute('src'); } img.hidden = !url; q('.talk-face').classList.toggle('plain', !url); },
   };
 }

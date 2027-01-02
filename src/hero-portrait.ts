@@ -43,6 +43,8 @@ export function portraitKey(spec: PortraitSpec, art = ''): string {
  * share of the frame to the left: the plate's level badge sits on the tile's lower right corner, over the far shoulder.
  */
 export const PORTRAIT = { pitch: 30, yaw: -.3, fov: 20, chin: .3, min: 1.25, max: 1.75, wide: 1.4, margin: 1.03, aside: .2 } as const;
+/** The talk bar's picture: nearer and almost at eye level, so that the face says how the friend feels. */
+const CLOSE: { readonly [K in keyof typeof PORTRAIT]: number } = { ...PORTRAIT, pitch: 12, yaw: .22, chin: .16, min: 1.1, max: 1.28, wide: 1.1, aside: 0 };
 
 interface Span { lo: number; hi: number }
 const part = new T.Box3(), mid = new T.Vector3(), half = new T.Vector3(), right = new T.Vector3(), up = new T.Vector3(), back = new T.Vector3(), headMid = new T.Vector3();
@@ -66,9 +68,9 @@ const isWorn = (o: T.Object3D) => o.name.includes('@');
  * little below the chin and rises to the top of whatever rides the head (hat, hood, ears, the sprout), within PORTRAIT's
  * limits. A model without a head part (the stand-in shapes) is framed by its upper half.
  */
-export function aimPortrait(camera: T.PerspectiveCamera, holder: T.Object3D): void {
-  holder.rotation.y = PORTRAIT.yaw; holder.updateMatrixWorld(true);
-  const pitch = T.MathUtils.degToRad(PORTRAIT.pitch);
+export function aimPortrait(camera: T.PerspectiveCamera, holder: T.Object3D, shot: { readonly [K in keyof typeof PORTRAIT]: number } = PORTRAIT): void {
+  holder.rotation.y = shot.yaw; holder.updateMatrixWorld(true);
+  const pitch = T.MathUtils.degToRad(shot.pitch);
   back.set(0, Math.sin(pitch), Math.cos(pitch)); right.set(1, 0, 0); up.crossVectors(back, right);
   const head = holder.getObjectByName('head'), root = head ?? holder;
   const faceU: Span = { lo: Infinity, hi: -Infinity }, faceR: Span = { lo: Infinity, hi: -Infinity }, allU: Span = { lo: Infinity, hi: -Infinity }, allR: Span = { lo: Infinity, hi: -Infinity };
@@ -85,15 +87,15 @@ export function aimPortrait(camera: T.PerspectiveCamera, holder: T.Object3D): vo
   });
   if (face.isEmpty()) { face.setFromCenterAndSize(mid.set(0, 1.6, 0), half.set(1.2, 1.2, 1.2)); faceU.lo = allU.lo = 1.6 * up.y - .6; faceU.hi = allU.hi = 1.6 * up.y + .6; faceR.lo = allR.lo = -.6; faceR.hi = allR.hi = .6; }
   if (!head) { faceU.lo = allU.lo = (faceU.lo + faceU.hi) / 2; }
-  const tall = faceU.hi - faceU.lo, wide = faceR.hi - faceR.lo, floor = faceU.lo - PORTRAIT.chin * tall;
-  const wanted = Math.max(allU.hi - floor, PORTRAIT.min * tall, Math.min(allR.hi - allR.lo, PORTRAIT.wide * wide));
-  const size = Math.min(wanted, Math.max(PORTRAIT.max * tall, PORTRAIT.min * tall));
+  const tall = faceU.hi - faceU.lo, wide = faceR.hi - faceR.lo, floor = faceU.lo - shot.chin * tall;
+  const wanted = Math.max(allU.hi - floor, shot.min * tall, Math.min(allR.hi - allR.lo, shot.wide * wide));
+  const size = Math.min(wanted, Math.max(shot.max * tall, shot.min * tall));
   // Centred on the head across; up, from just under the chin. A frame wider than it needs to be tall shares the spare room.
-  const spare = Math.max(0, size - (allU.hi - floor)), centreU = floor - spare * .35 + size / 2, centreR = (faceR.lo + faceR.hi) / 2 + PORTRAIT.aside * size;
+  const spare = Math.max(0, size - (allU.hi - floor)), centreU = floor - spare * .35 + size / 2, centreR = (faceR.lo + faceR.hi) / 2 + shot.aside * size;
   face.getCenter(headMid);
   const target = headMid.addScaledVector(up, centreU - headMid.dot(up)).addScaledVector(right, centreR - headMid.dot(right));
-  const distance = size * PORTRAIT.margin / 2 / Math.tan(T.MathUtils.degToRad(PORTRAIT.fov / 2));
-  camera.fov = PORTRAIT.fov; camera.aspect = 1; camera.updateProjectionMatrix();
+  const distance = size * shot.margin / 2 / Math.tan(T.MathUtils.degToRad(shot.fov / 2));
+  camera.fov = shot.fov; camera.aspect = 1; camera.updateProjectionMatrix();
   camera.position.copy(target).addScaledVector(back, distance); camera.lookAt(target);
 }
 
@@ -101,8 +103,8 @@ export function aimPortrait(camera: T.PerspectiveCamera, holder: T.Object3D): vo
  * One face picture of a freshly built explorer (a PNG data URL, '' on any failure), on the item-icon renderer. The model
  * is freed right after; kit geometry and materials are shared and stay (dispose-tree.ts).
  */
-export function portraitShot(build: () => T.Object3D | null): string {
-  return modelShot(() => { const model = build(); return model && restPose(model); }, aimPortrait, holder => { for (const child of [...holder.children]) dropTree(child); });
+export function portraitShot(build: () => T.Object3D | null, close = false): string {
+  return modelShot(() => { const model = build(); return model && restPose(model); }, close ? (camera, holder) => aimPortrait(camera, holder, CLOSE) : aimPortrait, holder => { for (const child of [...holder.children]) dropTree(child); }, close ? 256 : 128);
 }
 
 /** A PNG data URL with a face in it: an empty 128-pixel picture is 1,170 characters, a face more than 10,000. */

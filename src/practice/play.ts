@@ -77,7 +77,7 @@ export function mount(s: GameServices) {
     if (on && !w.interior && root !== w.root) raise();
     // Once, when the first fight is behind them: where it is, in Pepper's words.
     if (!told && Math.hypot(w.position.x - YARD.x, w.position.z - YARD.z) < 12) { told = true; s.setPref('yard-told', '1'); }
-    if (!told && on && s.state().level >= 2 && !s.state().practice && s.story.free() && !document.body.classList.contains('in-film')) { told = true; s.setPref('yard-told', '1'); s.toast(t('Pepper: the old practice yard is open again, just outside the north gate. Train there and your skills grow!'), '🏋️'); }
+    if (!told && on && !document.body.classList.contains('talking') && s.state().level >= 2 && !s.state().practice && s.story.free() && !document.body.classList.contains('in-film')) { told = true; s.setPref('yard-told', '1'); s.toast(t('Pepper: the old practice yard is open again, just outside the north gate. Train there and your skills grow!'), '🏋️'); }
   });
   void landKit.also(KIT_FILES.yard).then(raise); Object.assign(globalThis, { zooYard: { round, dialog } });
 }
