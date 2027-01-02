@@ -54,5 +54,6 @@
 .ally-list li span { display: grid; min-width: 0; }
 .ally-list li b { font-size: 14px; }
 .ally-list li small { font-size: 12px; line-height: 1.25; }
-.ally-list li.dark { background: linear-gradient(180deg, #3b4fc4, #5b3fb0); color: #fff; }
-.ally-list li.dark > i { background: #241a52; filter: brightness(0) drop-shadow(0 0 3px #b9a8ff); }
+.ally-list li.dark { background: linear-gradient(180deg, #f6efff, #e6d9ff); }
+/* Not met yet: only the outline of who it is. */
+.ally-list li.dark > i { background: linear-gradient(180deg, #cdb8ff, #a58bf0); color: transparent; text-shadow: 0 0 0 #3a2460; }
