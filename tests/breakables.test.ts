@@ -25,6 +25,11 @@ function hitsToBreak(piece: BreakPiece, source: Parameters<BreakLedger['hit']>[1
   return Infinity;
 }
 
+test("the player's own tree on the Ice planet never breaks; the wild ones do", () => {
+  const wild = { type: 'snow_pine', x: -6, z: -8, radius: .45 };
+  assert.equal(breakablePieces('ice', [wild]).length, 1); assert.deepEqual(breakablePieces('ice', [{ ...wild, keep: true }]), []);
+});
+
 test('it takes a lot: ~9 basic hits fell a tree, 12+ for a stone; heavy moves count more but still need several; pets never', () => {
   assert.equal(hitsToBreak(tree, 'melee'), 9);
   assert.ok(hitsToBreak(stone, 'melee') >= 12);

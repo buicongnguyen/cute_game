@@ -1,6 +1,31 @@
 {
   "news": [
     {
+      "id": "2027-01-02-friends",
+      "date": "2027-01-02",
+      "icon": "📣",
+      "title": {
+        "en": "Friends come when you call",
+        "vi": "Gọi là bạn bè đến"
+      },
+      "items": {
+        "en": [
+          "📣 There is a face over your skills now: press it in a fight, and a friend comes running. Pepper brings soup and a frying pan, Sprout a giant radish, Barley her cow bell.",
+          "💛 Every boss you calm becomes a big friend. When half of the next boss is done the button turns gold: press it, and the Great Tree drops from the sky.",
+          "🤝 Once in a boss fight somebody catches you when you would fall.",
+          "🌱 Each calm boss leaves a glowing seed in its own land, twelve in all. Plant it and feed it: it bears presents, spreads flowers, and your big friend holds the next boss longer.",
+          "🛠️ Fixed: a boss fight could freeze the game, and some buttons covered each other on phones."
+        ],
+        "vi": [
+          "📣 Phía trên các kỹ năng giờ có một khuôn mặt: bấm vào khi đang đánh nhau là một người bạn chạy tới. Hạt Tiêu mang súp và chảo rán, Mầm Non mang củ cải khổng lồ, Lúa Mạch mang chuông bò.",
+          "💛 Trùm nào được bạn làm dịu sẽ thành bạn lớn. Khi trùm kế tiếp còn nửa máu, nút hóa vàng: bấm vào là Cây Cổ Thụ từ trên trời rơi xuống.",
+          "🤝 Mỗi trận trùm một lần, sẽ có người đỡ bạn khi bạn sắp gục.",
+          "🌱 Mỗi trùm đã dịu để lại một hạt giống phát sáng trên vùng đất của mình, tất cả mười hai hạt. Trồng và cho cây ăn: cây ra quà, hoa lan khắp nơi, và bạn lớn giữ chân trùm kế tiếp lâu hơn.",
+          "🛠️ Đã sửa: trận đánh trùm có thể làm treo trò chơi, và vài nút che nhau trên điện thoại."
+        ]
+      }
+    },
+    {
       "id": "2027-01-02-practice",
       "date": "2027-01-02",
       "icon": "🏋️",

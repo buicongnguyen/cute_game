@@ -26,7 +26,7 @@ export interface ControlsHost {
 }
 const PART_SELECTORS: Record<Part, string> = { skills: '.skills', attack: '.attack-pad', jump: '.jump-pad', eat: '.quick-eat', stick: '#movement-joystick' };
 const OBSTACLES: [string, string][] = [['hero', '.player-card'], ['menu', '.top-actions > button, .home-button'], ['map', '.minimap'], ['quests', '.tracker-panels > :not([hidden]), #tracker-chip:not([hidden])'], ['keys', '#keys-guide']];
-const NAMES: Record<string, string> = { hero: 'the hero card', menu: 'the menu buttons', map: 'the map', quests: 'the quest cards', keys: 'the keyboard guide', edge: 'the screen edge', skills: 'the skill buttons', attack: 'the Attack button', jump: 'the Jump button', eat: 'the eat button', stick: 'the joystick' };
+const NAMES: Record<string, string> = { hero: 'the hero card', menu: 'the menu buttons', map: 'the map', quests: 'the quest cards', keys: 'the keyboard guide', edge: 'the screen edge', skills: 'the skill buttons', attack: 'the Attack button', jump: 'the Jump button', eat: 'the eat button', stick: 'the joystick', call: 'the call button' };
 const PLACED = 'data-ctl-placed';
 const TOUCH_LAYOUT = '(pointer: coarse), (max-width: 900px), (max-height: 520px)';
 /** Class changes that can move or show the fight buttons; any other class flip is ignored (some are rewritten every frame). */
@@ -56,6 +56,8 @@ export function initControls(host: ControlsHost) {
     const l = px(s.paddingLeft) + m, tp = px(s.paddingTop) + m;
     return { l, t: tp, w: innerWidth - l - px(s.paddingRight) - m, h: innerHeight - tp - px(s.paddingBottom) - m };
   };
+  /** The call button goes with the skills: only another button dragged over it is in the way. */
+  const callBox = (): Obstacle[] => { const e = hud.querySelector('#ally-call:not([hidden])'), box = e && rect(e); return box ? [{ name: 'call', box }] : []; };
   const obstacles = (): Obstacle[] => OBSTACLES.flatMap(([name, sel]) => Array.from(hud.querySelectorAll(sel)).filter(e => !e.closest('[hidden]')).map(rect).filter((b): b is Box => !!b).map(box => ({ name, box })));
   const setPos = (e: HTMLElement, l: number, tp: number) => { e.setAttribute(PLACED, ''); e.style.setProperty('--ctl-x', Math.round(l) + 'px'); e.style.setProperty('--ctl-y', Math.round(tp) + 'px'); };
   const clearPlaced = () => { hud.querySelectorAll(`[${PLACED}]`).forEach(e => { e.removeAttribute(PLACED); (e as HTMLElement).style.removeProperty('--ctl-x'); (e as HTMLElement).style.removeProperty('--ctl-y'); }); hud.classList.remove('ctl-custom'); };
@@ -128,7 +130,7 @@ export function initControls(host: ControlsHost) {
   const custom = (): CustomKeys => resolved().custom;
   const keys = () => resolved().keys;
   let listening: KeyAction | null = null, keyStatus = '';
-  const rowName = (a: KeyAction) => { const i = a.startsWith('skill') ? Number(a.slice(5)) : -1, n = host.skillNames()[i]; return n ? t(n) : t(({ attack: 'Basic attack', jump: 'Jump', eat: 'Eat', interact: 'Interact' } as Record<string, string>)[a] ?? a); };
+  const rowName = (a: KeyAction) => { const i = a.startsWith('skill') ? Number(a.slice(5)) : -1, n = host.skillNames()[i]; return n ? t(n) : t(({ attack: 'Basic attack', jump: 'Jump', eat: 'Eat', interact: 'Interact', call: 'Call a friend' } as Record<string, string>)[a] ?? a); };
   function keysPanel() {
     host.openDialog('controls-keys', t('Keys'), keysPanelHtml(keys(), { listening, status: keyStatus, air: keyCtx().air, skillNames: host.skillNames().map(n => t(n)) }), 'SETTINGS');
     if (listening) document.querySelector<HTMLElement>(`[data-action="ctl-bind"][data-kind="${listening}"]`)?.focus({ preventScroll: true });
@@ -162,7 +164,7 @@ export function initControls(host: ControlsHost) {
   };
   function drawZones(bad: string[] = []) {
     if (!edit) return;
-    const zones = obstacles().map(o => `<i class="ctl-zone${bad.includes(o.name) ? ' bad' : ''}" style="left:${o.box.l - 4}px;top:${o.box.t - 4}px;width:${o.box.w + 8}px;height:${o.box.h + 8}px"></i>`).join('');
+    const zones = [...obstacles(), ...callBox()].map(o => `<i class="ctl-zone${bad.includes(o.name) ? ' bad' : ''}" style="left:${o.box.l - 4}px;top:${o.box.t - 4}px;width:${o.box.w + 8}px;height:${o.box.h + 8}px"></i>`).join('');
     edit.layer.innerHTML = zones;
     for (const p of Object.keys(edit.boxes) as Part[]) el(p)?.classList.toggle('ctl-bad', bad.includes(p));
   }
@@ -210,7 +212,7 @@ export function initControls(host: ControlsHost) {
     for (const p of Object.keys(edit.boxes) as Part[]) { const b = partBox(p); if (b) boxes[p] = b; }
     edit.boxes = boxes; edit.reset = true; edit.moved.clear(); placeBoxes(boxes); drawZones(); status(t('Back to the default layout. Save to keep it.'));
   }
-  const others = (part: Part): Obstacle[] => [...obstacles(), ...(Object.keys(edit!.boxes) as Part[]).filter(p => p !== part).map(p => ({ name: p, box: edit!.boxes[p]! }))];
+  const others = (part: Part): Obstacle[] => [...obstacles(), ...(part === 'skills' ? [] : callBox()), ...(Object.keys(edit!.boxes) as Part[]).filter(p => p !== part).map(p => ({ name: p, box: edit!.boxes[p]! }))];
   const named = (hits: string[]) => hits.map(h => t(NAMES[h] ?? h)).join(', ');
   const moveTo = (part: Part, box: Box) => {
     const e = el(part); if (!e) return;

@@ -92,7 +92,7 @@ export function mountGroves(s: GameServices, called: (type: string) => boolean =
   function trees(id: GroveId): DecorPlacement[] {
     const n = groveSize(save(), id), at = n ? spot(id) : null; if (!at) return []; const away = AWAY_LOOK[id], base = { x: at.x, z: at.z, y: 0, rotation: .4, radius: trunk(id, n) };
     if (!away) return [{ ...base, type: homeType(id, n), scale: HOME_LOOK[n][1] }];
-    const [type, scales] = away, scale = scales[n]; if (id !== 'toy') return [{ ...base, type, scale }];
+    const [type, scales] = away, scale = scales[n]; if (id !== 'toy') return [{ ...base, type, scale, keep: true }];
     // No tree grows among toys: it is built, block on block, with a ball on top.
     const out: DecorPlacement[] = []; let y = 0, size = scale; for (let i = 0; i < n + 1; i++) { out.push({ ...base, type, scale: size, y, rotation: .4 + i * .55, radius: i ? 0 : base.radius }); y += size * BLOCK; size *= .84; }
     return [...out, { ...base, type: 'toyball', scale: size * 1.15, y, radius: 0 }];

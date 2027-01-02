@@ -5,8 +5,8 @@
   background: conic-gradient(#ffd23f calc(var(--full, 1) * 1turn), #6b4a63 0); box-shadow: 0 0 0 2px var(--plum, #3a2433), 0 4px 0 2px rgba(58, 36, 51, .5);
   touch-action: manipulation; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none;
 }
-/* A line in the water, or ready to cast again: the reel button and its hint need this place. */
-#app #hud .ally-call[hidden], #app #hud:has(#reel-button:not([hidden])) .ally-call { display: none; }
+/* A line in the water, or ready to cast again: the reel button and its hint need this place. The Vault, Flag Rush and Rescue are played without friends. */
+#app #hud .ally-call[hidden], #app #hud:has(#reel-button:not([hidden])) .ally-call, body.in-mode #app #hud .ally-call { display: none; }
 #app #hud .ally-call > i, #app #hud .ally-call > img { grid-area: 1 / 1; width: calc(100% - 9px); height: calc(100% - 9px); border-radius: 50%; background: linear-gradient(180deg, #8fe0ff, #59c93c); }
 #app #hud .ally-call > i { display: grid; place-items: center; font-style: normal; font-size: 23px; line-height: 1; }
 #app #hud .ally-call > img { object-fit: cover; pointer-events: none; }

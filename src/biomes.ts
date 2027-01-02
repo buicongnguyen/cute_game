@@ -78,7 +78,7 @@ export function kitsFor(planet: PlanetId): KitName[] {
   return [...new Set(types.map(t => DECOR[t].kit))];
 }
 
-export interface DecorPlacement { type: string; x: number; z: number; y: number; rotation: number; scale: number; radius: number }
+export interface DecorPlacement { type: string; x: number; z: number; y: number; rotation: number; scale: number; radius: number; /** The player's own: never breaks. */ keep?: boolean }
 export interface DecorContext {
   planet: PlanetId; layout: EnvironmentLayout; random: () => number;
   /** False where something already stands: buildings, ponds, hazards, creatures. */

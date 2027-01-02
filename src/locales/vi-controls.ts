@@ -46,6 +46,7 @@ export const CONTROLS_VI: Record<string, string> = {
   'the Jump button': 'nút Nhảy',
   'the eat button': 'nút ăn',
   'the joystick': 'cần điều khiển',
+  'the call button': 'nút gọi bạn',
   '{key} moves the explorer, so it stays as it is.': '{key} dùng để di chuyển, nên giữ nguyên.',
   '{key} opens a menu, so it stays as it is.': '{key} dùng để mở menu, nên giữ nguyên.',
   '{key} is kept for menus and chat.': '{key} được giữ cho menu và trò chuyện.',

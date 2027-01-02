@@ -16,6 +16,7 @@ import type { Cast } from './cast.ts';
 import { toonMaterial } from '../toon.ts';
 import { terrainHeight } from '../environments.ts';
 import { enemyScale } from '../enemy-types.ts';
+import { modelShot, type IconAim } from '../icons.ts';
 import { STAGGER } from '../boss-stagger.ts';
 import { Actor } from './actor.ts';
 import { BIGS, CALL, SMALLS, Turns, bigs, holdOf, smalls } from './call-rules.ts';
@@ -27,6 +28,12 @@ type Why = 'fight' | 'idle' | 'catch';
 /** How far a boss and an ordinary creature may be for help to come (m), and how fast friends run (m/s). */
 const BOSS_NEAR = 26, NEAR = 11, RUN = 10;
 const GOLD = ['#ffe14d', '#fff7a8', '#ffffff'], SOUP = ['#ffb14a', '#fff3c4'], PINK = ['#ff4f7d', '#ffd1e2', '#7ed957'], HAY = ['#ffd76a', '#f2a640'];
+/** A big friend's picture: the whole body, but for the long and the wide ones (crocodile, sea dragon, phoenix) the front half, so that the face can be seen. */
+const portrait: IconAim = (cam, holder) => {
+  holder.rotation.y = -.5; holder.updateMatrixWorld(true); const box = new T.Box3().setFromObject(holder), c = box.getCenter(new T.Vector3()), size = box.getSize(new T.Vector3()), long = Math.max(size.x, size.z), wide = long > size.y * 1.45;
+  const far = (wide ? size.y * .78 : Math.max(size.y, long) * .62) / Math.tan(T.MathUtils.degToRad(15)), ahead = wide ? size.z * .2 : 0; c.x -= Math.sin(.5) * ahead; c.z += Math.cos(.5) * ahead;
+  cam.fov = 30; cam.updateProjectionMatrix(); cam.position.set(c.x, c.y + Math.sin(.45) * far, c.z + Math.cos(.45) * far); cam.lookAt(c);
+};
 const ICON: Record<FriendId, string> = { pepper: '🍳', sprout: '🌱', clover: '🐄' };
 const esc = (v: string) => v.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 const angryAt = (e: Enemy) => e.phase !== 'idle' && e.phase !== 'return';
@@ -97,7 +104,7 @@ export function mountCalls(s: GameServices, cast: Cast) {
   // ---- a blow of theirs ----
   function strike(e: Enemy, share: number, word: string, colors: readonly string[]) {
     if (!w.enemies.includes(e) || e.hp <= 0) return; const at = top(e);
-    // On its knees a boss takes more: it loses what the limits allow, no more.
+    // On its knees a boss takes more: it loses what the limits allow, no more. Ordinary creatures a friend may finish, as pets do.
     const amount = e.boss ? turns.blow(share, e.hp, e.maxHp) / ((e.stagger?.until ?? 0) > w.time ? STAGGER.vulnerable : 1) : CALL.small * aid.attack();
     if (amount > 0) aid.strike(e, amount); w.fx?.text({ x: at.x, y: at.y, z: at.z }, t(word), 'crit big callout'); w.fx?.burst({ x: at.x, y: at.y, z: at.z }, { n: 16, color: [...colors], speed: 5, up: 4, size: .18, life: .8, y: 0 }); w.fx?.shake(.22);
   }
@@ -159,7 +166,7 @@ export function mountCalls(s: GameServices, cast: Cast) {
     const a = Actor.make(type, size), to = { x: e.x + hand * near, z: e.z + .6 };
     const from = big.way === 'run' || big.way === 'wing' ? { x: to.x + hand * 13, z: to.z + 1.5 } : to;
     a.put(from.x, from.z, Math.atan2(e.x - from.x, e.z - from.z)); a.root.visible = false; glow(a.root, true); (w.root as T.Object3D).add(a.root); large = { type, e, a, t: 0, size, from, to, hitAt: big.way === 'run' ? .85 : big.way === 'wing' ? .9 : big.way === 'rise' ? .95 : .7, hit: false, hold: holdOf(save(), type), holdFor: 0, said: false };
-    turns.came(type); w.fx?.text({ x: to.x - hand * .5, y: .2, z: to.z + 1.6 }, t('BIG FRIEND!'), 'crit big callout'); w.fx?.ring({ x: to.x, z: to.z }, { color: big.colors[0], from: 3.4, to: .8, life: large.hitAt, thick: .3 }); w.fx?.burst({ x: to.x, z: to.z }, { n: 16, color: [...big.colors], glow: true, speed: 3, up: 6, size: .2, life: large.hitAt }); s.tone('roar'); s.vibrate([20, 40, 60]);
+    turns.came(type); w.fx?.text({ x: hero.x, y: .1, z: hero.z + 2.4 }, t('BIG FRIEND!'), 'crit big callout'); w.fx?.ring({ x: to.x, z: to.z }, { color: big.colors[0], from: 3.4, to: .8, life: large.hitAt, thick: .3 }); w.fx?.burst({ x: to.x, z: to.z }, { n: 16, color: [...big.colors], glow: true, speed: 3, up: 6, size: .2, life: large.hitAt }); s.tone('roar'); s.vibrate([20, 40, 60]);
   }
   function stepLarge(dt: number) {
     const c = large; if (!c) return; const { a, e, hitAt } = c, big = BIGS[c.type], base = ground(c.to), was = c.t; c.t += dt; a.root.visible = true;
@@ -204,9 +211,11 @@ export function mountCalls(s: GameServices, cast: Cast) {
 
   // ---- the button ----
   let button: HTMLButtonElement | null = null; const faces = new Map<string, string>();
+  /** Who it is and what they wear: new clothes ask for a new picture. */
+  const faceKey = (id: string) => { const f = save().friends?.find(x => x.id === id); return id + (f ? JSON.stringify(f.gear) + (f.look ?? '') : ''); };
   function face(id: string) {
-    const f = save().friends?.find(x => x.id === id), key = id + (f ? JSON.stringify(f.gear) + (f.look ?? '') : ''); let url = faces.get(key); if (url) return url;
-    url = f ? g.face(f) : cast.body(id) ? g.shot(() => { const a = Actor.make(id, 1); a.root.userData.environment = false; a.step(.01, 1); return new T.Group().add(a.root); }) : ''; if (url) faces.set(key, url); return url;
+    const f = save().friends?.find(x => x.id === id), key = faceKey(id); let url = faces.get(key); if (url) return url;
+    url = f ? g.face(f) : cast.body(id) ? modelShot(() => { const a = Actor.make(id, 1); a.step(.01, 1); return new T.Group().add(a.root); }, portrait) : ''; if (url) faces.set(key, url); return url;
   }
   const nameOf = (id: string) => t(Object.hasOwn(BIGS, id) ? BIGS[id].name : id === 'clover' ? 'Barley' : id === 'pepper' ? 'Pepper' : 'Sprout');
   function paint(now = false) {
@@ -214,9 +223,9 @@ export function mountCalls(s: GameServices, cast: Cast) {
     if (!button) { button = document.createElement('button'); button.id = 'ally-call'; button.className = 'ally-call'; button.innerHTML = '<i aria-hidden="true"></i><img alt="" draggable="false" hidden><b aria-hidden="true"></b><kbd></kbd>'; button.addEventListener('click', press); button.addEventListener('animationend', () => button!.classList.remove('no', 'new')); hud.append(button); }
     button.hidden = false; document.body.classList.add('can-call');
     const big = gold(), id = big ?? small?.id ?? turns.next(ids, s.health())!, wait = big ? 0 : turns.wait, busy = !!small || !!large, state = busy ? 'busy' : big ? 'gold' : wait > 0 ? 'rest' : boss || creature() ? 'live' : 'quiet', part = wait > 0 ? 1 - Math.min(1, wait / CALL.rest) : 1;
-    button.style.setProperty('--full', part.toFixed(2)); const label = t('Call {name}', { name: nameOf(id) }), key = `${id}|${state}|${Math.ceil(wait)}|${label}`; if (key === look && !now) return; look = key; button.dataset.state = state;
+    button.style.setProperty('--full', part.toFixed(2)); const label = t('Call {name}', { name: nameOf(id) }), who = faceKey(id), key = `${who}|${state}|${Math.ceil(wait)}|${label}|${!big || !!cast.body(big)}`; if (key === look && !now) return; look = key; button.dataset.state = state;
     button.querySelector('b')!.textContent = wait > 0 && !busy ? String(Math.ceil(wait)) : ''; const hotkey = aid.key(), hint = hotkey ? `${label} · ${hotkey}` : label; if (button.title !== hint) { button.setAttribute('aria-label', label); button.title = hint; button.querySelector('kbd')!.textContent = hotkey; }
-    if (faced !== id || !faces.size) { const url = face(id), img = button.querySelector('img')!; button.querySelector('i')!.textContent = Object.hasOwn(BIGS, id) ? BIGS[id].icon : ICON[id as FriendId]; img.hidden = !url; if (url) { img.src = url; faced = id; } else faced = ''; }
+    if (faced !== who) { const url = face(id), img = button.querySelector('img')!; button.querySelector('i')!.textContent = Object.hasOwn(BIGS, id) ? BIGS[id].icon : ICON[id as FriendId]; img.hidden = !url; if (url) { img.src = url; faced = who; } else faced = ''; }
   }
   /** Somebody new answers the call: said once, kept as one note. */
   function greet() {
@@ -238,7 +247,7 @@ export function mountCalls(s: GameServices, cast: Cast) {
   s.onFrame(dt => {
     const on = mine(); if (on !== live) { live = on; w.ally = on ? seam : undefined; if (!on) stop(); paint(true); } if (!on) return;
     if (root !== w.root || known !== save()) { root = w.root; known = save(); stop(); faced = ''; }
-    if (!open()) { if (small || large || boss) stop(); } else {
+    if (!open()) { if (small || large || boss) stop(); } else if (!aid.paused()) {
       turns.tick(dt); findBoss(dt);
       if (caught) { caught = false; if (!small) call(smalls(save()).includes('pepper') ? 'pepper' : smalls(save())[0], 'catch', boss); else heal(CALL.caught, small.stand); }
       // The first time of all nobody has to know about the button: Pepper comes by herself, in the fight with the first guardian.

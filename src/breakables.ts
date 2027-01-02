@@ -66,10 +66,10 @@ export const fighting = (phase: unknown) => typeof phase === 'string' && phase !
 /** A boss is fighting within BREAK.bossRadius m of (x, z): the piece there is held. */
 export function bossHolds(x: number, z: number, bosses: Iterable<BreakBoss>) { for (const b of bosses) if (b.hp > 0 && b.aggro && Math.hypot(b.x - x, b.z - z) <= BREAK.bossRadius) return true; return false; }
 /** The pieces of a planned world that may break: only breakable types that block (rim rows and walk-through cover never). */
-export function breakablePieces(planet: string, decor: readonly { type: string; x: number; z: number; radius: number }[]): BreakPiece[] {
+export function breakablePieces(planet: string, decor: readonly { type: string; x: number; z: number; radius: number; keep?: boolean }[]): BreakPiece[] {
   if (planet !== BREAK_PLANET) return [];
   const out: BreakPiece[] = [];
-  for (const p of decor) if (p.radius > 0 && breakClass(p.type)) out.push({ id: pieceId(p.type, p.x, p.z), type: p.type, x: p.x, z: p.z, r: p.radius });
+  for (const p of decor) if (!p.keep && p.radius > 0 && breakClass(p.type)) out.push({ id: pieceId(p.type, p.x, p.z), type: p.type, x: p.x, z: p.z, r: p.radius });
   return out;
 }
 /** A hit of `source` from an explorer at `from` may reach the piece (the server's distance check). */
