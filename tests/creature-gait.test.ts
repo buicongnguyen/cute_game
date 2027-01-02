@@ -61,3 +61,17 @@ test('a body that can not bend goes in leaps: it stands still on its spot betwee
   for (let k = 0; k < 300; k++) { m.position.set(k * DT * 1.5, 0, 0); m.scale.setScalar(1); s.step(m, DT, 4); const d = Math.abs(m.position.x - last); if (d < 1e-6) still++; else if (d === d) { moved++; assert.ok(m.position.y > 0 || high > 0, `it moved ${d.toFixed(3)} m on the ground`); } last = m.position.x; high = m.position.y; }
   assert.ok(still > 60 && moved > 60, `${still} frames still, ${moved} in the air`);
 });
+
+test('a ray finds every living body: boss wear asks for the surface, and an error there once stopped the game', () => {
+  const ray = new T.Raycaster(), from = new T.Vector3(), aim = new T.Vector3(); let bodies = 0;
+  for (const id of Object.keys(ENEMY_TYPES).filter(id => kit.has(id))) {
+    const root = creatureArt(id, kit)!, mover = moverOf(root); if (!mover) continue; bodies++;
+    mover.pose(root, 0, 0, CUE); mover.rig.finish(root); root.updateMatrixWorld(true); const box = new T.Box3().setFromObject(root), middle = box.getCenter(new T.Vector3()); let hits = 0;
+    for (let a = 0; a < 8; a++) for (const share of [.25, .5, .75]) {
+      aim.set(middle.x, box.min.y + (box.max.y - box.min.y) * share, middle.z); from.set(middle.x + Math.sin(a * .785) * 20, aim.y + 2, middle.z + Math.cos(a * .785) * 20);
+      ray.set(from, aim.sub(from).normalize()); hits += ray.intersectObject(root, true).length;
+    }
+    assert.ok(hits > 0, `${id}: no ray found it`);
+  }
+  assert.ok(bodies >= 40, `${bodies} living bodies`);
+});

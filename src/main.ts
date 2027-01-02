@@ -2492,11 +2492,13 @@ let previous=performance.now(),wasAirborne=false;
 // first frame after returning should spend that absence on flight, fishing or effects.
 document.addEventListener('visibilitychange',()=>{previous=performance.now();graphics.sample(0,false);});
 function frame(now:number){
-  if(document.hidden){previous=now;graphics.sample(0,false);requestAnimationFrame(frame);return;}
+  // Asked for first: an error anywhere in one frame then costs that frame, never the whole game.
+  requestAnimationFrame(frame);
+  if(document.hidden){previous=now;graphics.sample(0,false);return;}
   const frameMs=Math.max(0,now-previous);frameTime=frameTime*.9+frameMs*.1;const realDt=Math.min(1,frameMs/1000);previous=now;elapsed+=realDt;uiElapsed+=realDt;
   // HUD panel boxes are read at the top of the frame, while layout is still clean from the last one; read after
   // this frame's HUD writes they forced a synchronous layout eight times a second.
-  if(flight&&!arriving){updateSpace(realDt);if(uiElapsed>.12){uiElapsed=0;updateHud();}if(elapsed>8){elapsed=0;save();}requestAnimationFrame(frame);return;}
+  if(flight&&!arriving){updateSpace(realDt);if(uiElapsed>.12){uiElapsed=0;updateHud();}if(elapsed>8){elapsed=0;save();}return;}
   if(uiElapsed>.12&&started){measureHud();hudFresh=true;}
   ship.update(realDt,world.time);
   // Hit-stop (hit-stop.ts STOP): the rules get no time for exactly that long, while the effects, the shake (world.hold) and the floating text run on. Never in an online room.
@@ -2523,7 +2525,7 @@ function frame(now:number){
   if(uiElapsed>.12){uiElapsed=0;void wakeBeds();world.syncCrops();updateHud();updateLabels();if(modal==='plot'||modal==='plant'){const p=state.plots[activePlot],seen=p?`${activePlot}|${p.crop??''}|${p.generation??''}|${state.plots.filter(q=>!q.crop).length}|${autoPlantRow(state,activePlot)}`:'';if(plotSeen&&seen&&seen!==plotSeen)refreshPlot();plotSeen=seen;}else plotSeen='';if(modal==='plot'){const p=state.plots[activePlot];if(p?.crop&&$('#grow-fill')){$('#grow-fill').style.width=`${M.cropProgress(p)*100}%`;$('#grow-time').textContent=t(growText(p));ripeHarvestButton(p);}}if(modal==='pen'){if(penSignature(state)!==penShown)penDialog();else tickPen($('#dialog-body'),state);}
     // Helpers keep working while the market, chest or kitchen is open: redraw it when the bag or chest changes, so no row offers what is gone.
     if(modal==='sell'||modal==='chest'||modal==='cook'){const k=stockKey();if(stockShown&&k!==stockShown){if(modal==='sell')market();else if(modal==='chest')storage();else cooking();}stockShown=k;}else stockShown='';}
-  if(elapsed>8){elapsed=0;if(started)save();}requestAnimationFrame(frame);
+  if(elapsed>8){elapsed=0;if(started)save();}
 }
 requestAnimationFrame(frame);
 
