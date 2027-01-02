@@ -120,7 +120,8 @@ test('a styled friend: the height option sets proportions and growth sets the he
 
 test('work hats: worn in both places, but never over ears or a hood; a given hat wins', () => {
   const f = (look?: LookId, gear: Friend['gear'] = {}): Friend => ({ id: 'pepper', role: 'cook', rescuedAt: T0, gear, home: true, look });
-  assert.deepEqual(friendWear(f()), { hat: WORK_HATS.pepper });
+  assert.deepEqual(friendWear(f()), {}, 'her own body has a hat of its own');
+  assert.deepEqual(friendWear(f('girl-tall-none-bare')), { hat: WORK_HATS.pepper }, 'in a mirror look she wears the work hat');
   assert.deepEqual(friendWear(f('boy-chibi-none-fox')), {}, 'a hood shows: no chef\'s hat over it');
   assert.deepEqual(friendWear(f('girl-tall-cat-bare')), {}, 'ears show too');
   assert.deepEqual(friendWear(f('girl-tall-cat-bare', { hat: 'hat_straw' })), { hat: 'hat_straw' }, 'a hat the player gave stays (it covers the ears, as on the explorer)');

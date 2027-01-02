@@ -3,7 +3,7 @@ import * as M from './model.ts';
 import { CALL_MS, onBreak } from './helper-state.ts';
 import { seedFor, harvestable } from './helper.ts';
 import { asHelper } from './progression.ts';
-import { CAGES, FRIENDS, FRIEND_IDS, FRIEND_SLOTS, friendSlot, type Friend, type FriendId, type FriendRole, type FriendSlot } from './friends-state.ts';
+import { CAGES, FRIENDS, FRIEND_IDS, FRIEND_SLOTS, friendSlot, type Friend, type FriendId, type FriendRole, type FriendSlot, HELPER_LOOK } from './friends-state.ts';
 
 /**
  * Rescued friends, pure and testable (friend-crew.ts walks and poses them; FRIENDS-CONTRACT.md is the shared seam).
@@ -62,8 +62,6 @@ export function rescue(s: M.SaveState, id: FriendId, now = Date.now()): boolean 
   if (!FRIEND_IDS.includes(id) || cageState(s, id) !== 'open' || s.planet !== CAGES[id].planet) return false;
   (s.friends ??= []).push({ id, role: FRIENDS[id].role, rescuedAt: now, gear: {}, home: false, borrowed: true, look: HELPER_LOOK }); return true;
 }
-/** Every helper is a girl: small (half the explorer's height) when freed, growing up with the days and jobs (growth.ts). */
-export const HELPER_LOOK = 'girl-chibi-none-bare' as const;
 export const WELCOME_ENERGY = 10_000;
 /** Settles the welcome: the cook joins; `take` also gives the 10,000 energy. False when already settled. Kept as an action for older clients; the game now gives it after the first harvest (firstHarvestGift). */
 export function welcomeStart(s: M.SaveState, take: boolean, now = Date.now()): boolean {

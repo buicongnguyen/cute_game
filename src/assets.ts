@@ -574,6 +574,27 @@ export function applyBuild(scene: T.Object3D, body: Body) {
   for (const arm of ['arm-left', 'arm-right']) widen(arm, b.limb, b.limb, b.spread);
   for (const leg of ['leg-left', 'leg-right']) widen(leg, b.limb, b.limb, b.hips);
 }
+/** The villagers who have a body of their own (art/blender/kit/people.py), and the faces the talk bar picks from. */
+export type PersonId = 'pepper' | 'sprout' | 'clover';
+export type Mood = 'calm' | 'worry' | 'joy';
+const people = new Map<string, HeroLibrary>();
+/**
+ * A villager's own body: the explorer's tree of parts (people.glb), so poses, hats and clothes work on it as on the
+ * explorer. The wanted face is baked into the head; each face is its own small library over the same file.
+ */
+export function personKit(who: PersonId, mood: Mood = 'calm'): HeroLibrary {
+  const key = who + mood; let kit = people.get(key);
+  if (!kit) people.set(key, kit = new HeroLibrary(modelUrl('people.glb'), async () => {
+    const scene = await rawScene('people.glb'), body = scene.getObjectByName(who)!; body.removeFromParent(); body.traverse(o => { o.name = o.name.replace(/_\d+$/, ''); }); body.name = 'hero'; // the loader numbers a second `head`
+    const head = body.getObjectByName('head')!; for (const c of [...head.children]) if (c.name.startsWith('mood-')) { c.removeFromParent(); if (c.name === 'mood-' + mood) head.add(...c.children); }
+    const c = new T.Color(); body.traverse(o => { if (!(o instanceof T.Mesh) || o.geometry.userData.bakedLight) return; // shared by every copy of the file: once is enough
+      // The file holds finished colours as sRGB bytes (like the creatures'); the shader wants linear light.
+      const raw = o.geometry.getAttribute('color'), rgb = new Float32Array(raw.count * 3); for (let i = 0; i < raw.count; i++) c.setRGB(raw.getX(i), raw.getY(i), raw.getZ(i), T.SRGBColorSpace).toArray(rgb, i * 3);
+      o.geometry.setAttribute('color', new T.BufferAttribute(rgb, 3)); o.geometry.userData.bakedLight = true; });
+    return new T.Group().add(body) as T.Group;
+  }));
+  return kit;
+}
 const heroStyleKits = new Map<string, HeroLibrary>();
 export function heroKitFor(look: LookId): HeroLibrary {
   if (look === DEFAULT_LOOK) return heroKit;

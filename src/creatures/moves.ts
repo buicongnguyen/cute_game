@@ -180,7 +180,7 @@ export class Mover {
     if (how === 'belly') { // tipped forward onto its belly, the head laid back so the chin rests on the paws
       rig.air = Math.max(rig.air, k); rig.turn(b.body, 1.36 * k, 0, 0); rig.shift(b.body, 0, .42 * k, -.85 * k); rig.turn(b.head, (-1.18 + breath * .025) * k, 0, .10 * k); rig.shift(b.head, 0, .06 * k, .10 * k);
       rig.turn(b.arm_l, -2.5 * k, 0, -.45 * k); rig.turn(b.arm_r, -2.5 * k, 0, .45 * k); rig.turn(b.arm_l2, -.25 * k, 0, .5 * k); rig.turn(b.arm_r2, -.25 * k, 0, -.5 * k);
-    } else { const down = perch ? .05 : hip * (how ? .62 : .50); rig.shift(b.body, 0, -down * k, 0); if (perch) for (const i of this.feet) rig.shift(i, 0, down * k, 0); /* a bird on its post only sinks into its feathers */ rig.turn(b.head, ((how ? .02 : .14) + breath * .02) * k, 0, 0); rig.turn(b.arm_l, .12 * k, 0, .10 * k); rig.turn(b.arm_r, .12 * k, 0, -.10 * k); }
+    } else { const down = perch ? .05 : hip * (how ? .62 : .50); rig.shift(b.body, 0, -down * k, 0); if (!perch) rig.grow(b.body, 1 + .04 * k, 1 - .07 * k, 1 + .04 * k); /* it slumps: a body that already stands on the ground can not go lower */ if (perch) for (const i of this.feet) rig.shift(i, 0, down * k, 0); /* a bird on its post only sinks into its feathers */ rig.turn(b.head, ((how ? .02 : .14) + breath * .02) * k, 0, 0); rig.turn(b.arm_l, .12 * k, 0, .10 * k); rig.turn(b.arm_r, .12 * k, 0, -.10 * k); }
   }
   /** Eyes blink, squeeze shut at a blow, stay shut in sleep; the brows lift when it is not cross. */
   private eyes(cue: Cue, dt: number) {

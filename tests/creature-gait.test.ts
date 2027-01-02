@@ -44,6 +44,18 @@ test('feet stay under the body: a creature thrown aside steps after it and stand
   }
 });
 
+test('no trunk goes into the ground: crouching, kneeling, asleep, charging, tipped by a blow or turned right over', () => {
+  const v = new T.Vector3(), bone = new T.Matrix4();
+  for (const id of Object.keys(ENEMY_TYPES).filter(id => kit.has(id) && !ENEMY_TYPES[id].flying)) {
+    const root = creatureArt(id, kit)!, mover = moverOf(root)!, rig = mover.rig, { corners, low } = rig.shape; rig.scale = 1; root.rotation.order = 'YXZ'; let x = 0;
+    for (const [how, cue, tilt] of [['wind-up', { windup: 1 }, 0], ['on its knees', { broken: 1 }, 0], ['asleep', { calm: 1 }, 0], ['charge', { charge: true }, 0], ['hit', {}, .5], ['on its back', {}, -1.57], ['upside down', {}, Math.PI]] as [string, Partial<Cue>, number][])
+      for (let k = 0; k < 40; k++) {
+        if (cue.charge) x += .12; root.position.set(x, 0, 0); root.rotation.set(tilt, 1, 0); mover.pose(root, x, 0, { ...CUE, ...cue, time: k * DT }); rig.finish(root); root.updateMatrix(); if (k % 13) continue;
+        for (let c = 0; c < corners.length; c += 4) { v.set(corners[c + 1], corners[c + 2], corners[c + 3]).applyMatrix4(rig.matrixOf(corners[c], bone)).applyMatrix4(root.matrix); assert.ok(v.y > low - .03, `${id}, ${how}: ${(low - v.y).toFixed(2)} m in the ground`); }
+      }
+  }
+});
+
 test('a body that can not bend goes in leaps: it stands still on its spot between them', () => {
   const s = new Stepper(), m = new T.Object3D(); let still = 0, moved = 0, last = NaN, high = 0;
   for (let k = 0; k < 300; k++) { m.position.set(k * DT * 1.5, 0, 0); m.scale.setScalar(1); s.step(m, DT, 4); const d = Math.abs(m.position.x - last); if (d < 1e-6) still++; else if (d === d) { moved++; assert.ok(m.position.y > 0 || high > 0, `it moved ${d.toFixed(3)} m on the ground`); } last = m.position.x; high = m.position.y; }

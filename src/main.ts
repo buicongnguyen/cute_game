@@ -1255,7 +1255,7 @@ const farmHelperController=new FarmHelperController({state:()=>state,context:far
   if(modal==='pen')penDialog();
 }});
 // Rescued friends (friends.ts rules, friend-crew.ts cages/following/jobs, friend-view.ts looks, friend-ui.ts panel).
-setFriendDresser((color,gear,look)=>world.friendAvatar(color,gear,look));
+setFriendDresser((color,gear,look,own)=>world.friendAvatar(color,gear,look,own));
 const helperChat=new ChatBubbles(world,()=>!started||modal!=='');
 const friendsHomeTold=new Set<string>(),crew=new FriendCrew({world,chat:helperChat,own:()=>state,visiting:()=>!!visiting,flying:()=>!!flight||world.boarded,started:()=>started,
   robotBed:()=>helperView.task?.index,robotAnimal:()=>farmHelperView.task?.uid,heldBed,animalAt:uid=>world.farmView?.positionOf(uid)??undefined,perform:(type,payload)=>type==='rescueFriend'?perform(type,payload):workPerform(type,payload), // a rescue is the player's own tap; the rest are the friends' own jobs

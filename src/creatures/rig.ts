@@ -9,8 +9,27 @@ import { Gait, newFoot, turns, type Foot, type GaitKind } from './gait.ts';
  * Each frame the moves (moves.ts) set turns, shifts and sizes of bones, and `finish` solves the legs: the hip goes where
  * the body carries it, the foot stays where the gait holds it, and the knee is found between them.
  */
-export interface Leg { a: number; b: number; /** The ankle bone (-1: a pointed leg). */ c: number; up: number; low: number; hip: number[]; knee: number[]; foot: number[]; /** Unit directions at rest and the way the knee bends. */ d1: number[]; d2: number[]; bend: number[]; tag: string }
-export interface Shape { geometry: T.BufferGeometry; names: string[]; at: Map<string, number>; parents: Int8Array; pivots: Float32Array; legs: Leg[]; /** Metres (unscaled): hip height, how far a leg reaches, and the model's top. */ hip: number; leg: number; top: number; info: Record<string, unknown> }
+/** Parts that may touch the ground or dip into it: what hangs, swings or steps. Everything else is the trunk, which `finish` keeps out of the ground. */
+const LIMB = /^(leg|arm|claw|wing|ear|tail|tuft|trunk|scarf|key|brow|eye)/;
+/** The ways a trunk part is looked at for its lowest corners, whichever way it is turned. */
+const WAYS = [[0, -1, 0], [0, 1, 0], [1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [.6, -.8, 0], [-.6, -.8, 0], [0, -.8, .6], [0, -.8, -.6], [.5, -.7, .5], [-.5, -.7, .5], [.5, -.7, -.5], [-.5, -.7, -.5]];
+/** The outermost corners of every trunk part ([bone, x, y, z] each), how low the trunk rests, and how far each leg's toes reach past its ankle. */
+function outline(geometry: T.BufferGeometry, names: string[], legs: Leg[]) {
+  const pos = geometry.getAttribute('position'), si = geometry.getAttribute('skinIndex'), sw = geometry.getAttribute('skinWeight'), corners: number[] = []; let low = 0;
+  if (!si || !sw) return { corners: new Float32Array(0), low };
+  const mine: number[][] = names.map(() => []);
+  for (let i = 0; i < pos.count; i++) { let best = 0, most = 0; for (let k = 0; k < 4; k++) { const w = sw.getComponent(i, k); if (w > most) { most = w; best = si.getComponent(i, k); } } mine[best]?.push(i); }
+  names.forEach((name, b) => {
+    if (LIMB.test(name)) return; const kept = new Set<number>();
+    for (const [x, y, z] of WAYS) { let at = -1, far = -Infinity; for (const i of mine[b]) { const d = pos.getX(i) * x + pos.getY(i) * y + pos.getZ(i) * z; if (d > far) { far = d; at = i; } } if (at >= 0) kept.add(at); }
+    for (const i of kept) { corners.push(b, pos.getX(i), pos.getY(i), pos.getZ(i)); low = Math.min(low, pos.getY(i)); }
+  });
+  for (const l of legs) if (l.c >= 0) for (const i of mine[l.c]) if (pos.getY(i) < l.foot[1]) l.toe = Math.max(l.toe, pos.getZ(i) - l.foot[2]);
+  return { corners: Float32Array.from(corners), low };
+}
+
+export interface Leg { /** How far the toes reach ahead of the ankle. */ toe: number;  a: number; b: number; /** The ankle bone (-1: a pointed leg). */ c: number; up: number; low: number; hip: number[]; knee: number[]; foot: number[]; /** Unit directions at rest and the way the knee bends. */ d1: number[]; d2: number[]; bend: number[]; tag: string }
+export interface Shape { /** What keeps the trunk out of the ground (outline). */ corners: Float32Array; low: number; geometry: T.BufferGeometry; names: string[]; at: Map<string, number>; parents: Int8Array; pivots: Float32Array; legs: Leg[]; /** Metres (unscaled): hip height, how far a leg reaches, and the model's top. */ hip: number; leg: number; top: number; info: Record<string, unknown> }
 
 const srgb = (v: number) => v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4;
 const len = (v: number[]) => Math.hypot(v[0], v[1], v[2]), sub = (a: number[], b: number[]) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
@@ -31,10 +50,10 @@ export function shapeOf(geometry: T.BufferGeometry): Shape {
     const b = at.get(name + '2')!, c = at.get(name + '3') ?? -1, hip = pivot(a), knee = pivot(b), foot = c < 0 ? tips[name] : pivot(c); if (!foot) return;
     const along = unit(sub(foot, hip)), out = sub(knee, hip), k = out[0] * along[0] + out[1] * along[1] + out[2] * along[2];
     let bend = [out[0] - along[0] * k, out[1] - along[1] * k, out[2] - along[2] * k]; if (len(bend) < .02) bend = [0, 0, name.startsWith('leg_b') ? -1 : 1];
-    legs.push({ a, b, c, up: len(sub(knee, hip)), low: len(sub(foot, knee)), hip, knee, foot, d1: unit(sub(knee, hip)), d2: unit(sub(foot, knee)), bend: unit(bend), tag: name.slice(4) });
+    legs.push({ toe: 0, a, b, c, up: len(sub(knee, hip)), low: len(sub(foot, knee)), hip, knee, foot, d1: unit(sub(knee, hip)), d2: unit(sub(foot, knee)), bend: unit(bend), tag: name.slice(4) });
   });
   const hip = legs.length ? Math.max(...legs.map(l => l.hip[1])) : .5;
-  return { geometry, names, at, parents, pivots, legs, hip, leg: Math.min(hip, ...legs.map(l => l.up + l.low)), top: geometry.boundingBox!.max.y, info };
+  return { ...outline(geometry, names, legs), geometry, names, at, parents, pivots, legs, hip, leg: Math.min(hip, ...legs.map(l => l.up + l.low)), top: geometry.boundingBox!.max.y, info };
 }
 
 const IDENTITY = new T.Matrix4(), INV = new T.Matrix4(), P = new T.Vector3(), H = new T.Vector3(), K = new T.Vector3(), D = new T.Vector3(), B = new T.Vector3();
@@ -88,9 +107,17 @@ export class Rig {
         M[o + 8] = m0 * r02 + m4 * r12 + m8 * r22; M[o + 9] = m1 * r02 + m5 * r12 + m9 * r22; M[o + 10] = m2 * r02 + m6 * r12 + m10 * r22;
         M[o + 12] = m0 * tx + m4 * ty + m8 * tz + M[e + 12]; M[o + 13] = m1 * tx + m5 * ty + m9 * tz + M[e + 13]; M[o + 14] = m2 * tx + m6 * ty + m10 * tz + M[e + 14];
       }
-      this.write(i, pivots[j], pivots[j + 1], pivots[j + 2]);
     }
-    if (legs.length) { root.updateMatrix(); INV.copy(root.matrix).invert(); const turned = root.rotation.y; for (let i = 0; i < legs.length; i++) this.solve(legs[i], this.gait.feet[i], turned); }
+    // However it crouches, kneels, rolls or is knocked over, its trunk goes no lower than it stands at rest: the body comes up by what would be in the ground.
+    root.updateMatrix(); INV.copy(root.matrix).invert();
+    const { corners, low } = this.shape, R = root.matrix.elements, I = INV.elements, floor = Math.min(root.position.y, this.ground) + low * root.scale.y - .02; let sunk = 0;
+    for (let k = 0; k < corners.length; k += 4) {
+      const o = corners[k] * 16, b = corners[k] * 3, x = corners[k + 1] - pivots[b], y = corners[k + 2] - pivots[b + 1], z = corners[k + 3] - pivots[b + 2];
+      const at = R[13] + R[1] * (M[o] * x + M[o + 4] * y + M[o + 8] * z + M[o + 12]) + R[5] * (M[o + 1] * x + M[o + 5] * y + M[o + 9] * z + M[o + 13]) + R[9] * (M[o + 2] * x + M[o + 6] * y + M[o + 10] * z + M[o + 14]);
+      if (floor - at > sunk) sunk = floor - at;
+    }
+    for (let i = 0; i < n; i++) if (!this.solved[i]) { const o = i * 16; if (sunk) { M[o + 12] += I[4] * sunk; M[o + 13] += I[5] * sunk; M[o + 14] += I[6] * sunk; } this.write(i, pivots[i * 3], pivots[i * 3 + 1], pivots[i * 3 + 2]); }
+    if (legs.length) { const turned = root.rotation.y; for (let i = 0; i < legs.length; i++) this.solve(legs[i], this.gait.feet[i], turned); }
     this.texture.needsUpdate = true;
   }
   /** The bone's matrix for the shader: its place now, after taking its resting place away. */
@@ -104,6 +131,8 @@ export class Rig {
     P.set(f.x, this.ground + f.y + l.foot[1] * this.scale, f.z).applyMatrix4(INV);
     // Off the ground its feet hang from the hips, drawn up a little.
     if (this.air > 0) { const w = this.air, j = q * 3, fx = l.foot[0] - piv[j], fy = l.foot[1] + (l.hip[1] - l.foot[1]) * .16 - piv[j + 1], fz = l.foot[2] - piv[j + 2]; P.multiplyScalar(1 - w); P.x += (M[e] * fx + M[e + 4] * fy + M[e + 8] * fz + M[e + 12]) * w; P.y += (M[e + 1] * fx + M[e + 5] * fy + M[e + 9] * fz + M[e + 13]) * w; P.z += (M[e + 2] * fx + M[e + 6] * fy + M[e + 10] * fz + M[e + 14]) * w; }
+    // A paw that tips as it leaves the ground goes up with it, or its toes would dig in.
+    const tip = f.down ? 0 : Math.sin(Math.PI * Math.min(1, f.t)) * .55; if (l.c >= 0 && tip && !this.air) P.y += Math.max(0, Math.sin(tip) * l.toe - f.y / this.scale);
     D.copy(P).sub(H);
     let far = D.length(); if (far < 1e-4) { D.set(0, -1, 0); far = 1e-4; } else D.divideScalar(far);
     // A leg gives a little when it is asked for more than its length (rubber, not bone: it reads as effort), and never folds flat.
@@ -116,7 +145,7 @@ export class Rig {
     this.span(l.a, l.d1, H, K, give, l.hip); this.span(l.b, l.d2, K, P, give, l.knee);
     if (l.c < 0) return;
     // The paw keeps level and keeps the way it was put down, whatever the body does; it tips as it leaves the ground.
-    const o = l.c * 16, spin = f.yaw - yaw, tip = f.down ? 0 : Math.sin(Math.PI * Math.min(1, f.t)) * .55, cy = Math.cos(spin), sy = Math.sin(spin), cx = Math.cos(tip), sx = Math.sin(tip);
+    const o = l.c * 16, spin = f.yaw - yaw, cy = Math.cos(spin), sy = Math.sin(spin), cx = Math.cos(tip), sx = Math.sin(tip);
     M[o] = cy; M[o + 1] = 0; M[o + 2] = -sy; M[o + 4] = sy * sx; M[o + 5] = cx; M[o + 6] = cy * sx; M[o + 8] = sy * cx; M[o + 9] = -sx; M[o + 10] = cy * cx; M[o + 12] = P.x; M[o + 13] = P.y; M[o + 14] = P.z;
     this.write(l.c, l.foot[0], l.foot[1], l.foot[2]);
   }

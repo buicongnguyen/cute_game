@@ -68,6 +68,8 @@ export function flingPose(t:number,distance:number,out:FlingPose):FlingPose{
   out.along=.8+.2*b;out.up=4*b*(1-b)*FLING.bounceArc*k;out.spin=turn+topple;out.squash=b<.3?(.3-b)*.8:0;
   return out;
 }
+/** How far a body `h` metres high and `d` deep each way from its middle must come up, turned over its feet by `angle`, to lie on the ground and not in it. */
+export const overLift=(h:number,d:number,angle:number)=>Math.abs(Math.sin(angle))*d+Math.max(0,-Math.cos(angle))*h;
 /** Total seconds of a death: with no throw only the poof, as before. */
 export const deathTime=(distance:number)=>distance>0?FLING.fly+FLING.bounce+FLING.poof:FLING.poof;
 

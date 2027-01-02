@@ -1,3 +1,4 @@
+import type { Own } from './friend-view.ts';
 import { t } from './i18n.ts';
 import {interactGap} from './interact-pick.ts';
 import {TITAN_BY_PLANET} from './titan-content.ts';
@@ -24,7 +25,7 @@ import { manageSceneMatrices, updateSceneMatrices, freezeStaticTree } from './sc
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { disposeOwnedTextures, keepAlive } from './dispose-tree.ts';
 import { hardScale, creatureLevelScale, type Difficulty } from './difficulty.ts';
-import { KIT_FILES, bakeModel, emberKit, gatherPart, refinedAssets, sceneryKit, cropKit, heroKit, heroKitFor, tuckEars, wearKit, weaponKit, weaponModelName, disguiseKit, petKit, bossPetKit, titanPetKit, vaultPetKit, spaceKit, wildsKit, brightKit, harshKit, dressingKit, placesKit, isShared, type RefinedAsset, type RefinedAssetLibrary, type KitLibrary } from './assets.ts';
+import { KIT_FILES, bakeModel, emberKit, gatherPart, refinedAssets, sceneryKit, cropKit, heroKit, heroKitFor, personKit, tuckEars, wearKit, weaponKit, weaponModelName, disguiseKit, petKit, bossPetKit, titanPetKit, vaultPetKit, spaceKit, wildsKit, brightKit, harshKit, dressingKit, placesKit, isShared, type RefinedAsset, type RefinedAssetLibrary, type KitLibrary } from './assets.ts';
 import { Effects } from './fx.ts';
 import { applyDye } from './dye-render.ts';
 import { baseOf, isDye } from './dye-skins.ts';
@@ -81,7 +82,7 @@ import {PUNCH,WIND,punchPose,stretchFor,type PunchKind,type PunchPose} from './p
 import {SKILL_WIND,THRUST,TURN,sweepTurn,handBlade} from './skill-wind.ts';
 import type {CombatEffect} from './combat.ts';
 import {applyReaction,newReaction,newReactionPose,reactionPose,reactStrength,startReaction,REACT,type Reaction} from './hit-react.ts';
-import {weightClass,flinches,flingDistance,flingPose,deathTime,bumpShare,hurtSpeed,startsFleeing,WEIGHT,FLINCH,FLING,FLEE,BUMP,HURT,HOP,newFlingPose,type Weight} from './creature-weight.ts';
+import {weightClass,flinches,flingDistance,flingPose,deathTime,bumpShare,hurtSpeed,startsFleeing,WEIGHT,FLINCH,FLING,FLEE,BUMP,HURT,HOP,newFlingPose,overLift,type Weight} from './creature-weight.ts';
 import {mergeParts} from './avatar-merge.ts';
 import {perfFlags} from './perf-flags.ts';
 import {enemyFlash,HIT_FLASH,HURT_TINT,meleeArc,inMeleeArc,MELEE_ARC} from './feel-rules.ts';
@@ -838,11 +839,11 @@ export class World {
    * The explorer in its gear. Each slot uses its Blender model when the kit has it and
    * falls back to simple shapes otherwise, so a missing file never leaves a slot empty.
    */
-  private avatar(color:string,gear:SaveState['gear']={},look:LookId|string=DEFAULT_LOOK){
+  private avatar(color:string,gear:SaveState['gear']={},look:LookId|string=DEFAULT_LOOK,own?:Own){
     const disguise=gear.disguise?M.DISGUISES[gear.disguise]:undefined,id=gear.disguise??'';
     const kitDisguise=!!id&&!!this.kitFor(id)&&heroKit.ready;
     // A body style downloads on first use; the default explorer stands in until it arrives.
-    const combo=toLook(look)??DEFAULT_LOOK,styled=heroKitFor(combo);if(styled!==heroKit&&!styled.requested)if(this.farOff)this.plain=true;else void styled.load().then(()=>{if(styled.ready)this.refreshAvatars();});
+    const combo=own?DEFAULT_LOOK:toLook(look)??DEFAULT_LOOK,styled=own?personKit(...own):heroKitFor(combo);if(styled!==heroKit&&!styled.requested)if(this.farOff)this.plain=true;else void styled.load().then(()=>{if(styled.ready)this.refreshAvatars();});
     const base=styled.ready&&heroKit.ready?styled:heroKit,tint=disguise&&!kitDisguise?disguise.color:color,c=base.instance(tint)??this.chibi(tint);
     c.userData.look=base===heroKit?DEFAULT_LOOK:combo;const fit=fitOf(combo);if(base!==heroKit&&Object.keys(fit).length)c.userData.fit=fit;
     // The sprout pokes through hats and most costumes; the fairy crown and hero mask leave it showing.
@@ -858,8 +859,8 @@ export class World {
       // A costume's own hand prop (the dawn star dancer's wand) gives way to a weapon that is equipped.
       if(gear.weapon)for(const own of [...(c.getObjectByName('hand-right')?.children??[])])own.removeFromParent();}
     // A weapon in the hand; a disguise worn without one shows its own blade when the weapon kit has a fitting model (skill-wind.ts HAND_BLADE).
-    const own=handBlade(gear.disguise,gear.weapon);
-    if(gear.weapon){if(!this.wearKit(c,gear.weapon,'hand-right'))this.simpleWeapon(c,gear.weapon);}else if(own)this.wearKit(c,own,'hand-right');
+    const blade=handBlade(gear.disguise,gear.weapon);
+    if(gear.weapon){if(!this.wearKit(c,gear.weapon,'hand-right'))this.simpleWeapon(c,gear.weapon);}else if(blade)this.wearKit(c,blade,'hand-right');
     // Weapon pair (weapon-pair.ts): a side gun rides the same hand, hidden; the swap only flips which group shows (no rebuild, no download).
     if(gear.side&&isGun(gear.side))this.pairHand(c,gear.side);
     // Up to two pets beside them (pet-slots.ts): the first on the left as ever, the second on the right; with their dog out (drawn by dog-world.ts on the left) the one pet takes the right.
@@ -918,7 +919,7 @@ export class World {
     }
   }
   /** A rescued friend's body (friend-view.ts buildFriend): the explorer's model and wear-kit path, in the friend's colour and look. */
-  friendAvatar(color:string,gear:SaveState['gear'],look:LookId=DEFAULT_LOOK){return this.avatar(color,gear,look);}
+  friendAvatar(color:string,gear:SaveState['gear'],look:LookId=DEFAULT_LOOK,own?:Own){return this.avatar(color,gear,look,own);}
   /** An explorer in a body style, for the mirror's portraits (look-shop.ts). */
   lookAvatar(color:string,gear:SaveState['gear'],look:LookId){return this.avatar(color,gear,look);}
   /** An explorer's head side for a face picture (hero-portrait.ts): the look, with the hat and outfit or the disguise over them; no weapon, boots or companion. */
@@ -2026,7 +2027,7 @@ export class World {
    * is its mover's (src/creatures); a stiff one (a stand-in) leaps from spot to spot, crouches and leans.
    */
   private animateEnemy(e:Enemy,dt:number,ground:number,scale:number){
-    const m=e.mesh,u=m.userData,def=e.definition,mover=moverOf(m);m.rotation.order='YXZ';
+    const m=e.mesh,u=m.userData,def=e.definition,mover=moverOf(m);m.rotation.order='YXZ';m.rotation.x=m.rotation.z=0; // upright again: the last frame's blow, flip or throw may have tipped it
     if(u.lastPhase!==e.phase){
       if((u.lastPhase==='idle'||u.lastPhase==='return')&&e.phase==='chase'&&Math.hypot(e.x-this.position.x,e.z-this.position.z)<20){this.fx?.text({x:e.x,y:m.position.y+(e.boss?2.4:1.1),z:e.z},'!','alert');this.onAlert?.(e);if(this.weightOf(e))u.noticeT=HOP.noticeTime;}
       if(e.phase==='windup')this.onTelegraph?.(e,e.phaseTime??0); // here, not in the AI: a guest in a room sees the phase too
@@ -2071,6 +2072,11 @@ export class World {
       this.moveCreature(e,(e.knockVX??0)*dt,(e.knockVZ??0)*dt);const k=Math.max(0,1-dt*8);e.knockVX=(e.knockVX??0)*k;e.knockVZ=(e.knockVZ??0)*k;
     }
   }
+  /** A body thrown head over heels turns round its middle, above the ground (its model turns round its feet, which would put the rest of it underground). */
+  private turnOver(e:Enemy){
+    const m=e.mesh,a=m.rotation.x,box=moverOf(m)?.rig.shape.geometry.boundingBox,h=this.modelHeight(e)/enemyScale(e.type,e.boss)*m.scale.y,d=box?Math.max(box.max.z,-box.min.z)*m.scale.z:h*.4,ahead=Math.sin(a)*h/2;
+    m.position.x-=Math.sin(m.rotation.y)*ahead;m.position.z-=Math.cos(m.rotation.y)*ahead;m.position.y+=overLift(h,d,a);
+  }
   updateEnemyVisual(e:Enemy,dt:number){
     if(e.driver)return;
     // Only creatures near the view cast shadows; the shadow box reaches well past the screen,
@@ -2087,8 +2093,8 @@ export class World {
         if(e.flashLit&&!(e.flash=Math.max(0,(e.flash??0)-dt))){e.flashLit=false;for(const m of flashMaterialsSoFar(e.mesh)){m.emissive.setHex(m.userData.baseEmissive??0);m.emissiveIntensity=m.userData.baseGlow??1;}}
         e.mesh.position.set(f.x+f.dx*f.d*(flying?p.along:1),f.ground+(flying?p.up+f.y0*Math.max(0,1-f.t/FLING.fly):0),f.z+f.dz*f.d*(flying?p.along:1));e.mesh.rotation.set(-p.spin,Math.atan2(-f.dx,-f.dz),0);
         if(!f.dust&&f.t>=FLING.fly){f.dust=true;this.dustPuff(e.mesh.position.x,e.mesh.position.z,f.ground,6);}
-        if(flying){e.mesh.scale.set(base*(1+p.squash*.5),base*(1-p.squash),base*(1+p.squash*.5));mover?.fall(e.mesh);return;}}
-      const t=1-Math.min(e.dying,FLING.poof)/FLING.poof;e.mesh.scale.setScalar(base*(1+t*.3)*Math.max(.001,1-t));mover?.fall(e.mesh);if(!e.dying)e.mesh.visible=false;return;}
+        if(flying){e.mesh.scale.set(base*(1+p.squash*.5),base*(1-p.squash),base*(1+p.squash*.5));this.turnOver(e);mover?.fall(e.mesh);return;}}
+      const t=1-Math.min(e.dying,FLING.poof)/FLING.poof;e.mesh.scale.setScalar(base*(1+t*.3)*Math.max(.001,1-t));if(f&&f.d>0)this.turnOver(e);mover?.fall(e.mesh);if(!e.dying)e.mesh.visible=false;return;}
     this.drawTelegraphs(e);
     // Gear stats only matter on the shadow planet; adding them up for every creature on every step was a measurable cost.
     const lightRadius=this.planet==='shadow'&&M.activeStats(this.state).light?7.5:3.6;
@@ -2111,7 +2117,7 @@ export class World {
     this.animateEnemy(e,dt,ground,scale);
     if(e.react&&e.react.left>0)applyReaction(e.mesh,e.react,dt);
     // A light body's hop on a big hit, head over heels on a critical (hitFeedback): looks only.
-    if(e.hopT){e.hopT=Math.max(0,e.hopT-dt);const s=1-e.hopT/HOP.time;e.mesh.position.y+=4*s*(1-s)*WEIGHT.light.hop;if(e.flipT)e.mesh.rotation.x-=Math.PI*2*s*s*(3-2*s);}
+    if(e.hopT){e.hopT=Math.max(0,e.hopT-dt);const s=1-e.hopT/HOP.time;e.mesh.position.y+=4*s*(1-s)*WEIGHT.light.hop;if(e.flipT){e.mesh.rotation.x-=Math.PI*2*s*s*(3-2*s);this.turnOver(e);}}
     mover?.rig.finish(e.mesh); // last of all: its feet hold their ground whatever the body was given above
   }
   /** Runs at the start of every world step, after main has set this step's movement lock (colossus.ts: the daily boss). */

@@ -3,9 +3,10 @@ import { mergeParts } from './avatar-merge.ts';
 import { HERO_SCALE } from './world.ts';
 import { FRIENDS, type Friend, type FriendId } from './friends-state.ts';
 import { friendHeight, friendStage } from './growth.ts';
-import { heroKitFor } from './assets.ts';
+import { heroKitFor, personKit, type Mood } from './assets.ts';
 import { DEFAULT_LOOK, HEIGHT_RATIO, splitLook, toLook, type LookId } from './looks.ts';
 import { friendLook, showsHead } from './friend-looks.ts';
+import { HELPER_LOOK } from './friends-state.ts';
 import type { SaveState } from './model.ts';
 import { applyGait, hipOf, limbsOf, type Gait } from './walk-cycle.ts';
 
@@ -21,7 +22,9 @@ import { applyGait, hipOf, limbsOf, type Gait } from './walk-cycle.ts';
 export const FRIEND_SCALE = HERO_SCALE * friendHeight(0);
 /** The root scale at a growth stage (growth.ts): 0.65, 0.75 or 0.85 of the explorer's height. */
 export const friendScale = (stage = 0) => HERO_SCALE * friendHeight(stage);
-type Dresser = (color: string, gear: SaveState['gear'], look: LookId) => T.Group;
+/** `own`: the villager whose own body (people.glb) wears the gear, and with which face. */
+export type Own = readonly [who: FriendId, mood: Mood];
+type Dresser = (color: string, gear: SaveState['gear'], look: LookId, own?: Own) => T.Group;
 let dresser: Dresser | null = null;
 /** main.ts registers World.friendAvatar here once the world exists. */
 export function setFriendDresser(fn: Dresser | null) { dresser = fn; }
@@ -63,9 +66,9 @@ function standIn(tint: string, hair: string, wear: SaveState['gear'] = {}) {
  * 1.4x): its own height ratio is divided out, so the look sets the proportions and growth alone sets the height. The
  * ratio follows the body actually drawn: until a styled kit loads, the default explorer stands in at the plain scale.
  */
-export function buildFriend(id: FriendId, gear: Friend['gear'] = {}, stage = 0, look: LookId = DEFAULT_LOOK): T.Group {
+export function buildFriend(id: FriendId, gear: Friend['gear'] = {}, stage = 0, look: LookId = HELPER_LOOK, mood: Mood = 'calm'): T.Group {
   const colours = FRIENDS[id], wear: SaveState['gear'] = { hat: gear.hat, outfit: gear.outfit, boots: gear.boots, weapon: gear.weapon, pet: gear.pet };
-  const root = buildAvatar(colours.tint, colours.hair, wear, friendHeight(stage), look);
+  const own = isThemselves(look), root = buildAvatar(colours.tint, own && personKit(id, mood).ready ? null : colours.hair, wear, friendHeight(stage), look, own ? [id, mood] : undefined);
   root.name = 'friend-' + id; root.userData.stage = stage;
   return root;
 }
@@ -73,10 +76,10 @@ export function buildFriend(id: FriendId, gear: Friend['gear'] = {}, stage = 0, 
  * The same cheap merged avatar for anyone drawn like a friend: `height` is the share of the explorer's height, `hair`
  * recolours the baked hair (null keeps it), and `gear` may hold a disguise too (Rescue Call's squad, rescue.ts).
  */
-export function buildAvatar(tint: string, hair: string | null, gear: SaveState['gear'], height: number, look: LookId = DEFAULT_LOOK): T.Group {
+export function buildAvatar(tint: string, hair: string | null, gear: SaveState['gear'], height: number, look: LookId = DEFAULT_LOOK, own?: Own): T.Group {
   const wear: SaveState['gear'] = { ...gear };
   for (const k of Object.keys(wear) as (keyof typeof wear)[]) if (!wear[k]) delete wear[k];
-  const model = dresser ? dresser(tint, wear, look) : standIn(tint, hair ?? '#7C4527', wear);
+  const model = dresser ? dresser(tint, wear, look, own) : standIn(tint, hair ?? '#7C4527', wear);
   if (hair) recolourHair(model, hair); mergeParts(model);
   model.rotation.order = 'YXZ';
   model.traverse(o => { if (o instanceof T.Mesh) { o.castShadow = false; o.receiveShadow = false; } });
@@ -90,11 +93,13 @@ export function buildAvatar(tint: string, hair: string | null, gear: SaveState['
   return root;
 }
 
-/** Freed friends wear a work hat (display only, never saved) unless the player gave them a hat; prisoners have none. */
+/** A friend the player has not dressed up at the mirror is drawn with a body of their own (people.py). */
+export const isThemselves = (look: LookId) => look === DEFAULT_LOOK || look === HELPER_LOOK;
+/** A friend in a mirror look wears a work hat (display only, never saved) unless the player gave them a hat; their own bodies have one of their own. */
 export const WORK_HATS: Record<FriendId, string> = { sprout: 'hat_straw', clover: 'hat_cowboy', pepper: 'hat_chef' };
 /** What a freed friend wears: its gear, plus its work hat while nothing else is on its head (a hat would hide ears or a hood). */
 export function friendWear(f: Pick<Friend, 'id' | 'gear' | 'look'>): Friend['gear'] {
-  return f.gear.hat || showsHead(friendLook(f)) ? { ...f.gear } : { hat: WORK_HATS[f.id] as Friend['gear']['hat'], ...f.gear };
+  return f.gear.hat || isThemselves(friendLook(f)) || showsHead(friendLook(f)) ? { ...f.gear } : { hat: WORK_HATS[f.id] as Friend['gear']['hat'], ...f.gear };
 }
 /**
  * A freed friend as drawn everywhere: outdoors at work (friend-crew.ts), in the cottage (house-view.ts), in its panel
@@ -102,9 +107,9 @@ export function friendWear(f: Pick<Friend, 'id' | 'gear' | 'look'>): Friend['gea
  * same share of the explorer's height indoors and out (before, the cottage left the work hat off: Pepper's chef's hat
  * alone made her 0.91 of the explorer outdoors and 0.80 inside). `look` previews a combination (the Looks tab).
  */
-export const friendModel = (f: Friend, look = friendLook(f)) => buildFriend(f.id, friendWear({ ...f, look }), friendStage(f), look);
+export const friendModel = (f: Friend, look = friendLook(f), mood: Mood = 'calm') => buildFriend(f.id, friendWear({ ...f, look }), friendStage(f), look, mood);
 /** What friendModel depends on, for rebuild checks: gear, stage, look and whether the look's body file has arrived. */
-export const friendSignature = (f: Friend, look = friendLook(f)) => JSON.stringify(f.gear) + friendStage(f) + look + (look === DEFAULT_LOOK || heroKitFor(look).ready ? 1 : 0);
+export const friendSignature = (f: Friend, look = friendLook(f)) => JSON.stringify(f.gear) + friendStage(f) + look + ((isThemselves(look) ? personKit(f.id) : heroKitFor(look)).ready ? 1 : 0);
 
 export type FriendPose = 'idle' | 'walk' | 'sad' | 'harvest' | 'plant' | 'collect' | 'feed' | 'cook' | 'cheer' | 'sit';
 /**

@@ -47,6 +47,8 @@ export const FRIENDS: Record<FriendId, { name: string; role: FriendRole; tint: s
   clover: { name: 'Barley', role: 'farm', tint: '#d98a4e', hair: '#f2c14e' },
   pepper: { name: 'Pepper', role: 'cook', tint: '#f6f1e7', hair: '#2d2a44' },
 };
+/** The look a helper starts with: small (half the explorer's height) when freed, growing up with the days and jobs (growth.ts). */
+export const HELPER_LOOK = 'girl-chibi-none-bare' as const;
 /** Where each prisoner is kept: next to which boss on which planet (friends.ts explains the choices). */
 export const CAGES: Record<FriendId, { planet: PlanetId; boss: string }> = {
   sprout: { planet: 'home', boss: 'treant' },

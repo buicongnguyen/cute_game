@@ -6,7 +6,7 @@ import {newGame} from '../src/model.ts';
 import {EnvironmentSimulation,createEnvironmentLayout} from '../src/environments.ts';
 import {ENEMY_TYPES} from '../src/enemy-types.ts';
 import {KNOCK_IMPULSE} from '../src/boss-patterns.ts';
-import {weightClass,flinches,flingDistance,flingPose,newFlingPose,deathTime,bumpShare,hurtSpeed,startsFleeing,WEIGHT,FLINCH,FLING,FLEE,HURT,BUMP} from '../src/creature-weight.ts';
+import {weightClass,flinches,flingDistance,flingPose,newFlingPose,overLift,deathTime,bumpShare,hurtSpeed,startsFleeing,WEIGHT,FLINCH,FLING,FLEE,HURT,BUMP} from '../src/creature-weight.ts';
 
 const weightOf=(type:string)=>weightClass(type,ENEMY_TYPES[type]);
 
@@ -53,6 +53,10 @@ test('death fling: light far, medium short, heavy and bosses not at all; capped,
   assert.equal(flingDistance('light',NaN),0);
   assert.ok(deathTime(2)<=.6+1e-9,'the whole death (throw, bounce, poof) stays under 0.6 s');
   assert.equal(deathTime(0),FLING.poof,'no throw: the old 0.3 s swell and shrink');
+});
+
+test('a body turned over its feet comes up by what would be in the ground',()=>{
+  assert.equal(overLift(1.3,.5,0),0);assert.ok(Math.abs(overLift(1.3,.5,Math.PI/2)-.5)<1e-9,'on its side: half its depth');assert.ok(Math.abs(overLift(1.3,.5,Math.PI)-1.3)<1e-9,'on its head: its height');assert.ok(Math.abs(overLift(1.3,.5,Math.PI*2))<1e-9);
 });
 
 test('the fling pose starts and ends on the ground, rises in between, and a full light throw ends on its back',()=>{
