@@ -41,14 +41,14 @@ test('Man and Woman are free bodies of the mirror: worn at once, combined with o
   assert.equal(VI_PACK['Man'], 'Đàn ông'); assert.equal(VI_PACK['Woman'], 'Phụ nữ');
 });
 
-test('tiny and chibi boys and girls are untouched; a body costs no more draws and at most 1% more triangles (the neck)', () => {
+test('a body costs no more draws and at most 1% more triangles (the neck)', () => {
   const hero = glb('hero.glb');
   for (const b of FILE_BODIES) for (const h of ROWS.height as Height[]) {
-    const g = glb(bodyFile(b, h)), base = glb(bodyFile(b === 'man' ? 'boy' : b === 'woman' ? 'girl' : b, 'chibi'));
+    const g = glb(bodyFile(b, h)), base = glb(bodyFile(b, 'chibi'));
     assert.equal(g.meshes, 7, `${b}-${h}: one mesh per part plus head-leaf`);
-    assert.ok(g.tris - base.tris === (h === 'tall' || h === 'grown' ? 32 : 0), `${b}-${h}: ${g.tris} triangles (its chibi ${base.tris})`);
+    assert.ok(g.tris - base.tris === (h === 'tall' || h === 'grown' ? 20 : 0), `${b}-${h}: ${g.tris} triangles (its chibi ${base.tris})`);
   }
-  assert.equal(hero.tris, 3304); assert.equal(glb('hero-girl.glb').tris, 3804);
+  assert.ok(hero.tris < 3650 && glb('hero-girl.glb').tris < 3750, 'four heads of their own, no heavier than the one they all shared');
   assert.deepEqual(shapeFit('boy', 'tiny'), FIT.tiny); assert.deepEqual(shapeFit('girl', 'chibi'), FIT.chibi); assert.deepEqual(fitOf('man-chibi-none-bare'), {}, 'the chibi man keeps the default pivots');
 });
 

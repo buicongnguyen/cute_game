@@ -448,6 +448,12 @@ export function tuckEars(model: T.Object3D, hide: boolean) {
  * they can be animated and dressed. Geometry is shared; each instance gets its own
  * materials so its shirt can take the player's colour.
  */
+/** Sculpted people (people.py) hold finished colours as sRGB bytes, like the creatures'; the shader wants linear light. */
+function finishedColours(o: T.Object3D) {
+  const raw = o instanceof T.Mesh && /^(Person|Explorer) (colours|hair)$/.test((o.material as T.Material).name) && !o.geometry.userData.bakedLight && o.geometry.getAttribute('color'); if (!raw) return; // shared by every copy of the file: once is enough
+  const c = new T.Color(), rgb = new Float32Array(raw.count * 3); for (let i = 0; i < raw.count; i++) c.setRGB(raw.getX(i), raw.getY(i), raw.getZ(i), T.SRGBColorSpace).toArray(rgb, i * 3);
+  const g = (o as T.Mesh).geometry; g.setAttribute('color', new T.BufferAttribute(rgb, 3)); g.userData.bakedLight = true;
+}
 export class HeroLibrary {
   ready = false;
   private source: T.Object3D | null = null;
@@ -462,7 +468,7 @@ export class HeroLibrary {
   load(): Promise<void> {
     // Until the file arrives (a retry may bring it later) the procedural explorer stands in.
     const keep = (scene: T.Group) => {
-      const hero = scene.getObjectByName('hero') ?? scene;
+      const hero = scene.getObjectByName('hero') ?? scene; hero.traverse(finishedColours);
       // Each posable part becomes one or two meshes; the shirt keeps its own material for recolouring.
       const shirt = (mesh: T.Mesh) => /^Hero shirt/.test((mesh.material as T.Material).name);
       for (const part of ['body', 'head', 'arm-left', 'arm-right', 'leg-left', 'leg-right', 'head-leaf']) { const node = hero.getObjectByName(part); if (node) bakeModel(node, { deep: false, keep: shirt }); }
@@ -545,6 +551,10 @@ export function mergeIntoPart(part: T.Object3D, extra: T.BufferGeometry) {
   const merged = mergeGeometries([base, add], false); add.dispose(); if (base !== target.geometry) base.dispose();
   if (!merged) return false; target.geometry = merged; return true;
 }
+/** A hood is a shell 0.665 m round the head's middle (build_hero_styles.py HOOD_R): hair that stands out farther on top is pressed flat under it. `g` is this kit's own copy. */
+function tuckHair(g: T.BufferGeometry, s: number) {
+  const p = g.getAttribute('position'), cy = .47 * s, most = .622 * s; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i) - cy, z = p.getZ(i), r = Math.hypot(x, y, z); if (r <= most || y < .02 * s) continue; const k = 1 + (most / r - 1) * Math.min(1, (y / s - .02) / .14); p.setXYZ(i, x * k, cy + y * k, z * k); }
+}
 /**
  * Puts a combination's ears or head decoration (as the head-leaf, which mergeEars bakes into the head) and tail on a
  * baked hero. A decoration (an animal hood) brings its own ears, so it takes the head-leaf instead of the ears.
@@ -556,6 +566,7 @@ function dressEars(hero: T.Object3D, parts: T.Object3D, ears: string, deco: stri
   if (tailGeo) { mergeIntoPart(body, tailGeo); tailGeo.dispose(); }
   const like = head.children.find((o): o is T.Mesh => o instanceof T.Mesh && !!(o.material as Plain).vertexColors);
   if (!earGeo || !like) return;
+  if (deco !== 'bare') tuckHair(like.geometry, fit.head?.scale[0] ?? 1);
   head.getObjectByName('head-leaf')?.removeFromParent(); // ears take the sprout's place (and its tuck-under-hats rule)
   const leaf = new T.Group(); leaf.name = 'head-leaf'; leaf.add(new T.Mesh(earGeo, like.material)); head.add(leaf);
 }
@@ -587,10 +598,6 @@ export function personKit(who: PersonId, mood: Mood = 'calm'): HeroLibrary {
   if (!kit) people.set(key, kit = new HeroLibrary(modelUrl('people.glb'), async () => {
     const scene = await rawScene('people.glb'), body = scene.getObjectByName(who)!; body.removeFromParent(); body.traverse(o => { o.name = o.name.replace(/_\d+$/, ''); }); body.name = 'hero'; // the loader numbers a second `head`
     const head = body.getObjectByName('head')!; for (const c of [...head.children]) if (c.name.startsWith('mood-')) { c.removeFromParent(); if (c.name === 'mood-' + mood) head.add(...c.children); }
-    const c = new T.Color(); body.traverse(o => { if (!(o instanceof T.Mesh) || o.geometry.userData.bakedLight) return; // shared by every copy of the file: once is enough
-      // The file holds finished colours as sRGB bytes (like the creatures'); the shader wants linear light.
-      const raw = o.geometry.getAttribute('color'), rgb = new Float32Array(raw.count * 3); for (let i = 0; i < raw.count; i++) c.setRGB(raw.getX(i), raw.getY(i), raw.getZ(i), T.SRGBColorSpace).toArray(rgb, i * 3);
-      o.geometry.setAttribute('color', new T.BufferAttribute(rgb, 3)); o.geometry.userData.bakedLight = true; });
     return new T.Group().add(body) as T.Group;
   }));
   return kit;

@@ -29,8 +29,9 @@ let dresser: Dresser | null = null;
 /** main.ts registers World.friendAvatar here once the world exists. */
 export function setFriendDresser(fn: Dresser | null) { dresser = fn; }
 
-const HAIR = new T.Color('#7C4527'); // hero_spec.py 'Hero hair' (baked into vertex colours by bakeModel)
-const near = (r: number, g: number, b: number) => Math.abs(r - HAIR.r) + Math.abs(g - HAIR.g) + Math.abs(b - HAIR.b) < .03;
+const HAIR = new T.Color('#7C4527'); // people.py HAIR: the explorer's hair is this brown, lighter in its locks and darker in its folds
+/** Whether a colour on the head is hair: the brown's own hue at any brightness (nothing else drawn there has it). */
+const isHair = (r: number, g: number, b: number) => { const k = r / HAIR.r, dg = g / HAIR.g / k, db = b / HAIR.b / k; return k > .12 && k < 1.9 && dg > .62 && dg < 1.12 && db > .6 && db < 1.25; };
 let blobGeometry: T.CircleGeometry | null = null, blobMaterial: T.MeshBasicMaterial | null = null;
 
 function recolourHair(model: T.Object3D, hair: string) {
@@ -39,12 +40,10 @@ function recolourHair(model: T.Object3D, hair: string) {
     if (!(o instanceof T.Mesh)) return;
     for (const m of Array.isArray(o.material) ? o.material : [o.material])
       if (m.name === 'Hero hair' && 'color' in m) { (m as T.MeshToonMaterial).color.copy(colour); }
-    const c = o.geometry.getAttribute('color') as T.BufferAttribute | undefined; if (!c) return;
-    let hit = false; for (let i = 0; i < c.count && !hit; i++) hit = near(c.getX(i), c.getY(i), c.getZ(i));
-    if (!hit) return;
+    const c = o.geometry.getAttribute('color') as T.BufferAttribute | undefined; if (!c || o.parent?.name !== 'head') return; // not the boots, and not what it wears
     // The kit's geometry is shared with the explorer: recolour a copy (one head per friend).
     const g = o.geometry.clone(); g.userData = {}; const cc = g.getAttribute('color') as T.BufferAttribute;
-    for (let i = 0; i < cc.count; i++) if (near(cc.getX(i), cc.getY(i), cc.getZ(i))) cc.setXYZ(i, colour.r, colour.g, colour.b);
+    for (let i = 0; i < cc.count; i++) { const r = cc.getX(i), g = cc.getY(i), b = cc.getZ(i); if (isHair(r, g, b)) cc.setXYZ(i, Math.min(1, colour.r * r / HAIR.r), Math.min(1, colour.g * g / HAIR.g), Math.min(1, colour.b * b / HAIR.b)); }
     o.geometry = g;
   });
 }

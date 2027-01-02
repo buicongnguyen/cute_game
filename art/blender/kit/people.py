@@ -117,9 +117,9 @@ def skull(name, skin, hair, blush, tris=780, cell=.028, face_at=(0, 1.475, .42),
     return c
 
 
-def lock(c, pts, radii, hair):
+def lock(c, pts, radii, hair, k=.025):
     for i in range(len(pts) - 1):
-        c.cap(pts[i], pts[i + 1], radii[i], radii[i + 1], hair, k=.025)
+        c.cap(pts[i], pts[i + 1], radii[i], radii[i + 1], hair, k=k)
 
 
 def limbs(out, skin, sleeve, cuff, leg, shoe, sock=None, arm_r=.118, leg_r=.108, shoe_r=.17, glove=None, half=False):
@@ -270,4 +270,74 @@ def barley():
     return out
 
 
+# ---------------------------------------------------------------- the explorer's four heads
+# art/put-hero-heads.mjs puts them on the explorer's body files at every height. The hair is this one brown and lighter or
+# darker steps of it, nothing else on the head has its hue: friend-view.ts recolourHair finds it by that.
+HAIR, LIGHT = '#7C4527', '#91522f'
+SKIN, BLUSH, LIP = '#f9cfa2', '#ff8f7f', '#a8453a'
+
+
+def finish(head, iris, **how):
+    return {'head': head, 'face': face(head, 'calm', iris, '#5f3119', LIP, SKIN, **how)}
+
+
+def boy():
+    """A crop that was combed once, this morning: everything falls to his left, and the crown stands up."""
+    h = skull('head', SKIN, HAIR, BLUSH, tris=900)
+    for a, b, c, r in (((.20, 2.04, .20), (.02, 1.93, .46), (-.16, 1.775, .50), .12), ((.10, 2.06, .14), (-.16, 1.93, .42), (-.36, 1.765, .38), .12),
+                       ((.24, 2.02, .20), (.22, 1.90, .46), (.10, 1.80, .52), .10), ((.28, 2.00, .16), (.40, 1.86, .36), (.42, 1.72, .33), .10)):
+        lock(h, [a, b, c], [r, r * .92, .034], LIGHT)
+    for s in (-1, 1):
+        lock(h, [(.47 * s, 1.72, .04), (.575 * s, 1.55, .14), (.575 * s, 1.42, .19)], [.14, .090, .026], HAIR)
+        lock(h, [(.38 * s, 1.60, -.30), (.50 * s, 1.38, -.34), (.57 * s, 1.27, -.36)], [.16, .11, .030], HAIR)
+    lock(h, [(0, 1.62, -.44), (.03, 1.36, -.55), (.07, 1.24, -.60)], [.18, .12, .032], HAIR)
+    lock(h, [(-.06, 2.02, -.20), (-.14, 2.14, -.33), (-.10, 2.20, -.42)], [.14, .080, .022], LIGHT)
+    lock(h, [(.12, 2.00, -.24), (.22, 2.09, -.38), (.31, 2.10, -.46)], [.13, .075, .022], LIGHT)
+    return finish(h, '#18a266', x=.205, w=.088, h=.126, gap=True)
+
+
+def girl():
+    """Two bunches with red ribbons that swing when she runs, and a full round fringe."""
+    h = skull('head', SKIN, HAIR, BLUSH, tris=820)
+    for x, y, d in ((-.33, 1.775, .40), (-.115, 1.750, .51), (.115, 1.750, .51), (.33, 1.775, .40)):
+        lock(h, [(x * .5, 2.05, .18), (x * .95, 1.92, d - .03), (x, y, d)], [.12, .115, .052], LIGHT)
+    for s in (-1, 1):
+        lock(h, [(.47 * s, 1.74, .10), (.545 * s, 1.58, .20), (.53 * s, 1.44, .24)], [.10, .062, .022], LIGHT)  # the wisp before the ear
+        h.ell((.625 * s, 1.52, -.10), (.055, .085, .085), '#ff3f5f', k=.0)
+        for dy, t in ((.07, 28), (-.07, -28)):  # the bow
+            h.ell((.655 * s, 1.52 + dy, -.02), (.030, .070, .085), '#ff3f5f', turn=(t, 0, 0), k=.01)
+        lock(h, [(.64 * s, 1.49, -.11), (.735 * s, 1.34, -.10), (.745 * s, 1.17, -.06), (.70 * s, 1.05, -.02)], [.085, .125, .105, .026], HAIR)
+    return finish(h, '#8a48e0', x=.210, w=.092, h=.130, lash=True)
+
+
+def man():
+    """Swept back from the brow, short at the sides, with a beard no longer than a weekend."""
+    h = skull('head', SKIN, HAIR, '#f58f78', tris=860, face_r=(.480, .335, .37))
+    for x, lean, up in ((-.34, -.10, .0), (-.16, -.07, .035), (.03, -.02, .050), (.22, .05, .030), (.37, .09, -.01)):  # one wave, combed back to his right
+        lock(h, [(x, 1.875, .435 - abs(x) * .35), (x + lean * .6, 2.02 + up, .30), (x * .95 + lean, 2.065 + up, .04), (x * .8, 1.99, -.26)], [.050, .105, .120, .06], LIGHT, k=.075)
+    for s in (-1, 1):
+        lock(h, [(.505 * s, 1.74, .12), (.530 * s, 1.58, .17), (.515 * s, 1.46, .20)], [.080, .052, .024], HAIR)  # sideburns
+        strip_ = [(.235 * s, 1.262), (.150 * s, 1.226), (.060 * s, 1.214)]
+        for a, b in zip(strip_, strip_[1:]):
+            h.paint('#e9b488', 'cap', (a[0], a[1], .40), (b[0], b[1], .44), .052, .052, only=(SKIN,))
+    return finish(h, '#2c7fe6', x=.205, y=1.575, w=.074, h=.100, brow_up=.06, grin=1.15)
+
+
+def woman():
+    """Long hair over one shoulder, a side fringe, and a flower she picked on the way."""
+    h = skull('head', SKIN, HAIR, BLUSH, tris=860)
+    lock(h, [(.20, 2.05, .18), (.02, 1.96, .43), (-.22, 1.86, .45), (-.43, 1.70, .33), (-.545, 1.50, .17)], [.10, .115, .105, .085, .04], LIGHT)
+    lock(h, [(.22, 2.04, .18), (.38, 1.90, .36), (.50, 1.70, .26), (.56, 1.48, .14)], [.09, .100, .085, .04], LIGHT)
+    for s, low in ((-1, 1.02), (1, 1.10)):
+        lock(h, [(.50 * s, 1.62, -.06), (.575 * s, 1.38, .02), (.545 * s, 1.18, .12), (.48 * s, low, .17)], [.14, .125, .100, .030], HAIR)
+    for x, low in ((-.28, 1.00), (0, .96), (.28, 1.00)):
+        lock(h, [(x, 1.58, -.42), (x * 1.15, 1.30, -.51), (x * 1.05, low, -.47)], [.17, .150, .050], HAIR)
+    for i in range(5):
+        a = TAU * i / 5 + .3
+        h.ell((.505, 1.80 + .062 * math.sin(a), .30 + .062 * math.cos(a)), (.030, .044, .044), '#ff6fa8', k=.0)
+    h.ell((.535, 1.80, .30), (.026, .032, .032), '#ffd23a', k=.0)
+    return finish(h, '#0fa3a8', x=.208, w=.084, h=.116, lash=True)
+
+
+HEADS = {'boy': boy, 'girl': girl, 'man': man, 'woman': woman}
 PEOPLE = {'pepper': pepper, 'sprout': sprout, 'clover': barley}  # the ids of src/friends-state.ts

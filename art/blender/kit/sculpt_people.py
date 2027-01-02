@@ -8,6 +8,9 @@ Run from the repository root (people can be made at the same time):
 The first form writes `person-<id>.pickle` to art/generated/kit/creatures; `--pack` joins them into people.glb in
 public/assets/models. Then `npm run art:compress`.
 
+`--heads [boy]` makes the explorer's four heads (people.HEADS) into art/generated/kit/hero-heads.glb; art/put-hero-heads.mjs puts
+them on the explorer's files.
+
 The file holds one node per person with the explorer's tree under it: body, head (with head-leaf and the three faces
 mood-calm, mood-worry and mood-joy), arm-left, arm-right (with hand-left, hand-right) and both legs. Every part is a rigid mesh
 about its own joint; its corners carry the finished colours as sRGB bytes, like the creatures'.
@@ -33,7 +36,7 @@ ON_HEAD = ('head-leaf',) + tuple('mood-' + m for m in people.MOODS)
 
 
 def option(name, default=''):
-    return sys.argv[sys.argv.index(name) + 1] if name in sys.argv else default
+    return (sys.argv[sys.argv.index(name) + 1:] or [default])[0] if name in sys.argv else default
 
 
 def drawing(c):
@@ -55,6 +58,12 @@ def drawing(c):
 
 def made(c):
     return c.build(sculpt.blender_reduce) if c.vols else drawing(c)
+
+
+def joined(parts):
+    """One drawing out of several."""
+    n = np.cumsum([0] + [len(g['p']) for g in parts.values()])
+    return dict(index=np.concatenate([np.asarray(g['index']).reshape(-1) + k for g, k in zip(parts.values(), n)]), **{key: np.concatenate([np.asarray(g[key], float) for g in parts.values()]) for key in 'pnc'})
 
 
 def write(path, folk):
@@ -100,6 +109,9 @@ def write(path, folk):
 
     P = people.PIVOTS
     for who, parts in folk.items():
+        if 'body' not in parts:  # a head of the explorer's
+            J['scenes'][0]['nodes'].append(node(who, (0, 0, 0), [node('head', (0, 0, 0), g=joined(parts))]))
+            continue
         head = node('head', P['head'], [node(k, (0, 0, 0), g=parts[k]) for k in ON_HEAD], parts['head'])
         kids = [node('body', P['body'], g=parts['body']), head]
         for side in ('left', 'right'):
@@ -120,6 +132,13 @@ def write(path, folk):
 def main():
     os.makedirs(OUT, exist_ok=True)
     stash = lambda who: os.path.join(OUT, 'person-%s.pickle' % who)
+    if '--heads' in sys.argv:
+        for who in [option('--heads')] if option('--heads') in people.HEADS else people.HEADS:
+            pickle.dump({k: made(c) for k, c in people.HEADS[who]().items()}, open(stash('head-' + who), 'wb'))
+        heads = {who: pickle.load(open(stash('head-' + who), 'rb')) for who in people.HEADS if os.path.exists(stash('head-' + who))}
+        write(os.path.join(REPO, 'art', 'generated', 'kit', 'hero-heads.glb'), heads)
+        print('HEADS', {who: {k: len(g['index']) // 3 for k, g in parts.items()} for who, parts in heads.items()})
+        return
     if '--pack' in sys.argv:
         folk = {who: pickle.load(open(stash(who), 'rb')) for who in people.PEOPLE}
         write(os.path.join(option('--models', MODELS), 'people.glb'), folk)

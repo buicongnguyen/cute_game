@@ -12,6 +12,7 @@ export function planePose(model:T.Object3D){
 }
 export function clearPlanePose(model:T.Object3D){
   if(!model.userData.onPlane)return;
-  model.userData.onPlane=false;model.rotation.order='XYZ';model.rotation.x=model.rotation.z=0;
+  model.userData.onPlane=false; // the order stays YXZ, as the explorer is made (world.ts refreshPlayer): every lean is along its own facing
+  model.rotation.x=model.rotation.z=0;
   for(const name of ['arm-left','arm-right','leg-left','leg-right','head'])part(model,name)?.rotation.set(0,0,0);
 }

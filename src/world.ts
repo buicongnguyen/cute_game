@@ -655,6 +655,8 @@ export class World {
     // A rebuild (travel, visiting, reset) always lands outdoors.
     if(this.interior){const inside=this.interior;this.interior=null;inside.drop();}
     this.farmView?.dispose();this.farmView=undefined;this.titanView?.clear();this.joystickInput=null;
+    // The explorer and its companions move on into the new world: thrown away with the old one, a companion would lose the texture its bones live in and the next frame would fail.
+    for(const own of [this.player,this.companion,this.companion2])own?.removeFromParent();
     this.disposeTree(this.root);this.scene.remove(this.root);this.root=new T.Group();this.scene.add(this.root);
     this.entities=[];this.enemies=[];this.obstacles=[];this.dynamicObstacles=[];this.plotMeshes=[];this.cropSignatures=[];this.villageTrees=[];this.planet=planet;
     this.destination=null;this.route=[];this.selected=null;this.ring.visible=false;this.marker.visible=false;this.gateHits=0;
@@ -1114,6 +1116,7 @@ export class World {
     const wasAlive=e.hp>0;e.hp=Math.max(0,snapshot.hp);if(Number.isFinite(snapshot.maxHp))e.maxHp=snapshot.maxHp;if(Number.isFinite(snapshot.damage))e.damage=snapshot.damage!;if(Number.isFinite(snapshot.respawn))e.respawn=snapshot.respawn;e.scaled=true;
     if(Number.isFinite(snapshot.chaseGrace))e.lastHitAt=this.time-4+Math.max(0,Math.min(4,snapshot.chaseGrace!));
     if(snapshot.statuses)e.statuses={...snapshot.statuses};if(Number.isFinite(snapshot.stun))e.stun=snapshot.stun!;
+    if(!wasAlive&&e.hp>0){e.fled=false;e.fleeT=0;e.enraged=false;e.phase='idle';e.skill=undefined;e.route=[];e.x=e.homeX;e.z=e.homeZ;} // back to life on the server: a new one, as in updateEnemyAi
     if(snapshot.stagger)adoptStaggerView(e.stagger??=newStagger(),snapshot.stagger,this.time); // the server's stagger meter (boss-stagger.ts)
     if(e.elite){const before=e.barrier?.open??0;applyEliteSnapshot(e,snapshot);const event=(snapshot.impact as {barrier?:BarrierEvent}|undefined)?.barrier;if(event&&snapshot.impactId&&!this.authorityImpacts?.has(snapshot.impactId))this.onEliteEvent?.(e,event);else if(before>0&&!(e.barrier?.open))this.onEliteEvent?.(e,'regrow');}
     if(wasAlive&&e.hp<=0){const recent=(this.time??0)-(e.blowAt??-Infinity)<1.5;this.startDeathFling(e,recent?e.blowX??0:0,recent?e.blowZ??0:0,recent?e.blowS??0:0);e.telegraphs=[];e.skillEffects=[];e.titanAttacks=[];e.titanLift=0;e.knockVX=e.knockVZ=0;this.defeatFeedback(e);return;}
@@ -1143,7 +1146,7 @@ export class World {
       u.speed=(u.speed??0)+((dt>0?dist/dt:0)-(u.speed??0))*(1-Math.exp(-dt*6));
       const moving=remote.pose.moving??u.speed>.3,leg=hipOf(m)*m.scale.x,l=limbsOf(m);
       stepGait(g,moving?Math.max(u.speed,1.5)*dt:0,dt,leg);
-      if(l.legL)l.legL.rotation.x=0;if(l.legR)l.legR.rotation.x=0;if(l.armL)l.armL.rotation.x=0;if(l.armR)l.armR.rotation.x=0;
+      if(l.legL)l.legL.rotation.x=0;if(l.legR)l.legR.rotation.x=0;l.armL?.rotation.set(0,0,-.3);l.armR?.rotation.set(0,0,.3); // a swim stroke (swim.ts) spreads them
       const bob=applyGait(l,g,gaitSwing(u.speed,leg)),body=m.children[0];if(body)body.position.y=bob;
       // A Flag Rush hero the explorer hit (hitFeedback) recoils: its body inside the avatar, so the avatar's own glide is left alone.
       const react=u.react as Reaction|undefined;
@@ -1161,7 +1164,7 @@ export class World {
   /** More than 14 m (two seconds' walk and a half) outside the ground in view. */
   private outOfSight(p:{x:number;z:number}){const [x,n,s]=this.viewEdges??[40,-40,40],dz=p.z-this.position.z;return Math.abs(p.x-this.position.x)>x+14||dz<n-14||dz>s+14;}
   addRemotePlayer(id:string,pose:RemotePose){this.farOff=this.outOfSight(pose);this.plain=false;this.remotePlayers??=new Map();this.remoteRoot??=new T.Group();if(!this.remoteRoot.parent)this.scene.add(this.remoteRoot);this.removeRemotePlayer(id);const avatar=this.avatar(pose.color??'#6bafd0',pose.gear,pose.look);if(perfFlags.mergeRemoteAvatars)mergeParts(avatar,{exact:true});avatar.userData.remoteId=id;this.remoteRoot.add(avatar);pose.pets?.slice(0,2).forEach((petId,i)=>{const pet=this.petFor(petId);pet.name='remote-pet';pet.position.set(1,0,-.6-i*.6);avatar.add(pet);addOutlines(pet,{merge:true});});this.farOff=false;avatar.userData.plain=this.plain;this.remotePlayers.set(id,{mesh:avatar,pose:{...pose}});this.updateRemotePlayer(id,pose);}
-  updateRemotePlayer(id:string,pose:RemotePose){if(!Number.isFinite(pose.x)||!Number.isFinite(pose.z))return;const remote=this.remotePlayers?.get(id);if(!remote||remote.mesh.userData.plain&&!this.outOfSight(pose)){this.addRemotePlayer(id,{...remote?.pose,...pose});return;}if(JSON.stringify(pose.gear??remote.pose.gear)!==JSON.stringify(remote.pose.gear)||pose.color&&pose.color!==remote.pose.color||(pose.look??remote.pose.look)!==remote.pose.look){const avatar=this.avatar(pose.color??remote.pose.color??'#6bafd0',pose.gear??remote.pose.gear,pose.look??remote.pose.look);if(perfFlags.mergeRemoteAvatars)mergeParts(avatar,{exact:true});this.remoteRoot.remove(remote.mesh);this.disposeTree(remote.mesh);remote.mesh=avatar;avatar.userData.remoteId=id;this.remoteRoot.add(avatar);}remote.pose={...remote.pose,...pose};const current=remote.pose,indoor=(current.y??0)>=INDOOR_Y-10;// Each pose is a target the avatar glides to (per frame, below): poses arrive about every 100 ms and a tunnel bunches them, so setting the position outright made others jump and blink. First sight, big jumps and rebuilds snap.
+  updateRemotePlayer(id:string,pose:RemotePose){if(!Number.isFinite(pose.x)||!Number.isFinite(pose.z))return;const remote=this.remotePlayers?.get(id);if(!remote||remote.mesh.userData.plain&&!this.outOfSight(pose)){this.addRemotePlayer(id,{...remote?.pose,...pose});return;}if(JSON.stringify(pose.gear??remote.pose.gear)!==JSON.stringify(remote.pose.gear)||pose.color&&pose.color!==remote.pose.color||(pose.look??remote.pose.look)!==remote.pose.look){this.addRemotePlayer(id,{...remote.pose,...pose});return;}remote.pose={...remote.pose,...pose};const current=remote.pose,indoor=(current.y??0)>=INDOOR_Y-10;// Each pose is a target the avatar glides to (per frame, below): poses arrive about every 100 ms and a tunnel bunches them, so setting the position outright made others jump and blink. First sight, big jumps and rebuilds snap.
     {const ty=(current.y??0)-(indoor?INDOOR_Y:0),u=remote.mesh.userData,p=remote.mesh.position;u.target={x:current.x,y:ty,z:current.z,f:current.facing??0};
       // Its jump height, for ground attacks (remoteDodges): read from the pose, and only for as long as a real jump can last.
       {const air=indoor||!this.environment?0:poseAir(ty,terrainHeight(this.environment.layout,current),current.visual?.flight?1.7:0),now=this.time??0;if(air>0){u.airSince??=now;u.air=now-u.airSince<=MAX_AIR_SECONDS?air:0;}else{u.airSince=undefined;u.air=0;}}
