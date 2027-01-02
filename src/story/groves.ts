@@ -16,10 +16,9 @@ import { Actor, loadBody } from './actor.ts';
 import { BIGS } from './call-rules.ts';
 import { BEARS, GROVES, GROVE_IDS, GROVE_REACH, GROVE_SPOTS, GROVE_XP, GROWN, bearsIn, feedGrove, groveNeed, groveSize, groveWon, larder, mealFor, pickGrove, plantGrove, worth, type GroveId } from './grove-rules.ts';
 import { GROVE_WORDS, SIZE_NAMES } from './call-lines.ts';
-import './groves.css';
 
 /** Drawn no farther than ordinary creatures; sparks and rings from here on. */
-const SEEN = 46, NEAR = 26, /** Seconds a tree takes to spring up. */ SPREAD = 1.4;
+const SEEN = 46, NEAR = 22, /** Seconds a tree takes to spring up. */ SPREAD = 1.4;
 /** At home: the model of the land kit and its scale, by size. */
 const HOME_LOOK = [['', 0], ['young', .62], ['young', 1.1], ['tall', 1]] as const;
 /** On a planet: the kind of scenery that stands there anyway, its scale by size, and how thick its trunk is at scale 1. */

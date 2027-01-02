@@ -1,3 +1,4 @@
+@import './groves.css';
 /* The call button (calls.ts): a friend's face in a ring that fills while friends rest. It is a child of the fight buttons, so it
    goes with the left hand and the button size; hud-ours.css has the paw it stands over. */
 #app #hud .ally-call {
@@ -7,21 +8,21 @@
 }
 /* A line in the water, or ready to cast again: the reel button and its hint need this place. The Vault, Flag Rush and Rescue are played without friends. */
 #app #hud .ally-call[hidden], #app #hud:has(#reel-button:not([hidden])) .ally-call, body.in-mode #app #hud .ally-call { display: none; }
-#app #hud .ally-call > i, #app #hud .ally-call > img { grid-area: 1 / 1; width: calc(100% - 9px); height: calc(100% - 9px); border-radius: 50%; background: linear-gradient(180deg, #8fe0ff, #59c93c); }
-#app #hud .ally-call > i { display: grid; place-items: center; font-style: normal; font-size: 23px; line-height: 1; }
-#app #hud .ally-call > img { object-fit: cover; pointer-events: none; }
-#app #hud .ally-call > img[hidden] { display: none; }
-#app #hud .ally-call > b { grid-area: 1 / 1; z-index: 1; color: #fff; font: 900 17px/1 var(--font); -webkit-text-stroke: 4px #3a2433; paint-order: stroke fill; pointer-events: none; }
-#app #hud .ally-call > kbd, #app #hud .ally-call > kbd:empty { display: none; }
-#app #hud .ally-call[data-state="rest"] > img, #app #hud .ally-call[data-state="rest"] > i { filter: saturate(.45) brightness(.72); }
-#app #hud .ally-call[data-state="live"] { animation: ally-live 1.1s ease-in-out infinite alternate; }
-#app #hud .ally-call[data-state="gold"] { background: linear-gradient(160deg, #fff3a8, #ffb01f); animation: ally-gold .45s ease-in-out infinite alternate; box-shadow: 0 0 0 2px var(--plum, #3a2433), 0 0 0 6px #ffe14d, 0 0 18px 8px rgba(255, 200, 40, .75); }
-#app #hud .ally-call[data-state="gold"] > img, #app #hud .ally-call[data-state="gold"] > i { background: linear-gradient(180deg, #fff3c4, #ffb14a); }
+/* The face, or the sign of who comes until the face is drawn. */
+#app #hud .ally-call > i { --disc: linear-gradient(180deg, #8fe0ff, #59c93c); position: relative; grid-area: 1 / 1; width: calc(100% - 9px); height: calc(100% - 9px); border-radius: 50%; background: var(--disc) center / cover; display: grid; place-items: center; font-style: normal; font-size: 23px; line-height: 1; pointer-events: none; }
+/* The seconds of rest. */
+#app #hud .ally-call[data-state="rest"]::after { content: attr(data-n); grid-area: 1 / 1; z-index: 1; color: #fff; font: 900 17px/1 var(--font); -webkit-text-stroke: 4px #3a2433; paint-order: stroke fill; pointer-events: none; }
+/* Somebody can come: a bright ring, and the face breathes twice (not for ever: an endless one costs style work in every frame). */
+#app #hud .ally-call[data-state="live"] { box-shadow: 0 0 0 2px var(--plum, #3a2433), 0 0 0 5px rgba(255, 225, 77, .95), 0 4px 0 2px rgba(58, 36, 51, .5); }
+#app #hud .ally-call[data-state="live"] > i { animation: ally-live .5s ease-in-out 4 alternate; }
+#app #hud .ally-call[data-state="rest"] > i { filter: saturate(.45) brightness(.72); }
+#app #hud .ally-call[data-state="gold"] { background: linear-gradient(160deg, #fff3a8, #ffb01f); animation: ally-gold .45s ease-in-out 12 alternate; box-shadow: 0 0 0 2px var(--plum, #3a2433), 0 0 0 6px #ffe14d, 0 0 18px 8px rgba(255, 200, 40, .75); }
+#app #hud .ally-call[data-state="gold"] > i { --disc: linear-gradient(180deg, #fff3c4, #ffb14a); }
 #app #hud .ally-call.no { animation: ally-no .3s linear; }
 #app #hud .ally-call.new { animation: ally-new .6s ease-out 3; }
 #app #hud .ally-call:active { translate: 0 2px; filter: brightness(.94); }
 #app #hud .ally-call:focus-visible { outline: 3px solid #2f6bff; outline-offset: 3px; }
-@keyframes ally-live { to { box-shadow: 0 0 0 2px var(--plum, #3a2433), 0 0 0 5px rgba(255, 225, 77, .95), 0 4px 0 2px rgba(58, 36, 51, .5); } }
+@keyframes ally-live { to { scale: 1.12; } }
 @keyframes ally-gold { from { scale: 1; } to { scale: 1.1; } }
 @keyframes ally-no { 25% { translate: -3px 0; } 75% { translate: 3px 0; } }
 @keyframes ally-new { 40% { scale: 1.08; rotate: -9deg; } 70% { rotate: 9deg; } }
@@ -30,7 +31,7 @@
 @media (pointer: fine) and (min-width: 901px) and (min-height: 521px) {
   #app #hud .ally-call { width: 58px; height: 58px; right: 78px; bottom: calc(100% + 12px); }
   #app #hud .ally-call > i { font-size: 29px; }
-  #app #hud .ally-call > kbd:not(:empty) { display: block; position: absolute; top: -7px; right: -7px; left: auto; bottom: auto; min-width: 18px; padding: 0 4px; box-sizing: border-box; border-radius: 7px; background: var(--plum, #3a2433); border: 1.5px solid var(--cream, #fff6e0); color: var(--cream, #fff6e0); font: 900 11px/16px var(--font); text-align: center; }
+  #app #hud .ally-call > i[data-key]:not([data-key=""])::after { content: attr(data-key); position: absolute; top: -11px; right: -11px; left: auto; bottom: auto; min-width: 18px; padding: 0 4px; box-sizing: border-box; border-radius: 7px; background: var(--plum, #3a2433); border: 1.5px solid var(--cream, #fff6e0); color: var(--cream, #fff6e0); font: 900 11px/16px var(--font); text-align: center; }
 }
 /* Touch: over the paw, between the crown skill and the swap button; beside Jump when the phone lies on its side, where the picked-up things are listed over the paw. */
 @media (pointer: coarse), (max-width: 900px), (max-height: 520px) {
@@ -44,7 +45,7 @@
   body.air-combat #app #hud .ally-call { right: calc(var(--sk) * 3.36 - 14px); bottom: 0; }
   body.air-combat #app #hud.joystick-right .ally-call { right: auto; left: calc(var(--sk) * 3.36 - 14px); }
 }
-@media (prefers-reduced-motion: reduce) { #app #hud .ally-call { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { #app #hud .ally-call, #app #hud .ally-call > i { animation: none !important; } }
 
 /* The Journal's list of everybody who comes. */
 .ally-list ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 6px; }

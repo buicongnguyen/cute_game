@@ -69,7 +69,7 @@ interface Large { type: string; e: Enemy; a: Actor; t: number; size: number; fro
 
 export function mountCalls(s: GameServices, cast: Cast) {
   const w = s.world, g = s.story, { aid } = s, t = s.t, save = () => s.state(), turns = new Turns(), hud = document.querySelector<HTMLElement>('#hud .skills');
-  let root: unknown = null, small: Small | null = null, large: Large | null = null, boss: Enemy | null = null, calm = 0, wish = false, caught = false, cage = false, known: unknown = null, look = '', faced = '', beat = 0, turnOfWords = 0, live = false;
+  let root: unknown = null, small: Small | null = null, large: Large | null = null, boss: Enemy | null = null, calm = 0, wish = false, caught = false, cage = false, known: unknown = null, look = '', faced = '', ring = '', beat = 0, turnOfWords = 0, live = false;
   const props = new Map<FriendId, T.Mesh>();
   const seam: AllySeam = { friend: null, press, catches };
   /** Solo play on the player's own save, out in the world. */
@@ -219,13 +219,13 @@ export function mountCalls(s: GameServices, cast: Cast) {
   }
   const nameOf = (id: string) => t(Object.hasOwn(BIGS, id) ? BIGS[id].name : id === 'clover' ? 'Barley' : id === 'pepper' ? 'Pepper' : 'Sprout');
   function paint(now = false) {
-    const ids = live ? smalls(save()) : []; if (!ids.length || !hud) { if (button) button.hidden = true; document.body.classList.remove('can-call'); return; }
-    if (!button) { button = document.createElement('button'); button.id = 'ally-call'; button.className = 'ally-call'; button.innerHTML = '<i aria-hidden="true"></i><img alt="" draggable="false" hidden><b aria-hidden="true"></b><kbd></kbd>'; button.addEventListener('click', press); button.addEventListener('animationend', () => button!.classList.remove('no', 'new')); hud.append(button); }
-    button.hidden = false; document.body.classList.add('can-call');
+    const ids = live ? smalls(save()) : []; if (!ids.length || !hud) { if (button) button.hidden = true; return; }
+    if (!button) { button = document.createElement('button'); button.id = 'ally-call'; button.className = 'ally-call'; button.innerHTML = '<i aria-hidden="true"></i>'; button.addEventListener('click', press); button.addEventListener('animationend', () => button!.classList.remove('no', 'new')); hud.append(button); }
+    if (button.hidden) button.hidden = false;
     const big = gold(), id = big ?? small?.id ?? turns.next(ids, s.health())!, wait = big ? 0 : turns.wait, busy = !!small || !!large, state = busy ? 'busy' : big ? 'gold' : wait > 0 ? 'rest' : boss || creature() ? 'live' : 'quiet', part = wait > 0 ? 1 - Math.min(1, wait / CALL.rest) : 1;
-    button.style.setProperty('--full', part.toFixed(2)); const label = t('Call {name}', { name: nameOf(id) }), who = faceKey(id), key = `${who}|${state}|${Math.ceil(wait)}|${label}|${!big || !!cast.body(big)}`; if (key === look && !now) return; look = key; button.dataset.state = state;
-    button.querySelector('b')!.textContent = wait > 0 && !busy ? String(Math.ceil(wait)) : ''; const hotkey = aid.key(), hint = hotkey ? `${label} · ${hotkey}` : label; if (button.title !== hint) { button.setAttribute('aria-label', label); button.title = hint; button.querySelector('kbd')!.textContent = hotkey; }
-    if (faced !== who) { const url = face(id), img = button.querySelector('img')!; button.querySelector('i')!.textContent = Object.hasOwn(BIGS, id) ? BIGS[id].icon : ICON[id as FriendId]; img.hidden = !url; if (url) { img.src = url; faced = who; } else faced = ''; }
+    const full = part.toFixed(2); if (full !== ring) button.style.setProperty('--full', ring = full); const label = t('Call {name}', { name: nameOf(id) }), who = faceKey(id), key = `${who}|${state}|${Math.ceil(wait)}|${label}|${!big || !!cast.body(big)}`; if (key === look && !now) return; look = key; button.dataset.state = state;
+    button.dataset.n = wait > 0 && !busy ? String(Math.ceil(wait)) : ''; const hotkey = aid.key(), hint = hotkey ? `${label} · ${hotkey}` : label; if (button.title !== hint) { button.setAttribute('aria-label', label); button.title = hint; (button.firstElementChild as HTMLElement).dataset.key = hotkey; }
+    if (faced !== who) { const url = face(id), disc = button.firstElementChild as HTMLElement; disc.textContent = url ? '' : Object.hasOwn(BIGS, id) ? BIGS[id].icon : ICON[id as FriendId]; disc.style.backgroundImage = url ? `url(${url}), var(--disc)` : ''; faced = url ? who : ''; }
   }
   /** Somebody new answers the call: said once, kept as one note. */
   function greet() {
