@@ -44,3 +44,13 @@ test('a helper with no job does not stand at its post for ever: it strolls round
   assert.ok(wentHome, "it went into the cottage at some point"); assert.ok(back, 'and came out and returned to its post');
   } finally { Math.random = real; }
 });
+test('a friend telling the story steps up to the explorer and is nothing to use meanwhile: Attack stays Attack', () => {
+  const s = newGame() as SaveState & { friends?: Friend[] }; s.friends = [{ id: 'pepper', role: 'cook', rescuedAt: 1, gear: {}, home: true }]; s.bag = {};
+  const w = crewWorld(s); w.position.set(0, 0, 4); w.story = {} as unknown as World['story'];
+  const crew = new FriendCrew({ world: w, own: () => s, visiting: () => false, flying: () => false, started: () => true, robotBed: () => undefined, animalAt: () => undefined, perform: async () => undefined, rescued() {}, locked() {}, worked() {}, arrived() {} });
+  const offered = () => w.entities.some(e => e.id === 'friend:pepper'), run = (n: number) => { for (let i = 0; i < n; i++) crew.update(.05); };
+  run(2); assert.equal(offered(), true, 'a friend at work can be talked to');
+  w.story!.speaker = { id: 'pepper', mood: 'calm', page: 1, seconds: 3 }; run(300);
+  const a = crew.actors.get('pepper')!; assert.ok(Math.hypot(a.x, a.z - 4) < 1.8, 'it came to the explorer'); assert.equal(offered(), false, 'the talk bar is open already');
+  w.story!.speaker = undefined; run(2); assert.equal(offered(), true, 'and afterwards it can be talked to again');
+});

@@ -225,7 +225,8 @@ export class FriendCrew {
         this.walk(a, goal, dt, 7.5, .25); continue;
       }
       if (w.planet !== 'home') { this.hide(a); continue; }
-      a.root.visible = true; this.setEntity(a, true);
+      // While it stands by you with the story's words, it is nothing to use: the talk bar is open already, and Attack stays Attack.
+      a.root.visible = true; this.setEntity(a, !(mine && a.by && w.story?.speaker?.id === a.id));
       const seat = mine && w.story?.seats?.[f.id]; if (seat) this.sit(a, seat, dt); else if (!mine || !this.tell(a, dt)) this.work(a, f, s, mine, dt, now);
     }
     if (mine && !this.arriving && s.planet === 'home' && w.planet === 'home' && friends.some(f => !f.home) && inVillage(w.position)) {
