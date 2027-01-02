@@ -1,5 +1,7 @@
 /** Vietnamese copy for the Auto-planting switch and "who plants this bed" (auto-plant-ui.ts, helper-ui.ts, main.ts). */
 export const VI_GARDEN: Record<string, string> = {
+  '{n} more beds sleep beside these. They wake up with the story.': 'Còn {n} luống đất đang ngủ bên cạnh. Chúng sẽ thức dậy theo câu chuyện.',
+  '{n} garden beds woke up! More room to grow.': '{n} luống đất đã thức dậy! Thêm chỗ để trồng cây.',
   'Auto-planting': 'Tự động gieo trồng',
   'On: your helpers replant empty beds. A bed you planted yourself keeps your crop, fruit trees too.': 'Bật: các bạn giúp việc gieo lại luống trống. Luống bạn tự trồng vẫn giữ cây của bạn, kể cả cây ăn quả.',
   'Off: you plant every bed yourself. Your helpers only harvest.': 'Tắt: bạn tự trồng mọi luống. Các bạn giúp việc chỉ thu hoạch.',

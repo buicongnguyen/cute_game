@@ -1,8 +1,8 @@
 /**
  * The first minutes of a brand-new save (docs/FIX-PLAN.md 4.2 and 4.3).
  *
- * - Tutorial planting: the first three level-1 crops of a new save grow in 20 s instead of minutes, so the first reward
- *   comes inside the first minute. Only while the story is still on its first step, only at level 1, three plantings
+ * - Tutorial planting: the first four level-1 crops of a new save grow in 20 s instead of minutes, so the first reward
+ *   comes inside the first minute. Only while the story is still on its first step, only at level 1, four plantings
  *   per save ever (the count is saved), never again.
  * - A calm HUD: on a new save below level 3 the fight buttons wait. Skills appear after the first fight (all four are open
  *   from level 1, so the first aggro or first defeat reveals them for good), Attack and Jump when a creature is near or
@@ -19,12 +19,13 @@
 import { CROPS, ITEMS, STORY_STEPS } from './content.ts';
 
 /** Present only on saves started after this change; missing = an older save (full HUD, no tutorial crops). */
-export interface FirstRun { plants?: number; fought?: 1; food?: 1; seen?: FirstSeen[] }
+export interface FirstRun { /** Starting beds awake, while fewer than nine are (GARDEN_WAKES). */ beds?: number; plants?: number; fought?: 1; food?: 1; seen?: FirstSeen[] }
 /** What a new save shows once: the welcome cards and the moment tips (moment-tips.ts). */
 export const FIRST_SEEN = ['cards', 'tip:plant', 'tip:harvest', 'tip:fight', 'tip:drop', 'tip:equip', 'tip:ring', 'tip:chain', 'win'] as const;
 export type FirstSeen = typeof FIRST_SEEN[number];
 export const isFirstSeen = (v: unknown): v is FirstSeen => (FIRST_SEEN as readonly unknown[]).includes(v);
-export const TUTORIAL_PLANTS = 3;
+/** One for each bed a new garden starts with. */
+export const TUTORIAL_PLANTS = 4;
 /** With the plantings for Pepper's soup (the deed c1.soup), which grow as fast, so nobody stands beside a bed for minutes. */
 export const SOUP_PLANTS = 12;
 export const TUTORIAL_GROW_MS = 20_000;
@@ -34,11 +35,22 @@ export const CALM_UNTIL_LEVEL = 3;
 interface RunSave { /** The story's record (tale-save.ts). */ tale?: { done: readonly string[] }; level: number; firstRun?: FirstRun; counters: { harvests: number; kills: number }; progression: { story: { index: number } }; bag: Record<string, number | undefined> }
 
 /** Marks a save a player is starting now (the browser's new game, a reset, a new account): it gets the first-minutes help. */
-export function freshStart<T extends { firstRun?: FirstRun }>(s: T): T { s.firstRun = {}; return s; }
+export function freshStart<T extends { firstRun?: FirstRun; plots: unknown[] }>(s: T): T {
+  const beds = GARDEN_WAKES[0].beds; s.firstRun = { beds }; s.plots = WAKE_ORDER.slice(0, beds).map(i => s.plots[i]); return s;
+}
+
+// ---- A garden that wakes up: four beds, then six, then all nine ----
+/** Starting beds awake, from the story step (or, for who leaves the story alone, the level) that wakes them. */
+export const GARDEN_WAKES: readonly { beds: number; deed?: string; level?: number }[] = [{ beds: 4 }, { beds: 6, deed: 'p.ember', level: 3 }, { beds: 9, deed: 'p.gate', level: 5 }];
+/** The order in which the nine starting spots (model.ts GARDEN_GRID) wake: a 2 x 2 square nearest the village, a 3 x 2, all. */
+export const WAKE_ORDER: readonly number[] = [1, 2, 4, 5, 0, 3, 6, 7, 8];
+/** How many starting beds this save should have awake by now; only asked while some still sleep. */
+export const bedsAwake = (s: Pick<RunSave, 'tale' | 'level'>) => GARDEN_WAKES.reduce((n, w) => !w.deed || s.tale?.done.includes(w.deed) || s.level >= w.level! ? Math.max(n, w.beds) : n, 0);
 
 export function parseFirstRun(v: unknown): FirstRun | undefined {
   if (!v || typeof v !== 'object' || Array.isArray(v)) return undefined;
   const r = v as Record<string, unknown>, out: FirstRun = {};
+  if (Number.isSafeInteger(r.beds) && (r.beds as number) >= GARDEN_WAKES[0].beds && (r.beds as number) < WAKE_ORDER.length) out.beds = r.beds as number;
   if (Number.isSafeInteger(r.plants) && (r.plants as number) > 0) out.plants = Math.min(SOUP_PLANTS, r.plants as number);
   if (r.fought === 1) out.fought = 1;
   if (r.food === 1) out.food = 1;
@@ -69,7 +81,7 @@ export const chapterOneGuide = (s: RunSave) => !!s.firstRun && STORY_STEPS[s.pro
 
 /** The grow time a planting would get, without counting it (the seed picker's time chip). */
 export function tutorialPreview(s: RunSave, crop: string, duration: number) { const run = s.firstRun ? { ...s.firstRun } : undefined; return tutorialGrow({ ...s, firstRun: run }, crop, duration); }
-/** The grow time for a planting: 20 s for one of the first three level-1 crops of a new save, else `duration` unchanged. Counts the tutorial planting. */
+/** The grow time for a planting: 20 s for one of the first four level-1 crops of a new save, else `duration` unchanged. Counts the tutorial planting. */
 export function tutorialGrow(s: RunSave, crop: string, duration: number): number {
   const run = s.firstRun, def = Object.hasOwn(CROPS, crop) ? CROPS[crop] : undefined;
   const soup = !!s.tale?.done.includes('c1.strong') && !s.tale.done.includes('c1.soup');
@@ -134,8 +146,8 @@ export function critterSpots(w: Pick<CritterWorld, 'entities' | 'obstacles'>, n 
   const near = (list: readonly { x: number; z: number; r?: number }[], x: number, z: number, pad = 0) => list.reduce((least, e) => Math.min(least, Math.hypot(x - e.x, z - e.z) - (e.r ?? 0) - pad), SPOT_CLEAR);
   while (spots.length < n) {
     let best: { x: number; z: number } | null = null, most = SPOT_APART;
-    for (let k = 0; k < 520; k++) {
-      const a = k * 2.399963, d = 9 + (k % 13) * .5, x = cx + Math.cos(a) * d, z = cz + Math.sin(a) * d;
+    for (let k = 0; k < 1040; k++) {
+      const a = k * 2.399963, d = 9 + (k % 17) * .5, x = cx + Math.cos(a) * d, z = cz + Math.sin(a) * d;
       if (Math.hypot(x, z) > SPOT_HUB || near(w.obstacles, x, z, 1.6) < 0 || near(spots, x, z) < SPOT_APART) continue;
       const room = near(things, x, z); if (room > most) { most = room; best = { x, z }; }
     }

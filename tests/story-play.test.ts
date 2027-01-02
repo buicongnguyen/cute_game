@@ -56,7 +56,7 @@ test('looking for finished deeds changes nothing', () => {
 test('crops for the soup grow in 20 s on a new save, a dozen at most, and only then', () => {
   const s = freshStart(M.newGame()); s.level = 4; s.progression.story.index = 6; s.counters.harvests = 5;
   assert.ok(M.plant(s, 0, 'carrot', 0)); assert.ok(M.cropDuration(s.plots[0]) > TUTORIAL_GROW_MS, 'an ordinary day');
-  s.tale!.done = ['p.ember', 'p.weapon', 'p.gate', 'c1.pepper', 'c1.camp', 'c1.strong'];
+  s.tale!.done = ['p.ember', 'p.weapon', 'p.gate', 'c1.pepper', 'c1.camp', 'c1.strong']; M.wakeGarden(s); assert.equal(s.plots.length, 9);
   let quick = 0; for (let round = 0; round < 3; round++) for (let i = 1; i < s.plots.length; i++) { s.plots[i].crop = null; assert.ok(M.plant(s, i, 'carrot', 0)); if (M.cropDuration(s.plots[i]) === TUTORIAL_GROW_MS) quick++; }
   assert.equal(quick, SOUP_PLANTS);
   s.firstRun = {}; s.plots[1].crop = null; M.plant(s, 1, 'pumpkin', 0); assert.ok(M.cropDuration(s.plots[1]) > TUTORIAL_GROW_MS, 'first-level crops only');

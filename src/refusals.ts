@@ -75,7 +75,7 @@ function fertilizeReason(s: M.SaveState, p: Payload) {
   return 'Fertilizer cannot help this crop right now.';
 }
 function bedKitReason(s: M.SaveState) {
-  if (s.plots.length >= M.MAX_PLOTS) return fmt('Your garden already has the maximum {count} beds.', { count: M.MAX_PLOTS });
+  if (M.gardenSize(s) >= M.MAX_PLOTS) return fmt('Your garden already has the maximum {count} beds.', { count: M.MAX_PLOTS });
   if (s.planet !== 'home') return 'Garden beds belong at home. Return to your garden first.';
   return fmt('You need {amount} energy to expand the garden.', { amount: M.gardenExpansionCost(s) });
 }
@@ -181,7 +181,7 @@ export const REFUSALS: Record<string, Reason> = {
   harvest: harvestReason,
   harvestAll: 'Nothing is ripe yet.',
   fertilize: fertilizeReason,
-  expandGarden: s => s.planet !== 'home' ? home : s.plots.length >= M.MAX_PLOTS ? fmt('Your garden already has the maximum {count} beds.', { count: M.MAX_PLOTS }) : 'There is no free spot left for another bed. Your kit stays in your bag.',
+  expandGarden: s => s.planet !== 'home' ? home : M.gardenSize(s) >= M.MAX_PLOTS ? fmt('Your garden already has the maximum {count} beds.', { count: M.MAX_PLOTS }) : 'There is no free spot left for another bed. Your kit stays in your bag.',
   buyBedKit: bedKitReason,
   storeBed: 'Only an empty extra bed can be packed away.',
   upgradeBed: upgradeBedReason,

@@ -868,6 +868,12 @@ function harvestBurst(index:number,crop:M.CropId,source:GainSource='own',by?:{x:
   const xp=M.CROPS[crop].xp,startedIn=world.root;
   setTimeout(()=>{if(world.root!==startedIn)return;gainStat('xp',xp);tone('pop');},HARVEST.xpDelay*1000); // as the motes land
 }
+/** The story wakes the sleeping beds of a new garden (model.ts wakeGarden): seen, so only at home, with no window or film in front. */
+function wakeBeds(){
+  if(!state.firstRun?.beds||!started||visiting||state.planet!=='home'||uiBlocked()||document.body.classList.contains('in-film'))return;
+  const n=M.wakeGarden(state);if(!n)return;world.syncCrops();for(let i=state.plots.length-n;i<state.plots.length;i++)plantBurst(i);
+  tone('plant');toast(t('{n} garden beds woke up! More room to grow.',{n}),'🌱');save();
+}
 function plantBurst(index:number,source:GainSource='own'){if(!gainShows(source))return;const e=world.entities.find(x=>x.kind==='plot'&&x.index===index);if(e)world.fx?.burst({x:e.x,z:e.z},{n:6,color:['#8a5a3a','#6a3f2a'],size:.1,speed:2,up:3,y:.25});}
 /** Ripe tap: harvest every ripe bed in the garden (the user's rule; the reference stops at 5 m), nearest first, 140 ms apart, then one summary toast. */
 async function harvestNearby(index:number){
@@ -890,7 +896,7 @@ function growText(plot:M.Plot){const progress=M.cropProgress(plot),left=Math.cei
 function expandButton(growing:boolean){
   if(visiting||state.planet!=='home')return '';
   const kits=state.bag.plot_kit||0,cost=M.gardenExpansionCost(state);
-  if(state.plots.length>=M.MAX_PLOTS)return `<p class="muted wide grow-button grow-max">🌱 Your garden has the maximum ${M.MAX_PLOTS} beds</p>`; // a note, not a button: nothing to press at the cap
+  if(M.gardenSize(state)>=M.MAX_PLOTS)return `<p class="muted wide grow-button grow-max">🌱 Your garden has the maximum ${M.MAX_PLOTS} beds</p>`; // a note, not a button: nothing to press at the cap
   const label=growing?`➕ Expand garden: add 1 bed (${kits?'one in your bag':`ϟ ${cost}`})`:kits?`➕ Place another bed (${kits} in your bag)`:`➕ Expand garden: add 1 bed (ϟ ${cost})`;
   return `<button class="${kits||state.energy>=cost?'primary':'soft-button'} wide grow-button" data-action="expand">${label}</button>`;
 }
@@ -900,7 +906,7 @@ function expandButton(growing:boolean){
  */
 async function buyPlot(){
   // The same order as the rule (model.ts readyPlotKit), checked first so a grey button explains itself instead of asking the rules.
-  if(state.plots.length>=M.MAX_PLOTS){toast(t('Your garden already has the maximum {count} beds.',{count:M.MAX_PLOTS}),'🌱');return;}
+  if(M.gardenSize(state)>=M.MAX_PLOTS){toast(t('Your garden already has the maximum {count} beds.',{count:M.MAX_PLOTS}),'🌱');return;}
   if(state.planet!=='home'||visiting){toast('Garden beds belong at home. Return to your garden first.','🏡');return;}
   if(!(state.bag.plot_kit||0)&&state.energy<M.gardenExpansionCost(state)){toast(t('You need {amount} energy to expand the garden.',{amount:M.gardenExpansionCost(state)}),'ϟ');return;}
   const result=await perform('buyBedKit');if(!result)return;
@@ -942,7 +948,7 @@ function plotDialog(index:number) {
   const crops=Object.entries(M.CROPS).sort(([,a],[,b])=>Number(state.level<a.level)-Number(state.level<b.level)||a.level-b.level);
   // Reference openSeeds: the grow button first, "store this bed" on an extra bed, then the seeds. A ripe tap gathers the
   // ripe beds around it, so the old "Harvest all" button is gone from here.
-  openDialog('plant','Choose a seed',`<div class="garden-actions"><button class="soft-button" data-action="move-bed">✥ Move bed</button>${M.isExtraBed(state,index)&&!M.bedLevel(state.plots[index])?'<button class="soft-button" data-action="store-bed">🎒 Store this bed</button>':''}<span>${state.plots.length} / ${M.MAX_PLOTS} beds · ${empty} empty</span></div><div class="crop-list">${crops.map(([id,c])=>{
+  openDialog('plant','Choose a seed',`<div class="garden-actions"><button class="soft-button" data-action="move-bed">✥ Move bed</button>${M.isExtraBed(state,index)&&!M.bedLevel(state.plots[index])?'<button class="soft-button" data-action="store-bed">🎒 Store this bed</button>':''}<span>${state.plots.length} / ${M.MAX_PLOTS} beds · ${empty} empty</span></div>${M.sleepingBeds(state)?`<p class="garden-tip">🌱 ${esc(t('{n} more beds sleep beside these. They wake up with the story.',{n:M.sleepingBeds(state)}))}</p>`:''}<div class="crop-list">${crops.map(([id,c])=>{
     const level=M.cropLevel(state,id),locked=state.level<level,needsSeed=!!c.seed&&!state.bag[c.seed],item=M.ITEMS[id],effect=item?effectText(item):'';
     return `<div class="crop-row garden-row ${locked?'locked':''}"><span class="crop-art">${art(id,c.icon)}</span><div><strong>${esc(t(c.name))}</strong>${effect?`<p>${esc(effect)}</p>`:''}<div class="chips"><span class="chip chip-time">⏱ ${(ms=>ms>=3_600_000?`${+(ms/3_600_000).toFixed(1)} h`:`${ms/1000}s`)(tutorialPreview(state,id,M.bedGrowTime(state.plots[index],M.cropGrowTime(state,id))))}</span><span class="chip chip-xp">✨ ${M.cropXp(state,id)} XP</span>${item?`<span class="chip chip-energy">ϟ ${M.sellPrice(state,id)}</span>`:''}${c.seed?`<span class="chip chip-seed">${M.ITEMS[c.seed]?mini(c.seed):'🌰'} ${state.bag[c.seed]||0} seeds</span>`:''}</div></div>${locked?`<span class="chip chip-lock">🔒 Level ${level}</span>`:`<div class="button-row"><button class="primary" data-action="plant" data-item="${id}" ${needsSeed?'disabled':''}>Plant</button><button class="sky-button" data-action="plant-all" data-item="${id}" ${needsSeed||!empty?'disabled':''}>All (${c.seed?Math.min(empty,state.bag[c.seed]||0):empty})</button></div>`}</div>`;
   }).join('')}</div><div class="garden-secondary">${bedUpgradeRow(index)}${expandButton(false)}${helperRow(state,!!visiting,index)}</div>`,'YOUR GARDEN');
@@ -1110,7 +1116,7 @@ function decorations(){
  */
 function beginPlacement(id:string){if(visiting)return;if(state.planet!=='home'){toast('Decorations belong at home. Return to your garden first.','🏡');return;}
   const item=M.ITEMS[id],bed=item?.type==='placeable';if(!item||!state.bag[id])return;
-  if(bed&&state.plots.length>=M.MAX_PLOTS){toast(`Your garden already has the maximum ${M.MAX_PLOTS} beds.`,'🌱');return;}
+  if(bed&&M.gardenSize(state)>=M.MAX_PLOTS){toast(`Your garden already has the maximum ${M.MAX_PLOTS} beds.`,'🌱');return;}
   if(!bed&&state.decorations.length>=M.MAX_DECORATIONS){toast(`Your garden already holds ${M.MAX_DECORATIONS} decorations.`,'🏡');return;}
   if(bed&&!state.settings.placeBeds){autoPlaceBed();return;}
   closeDialog();const step=Math.PI/4;
@@ -2425,7 +2431,7 @@ app.addEventListener('click',async event=>{
     case 'cook-dish':if(await perform('cookDish',{id})){tone('success');toast(`${t(M.ITEMS[id].name)} is ready. Enjoy!`,M.ITEMS[id].icon);cooking();}break;case 'camera-view':setCameraPitch(button.dataset.kind??'classic');saveCameraPitch();world.resize();settings();break;case 'graphics':graphics.choose(button.dataset.kind as QualitySetting);world.applyGraphics(graphics.profile,graphics.ratio);saveGraphics(graphics);await perform('settings',{settings:{lowGraphics:graphics.level==='low'}});settings();break;
     case 'zoom-in':case 'zoom-out':world.zoom=clampZoom(Math.round((world.zoom+(action==='zoom-in'?-ZOOM.button:ZOOM.button))*100)/100,'wheel');world.resize();$('#zoom-value').textContent=t(`${Math.round(world.zoom*100)}%`);break;
     case 'reset-confirm':openDialog('reset','Begin a brand-new story?',`<p class="intro">This replaces your ${persistence?'online account adventure':'offline adventure in this browser'}, including your garden, items, and levels.</p><div class="button-row"><button class="soft-button" data-action="settings">Keep my adventure</button><button class="primary danger-button" data-action="reset">Start fresh</button></div>`,'A FRESH START');break;
-    case 'reset':{const offline=!actionHandler;if(!await perform('reset'))break;if(offline)neighbours.reset();state=structuredClone(state);world.state=state;rebuildHomePresentation('home');world.refreshPlayer();resetCombat();selectedItem=null;setGuideOff(false);save();closeDialog();if(welcomeCardsDue(state))welcomeCards.show();updateHud();toast('Every adventure starts with a little seed.','🌱');break;} // the new story's welcome cards at once, not on the next reload (Pepper comes with the first harvest)
+    case 'reset':{const offline=!actionHandler;if(!await perform('reset'))break;if(offline){neighbours.reset();freshStart(state);}state=structuredClone(state);world.state=state;rebuildHomePresentation('home');world.refreshPlayer();resetCombat();selectedItem=null;setGuideOff(false);save();closeDialog();if(welcomeCardsDue(state))welcomeCards.show();updateHud();toast('Every adventure starts with a little seed.','🌱');break;} // the new story's welcome cards at once, not on the next reload (Pepper comes with the first harvest)
   }
 });
 $('#dialog-layer').addEventListener('click',e=>{if(e.target===$('#dialog-layer'))closeDialog();});
@@ -2512,7 +2518,7 @@ function frame(now:number){
   const graphicsChange=graphics.sample(realDt,started&&!document.hidden&&!uiBlocked()&&performance.now()>settledAt);if(graphicsChange)world.applyGraphics(graphics.profile,graphics.ratio);if(graphics.takeSave())saveGraphics(graphics);
   world.render();positionLabels();minimap.frame(realDt);fx?.updateText(realDt,viewWidth(),viewHeight());
   for(const listener of frameListeners)listener(dt);
-  if(uiElapsed>.12){uiElapsed=0;world.syncCrops();updateHud();updateLabels();if(modal==='plot'||modal==='plant'){const p=state.plots[activePlot],seen=p?`${activePlot}|${p.crop??''}|${p.generation??''}|${state.plots.filter(q=>!q.crop).length}|${autoPlantRow(state,activePlot)}`:'';if(plotSeen&&seen&&seen!==plotSeen)refreshPlot();plotSeen=seen;}else plotSeen='';if(modal==='plot'){const p=state.plots[activePlot];if(p?.crop&&$('#grow-fill')){$('#grow-fill').style.width=`${M.cropProgress(p)*100}%`;$('#grow-time').textContent=t(growText(p));ripeHarvestButton(p);}}if(modal==='pen'){if(penSignature(state)!==penShown)penDialog();else tickPen($('#dialog-body'),state);}
+  if(uiElapsed>.12){uiElapsed=0;wakeBeds();world.syncCrops();updateHud();updateLabels();if(modal==='plot'||modal==='plant'){const p=state.plots[activePlot],seen=p?`${activePlot}|${p.crop??''}|${p.generation??''}|${state.plots.filter(q=>!q.crop).length}|${autoPlantRow(state,activePlot)}`:'';if(plotSeen&&seen&&seen!==plotSeen)refreshPlot();plotSeen=seen;}else plotSeen='';if(modal==='plot'){const p=state.plots[activePlot];if(p?.crop&&$('#grow-fill')){$('#grow-fill').style.width=`${M.cropProgress(p)*100}%`;$('#grow-time').textContent=t(growText(p));ripeHarvestButton(p);}}if(modal==='pen'){if(penSignature(state)!==penShown)penDialog();else tickPen($('#dialog-body'),state);}
     // Helpers keep working while the market, chest or kitchen is open: redraw it when the bag or chest changes, so no row offers what is gone.
     if(modal==='sell'||modal==='chest'||modal==='cook'){const k=stockKey();if(stockShown&&k!==stockShown){if(modal==='sell')market();else if(modal==='chest')storage();else cooking();}stockShown=k;}else stockShown='';}
   if(elapsed>8){elapsed=0;if(started)save();}requestAnimationFrame(frame);

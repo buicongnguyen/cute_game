@@ -554,10 +554,23 @@ export class World {
     for(let j=0;j<3;j++) p.add(box('#795a47',1.8,.045,.08,0,.22,-.6+j*.6));
     return p;
   }
+  /** The ground where a new garden's beds still sleep (model.ts sleepingSpots): a round of earth with grass and a closed bud, all of them one draw. */
+  private sleepers?:{key:string;mesh:T.Group};
+  private syncSleepers(){
+    const spots=this.planet==='home'&&this.state?.firstRun?.beds?M.sleepingSpots(this.state):[],key=spots.map(p=>p.x+','+p.z).join(';');
+    if(key===(this.sleepers?.key??''))return;if(this.sleepers){this.sleepers.mesh.removeFromParent();this.disposeTree(this.sleepers.mesh);this.sleepers=undefined;}if(!key)return;
+    const all=group();spots.forEach(({x,z},i)=>{
+      const bed=group();bed.position.set(x,0,z);bed.rotation.y=i*1.9;const soil=ball('#9c6b43',.46,0,.01,0,2);soil.scale.y=.2;bed.add(soil);
+      for(let k=0;k<7;k++){const a=k*.9+i,r=.3+(k%3)*.07,blade=cyl(k%2?'#6fbf3f':'#8fd44e',.004,.045,.2+(k%3)*.05,Math.cos(a)*r,.13,Math.sin(a)*r,4);blade.rotation.set(Math.sin(a)*.5,0,-Math.cos(a)*.5);bed.add(blade);}
+      const stem=cyl('#5fae3a',.02,.028,.2,0,.17,0,5),bud=ball(['#ffb02e','#ff7fa8','#ffd84a'][i%3],.075,.05,.28,0,1);stem.rotation.z=-.3;bud.scale.set(.85,1.25,.85);bud.rotation.z=-.7;bed.add(stem,bud);all.add(bed);for(const piece of [...bed.children])all.attach(piece);bed.removeFromParent();
+    });
+    all.traverse(o=>{o.castShadow=false;});mergeParts(all);this.scene.add(all);this.sleepers={key,mesh:all};
+  }
   /** Every bed of the garden as instances of one baked bed model (G2D-5); none away from home. */
   private syncBeds(assets: RefinedAssetLibrary = refinedAssets){
     const beds=this.gardenBeds??=new GardenBeds();if(beds.group.parent!==this.scene)this.scene.add(beds.group);
     const lifted=this.lifted?.kind==='bed'?this.lifted.index:-1,plots=this.planet==='home'?this.outdoorEntities.filter(e=>e.kind==='plot'&&e.index!==lifted):[],refined=assets.has('garden');
+    this.syncSleepers();
     beds.sync(()=>refined?assets.clone('garden'):this.bedBoxes(),refined?'refined':'boxes',plots.map(e=>({x:e.x,z:e.z,rotation:e.mesh.rotation.y,level:M.bedLevel(this.state?.plots?.[e.index!])})),refined,M.BED_SCALE);
   }
   /**

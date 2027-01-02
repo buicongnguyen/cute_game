@@ -27,7 +27,7 @@ import { AUDIO_DEFAULTS, parseAudio } from './audio-settings.ts';
 import { isTreeCrop } from './tree-crops.ts';
 import { noteHistory, parseHistory, type Snapshot } from './insight-history.ts';
 import { addInbox, parseInbox, type InboxItem } from './news-inbox.ts';
-import { parseFirstRun, tutorialGrow, type FirstRun } from './first-run.ts';
+import { WAKE_ORDER, bedsAwake, parseFirstRun, tutorialGrow, type FirstRun } from './first-run.ts';
 import { parsePlaceFlags, type PlaceFlags } from './place-flags.ts';
 import { newTale, parseTale, type TaleSave } from './tale-save.ts';
 import { onLand, parseLand, type LandSave } from './land-save.ts';
@@ -431,7 +431,7 @@ const bedSpots = (s: SaveState): BedSpot[] => s.plots.map((p, i) => ({ ...bedPos
 const BED_GRID = Array.from({ length: 19 * 19 }, (_, i) => ({ x: +(GARDEN_CENTRE.x + (i % 19 - 9) * BED_STEP).toFixed(2), z: +(GARDEN_CENTRE.z + (Math.floor(i / 19) - 9) * BED_STEP).toFixed(2) }))
     .sort((a, b) => Math.hypot(a.x - GARDEN_CENTRE.x, a.z - GARDEN_CENTRE.z) - Math.hypot(b.x - GARDEN_CENTRE.x, b.z - GARDEN_CENTRE.z) || a.z - b.z || a.x - b.x);
 /** The first free spot of the 6 x 4 garden grid (else the free grid spot nearest the garden) for a new square bed, or null. */
-function freeBedSpot(s: SaveState, beds: readonly BedSpot[]) { const fits = (p: BedSpot) => bedClear(p.x, p.z) && bedRoom(s, p.x, p.z, 0, beds); return GARDEN_GRID.find(fits) ?? BED_GRID.find(fits) ?? null; }
+function freeBedSpot(s: SaveState, beds: readonly BedSpot[]) { const fits = (p: BedSpot) => bedClear(p.x, p.z) && bedRoom(s, p.x, p.z, 0, beds), kept = new Set(sleepingSpots(s)); return GARDEN_GRID.find(p => !kept.has(p) && fits(p)) ?? BED_GRID.find(fits) ?? null; }
 /** Moves saved beds that sit on an obstacle or on an earlier bed (older saves placed them blindly) to free ground. */
 export function settleBeds(s: SaveState) {
     let moved = 0;
@@ -479,6 +479,22 @@ export function shrinkGarden(s: SaveState, from = 1, now = Date.now()) {
 /** The most beds a garden holds (a 6 x 4 grid). */
 export const MAX_PLOTS = STARTING_PLOTS + MAX_EXTRA_PLOTS;
 /** What the bed at index `i` cost to add (gardenExpansionCost when the garden had `i` beds). */
+/** Starting beds still asleep on a new save (first-run.ts GARDEN_WAKES); 0 on every other save. */
+export const sleepingBeds = (s: SaveState) => STARTING_PLOTS - (s.firstRun?.beds ?? STARTING_PLOTS);
+/** Beds this garden has or will wake to: what prices and the 24-bed cap count, so waking beds never cost the player a place. */
+export const gardenSize = (s: SaveState) => s.plots.length + sleepingBeds(s);
+/** Where the sleeping beds lie, the next to wake first; a spot the player has built on shows none. */
+export const sleepingSpots = (s: SaveState) => sleepingBeds(s) ? WAKE_ORDER.slice(-sleepingBeds(s)).map(i => GARDEN_GRID[i]).filter(p => bedRoom(s, p.x, p.z)) : [];
+/** Wakes the starting beds the story (or the level) has reached: on their own spots, else on free ground, else as a kit in the bag or chest. Returns how many. */
+export function wakeGarden(s: SaveState) {
+    let n = 0; const run = s.firstRun;
+    for (; run?.beds && run.beds < bedsAwake(s); n++) {
+        const own = GARDEN_GRID[WAKE_ORDER[run.beds]], spot = bedRoom(s, own.x, own.z) ? own : freeBedSpot(s, bedSpots(s));
+        if (spot) s.plots.push({ crop: null, plantedAt: 0, ...spot }); else if (!addItem(s, 'plot_kit')) s.chest.plot_kit = (s.chest.plot_kit || 0) + 1;
+        if (++run.beds >= STARTING_PLOTS) delete run.beds;
+    }
+    return n;
+}
 export const bedPrice = (i: number) => 60 + Math.max(0, i - STARTING_PLOTS) * 20;
 /** What trimGarden did, kept for a one-time note (main.ts; the 'ackTrim' action clears it). */
 export interface TrimNote { beds: number; energy: number; items: Inventory }
@@ -549,10 +565,10 @@ function bedRoom(s: SaveState, x: number, z: number, rotation = 0, beds: readonl
 }
 /** Where a decoration may stand: in the village, or on the player's own land, clear of its border and its tree. */
 const decorGround = (s: SaveState, x: number, z: number) => Math.hypot(x, z) <= 16.6 || onLand(s.land, x, z, 1.2, 2.4);
-export function gardenExpansionCost(s: SaveState) { return 60 + Math.max(0, s.plots.length - STARTING_PLOTS) * 20; }
+export function gardenExpansionCost(s: SaveState) { return bedPrice(gardenSize(s)); }
 function placementFree(s: SaveState, x: number, z: number, radius: number, omit?: string) { return Number.isFinite(x) && Number.isFinite(z) && decorGround(s, x, z) && !s.plots.some((_, i) => { const p = bedPosition(s, i); return Math.hypot(x - p.x, z - p.z) < radius; }) && !s.decorations.some(d => d.uid !== omit && Math.hypot(x - d.x, z - d.z) < (ITEMS[d.id]?.collider || .6) + radius * .5); }
 /** Adds a bed (a kit from the bag, else energy): at (x, z) when given, otherwise automatically at the free spot nearest the garden. */
-export function expandGarden(s: SaveState, x?: number, z?: number, rotation = 0) { if (s.planet !== 'home' || s.plots.length >= MAX_PLOTS)
+export function expandGarden(s: SaveState, x?: number, z?: number, rotation = 0) { if (s.planet !== 'home' || gardenSize(s) >= MAX_PLOTS)
     return false; const cost = gardenExpansionCost(s), kit = (s.bag.plot_kit || 0) > 0; if (!kit && s.energy < cost)
     return false; if (x === undefined || z === undefined) {
     const spot = freeBedSpot(s, bedSpots(s));
@@ -569,7 +585,7 @@ else
 /** Where bed `i` sits (saves from before free placement kept no position). */
 export function bedPosition(s: SaveState, i: number) { const p = s.plots[i], d = defaultBed(i); return { x: p?.x ?? d.x, z: p?.z ?? d.z }; }
 /** Beds 10+ were added by the player and can be packed away again; the nine starting beds cannot. */
-export function isExtraBed(s: SaveState, i: number) { return i >= STARTING_PLOTS && i < s.plots.length; }
+export function isExtraBed(s: SaveState, i: number) { return i >= STARTING_PLOTS - sleepingBeds(s) && i < s.plots.length; }
 /** Reach of a ripe tap: the whole garden (the user's choice; the reference gathers only within 5 m of the tapped bed). */
 export const HARVEST_REACH = Infinity;
 /** Ripe beds a tap on ripe bed `index` gathers, nearest first (the tapped bed leads); empty if that bed is not ripe. */
@@ -595,7 +611,7 @@ export function decorSpotOk(s: SaveState, x: number, z: number, moving?: string)
  * just places it; otherwise 60 + 20 x extra beds of energy buys one. The kit is spent only when the bed is placed.
  */
 export function readyPlotKit(s: SaveState): 'max' | 'away' | 'energy' | 'have' | 'bought' {
-    if (s.plots.length >= MAX_PLOTS) return 'max';
+    if (gardenSize(s) >= MAX_PLOTS) return 'max';
     if (s.planet !== 'home') return 'away';
     if ((s.bag.plot_kit || 0) > 0) return 'have';
     const cost = gardenExpansionCost(s);
@@ -628,7 +644,7 @@ export function buy(s: SaveState, raw: ItemId) { const id = canonicalItem(raw); 
 /** A special offer (special-offers.ts): crafted or boss-dropped gear and decorations, for energy only, at the server's price. */
 function buySpecial(s: SaveState, id: ItemId) { const price = specialPrice(id); if (price === null || s.energy < price || !levelAllows(s.level, id) || !addItem(s, id)) return false; s.energy -= price; recordEvent(s, 'craft'); return true; }
 /** A garden bed kit costs what the bed it adds would cost by Expand (gardenExpansionCost, counting kits already held); none at the 24-bed cap. */
-export function kitPrice(s: SaveState): number | null { const beds = s.plots.length + (s.bag.plot_kit || 0); return beds >= MAX_PLOTS ? null : bedPrice(beds); }
+export function kitPrice(s: SaveState): number | null { const beds = gardenSize(s) + (s.bag.plot_kit || 0); return beds >= MAX_PLOTS ? null : bedPrice(beds); }
 /** The shop's price for an item now; null = not on sale (a bed kit at the cap). */
 export function shopPrice(s: SaveState, id: ItemId): number | null { return id === 'plot_kit' ? kitPrice(s) : Object.hasOwn(ITEMS, id) ? ITEMS[id].price ?? specialPrice(id) : null; }
 function buyPlotKit(s: SaveState) { const price = kitPrice(s); if (price === null || s.energy < price || !addItem(s, 'plot_kit')) return false; s.energy -= price; recordEvent(s, 'craft'); return true; }
@@ -972,7 +988,7 @@ export function parseSave(raw: string | null): SaveState | null {
             while (s.plots.length < target)
                 s.plots.push({ crop: null, plantedAt: 0, ...layoutBed(s.plots.length) });
         }
-        while (s.plots.length < STARTING_PLOTS)
+        for (const beds = parseFirstRun(v.firstRun)?.beds ?? STARTING_PLOTS; s.plots.length < beds;)
             s.plots.push({ crop: null, plantedAt: 0, ...layoutBed(s.plots.length) });
         for (const key of Object.keys(s.counters) as (keyof Counters)[])
             s.counters[key] = integer(record(v.counters) ? v.counters[key] : 0);

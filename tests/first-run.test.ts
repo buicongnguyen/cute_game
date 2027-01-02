@@ -20,7 +20,7 @@ const KILL_STEP = STORY_STEPS.findIndex(s => s.event === 'kill');
 
 test('a new player save carries firstRun; an older save loads without it and a saved one round-trips', () => {
   assert.equal(M.newGame().firstRun, undefined, 'model saves (bots, tests) stay plain');
-  assert.deepEqual(freshStart(M.newGame()).firstRun, {});
+  assert.deepEqual(freshStart(M.newGame()).firstRun, { beds: 4 });
   const reset = M.newGame(); reset.level = 9; assert.ok(applyGameAction(reset, { type: 'reset', payload: {} })); assert.deepEqual(reset.firstRun, {}, 'a reset starts a new adventure with the help');
   assert.match(readFileSync(new URL('../server/server.mjs', import.meta.url), 'utf8'), /firstRun: \{\} \} \};/, 'a new account too');
   assert.equal(old().firstRun, undefined);
@@ -30,15 +30,14 @@ test('a new player save carries firstRun; an older save loads without it and a s
   assert.equal(parseFirstRun('x'), undefined);
 });
 
-test('the first three level-1 plantings of a new save grow in 20 s, then never again', () => {
+test('the first four level-1 plantings of a new save, its whole garden, grow in 20 s, then never again', () => {
   const s = fresh(), now = 1_000_000;
-  assert.equal(M.plantAll(s, 'radish', now), M.STARTING_PLOTS);
+  assert.equal(M.plantAll(s, 'radish', now), 4);
   const times = s.plots.map(p => M.cropDuration(p));
-  assert.deepEqual(times.slice(0, 3), [TUTORIAL_GROW_MS, TUTORIAL_GROW_MS, TUTORIAL_GROW_MS]);
-  assert.ok(times.slice(3).every(t => t > TUTORIAL_GROW_MS), 'the fourth bed on grows at the normal pace');
+  assert.deepEqual(times, Array(TUTORIAL_PLANTS).fill(TUTORIAL_GROW_MS));
   assert.ok(M.harvest(s, 0, now + TUTORIAL_GROW_MS));
   assert.ok(M.plant(s, 0, 'radish', now + TUTORIAL_GROW_MS));
-  assert.ok(M.cropDuration(s.plots[0]) > TUTORIAL_GROW_MS, 'a replanted bed is not a fourth tutorial planting');
+  assert.ok(M.cropDuration(s.plots[0]) > TUTORIAL_GROW_MS, 'a replanted bed is not a fifth tutorial planting');
   assert.equal(M.parseSave(JSON.stringify(s))!.firstRun!.plants, TUTORIAL_PLANTS, 'the count is saved: a reload gives no new ones');
 });
 

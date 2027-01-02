@@ -1,6 +1,6 @@
 import { t } from './i18n.ts';
 import { ITEMS, PLANETS, COLLECTIONS, STORY_STEPS, type Inventory } from './content.ts';
-import { stowItem, gainXp, xpNeeded, levelRewardBonus, MAX_PLOTS, type SaveState } from './model.ts';
+import { stowItem, gainXp, xpNeeded, levelRewardBonus, MAX_PLOTS, gardenSize, type SaveState } from './model.ts';
 import { ENEMY_TYPES, HOME_SPAWNS, ZONE_DIFFICULTY } from './enemy-types.ts';
 import { kitchenLevel } from './difficulty.ts';
 import { catchUpStory } from './story-catchup.ts';
@@ -247,7 +247,7 @@ function condition(s: SaveState, key: string) { switch (key) {
     case 'visited': return s.visited.length;
     case 'equipped': return Number(!!(s.gear.weapon || s.gear.disguise));
     case 'disguise': return Number(!!s.gear.disguise);
-    case 'plots': return Math.max(0, s.plots.length - 9);
+    case 'plots': return Math.max(0, gardenSize(s) - 9);
     case 'decor': return s.decorations.length;
     case 'story': return s.progression.story.index;
     case 'bestStreak': return s.progression.bestStreak;
@@ -296,7 +296,7 @@ function rewardLabel(r: Reward) { return [r.energy ? t('{count} energy', { count
 /** At the 24-bed cap a garden bed kit is useless (beds plus kits already held): each surplus kit comes as 2 magic spores. */
 export function fitReward(s: SaveState, r: Reward): Reward {
     const kits = r.items?.plot_kit ?? 0; if (!kits) return r;
-    const swap = kits - Math.min(kits, Math.max(0, MAX_PLOTS - s.plots.length - (s.bag.plot_kit || 0))); if (!swap) return r;
+    const swap = kits - Math.min(kits, Math.max(0, MAX_PLOTS - gardenSize(s) - (s.bag.plot_kit || 0))); if (!swap) return r;
     const items: Inventory = { ...r.items }; if (kits > swap) items.plot_kit = kits - swap; else delete items.plot_kit;
     items.spore = (items.spore || 0) + swap * 2; return { ...r, items };
 }
