@@ -1102,7 +1102,7 @@
      "spread": 0,
      "byType": {
       "js": 128882,
-      "css": 12219,
+      "css": 14376,
       "glb": 521512,
       "audio": 0,
       "image": 0,
@@ -1135,7 +1135,7 @@
      "spread": 0,
      "byType": {
       "js": 128882,
-      "css": 12219,
+      "css": 14376,
       "glb": 521512,
       "audio": 0,
       "image": 0,
@@ -1164,12 +1164,12 @@
      "files": 35
     },
     "afterStart": {
-     "total": 680744,
+     "total": 717785,
      "spread": 6904,
      "byType": {
       "js": 128882,
-      "css": 12219,
-      "glb": 521512,
+      "css": 14376,
+      "glb": 556396,
       "audio": 0,
       "image": 10838,
       "font": 0,
@@ -1199,12 +1199,12 @@
      "files": 38
     },
     "afterStart": {
-     "total": 680744,
+     "total": 717785,
      "spread": 6904,
      "byType": {
       "js": 128882,
-      "css": 12219,
-      "glb": 521512,
+      "css": 14376,
+      "glb": 556396,
       "audio": 0,
       "image": 10838,
       "font": 0,

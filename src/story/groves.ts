@@ -18,7 +18,7 @@ import { BEARS, GROVES, GROVE_IDS, GROVE_REACH, GROVE_SPOTS, GROVE_XP, GROWN, be
 import { GROVE_WORDS, SIZE_NAMES } from './call-lines.ts';
 
 /** Drawn no farther than ordinary creatures; sparks and rings from here on. */
-const SEEN = 46, NEAR = 22, /** Seconds a tree takes to spring up. */ SPREAD = 1.4;
+const SEEN = 46, NEAR = 16, /** Seconds a tree takes to spring up. */ SPREAD = 1.4;
 /** At home: the model of the land kit and its scale, by size. */
 const HOME_LOOK = [['', 0], ['young', .62], ['young', 1.1], ['tall', 1]] as const;
 /** On a planet: the kind of scenery that stands there anyway, its scale by size, and how thick its trunk is at scale 1. */
@@ -69,7 +69,9 @@ export function mountGroves(s: GameServices, called: (type: string) => boolean =
   let places: Place[] = [], root: T.Object3D | null = null, look = '', clock = 0, beat = 0, time = 0, pieces: DecorPlacement[] = [], growing: { p: Place; k: number; from: number; tree: T.Group } | null = null, open: GroveId | null = null, seedShape: T.BufferGeometry | null = null;
   const settled = new Map<GroveId, Spot>();
 
-  const mine = () => landKit.ready && g.solo() && w.state === save() && !!save().tale && !document.body.classList.contains('in-mode');
+  const own = () => g.solo() && w.state === save() && !!save().tale && !document.body.classList.contains('in-mode'), mine = () => landKit.ready && own();
+  /** The kit is fetched with the first place to show: a new explorer has none. */
+  const due = () => own() && GROVE_IDS.some(id => GROVES[id].planet === w.planet && (groveWon(save(), id) || groveSize(save(), id)));
   const boss = (id: GroveId) => BIGS[GROVES[id].boss], here = () => mine() ? GROVE_IDS.filter(id => GROVES[id].planet === w.planet && (groveWon(save(), id) || groveSize(save(), id))) : [];
   const looks = () => here().map(id => id + groveSize(save(), id)).join();
   /** Where a place is: its wish, or the nearest dry, free and flat ground. Found once, before anything of its own stands there. */
@@ -105,15 +107,21 @@ export function mountGroves(s: GameServices, called: (type: string) => boolean =
 
   // ---- what is drawn near the explorer ----
   function wipe(p: Place) {
-    for (const e of [p.entity, p.seat]) if (e) { w.entities = w.entities.filter(x => x !== e); e.mesh.removeFromParent(); (e.mesh.children[0] as T.Mesh).geometry.dispose(); }
+    for (const e of [p.entity, p.seat]) if (e) { w.entities = w.entities.filter(x => x !== e); e.mesh.removeFromParent(); }
     p.visitor?.root.removeFromParent(); bare(p);
   }
   const bare = (p: Place) => { if (p.flowers) { p.flowers.removeFromParent(); p.flowers.geometry.dispose(); delete p.flowers; } };
-  const post = (wide: number, tall: number) => { const box = new T.Mesh(new T.BoxGeometry(wide, tall, wide).translate(0, tall / 2, 0)), group = new T.Group(); box.visible = false; group.add(box); return group; };
+  /** Where a tap counts: one box for all, never drawn. */
+  const block = new T.BoxGeometry(1, 1, 1).translate(0, .5, 0); block.userData.sharedKit = true;
+  const post = (wide: number, tall: number) => { const box = new T.Mesh(block), group = new T.Group(); box.scale.set(wide, tall, wide); box.visible = false; group.add(box); return group; };
   function put(id: GroveId) {
     const at = spot(id)!, n = groveSize(save(), id), group = post(1.6, 1.2 + n * .7), p: Place = { id, n, at, entity: w.addEntity('grove', '', '🌱', group, at.x, at.z, n ? .7 + trunk(id, n) * .6 : 1.1, GROVE_IDS.indexOf(id)) };
-    if (!n) { seedShape ??= (() => { const shape = gathered([[landKit.parts('land_seed') ?? [], new T.Matrix4(), new T.Color('#fff')]], plain).geometry; shape.userData.sharedKit = true; return shape; })(); p.seed = new T.Mesh(seedShape, plain); p.seed.name = 'grove-seed'; p.seed.raycast = () => {}; group.add(p.seed); }
     places.push(p); sign(p); return p;
+  }
+  /** The seed is there while it can be seen, and only then in memory. */
+  function glow(p: Place, near: boolean) {
+    if (!near) { p.seed?.removeFromParent(); delete p.seed; return; } if (p.seed) return;
+    seedShape ??= (() => { const shape = gathered([[landKit.parts('land_seed') ?? [], new T.Matrix4(), new T.Color('#fff')]], plain).geometry; shape.userData.sharedKit = true; return shape; })(); p.seed = new T.Mesh(seedShape, plain); p.seed.name = 'grove-seed'; p.seed.raycast = () => {}; p.entity.mesh.add(p.seed);
   }
   /** The words over it say what a tap does. */
   function sign(p: Place) { const ripe = !bearsIn(save(), p.id, Date.now()); [p.entity.icon, p.entity.name] = !p.n ? ['🌱', 'Plant the seed'] : ripe ? ['🧺', 'Pick its presents'] : p.n < GROWN ? ['🥕', 'Feed the tree'] : ['🌳', 'Visit the tree']; }
@@ -193,11 +201,11 @@ export function mountGroves(s: GameServices, called: (type: string) => boolean =
     frame(dt: number) {
       time += dt; spread(dt); const at = w.position;
       if (root === w.root && !w.interior) for (const p of places) {
-        const far = Math.hypot(at.x - p.at.x, at.z - p.at.z), a = p.visitor; if (p.seed) { p.seed.visible = far < SEEN; p.seed.position.y = .06 + Math.sin(time * 2.1 + p.at.x) * .05; p.seed.rotation.y = time * .5; }
+        const far = Math.hypot(at.x - p.at.x, at.z - p.at.z), a = p.visitor; if (!p.n) glow(p, far < SEEN); if (p.seed) { p.seed.position.y = .06 + Math.sin(time * 2.1 + p.at.x) * .05; p.seed.rotation.y = time * .5; }
         if (a) { a.root.visible = far < SEEN && !elsewhere(GROVES[p.id].boss); if (p.seat) p.seat.mesh.visible = a.root.visible; if (a.root.visible) { a.watch = Math.hypot(at.x - a.x, at.z - a.z) < 9 ? at : null; a.step(dt, w.time); } }
       }
       if ((clock -= dt) > 0) return; clock = .4;
-      if (!landKit.ready) { if (!landKit.requested && g.solo()) void landKit.load(); return; } furnish();
+      if (!landKit.ready) { if (!landKit.requested && due()) void landKit.load(); return; } furnish();
       if (w.interior || growing) return; if (root !== w.root || look !== looks()) { raise(); return; }
       beat++;
       for (const p of places) {
