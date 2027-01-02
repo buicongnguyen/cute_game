@@ -47,7 +47,7 @@ export class BossWearView {
     };
     this.blob = make(new T.SphereGeometry(1, 8, 6), CAP.blob, 'boss-wear-round');
     this.flat = make(new T.BoxGeometry(1, 1, 1), CAP.flat, 'boss-wear-flat');
-    this.star = make(new T.OctahedronGeometry(1, 0), CAP.star, 'boss-wear-stars');
+    this.star = make(new T.OctahedronGeometry(1, 0), CAP.star, 'boss-wear-stars'); (this.star.material as T.MeshToonMaterial).emissive.set('#c08a10'); // they shine at night too
     this.group.name = 'boss-wear'; this.group.matrixAutoUpdate = false;
   }
   /** For the shader warm-up: every batch visible with one instance far below the ground (`on`), or back to normal. */

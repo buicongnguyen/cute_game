@@ -193,6 +193,8 @@ export const DODGE = {
 export const ATTACK_CLASS: Readonly<Record<string, AttackClass>> = {
   // Boss skills
   slam: 'ground', quake: 'ground', charge: 'body', barrage: 'body', rain: 'body', spin: 'body', eclipse: 'body',
+  // The home guardians' own (signature-rules.ts): roots and a landing are jumped over, a running bear and a leaping crocodile are not
+  roots: 'ground', bounce: 'ground', ram: 'body', ambush: 'body',
   // Titan skills
   leap: 'ground', donut: 'ground', stomp4: 'ground', pools: 'ground', sweep: 'body', pull: 'body', lines: 'body', bombard: 'body', orbs: 'body', summon: 'body',
   // The Colossus (its arm sweep shares the titans' 'sweep' entry: body)

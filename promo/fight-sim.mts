@@ -18,6 +18,9 @@
 // The damage bonus is the untouched streak: hits landed since the hero was last hurt.
 import * as T from 'three';
 import { World, type Enemy } from '../src/world.ts';
+import { Signatures } from '../src/signature-world.ts';
+import { BOUNCE } from '../src/signature-rules.ts';
+import { AMBUSH } from '../src/signature-attacks.ts';
 import * as M from '../src/model.ts';
 import { EnvironmentSimulation, createEnvironmentLayout } from '../src/environments.ts';
 import { CombatSimulation, BASE_SKILLS, SPECIALS, type CombatTarget, type CombatHit } from '../src/combat.ts';
@@ -63,6 +66,7 @@ export function fight(boss: string, planet: M.PlanetId, zone: [number, number], 
   /** Weapon pair (weapon-pair.ts): this gun in the side slot, swapped in and out by the auto rule (far: gun, close: blade or fists). */ side?: string;
   /** The hero starts this far from the creature's edge (m) and walks in; default: in reach. */ start?: number;
   /** No skills at all: basic attacks only (and the Lob with the 'only-lob' script). */ basicOnly?: boolean;
+  /** The home guardians fight with the shared attacks only, as before they had their own. */ shared?: boolean;
   /** False: the crown (the weapon's own special, slot 3) is left alone. */ crown?: boolean } = {}): FightResult {
   let random = seeded(seed * 7919); const realRandom = Math.random; Math.random = random;
   try {
@@ -73,7 +77,7 @@ export function fight(boss: string, planet: M.PlanetId, zone: [number, number], 
       marker: new T.Mesh(), ring: new T.Mesh(), cameraTarget: new T.Vector3(), sun: new T.DirectionalLight(), raycaster: new T.Raycaster(), jump: new J.JumpState(), fx: quiet,
       onInteract() {}, onAttackEnemy() {}, onZone() {},
     }) as World;
-    w.environment = new EnvironmentSimulation(createEnvironmentLayout(planet));
+    w.environment = new EnvironmentSimulation(createEnvironmentLayout(planet)); if (!process.env.NOSIGN && !opts.shared) w.signatures = new Signatures(w); // the home guardians' own attacks, as some seconds after Start (NOSIGN=1: the shared attacks they replace)
     const on = script !== 'classic', only = script.startsWith('only-') ? script.slice(5) as MoveId | 'attack' : null, route = script in ROUTES ? ROUTES[script as Route | 'double'] : null;
     const jumps = script === 'careless' ? 0 : script === 'single' || only || script === 'ground' ? 1 : 2, strikeSlot = !!only, careful = on && script !== 'careless';
     w.jumpRules = on; w.jump.max = Math.max(1, jumps);
@@ -160,6 +164,10 @@ export function fight(boss: string, planet: M.PlanetId, zone: [number, number], 
     /** Leaving the place a hit will land (plan section 6): the direction to walk now, or null. Ground attacks are jumped instead when the hero can jump. */
     const danger = (): { x: number; z: number } | null => {
       const px = w.position.x, pz = w.position.z, ax = px - e.x, az = pz - e.z, d = Math.hypot(ax, az) || 1, speed = stats().speed, away = { x: ax / d, z: az / d };
+      // A guardian's own attack: out of the ring of a landing (unless it is jumped) or of the crocodile about to come up, in time.
+      const a = e.signature, m = a?.stage === 'lurk' ? a.marks[0] : a && (a.stage === 'air' || a.stage === 'squat') && !(jumps > 0) ? a.marks[a.next] : undefined;
+      if (a && !m) return null;
+      if (a && m) { const mx = px - m.x, mz = pz - m.z, md = Math.hypot(mx, mz), left = a.stage === 'lurk' ? AMBUSH.warn - a.age : a.stage === 'squat' ? BOUNCE.squat - a.age + BOUNCE.air : BOUNCE.air - a.age; return md > m.r + .4 || left > (m.r + .4 - md) / speed + .15 ? null : md < .05 ? { x: -away.z, z: away.x } : { x: mx / md, z: mz / md }; }
       if (e.phase === 'bspin') return d < 3.4 + .8 ? away : null;
       if (e.phase !== 'windup') return null; const left = e.phaseTime ?? 0;
       if (!e.skill) { if (e.mesh.userData.slam) return null; const r = (e.definition?.reach ?? 2.6) + .6; return d < r + .3 && left <= (r + .3 - d) / speed + .12 ? away : null; }
@@ -167,7 +175,7 @@ export function fight(boss: string, planet: M.PlanetId, zone: [number, number], 
       for (const m of e.telegraphs ?? []) {
         const mx = px - m.x, mz = pz - m.z, md = Math.hypot(mx, mz); if (md > m.r + .4) continue;
         if (left > (m.r + .4 - md) / speed + .15) return null;
-        return e.skill === 'charge' || md < .05 ? { x: -away.z, z: away.x } : { x: mx / md, z: mz / md };
+        return e.skill === 'charge' || e.skill === 'ram' || md < .05 ? { x: -away.z, z: away.x } : { x: mx / md, z: mz / md };
       }
       return null;
     };
@@ -185,7 +193,8 @@ export function fight(boss: string, planet: M.PlanetId, zone: [number, number], 
       const j = w.jump, gap = Math.hypot(e.x - w.position.x, e.z - w.position.z) - e.radius, reach = gap < (state.hand === 'side' ? weapon().range - .3 : opts.range !== undefined ? opts.range + .6 : 2.2), grounded = !j.airborne, free = !sim.locksMovement && !sim.busy;
       // Dodging: jump just before a ground attack lands.
       const ground = e.phase === 'windup' && J.attackClass(e.skill ?? (e.mesh.userData.slam ? 'slam' : 'melee')) === 'ground';
-      if (jumps > 0 && ground && (e.phaseTime ?? 9) <= .2 && j.ready && grounded && !sim.locksMovement) j.jump();
+      if (jumps > 0 && e.signature?.stage === 'air' && BOUNCE.air - e.signature.age <= .2 && j.ready && grounded && !sim.locksMovement) j.jump();
+      if (jumps > 0 && ground && e.skill !== 'bounce' && (e.phaseTime ?? 9) <= (e.skill === 'roots' ? .1 : .2) && j.ready && grounded && !sim.locksMovement) j.jump();
       if (jumps > 0 && (e.skillEffects?.length ?? 0) > 0 && j.ready && grounded && !sim.locksMovement && e.skillEffects!.some(p => p.remaining <= .16)) j.jump();
       // The power strike (main.ts stepHold, powerStrike): Attack is held as soon as a strike is charged and the boss stands in its area. Nothing is
       // swung for the hold's time; then the strike goes off (its own blow; the special has the crown). The wind-up and the recovery cost attack time too.
@@ -293,7 +302,8 @@ export function powerReport(scripts: readonly Script[] = ['careless', 'single', 
 /**
  * The fight before the five buttons (four skills with the Strike or the weapon's special in the fourth slot, the timed +4%
  * ramp, the power strike on its own button), measured with this file on 2026-10-14 just before the change: damage per
- * second and damage taken (in full healths) with the power strike in use, 6 seeds. fiveReport compares the fight of today with it.
+ * second and damage taken (in full healths) with the power strike in use, 6 seeds. fiveReport compares the fight of today with it,
+ * against the same bosses: the bear keeps the attacks it had then, so that only the hero's rules are compared.
  */
 export const BEFORE_FIVE: Record<string, readonly [dps: number, taken: number]> = {
   'bear:careless': [173.3, 6.32],
@@ -319,7 +329,7 @@ export const BEFORE_FIVE: Record<string, readonly [dps: number, taken: number]> 
 export function fiveReport(scripts: readonly Script[] = ['careless', 'single', 'double', 'ground', 'launch', 'chase'], seeds: readonly number[] = DOZEN) {
   const rows: { boss: string; script: Script; before: number; after: number; change: number; takenBefore: number; taken: number; powers: number; biggest: number; streak: number; bonus: number }[] = [];
   for (const f of FIGHTS) for (const script of scripts) {
-    const runs = seeds.map(seed => fight(f.boss, f.planet, f.at, f.level, f.gear, script, seed, undefined, { power: true })), time = runs.reduce((a, r) => a + r.seconds, 0), was = BEFORE_FIVE[f.boss + ':' + script];
+    const runs = seeds.map(seed => fight(f.boss, f.planet, f.at, f.level, f.gear, script, seed, undefined, { power: true, shared: true })), time = runs.reduce((a, r) => a + r.seconds, 0), was = BEFORE_FIVE[f.boss + ':' + script];
     const after = runs.reduce((a, r) => a + r.damage, 0) / time;
     rows.push({ boss: f.boss, script, before: was[0], after, change: after / was[0] - 1, takenBefore: was[1], taken: runs.reduce((a, r) => a + r.taken, 0) / runs.length, powers: runs.reduce((a, r) => a + r.powers, 0) / runs.length, biggest: Math.max(...runs.map(r => r.biggest / r.bossHp)), streak: Math.max(...runs.map(r => r.streak)), bonus: runs.reduce((a, r) => a + r.bonus * r.seconds, 0) / time });
   }

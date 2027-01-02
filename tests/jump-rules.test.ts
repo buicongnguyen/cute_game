@@ -87,8 +87,8 @@ test('ground attacks pass under a jump of 0.9 m or more; body attacks always hit
 });
 
 test('every attack has a class: shockwaves, slams, quakes, floor hazards and low rushes are ground; shots, bites, swings, beams and grabs are body', () => {
-  const ground = ['slam', 'quake', 'leap', 'donut', 'stomp4', 'pools', 'stomp', 'slap', 'rush', 'burst', 'lava'];
-  const body = ['charge', 'barrage', 'rain', 'spin', 'eclipse', 'sweep', 'pull', 'lines', 'bombard', 'orbs', 'summon', 'bite', 'breath', 'grab', 'spit', 'meteor', 'roar', 'melee', 'shot'];
+  const ground = ['slam', 'quake', 'leap', 'donut', 'stomp4', 'pools', 'stomp', 'slap', 'rush', 'burst', 'lava', 'roots', 'bounce'];
+  const body = ['charge', 'barrage', 'rain', 'spin', 'eclipse', 'sweep', 'pull', 'lines', 'bombard', 'orbs', 'summon', 'bite', 'breath', 'grab', 'spit', 'meteor', 'roar', 'melee', 'shot', 'ram', 'ambush'];
   for (const k of ground) assert.equal(J.attackClass(k), 'ground', k); for (const k of body) assert.equal(J.attackClass(k), 'body', k);
   assert.deepEqual(Object.keys(J.ATTACK_CLASS).sort(), [...ground, ...body].sort(), 'nothing unlisted');
   assert.equal(J.attackClass(undefined), 'body'); assert.equal(J.attackClass('something new'), 'body', 'unknown attacks hit');

@@ -87,6 +87,8 @@ rescue-claim.ts
 rescue-pay.ts
 rescue-save.ts
 safe-zone.ts
+signature-attacks.ts
+signature-rules.ts
 skill-upgrades.ts
 space.ts
 special-offers.ts
