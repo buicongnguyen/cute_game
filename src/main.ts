@@ -21,6 +21,7 @@ import { KitLibrary, refinedAssets, sceneryKit, cropKit, fishKit, heroKit, space
 import { onArtLoaded } from './art-retry.ts';
 import { LateArtQueue } from './late-art.ts';
 import { parseHouse, activity } from './house-activities.ts';
+import { cottage } from './house-upgrades.ts';
 import { HOUSE_FILE } from './house-view.ts';
 import { initArtNote } from './art-status.ts';
 import { SpaceFlight, planRoutes, type RouteOption, type SpaceEvent } from './space.ts';
@@ -693,8 +694,8 @@ function updatePrompt(){
   const now=performance.now(),dt=Math.min(.5,(now-promptAt)/1000),box=$('#context-prompt');promptAt=now;
   if(!started||modal){promptFocus.reset();promptKey='';if(promptShown||!box.hidden){promptShown='';clearTimeout(promptHide);box.hidden=true;box.classList.remove('leaving');}placeFocusRing(null);attackFace('','');return;}
   const e=promptFocus.step(dt,world.nearest()??null,promptReach,promptGap);let key='',icon='',text='';
-  if(e){const plot=e.kind==='plot'?world.state.plots[e.index!]:undefined,aid=(e as Entity&{activity?:string}).activity,act=aid?activity(aid):undefined; // house things carry their own verb (house-activities.ts)
-    const l=promptLabel(e,{plot:e.kind!=='plot'?undefined:!plot?.crop?'empty':M.cropProgress(plot)===1?'ripe':'growing',ready:e.kind==='animal'&&M.readyAnimals(state).some(a=>a.uid===e.animalUid),verb:act?{icon:act.icon,text:act.verb}:undefined});
+  if(e){const plot=e.kind==='plot'?world.state.plots[e.index!]:undefined,aid=(e as Entity&{activity?:string}).activity,act=aid?activity(aid):undefined,cover=act&&!visiting?cottage.verb?.(act.id):null; // house things carry their own verb (house-activities.ts)
+    const l=promptLabel(e,{plot:e.kind!=='plot'?undefined:!plot?.crop?'empty':M.cropProgress(plot)===1?'ripe':'growing',ready:e.kind==='animal'&&M.readyAnimals(state).some(a=>a.uid===e.animalUid),verb:act?{icon:cover?'🧹':act.icon,text:cover??act.verb}:undefined});
     icon=l.icon;text=t(l.text,{name:t(e.name)});key=icon+'|'+text;}
   promptKey=key;
   // Attack shows the thing's icon while a fresh press would use it. On a touch screen where the Attack button is shown, the big

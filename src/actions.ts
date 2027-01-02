@@ -12,6 +12,7 @@ import { buyDye, buyDyeSet } from './dye-rules.ts';
 import { setFriendLook } from './friend-looks.ts';
 import { huntFish } from './fish-hunting.ts';
 import { useActivity } from './house-activities.ts';
+import { cleanPiece, findSecret, upgradePiece } from './house-upgrades.ts';
 import { sellProduce, cookSellProduce } from './item-views.ts';
 import { applyAudio } from './audio-settings.ts';
 import { upgradeGear, upgradeSkill, upgradeJump } from './upgrades.ts';
@@ -20,7 +21,7 @@ import { refusalReason } from './refusals.ts';
 import { startRun, claimStage, leaveRun } from './dungeon-rules.ts';
 import { claimMatch } from './ctf-claim.ts';
 import { claimRescue } from './rescue-claim.ts';
-import { isFirstSeen, markSeen } from './first-run.ts';
+import { freshStart, isFirstSeen, markSeen } from './first-run.ts';
 
 export const ACTION_RULES_VERSION = 1;
 export interface GameIntent { type: string; payload?: Record<string, unknown> }
@@ -196,8 +197,12 @@ function reduceAction(state: Game.SaveState, intent: GameIntent, context: Action
     case 'die': result = { dropped: !!Game.die(state, number(p.x), number(p.z), now) }; break;
     // Cottage activities: rests and buffs with cooldowns (house-activities.ts).
     case 'houseUse': result = useActivity(state, id(), now); break;
+    // The cottage's pieces level up, give up their secrets and lose their dust sheets (house-upgrades.ts).
+    case 'houseUpgrade': result = upgradePiece(state, id()); break;
+    case 'houseFind': result = findSecret(state, id()); break;
+    case 'houseClean': result = cleanPiece(state, id()); break;
     case 'rest': if (state.planet !== 'home') return refuse(); state.hp = Game.maxHp(state); result = true; break;
-    case 'reset': { const fresh=Game.newGame(state.name,state.color); fresh.settings={...state.settings}; delete fresh.settings.tester; /* a new adventure starts outside tester mode */ fresh.firstRun={}; /* and with the first-minutes help (first-run.ts) */ for(const key of Object.keys(state))delete (state as unknown as Record<string,unknown>)[key]; Object.assign(state,fresh); result=true; break; }
+    case 'reset': { const fresh=Game.newGame(state.name,state.color); fresh.settings={...state.settings}; delete fresh.settings.tester; /* a new adventure starts outside tester mode */ freshStart(fresh); /* and with the first-minutes help (first-run.ts) */ for(const key of Object.keys(state))delete (state as unknown as Record<string,unknown>)[key]; Object.assign(state,fresh); result=true; break; }
     case 'settings': {
       const settings = p.settings;
       if (settings && typeof settings === 'object' && !Array.isArray(settings)) { applyAudio(state.settings, settings as Record<string, unknown>); for (const key of ['lowGraphics', 'movePad', 'placeBeds', 'keepBagOnDeath', 'pairManual'] as const) if (typeof (settings as Record<string, unknown>)[key] === 'boolean') state.settings[key] = (settings as Record<string, boolean>)[key]; }

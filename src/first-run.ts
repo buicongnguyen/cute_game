@@ -17,6 +17,7 @@
  * Pure rules here (model.ts and the server use tutorialGrow); the DOM and world parts take what they need as arguments.
  */
 import { CROPS, ITEMS, STORY_STEPS } from './content.ts';
+import { DUSTY, type Piece } from './house-upgrades.ts';
 
 /** Present only on saves started after this change; missing = an older save (full HUD, no tutorial crops). */
 export interface FirstRun { plants?: number; fought?: 1; food?: 1; seen?: FirstSeen[] }
@@ -33,8 +34,8 @@ export const CALM_UNTIL_LEVEL = 3;
 
 interface RunSave { /** The story's record (tale-save.ts). */ tale?: { done: readonly string[] }; level: number; firstRun?: FirstRun; counters: { harvests: number; kills: number }; progression: { story: { index: number } }; bag: Record<string, number | undefined> }
 
-/** Marks a save a player is starting now (the browser's new game, a reset, a new account): it gets the first-minutes help. */
-export function freshStart<T extends { firstRun?: FirstRun }>(s: T): T { s.firstRun = {}; return s; }
+/** Marks a save a player is starting now (the browser's new game, a reset, a new account): it gets the first-minutes help, and a cottage with a few dust sheets to pull off. */
+export function freshStart<T extends { firstRun?: FirstRun; house?: { dust?: Piece[] } }>(s: T): T { s.firstRun = {}; s.house = { dust: [...DUSTY] }; return s; }
 
 export function parseFirstRun(v: unknown): FirstRun | undefined {
   if (!v || typeof v !== 'object' || Array.isArray(v)) return undefined;

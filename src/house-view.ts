@@ -17,6 +17,7 @@ import { FRIENDS, type Friend, type FriendId } from './friends.ts';
 import { part } from './part-cache.ts';
 import { HIP, applyGait, gaitSwing, hipOf, limbsOf, newGait, stepGait, type Gait } from './walk-cycle.ts';
 import { HANGOUTS, SCHEDULE_SECONDS, assignHangouts, type DecorPlacement, type Hangout } from './house-activities.ts';
+import type { CottageLook } from './house-upgrades.ts';
 
 export const HOUSE_FILE = modelUrl('house.glb');
 /** The interior kit, loaded the first time someone opens the cottage door. */
@@ -86,7 +87,7 @@ export const PUFF_SOURCES: Array<[number, number, number, number, number]> = ([[
   .map(([x, y, z, rise, spread]) => { const at = spreadActivity({ x, z }); return [at.x, y, at.z, rise, spread]; });
 /** The fire in the fireplace, on the plan then spread (house.ts SPACE). */
 export const FLAME_AT = { ...spreadActivity({ x: -4.42, z: 1.7 }), y: .12 };
-const PUFFS_EACH = 5;
+const PUFFS_EACH = 5, PUFF_AT = ['tea', 'stove', 'bath'];
 
 export class HouseView {
   scene = new T.Scene(); root = new T.Group(); hemi: T.HemisphereLight; sun: T.DirectionalLight;
@@ -101,6 +102,10 @@ export class HouseView {
   // Built empty in the constructor, so the signature starts as an empty save's (house-activities.ts decorSignature):
   // with '' the first indoor frame rebuilt the whole interior for nothing.
   private decor: DecorPlacement[] = []; private decorSig = '0||0';
+  /** Colours of the pieces as the save has them (house-upgrades.ts CottageLook): kit name, then material name or '*'. */
+  private paints: Record<string, Record<string, string>> = {};
+  /** Steam, bubbles and the fire rest while their piece is under its dust sheet: the kettle, the stove, the bath (PUFF_SOURCES), the fire. */
+  private still: readonly string[] = [];
   /** Live bits, one draw each: the fire's flames, steam and bubbles, and the ring under the thing you can use. */
   flame: T.Mesh; puffs: T.InstancedMesh; highlight: T.Mesh;
   private readonly m4 = new T.Matrix4(); private readonly q = new T.Quaternion(); private readonly v = new T.Vector3(); private readonly sc = new T.Vector3();
@@ -163,10 +168,11 @@ export class HouseView {
     for (const p of [...FURNITURE, ...this.decor] as Array<Placement & { tint?: string }>) {
       const parts = kit?.parts(p.kit);
       if (!parts) { const f = fallbackPiece(p); plain.push(...f.plain); glow.push(...f.glow); continue; }
-      const m = placementMatrix(p);
+      const m = placementMatrix(p), paint = this.paints[p.kit];
       for (const part of parts) {
-        const world = m.clone().multiply(part.matrix), mat = part.material as T.MeshToonMaterial;
-        if (glowing(mat)) glow.push(baked(part.geometry, mat.emissive.clone().lerp(mat.color, .35), world));
+        const world = m.clone().multiply(part.matrix), mat = part.material as T.MeshToonMaterial, hue = paint?.[mat.name] ?? paint?.['*'];
+        if (hue) plain.push(baked(part.geometry, hue, world));
+        else if (glowing(mat)) glow.push(baked(part.geometry, mat.emissive.clone().lerp(mat.color, .35), world));
         else plain.push(baked(part.geometry, p.tint && /canvas/.test(part.name) ? p.tint : mat.color, world));
       }
     }
@@ -180,7 +186,7 @@ export class HouseView {
     this.kitBuilt = !!kit;
   }
   /** Hangs the save's trophies, photos and paintings; rebuilds the batch only when they changed. */
-  setDecor(signature: string, list: DecorPlacement[]) { if (signature === this.decorSig) return false; this.decorSig = signature; this.decor = list; this.build(); return true; }
+  setDecor(signature: string, list: DecorPlacement[], look?: Pick<CottageLook, 'paints' | 'still'>) { if (signature === this.decorSig) return false; this.decorSig = signature; this.decor = list; this.paints = look?.paints ?? {}; this.still = look?.still ?? []; this.flame.visible = !this.still.includes('fire'); this.build(); return true; }
   /** Loads the kit if needed; resolves true when a rebuild with it happened. */
   async refine() {
     if (this.kitBuilt) return false;
@@ -234,12 +240,12 @@ export class HouseView {
     // Fire flicker, steam and bubbles: a few matrices a frame, no allocation.
     const f = 1 + Math.sin(time * 13) * .08 + Math.sin(time * 7.3) * .06; this.flame.scale.set(1 + Math.sin(time * 9) * .05, f, 1);
     let k = 0;
-    for (const src of PUFF_SOURCES) {
-      const x = src[0], y = src[1], z = src[2], rise = src[3], spread = src[4], bath = spread > .3;
+    for (let n = 0; n < PUFF_SOURCES.length; n++) {
+      const src = PUFF_SOURCES[n], rest = this.still?.includes(PUFF_AT[n]), x = src[0], y = src[1], z = src[2], rise = src[3], spread = src[4], bath = spread > .3;
       for (let i = 0; i < PUFFS_EACH; i++) {
         const life = (time * .45 + i / PUFFS_EACH + x * .13) % 1, a = i * 2.4 + x, w = bath ? 1 : life;
         this.v.set(x + Math.cos(a) * spread * w, y + life * rise, z + Math.sin(a) * spread * w * (bath ? .5 : 1));
-        const r = Math.sin(life * Math.PI) * (bath ? 1.1 : .9); this.sc.set(r, r, r);
+        const r = rest ? 0 : Math.sin(life * Math.PI) * (bath ? 1.1 : .9); this.sc.set(r, r, r);
         this.puffs.setMatrixAt(k++, this.m4.compose(this.v, this.q, this.sc));
       }
     }
