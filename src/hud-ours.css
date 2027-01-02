@@ -529,7 +529,7 @@ body #app #colossus-banner.near { display: none; }
   #app #hud .quest-tracker:has(#quick-claim:not([hidden])) #quest-summary { min-height: 30px; }
   #app #hud .quest-tracker:has(#quick-claim:not([hidden])) #quest-summary::before { top: auto; bottom: -3px; height: 46px; transform: none; }
   #app #hud #quick-claim::after { top: 0; transform: translateX(-50%); }
-  #app #hud .tracker-panels:has(#challenge-tracker:not([hidden])) #quick-claim { margin-bottom: 15px; }
+  #app #hud .tracker-panels:has(#challenge-tracker:not([hidden])) #quick-claim { margin-bottom: 19px; }
 }
 @media (min-width: 601px) and (min-height: 521px) {
   #app #hud .tracker-stack { width: 236px; }
