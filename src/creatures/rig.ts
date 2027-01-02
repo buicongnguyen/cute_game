@@ -169,5 +169,5 @@ function skinned(shape: Shape, material: T.Material, skeleton: T.Skeleton) {
   const m = new T.SkinnedMesh(shape.geometry, material); m.bindMode = T.DetachedBindMode; m.skeleton = skeleton; m.bindMatrix.identity(); m.bindMatrixInverse.identity();
   // Boxes and rays use the resting shape: the bones only stir it.
   m.boundingBox = shape.geometry.boundingBox; m.boundingSphere = shape.geometry.boundingSphere;
-  m.getVertexPosition = T.Mesh.prototype.getVertexPosition; return m;
+  m.getVertexPosition = T.Mesh.prototype.getVertexPosition; m.getVertexAttribute = T.Mesh.prototype.getVertexAttribute; return m;
 }
