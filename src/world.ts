@@ -7,7 +7,7 @@ import {beginTitanAttack,stepTitanAttack,titanTelegraphs,isTitanSkill,sanitizeTi
 import {TitanAttackView} from './titan-view.ts';
 import {colossusGearKit} from './mode-kits.ts';
 import { DECOR, planDecor, kitsFor, seeded, type DecorPlacement } from './biomes.ts';
-import type { StorySeam } from './story/seam.ts';
+import type { AllySeam, StorySeam } from './story/seam.ts';
 import { HOME_CREATURES } from './maps/home-spawns.ts';
 import { bankDistance, besideWalls, homeMap, namedPlace, roadDistance, type Solid } from './maps/bake.ts';
 import { buildScatter, disposeScatter, fallbackParts, fallbacks, updateScatterReach, updateScatterShadows } from './scatter.ts';
@@ -213,7 +213,7 @@ export class World {
   /** The explorer is inside the starship: hidden, with the companion. */
   boarded = false;
   onInteract: (e: Entity) => void = () => {}; onAttackEnemy: (e: Enemy) => void = () => {}; /** `cls`: 'ground' attacks pass under a jumping explorer (jump-rules.ts); everything else is 'body'. */ onDamage: (amount: number,source?:'melee'|'shot'|'hazard',enemyId?:string,cls?:AttackClass) => void = () => {};
-  /** The story (story/play.ts), after Start. */ story?:StorySeam; /** The player's land (land/play.ts), after Start: true when the thing tapped was one of its trees. */ land?:(e:Entity)=>boolean; onZone: (name: string, ahead?: boolean, quiet?: boolean) => void = () => {}; lastZone = ''; /** The region that place lies in (the music and the danger stars go by it). */ lastRegion = ''; hazardTimer = 0; lesson?:Lesson;
+  /** The story (story/play.ts), after Start. */ story?:StorySeam; /** Friends who come when called (story/calls.ts), after Start. */ ally?:AllySeam; /** The player's land (land/play.ts), after Start: true when the thing tapped was one of its trees. */ land?:(e:Entity)=>boolean; onZone: (name: string, ahead?: boolean, quiet?: boolean) => void = () => {}; lastZone = ''; /** The region that place lies in (the music and the danger stars go by it). */ lastRegion = ''; hazardTimer = 0; lesson?:Lesson;
   /** Called after every world build, so views such as the fishing ponds can restock. */
   onBuilt?: () => void;
   /** A creature has just noticed the explorer. */

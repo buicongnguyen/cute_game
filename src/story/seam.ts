@@ -7,6 +7,7 @@ import type { Entity } from '../world.ts';
 import type { Mood } from '../assets.ts';
 import type { Friend, FriendId } from '../friends-state.ts';
 import type { Seat } from '../friend-crew.ts';
+import type { FriendPose } from '../friend-view.ts';
 
 /** `label`: the pointer's words. An entity of the world is walked to and used; one without a mesh is only a spot to reach. */
 export interface StoryGoal { place: 'story'; target: Entity; label: string; spot?: true }
@@ -29,6 +30,15 @@ export interface StorySeam {
   speaker?: { id: FriendId; mood: Mood; page: number; seconds: number };
   /** Extra page of a dialog (HTML, translated). */
   page(dialog: 'journal' | 'hand'): string;
+}
+/** Friends who come when they are called (calls.ts sets `world.ally`, after Start and in solo play). */
+export interface AllySeam {
+  /** The friend of the village who is helping now: where it stands, and `t` seconds of its pose. friend-crew.ts draws it there and hands over its `root`; afterwards it is back at what it did. */
+  friend: { id: FriendId; x: number; z: number; y: number; face: number; pose: FriendPose; t: number; root?: Object3D } | null;
+  /** The button, or its key. */
+  press(): void;
+  /** The explorer would fall: true when a friend catches them. */
+  catches(): boolean;
 }
 /** What the story needs of the start code, handed over so that its import does not reshape the start chunks. */
 export interface StoryHost {

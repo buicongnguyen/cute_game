@@ -80,6 +80,8 @@ interface Actor {
   idleT: number; idleAt: number; stroll: Stop[]; look: number;
   /** While its words are on the talk bar: the spot by the explorer, the page it is at and the seconds left talking. */
   by?: { x: number; z: number; page: number; left: number };
+  /** While it helps in a fight (world.ally): what it is put back to afterwards. */
+  back?: Pick<Actor, 'x' | 'z' | 'facing' | 'trip'>;
 }
 interface Cage { id: FriendId; group: T.Group; door: T.Object3D | null; prisoner: T.Group | null; entity: Entity; x: number; z: number; state: CageState; pop?: { t: number; vx: number; vz: number } }
 
@@ -215,6 +217,8 @@ export class FriendCrew {
     for (const f of friends) {
       const a = this.actor(f.id, f); a.t += dt;
       if (this.host.flying()) { this.hide(a); continue; }
+      const call = mine && w.ally?.friend; if (call && call.id === f.id) { this.help(a, call, dt); continue; }
+      if (a.back) { Object.assign(a, a.back); a.back = undefined; }
       if (!f.home) {
         // Following: only the player's own friends, on whichever planet the explorer is.
         if (!mine) { this.hide(a); continue; }
@@ -233,6 +237,13 @@ export class FriendCrew {
       this.arriving = true; const at = { x: w.position.x, z: w.position.z };
       void this.host.perform<FriendId[]>('friendsArrive', at).then(ids => { if (ids?.length) this.host.arrived(ids); }).finally(() => { this.arriving = false; });
     }
+  }
+  /** Called into a fight (story/calls.ts), on any planet: it is where the call says; its work at home waits for it. */
+  private help(a: Actor, call: NonNullable<NonNullable<World['ally']>['friend']>, dt: number) {
+    a.back ??= { x: a.x, z: a.z, facing: a.facing, trip: a.trip }; a.root.visible = true; this.setEntity(a, false); call.root = a.root;
+    const step = Math.hypot(call.x - a.x, call.z - a.z), leg = hipOf(a.root.userData.model as T.Object3D | undefined) * a.root.scale.x; a.x = call.x; a.z = call.z; a.facing = call.face;
+    stepGait(a.gait, step < 1 ? step : 0, dt, leg || 1); a.swing = gaitSwing(step < 1 ? step / Math.max(dt, 1e-4) : 0, leg || 1);
+    a.root.position.set(a.x, call.y, a.z); a.root.rotation.y = a.facing; poseFriend(a.root, call.pose, call.t, a.gait, a.swing);
   }
   /** The story keeps a place for this friend (story/feast.ts): there, whatever the day's work. */
   private sit(a: Actor, seat: Seat, dt: number) {

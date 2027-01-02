@@ -7,7 +7,7 @@
  * sfx.ts for types only: a run-time import of sfx.ts from a feature makes Rollup split that module out of the start chunk
  * into one more file fetched at start.
  */
-import type { World } from './world.ts';
+import type { Enemy, World } from './world.ts';
 import type { SaveState } from './model.ts';
 import type { Sound, AudioGraph } from './sfx.ts';
 import type { QualityLevel } from './graphics.ts';
@@ -36,6 +36,11 @@ export interface ServiceHost {
   touch(): boolean;
   /** The explorer's health as a part of the full bar: 0 to 1. */
   health(): number;
+  /** The hands of somebody who helps the explorer in a fight, in solo play (story/calls.ts). */
+  aid: {
+    /** A blow that is not the explorer's own: its look, sound, defeat and loot. Parts of the full health; seconds nothing hurts; the explorer's own blows do more for a while. */
+    strike(e: Enemy, amount: number): void; heal(share: number): void; shield(seconds: number): void; mark(id: string): void; /** The explorer's attack. */ attack(): number;
+  };
   /** A buzz of the phone, in ms or as a pattern: behind the Vibration switch, and only on a touch screen. */
   vibrate(pattern: number | number[]): void;
   /** The graphics level in use right now. */

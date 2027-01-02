@@ -116,7 +116,7 @@ export function friendFace(f: Friend, mood: Mood = 'calm'): T.Group | null {
   return friendModel(f, undefined, mood);
 }
 
-export type FriendPose = 'idle' | 'walk' | 'sad' | 'harvest' | 'plant' | 'collect' | 'feed' | 'cook' | 'cheer' | 'sit' | 'talk' | 'fret' | 'glad';
+export type FriendPose = 'idle' | 'walk' | 'sad' | 'harvest' | 'plant' | 'collect' | 'feed' | 'cook' | 'cheer' | 'sit' | 'talk' | 'fret' | 'glad' | 'bonk';
 /**
  * Small rigid poses on the hero's named parts (arm-left/right, leg-left/right, head) and a lean of the whole model.
  * `t` is the friend's clock in seconds. `gait` (walk-cycle.ts) swings the legs and arms over the pose while it walks and
@@ -146,6 +146,8 @@ export function poseFriend(root: T.Group, pose: FriendPose, t: number, gait?: Ga
       const k = Math.sin(t * 7) * .1; armL?.rotation.set(-1.35 + k, .5, .1); armR?.rotation.set(-1.35 - k, -.5, -.1); head?.rotation.set(.1, Math.sin(t * 3.4) * .26, 0); lean = .07; roll = Math.sin(t * 2.1) * .05; break; }
     case 'glad': { // good news: bouncing on the toes, arms wide
       const k = Math.abs(Math.sin(t * 5)); armL?.rotation.set(-1.5 - k * .5, 0, -.75); armR?.rotation.set(-1.5 - k * .5, 0, .75); head?.rotation.set(-.08, 0, Math.sin(t * 5) * .1); lift = k * .07; break; }
+    case 'bonk': { // both arms up over the head, then down with a will (a pan, a radish); `t` starts at 0
+      const up = Math.min(1, t * 4.5), down = Math.max(0, Math.min(1, (t - .34) * 9)), a = -2.9 * up + 2.1 * down; armL?.rotation.set(a, 0, .12); armR?.rotation.set(a, 0, -.12); head?.rotation.set(-.3 * up + .5 * down, 0, 0); lean = -.16 * up + .5 * down; lift = .1 * Math.sin(Math.PI * Math.min(1, t * 2.4)); break; }
     case 'cheer': { const k = Math.abs(Math.sin(t * 8)); armL?.rotation.set(-2.6, 0, -.4); armR?.rotation.set(-2.6, 0, .4); lift = k * .12; break; }
     default: armL?.rotation.set(0, 0, -.3 - Math.sin(t * 2) * .05); armR?.rotation.set(0, 0, .3 + Math.sin(t * 2) * .05); head?.rotation.set(0, Math.sin(t * .6) * .3, 0); lift = Math.sin(t * 2.4) * .004;
   }
