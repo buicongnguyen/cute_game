@@ -69,6 +69,7 @@ export interface Cue {
   /** 1-0 after a hit. */ hurt: number; /** Below a third of its health. */ weak: boolean; angry: boolean;
   /** The explorer, as an angle from straight ahead (rad), and how far. */ aim: number; away: number;
   /** A flyer that has landed: it stands with its wings folded (0-1). */ perch?: number;
+  /** A home guardian's own attack (signature-world.ts): what its body does, and how far along or how deep in it is (0-1). */ act?: 'stuck' | 'ram' | 'dizzy' | 'dive' | 'leap' | 'flop' | 'float' | 'squash'; much?: number;
 }
 interface Swing { i: number; x: number; z: number; vx: number; vz: number; stiff: number; heavy: number }
 const clamp = (v: number, lo: number, hi: number) => v < lo ? lo : v > hi ? hi : v, ease = (t: number) => t * t * (3 - 2 * t);
@@ -136,7 +137,7 @@ export class Mover {
     if (cue.weak && !cue.calm) { rig.turn(b.head, .12, 0, Math.sin(t * 3) * .04); if (moves.gait === 'walk') rig.turn(b.body, 0, 0, Math.max(0, Math.sin(step)) * .11 * run); } // it limps
     if (moves.blow !== 'pinch' && b.jaw >= 0 && !cue.calm) rig.turn(b.jaw, (.05 + .04 * breath) + (run > .4 ? .10 : 0), 0, 0);
 
-    this.fight(cue, t);
+    if (cue.act) this.signature(cue.act, cue.much ?? 0, t); else this.fight(cue, t);
     if (cue.calm) this.sleep(cue.calm, breath, cue.perch ?? 0);
     if (cue.broken > 0) { const k = cue.broken; rig.shift(b.body, 0, -rig.shape.hip * .38 * k, 0); rig.turn(b.head, .35 * k, 0, Math.sin(t * 5) * .16 * k); rig.turn(b.arm_l, .25 * k, 0, 0); rig.turn(b.arm_r, .25 * k, 0, 0); }
     else if (cue.stun) { rig.turn(b.head, .06, 0, Math.sin(t * 11) * .22); if (b.head < 0) rig.turn(b.body, 0, 0, Math.sin(t * 11) * .1); }
@@ -172,6 +173,27 @@ export class Mover {
       case 'spit': rig.grow(b.look, 1 + .14 * w - .1 * hit, 1 - .12 * w + .14 * hit, 1 + .14 * w - .1 * hit); for (const i of this.stems) rig.turn(i, -.10 * w + .16 * hit, 0, shake); break;
       case 'snap': for (const i of this.stems) rig.turn(i, -.30 * w + .46 * hit, 0, shake * .6); rig.turn(b.head, .34 * w - .30 * hit, 0, 0); rig.turn(b.jaw, .62 * w + (s > .5 ? .6 : 0), 0, 0); break;
       default: low(.16); rig.turn(b.body, -.18 * w + .36 * hit + go * .24, 0, 0); rig.turn(b.head, -.16 * w + .30 * hit, 0, 0); rig.turn(b.arm_l, .9 * w - 1.2 * hit, 0, 0); rig.turn(b.arm_r, .9 * w - 1.2 * hit, 0, 0); if (rig.gait.kind === 'hop') rig.grow(b.body, 1 + .12 * w - .08 * hit, 1 - .2 * w + .14 * hit, 1 + .12 * w - .08 * hit);
+    }
+  }
+  /** The guardians' own attacks: the run, the dive, the bounce, and how each of them is open afterwards. */
+  private signature(act: NonNullable<Cue['act']>, k: number, t: number) {
+    const { rig, b } = this, hip = rig.shape.hip;
+    switch (act) {
+      // Bent over, both arms straight down in the ground, tugging to get them out.
+      case 'stuck': { const tug = Math.max(0, Math.sin(t * 7)) * k; rig.shift(b.body, 0, (-hip * .34 + tug * .07) * k, 0); rig.turn(b.body, (.5 - tug * .12) * k, 0, Math.sin(t * 7) * .05 * k); rig.turn(b.head, -.34 * k, Math.sin(t * 3.5) * .16 * k, 0); rig.turn(b.arm_l, -.3 * k, 0, (.55 - tug * .1) * k); rig.turn(b.arm_r, -.3 * k, 0, (tug * .1 - .55) * k); rig.turn(b.arm_l2, 0, 0, 1.75 * k); rig.turn(b.arm_r2, 0, 0, -1.75 * k); break; } // its branches grow upwards: shoulder and elbow both turn them over
+      // Head down, arms back.
+      case 'ram': rig.shift(b.body, 0, -hip * .18, 0); rig.turn(b.body, .42, 0, 0); rig.turn(b.head, .12, 0, 0); rig.turn(b.arm_l, .9, 0, -.2); rig.turn(b.arm_r, .9, 0, .2); break;
+      // Down on its seat, paws hanging, the head going round after the stars.
+      case 'dizzy': rig.shift(b.body, 0, -hip * .62 * k, -hip * .15 * k); rig.turn(b.body, -.16 * k + Math.cos(t * 4) * .05 * k, 0, Math.sin(t * 4) * .10 * k); rig.turn(b.head, (.16 + Math.cos(t * 4) * .2) * k, Math.sin(t * 11) * .16 * k, Math.sin(t * 4) * .30 * k); rig.turn(b.arm_l, -.35 * k, 0, -.3 * k); rig.turn(b.arm_r, -.35 * k, 0, .3 * k); rig.turn(b.jaw, .25 * k, 0, 0); break;
+      // Nose first into the ground.
+      case 'dive': rig.turn(b.body, .8 * Math.sin(Math.PI * Math.min(1, k)), 0, 0); rig.turn(b.tail, -.7 * k, 0, 0); break;
+      // Up out of it with its jaws wide open, and over onto its belly.
+      case 'leap': rig.turn(b.body, k < .3 ? -1 : -1 + 1.15 * ease((k - .3) / .7), 0, 0); rig.turn(b.jaw, .85 * (1 - k * .6), 0, 0); rig.turn(b.tail, .5 - k, 0, 0); break;
+      // Flat on its belly, chin down, the tail in the air.
+      case 'flop': rig.shift(b.body, 0, -hip * .7 * k, 0); rig.grow(b.body, 1 + .08 * k, 1 - .12 * k, 1 + .04 * k); rig.turn(b.head, (.05 + Math.sin(t * 5) * .04) * k, Math.sin(t * 5) * .12 * k, 0); rig.turn(b.jaw, (.18 + Math.max(0, Math.sin(t * 6)) * .2) * k, 0, 0); rig.turn(b.tail, -.95 * k, Math.sin(t * 6) * .35 * k, 0); break;
+      // In the air: long and thin. On the ground: short and wide.
+      case 'float': rig.grow(b.body, 1 - .12 * k, 1 + .2 * k, 1 - .12 * k); rig.turn(b.arm_l, -.9 * k, 0, -.6 * k); rig.turn(b.arm_r, -.9 * k, 0, .6 * k); break;
+      case 'squash': { const flat = k * (.46 + Math.sin(t * 9) * .03); rig.grow(b.body, 1 + flat * .5, 1 - flat, 1 + flat * .5); rig.turn(b.head, 0, 0, Math.sin(t * 4) * .10 * k); rig.turn(b.arm_l, 0, 0, -.5 * k); rig.turn(b.arm_r, 0, 0, .5 * k); break; }
     }
   }
   /** At peace: it lies or sits down where it stands, its feet folding under it. */

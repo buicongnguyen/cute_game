@@ -1,6 +1,7 @@
 import { BODY, bodyCircles, chargeTouches, pushClear, slideOffBodies } from './boss-body.ts';
 import { KNOCK_IMPULSE } from './boss-patterns.ts';
 import { staggerBroken, type Stagger } from './boss-stagger.ts';
+import { signatureGhost, type SignatureAttack } from './signature-rules.ts';
 import { BossWearView, type WearBoss } from './boss-wear-view.ts';
 import type { Effects } from './fx.ts';
 
@@ -20,10 +21,12 @@ import type { Effects } from './fx.ts';
  */
 export interface FeelBoss extends WearBoss {
   x: number; z: number; radius: number; boss: boolean; phase?: string; skill?: string; attackCount?: number;
-  dying?: number; driver?: unknown; stagger?: Stagger; chargeKnock?: number; definition?: WearBoss['definition'] & { titan?: boolean };
+  dying?: number; driver?: unknown; stagger?: Stagger; chargeKnock?: number; signature?: SignatureAttack; definition?: WearBoss['definition'] & { titan?: boolean };
 }
 export interface FeelHost {
   time: number; position: { x: number; z: number }; enemies: readonly FeelBoss[]; fx: Effects | null;
+  /** Seconds a guardian is still open after its own attack (signature-world.ts): it gets the dizzy stars too. */
+  open?(e: FeelBoss): number;
   /** Moves the explorer, blocked by walls; `solid`: by boss bodies too (else it may cross them: a push out of one). */
   shove(x: number, z: number, solid?: boolean): void;
   /** Moves a boss (host or solo); false on a peer. */
@@ -33,7 +36,7 @@ export interface FeelHost {
 const NEAR = 16, MAX = 6, PER = 5;
 /** The explorer's knockback from a charge (KNOCK_IMPULSE m/s per unit, like a creature's), and how fast it dies away. */
 export const HERO_KNOCK = { charge: 2.2, decay: 7 };
-export const isSolidBoss = (e: FeelBoss) => e.boss && e.hp > 0 && !(e.dying! > 0) && !e.driver && !e.definition?.titan && !!e.mesh?.visible;
+export const isSolidBoss = (e: FeelBoss) => e.boss && e.hp > 0 && !(e.dying! > 0) && !e.driver && !e.definition?.titan && !!e.mesh?.visible && !signatureGhost(e.signature);
 
 export class BossFeel {
   readonly circles = new Float64Array(MAX * PER * 3);
@@ -66,7 +69,7 @@ export class BossFeel {
     const p = host.position;
     // A charging boss that touches the explorer throws it back, once per charge (attackCount numbers its attacks).
     for (const e of host.enemies) {
-      if (e.phase !== 'charge' || e.skill !== 'charge' || !isSolidBoss(e)) continue;
+      if (e.phase !== 'charge' || e.skill !== 'charge' && e.skill !== 'ram' || !isSolidBoss(e)) continue;
       if (chargeTouches(e.type, e.radius, e.x, e.z, e.mesh.rotation.y, p.x, p.z)) this.thrown(host, e);
     }
     if (Math.abs(this.knock.x) > .05 || Math.abs(this.knock.z) > .05) {
@@ -116,7 +119,7 @@ export class BossFeel {
     if (near.length > 1) near.sort((a, b) => Math.hypot(a.x - host.viewX, a.z - host.viewZ) - Math.hypot(b.x - host.viewX, b.z - host.viewZ));
     if (!near.length && !this.wearBusy) return;
     if (this.wear.group.parent !== host.scene) host.scene.add(this.wear.group);
-    const now = host.time; this.wear.frame(near, b => { const s = (b as FeelBoss).stagger; return staggerBroken(s, now) ? s!.until - now : 0; }, host.fx, dt, now);
+    const now = host.time; this.wear.frame(near, b => { const s = (b as FeelBoss).stagger; return staggerBroken(s, now) ? s!.until - now : host.open?.(b as FeelBoss) ?? 0; }, host.fx, dt, now);
     this.wearBusy = near.length > 0 || this.wear.busy;
   }
   private wearBusy = false;

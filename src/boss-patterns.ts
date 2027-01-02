@@ -1,12 +1,13 @@
 import {TITAN_WINDUPS,TITAN_MOVE_SETS,TITAN_COLORS,TITAN_CALLOUTS,isTitanSkill,titanTelegraphs,type TitanSkill} from './titan-patterns.ts';
+import {SIGNATURES,SIGNATURE_WINDUPS,SIGNATURE_COLORS,SIGNATURE_CALLOUTS,isSignature,signatureMarks,type SignatureSkill} from './signature-rules.ts';
 import {ZONE_DIFFICULTY} from './enemy-types.ts';
 /** Public gameplay rules expressed as data and independently authored pure logic. */
-export type BossSkill=TitanSkill|'slam'|'quake'|'charge'|'barrage'|'rain'|'spin'|'eclipse';
+export type BossSkill=TitanSkill|SignatureSkill|'slam'|'quake'|'charge'|'barrage'|'rain'|'spin'|'eclipse';
 export interface BossPoint {x:number;z:number}
 export interface BossTelegraph extends BossPoint {r:number;delay:number}
-export const BOSS_WINDUPS:Record<BossSkill,number>={slam:1.1,quake:1.2,charge:1,barrage:.9,rain:1.3,spin:.7,eclipse:1.2,...TITAN_WINDUPS};
+export const BOSS_WINDUPS:Record<BossSkill,number>={slam:1.1,quake:1.2,charge:1,barrage:.9,rain:1.3,spin:.7,eclipse:1.2,...TITAN_WINDUPS,...SIGNATURE_WINDUPS};
 export const BOSS_SKILLS:Record<string,readonly BossSkill[]>={
-  bear:['slam','charge','quake'],treant:['slam','rain','barrage'],croc:['charge','spin','slam'],mushking:['rain','spin','slam'],
+  bear:['slam','ram','quake'],treant:['slam','rain','roots'],croc:['charge','ambush','slam'],mushking:['rain','bounce','slam'], // one of their own each (signature-rules.ts)
   cake:['barrage','rain','slam'],gingerbread:['charge','barrage','spin'],jellyqueen:['quake','barrage','rain'],
   yeti:['slam','rain','quake'],mammoth:['charge','quake','slam'],frostowl:['barrage','charge','rain'],
   golem:['slam','rain','barrage'],dragon:['barrage','rain','charge','quake'],robot:['barrage','charge','quake','spin'],
@@ -14,6 +15,8 @@ export const BOSS_SKILLS:Record<string,readonly BossSkill[]>={
   shadowlord:['eclipse','rain','spin','barrage','quake'],
 };
 Object.assign(BOSS_SKILLS,TITAN_MOVE_SETS);
+/** A room's host may run the game of before the signatures, or not have them loaded yet: the shared attack they replace is the guardian's too. */
+export const knowsSkill=(type:string,skill:string|undefined)=>!!skill&&!!(BOSS_SKILLS[type]?.includes(skill as BossSkill)||BOSS_SKILLS[type]?.some(s=>isSignature(s)&&SIGNATURES[s].replaces===skill));
 export {ZONE_DIFFICULTY}; // defined beside the spawn tables (enemy-types.ts): progression.ts reads it for the bounty cap without pulling this module into its chunk
 const DIFFICULTY_MULTIPLIERS=[1,1,1.7,2.6,3.6,4.8,6.2];
 export function creatureScale(difficulty:number,boss=false,worldBoss=false){
@@ -35,6 +38,7 @@ export function bossSkill(type:string,attackCount:number,hpFraction:number,skill
 }
 export function bossTelegraphs(skill:BossSkill,from:BossPoint,target:BossPoint,phase=1,seed=1):BossTelegraph[]{
   if(isTitanSkill(skill)){const s=from as BossPoint&{radius?:number;facing?:number};let n=seed;return titanTelegraphs(skill,{...from,radius:s.radius??4,facing:s.facing??0},target,[],()=>{n=(Math.imul(n,1664525)+1013904223)>>>0;return n/4294967296;});}
+  if(isSignature(skill))return signatureMarks(skill,from,target,phase,seed);
   const delay=BOSS_WINDUPS[skill],round=(n:number)=>Math.round(n*100)/100,point=(p:BossPoint,r:number)=>({x:round(p.x),z:round(p.z),r,delay});
   if(skill==='charge'){
     const distance=Math.hypot(target.x-from.x,target.z-from.z)||1,dx=(target.x-from.x)/distance,dz=(target.z-from.z)/distance;
@@ -52,9 +56,9 @@ export function bossTelegraphs(skill:BossSkill,from:BossPoint,target:BossPoint,p
  */
 export const TELEGRAPH_LOOK={base:.18,fill:.35,edge:.8,edgeWidth:.12};
 /** Disc colours, the reference's (showSkillWindup): meteor rain orange, the charge lane amber, every other skill red. */
-export const BOSS_TELEGRAPH_COLORS:Record<BossSkill,string>={slam:'#ff3b3b',quake:'#ff3b3b',charge:'#ffb13d',barrage:'#ff3b3b',rain:'#ff7a1f',spin:'#ff3b3b',eclipse:'#ff3b3b',...TITAN_COLORS};
+export const BOSS_TELEGRAPH_COLORS:Record<BossSkill,string>={slam:'#ff3b3b',quake:'#ff3b3b',charge:'#ffb13d',barrage:'#ff3b3b',rain:'#ff7a1f',spin:'#ff3b3b',eclipse:'#ff3b3b',...TITAN_COLORS,...SIGNATURE_COLORS};
 /** The callout floated above a boss at the start of a wind-up (one per skill, never a toast). */
-export const BOSS_CALLOUTS:Record<BossSkill,string>={slam:'⚠️ SLAM',quake:'⚠️ QUAKE',charge:'⚠️ CHARGE',barrage:'⚠️ BARRAGE',rain:'⚠️ FALLING STRIKES',spin:'⚠️ SPIN',eclipse:'⚠️ ECLIPSE',...TITAN_CALLOUTS};
+export const BOSS_CALLOUTS:Record<BossSkill,string>={slam:'⚠️ SLAM',quake:'⚠️ QUAKE',charge:'⚠️ CHARGE',barrage:'⚠️ BARRAGE',rain:'⚠️ FALLING STRIKES',spin:'⚠️ SPIN',eclipse:'⚠️ ECLIPSE',...TITAN_CALLOUTS,...SIGNATURE_CALLOUTS};
 /** Bosses whose rain really is falling meteors; every other boss's rain is plain falling strikes. */
 export const METEOR_RAIN_BOSSES:ReadonlySet<string>=new Set(['dragon','golem','phoenix']);
 export const bossCalloutText=(skill:BossSkill,type?:string)=>skill==='rain'&&type&&METEOR_RAIN_BOSSES.has(type)?'⚠️ METEOR RAIN':BOSS_CALLOUTS[skill];

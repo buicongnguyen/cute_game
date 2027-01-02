@@ -68,6 +68,7 @@ import {LAVA_ORE_RULES,type LavaWeatherSnapshot} from './lava-weather.ts';
 import {createHarpoonProjectile} from './harpoon-art.ts';
 import {creatureTravelPace,ENEMY_TYPES,PLANET_SPAWNS,PLANET_BOSSES,enemyScale,type EnemyDefinition} from './enemy-types.ts';
 import {BOSS_DRAW,chargeTouches} from './boss-body.ts';
+import {isSignature,signatureOpen,SIGNATURES,type SignatureAttack} from './signature-rules.ts';import type {Signatures} from './signature-world.ts';
 import {STAGGER,adoptStaggerView,newStagger,staggerBroken,staggerDamage,staggerHit,type Stagger,type StaggerBlow,type StaggerView} from './boss-stagger.ts';
 import {BossFeel,isSolidBoss,type FeelHost} from './boss-feel.ts';
 import {applyGait,armOf,armSwing,gaitSwing,hipOf,limbsOf,newGait,stepGait,strideOf,type Gait} from './walk-cycle.ts';
@@ -128,6 +129,8 @@ export interface Lesson {
 }
 /** A boss's stagger meter (boss-stagger.ts; online a copy of the server's) and the charge that last threw the explorer (boss-feel.ts). */
 export interface Enemy {stagger?:Stagger;chargeKnock?:number}
+/** A guardian's own attack under way (signature-attacks.ts), and the step it tried to take last (to see what stops it). */
+export interface Enemy {signature?:SignatureAttack;signatureGo?:{x:number;z:number;dx:number;dz:number}}
 /** An enemy run by its own module (colossus.ts): no generic AI or drawing here; `incoming` may scale a blow before it lands. */
 export interface Enemy {driver?:{incoming(e:Enemy,amount:number,hazard:boolean):number}}
 /** Elite roles (elite-roles.ts, elite-world.ts): the role, its drawn size, the barrier, a split child's parent and depth. */
@@ -138,7 +141,7 @@ export interface Enemy {fling?:{x:number;z:number;y0:number;dx:number;dz:number;
 export type EliteEvent=BarrierEvent|'split'|'regrow';
 export interface RemotePose {/** In the water (swim.ts; server-cleaned): wading or swimming. */swim?:'land'|'wade'|'swim';/** More pets that follow this explorer besides gear.pet (the AI neighbours' second pet). */pets?:string[];/** The breed of the guard dog following this explorer (server-set; absent when it stays at its pen). */dog?:number|null;visual?:Partial<AvatarVisual>;/** The knight's shield is up (server-set): shots from in front bounce back. */block?:boolean;/** Hittable summons (server-checked, combat.ts shareableDecoys). */decoys?:DecoyPose[];id?:string;x:number;z:number;y?:number;facing?:number;color?:string;name?:string;planet?:PlanetId;moving?:boolean;gear?:SaveState['gear'];look?:LookId;hp?:number;level?:number}
 export interface EnemyShotSnapshot {id:string;x:number;y:number;z:number;vx:number;vz:number;life:number;damage:number;targetEnemyId?:string}
-export interface EnemySnapshot {elite?:EliteTag;parentId?:string;depth?:number;barrier?:Barrier;homeX?:number;homeZ?:number;titanAttacks?:TitanAttack[];titanLift?:number;chaseGrace?:number;id:string;type?:string;x:number;z:number;hp:number;maxHp:number;respawn:number;phase?:string;facing?:number;lift?:number;boss?:boolean;phaseTime?:number;stun?:number;statuses?:Record<string,number>;cooldown?:number;targetX?:number;targetZ?:number;bossStage?:number;skill?:BossSkill;attackCount?:number;skillCount?:number;telegraphs?:Enemy['telegraphs'];skillEffects?:Enemy['skillEffects'];spinTick?:number;damage?:number;shots?:EnemyShotSnapshot[];stagger?:StaggerView}
+export interface EnemySnapshot {signature?:SignatureAttack;elite?:EliteTag;parentId?:string;depth?:number;barrier?:Barrier;homeX?:number;homeZ?:number;titanAttacks?:TitanAttack[];titanLift?:number;chaseGrace?:number;id:string;type?:string;x:number;z:number;hp:number;maxHp:number;respawn:number;phase?:string;facing?:number;lift?:number;boss?:boolean;phaseTime?:number;stun?:number;statuses?:Record<string,number>;cooldown?:number;targetX?:number;targetZ?:number;bossStage?:number;skill?:BossSkill;attackCount?:number;skillCount?:number;telegraphs?:Enemy['telegraphs'];skillEffects?:Enemy['skillEffects'];spinTick?:number;damage?:number;shots?:EnemyShotSnapshot[];stagger?:StaggerView}
 export interface EnvironmentSnapshot {time:number;lamps:Array<[number,number]>;eclipseUntil?:number;weather?:LavaWeatherSnapshot;nestLevel?:number;fireRain?:EnvironmentSimulation['fireRain'];lightning?:LightningState}
 export interface EnvironmentAction {kind:'light-pillar'|'collect-ore';id:string;index?:number}
 export interface EnvironmentReward {id:string;count:number}
@@ -221,6 +224,8 @@ export class World {
   playerShield=false;
   authoritativeAction?:(intent:{type:string;payload?:Record<string,unknown>})=>Promise<unknown>;
   private progressPending=new Set<string>();private titanView?:TitanAttackView;
+  /** The home guardians' own attacks (signature-world.ts), there some seconds after Start; until then they use the shared ones. */
+  signatures?:Signatures;
   environment!:EnvironmentSimulation;environmentView!:EnvironmentView;movementLocked=false;/** In the village or the cottage and hurt: home-care.ts heals 4x, the HUD shows a chip. */ homeRecovering=false;playerFlying=false;playerStealth=false;/** Extra move speed from a skill (combat.speedBonus): the paper plane, the mist, the sled's ice. */ playerSpeedBonus=0;
   networkRole:'host'|'peer'|null=null;remotePlayers=new Map<string,{mesh:T.Group;pose:RemotePose}>();/** Friends' account ids (online.ts keeps it current): their nameplates get a heart. */friendIds=new Set<string>();remoteRoot=new T.Group();
   onRemoteDamage:(id:string,amount:number,source?:'melee'|'shot'|'hazard',enemyId?:string)=>void=()=>{};
@@ -229,7 +234,7 @@ export class World {
   /** A creature's blow, shot or area reached a summon: `owner` null for this explorer's, else the remote explorer's id. */
   onDecoyDamage?:(owner:string|null,id:number,amount:number,source:'melee'|'shot'|'hazard',enemyId?:string)=>void;
   /** Every hittable summon creatures can see this step, this explorer's and the others' (refreshDecoys). */
-  private decoyList:Array<DecoyPose&{owner:string|null}>=[];
+  decoyList:Array<DecoyPose&{owner:string|null}>=[];
   onEnvironmentEvent:(event:EnvironmentEvent)=>void=()=>{};
   onEnvironmentAction:(action:EnvironmentAction)=>void=()=>{};
   onHazardEnemy:(enemy:Enemy,amount:number)=>void=(enemy,amount)=>this.damageEnemy(enemy,amount,0,true);
@@ -1103,7 +1108,7 @@ export class World {
   roomDifficulty:Difficulty|null=null;
   environmentSnapshot():EnvironmentSnapshot{return {time:this.environment.time,lamps:[...this.environment.lamps],eclipseUntil:this.environment.eclipseUntil,...(this.planet==='lava'?{weather:this.environment.weather.snapshot(),nestLevel:this.environment.nestLevel,fireRain:this.environment.fireRain.map(p=>({...p}))}:{}),...(this.planet==='cloud'?{lightning:{...this.environment.lightning,bolts:this.environment.lightning.bolts.map(p=>({...p}))}}:{})};}
   applyEnvironmentSnapshot(snapshot:EnvironmentSnapshot){if(!this.environment||!Number.isFinite(snapshot.time)||snapshot.time<0)return;const offset=snapshot.time-this.environment.time;if(this.environment.riding)this.environment.rideUntil+=offset;this.environment.time=snapshot.time;this.environment.lamps=new Map(snapshot.lamps.filter(([id,until])=>Number.isInteger(id)&&Number.isFinite(until)));this.environment.eclipseUntil=snapshot.eclipseUntil??0;if(snapshot.weather)this.environment.weather.restore(snapshot.weather);if(Number.isFinite(snapshot.nestLevel))this.environment.nestLevel=Math.max(-.9,Math.min(.32,snapshot.nestLevel!));if(snapshot.fireRain)this.environment.fireRain=snapshot.fireRain.filter(p=>[p.x,p.z,p.duration,p.remaining].every(Number.isFinite)&&p.remaining>0&&p.duration>0).map(p=>({...p}));if(snapshot.lightning){const source=snapshot.lightning;this.environment.lightning={wait:Math.max(0,Math.min(13,source.wait||0)),sequence:Math.max(0,Math.floor(source.sequence||0)),bolts:source.bolts.filter(p=>[p.x,p.z,p.remaining,p.duration].every(Number.isFinite)&&p.remaining>0&&p.duration>0).map(p=>({...p}))};}this.syncWeatherNodes();}
-  enemySnapshots():EnemySnapshot[]{return this.enemies.map(e=>({id:e.id,type:e.type,x:e.x,z:e.z,homeX:e.homeX,homeZ:e.homeZ,hp:e.hp,maxHp:e.maxHp,respawn:e.respawn,phase:e.phase,facing:e.mesh.rotation.y,lift:e.lift??0,boss:e.boss,phaseTime:e.phaseTime,chaseGrace:Math.max(0,Math.min(4,(e.lastHitAt??-Infinity)+4-this.time)),stun:e.stun,statuses:{...e.statuses},cooldown:e.cooldown,targetX:e.targetX,targetZ:e.targetZ,bossStage:e.bossStage,skill:e.skill,attackCount:e.attackCount,skillCount:e.skillCount,telegraphs:e.telegraphs?.map(p=>({...p})),skillEffects:e.skillEffects?.map(p=>({...p})),spinTick:e.spinTick,damage:e.damage,titanAttacks:e.titanAttacks?.map(a=>structuredClone(a)),titanLift:e.titanLift,shots:(this.enemyShots??[]).filter(s=>s.ownerId===e.id).map(s=>({id:s.id,x:s.mesh.position.x,y:s.mesh.position.y,z:s.mesh.position.z,vx:s.vx,vz:s.vz,life:s.life,damage:s.damage,targetEnemyId:s.targetEnemyId}))}));}
+  enemySnapshots():EnemySnapshot[]{return this.enemies.map(e=>({id:e.id,type:e.type,x:e.x,z:e.z,homeX:e.homeX,homeZ:e.homeZ,hp:e.hp,maxHp:e.maxHp,respawn:e.respawn,phase:e.phase,facing:e.mesh.rotation.y,lift:e.lift??0,boss:e.boss,phaseTime:e.phaseTime,chaseGrace:Math.max(0,Math.min(4,(e.lastHitAt??-Infinity)+4-this.time)),stun:e.stun,statuses:{...e.statuses},cooldown:e.cooldown,targetX:e.targetX,targetZ:e.targetZ,bossStage:e.bossStage,skill:e.skill,attackCount:e.attackCount,skillCount:e.skillCount,telegraphs:e.telegraphs?.map(p=>({...p})),skillEffects:e.skillEffects?.map(p=>({...p})),spinTick:e.spinTick,damage:e.damage,titanAttacks:e.titanAttacks?.map(a=>structuredClone(a)),titanLift:e.titanLift,...(e.signature?{signature:structuredClone(e.signature)}:{}),shots:(this.enemyShots??[]).filter(s=>s.ownerId===e.id).map(s=>({id:s.id,x:s.mesh.position.x,y:s.mesh.position.y,z:s.mesh.position.z,vx:s.vx,vz:s.vz,life:s.life,damage:s.damage,targetEnemyId:s.targetEnemyId}))}));}
   // Creature ids start with their planet ("candy:enemy:3"). A host's message can still arrive for the world just left (a late
   // 'enemies' message during travel, or a host that flew off and reports its new world to the old room); applying it would
   // spawn creatures nobody simulates or can defeat, which then stay on the map and the minimap forever.
@@ -1116,7 +1121,7 @@ export class World {
     if(snapshot.statuses)e.statuses={...snapshot.statuses};if(Number.isFinite(snapshot.stun))e.stun=snapshot.stun!;
     if(snapshot.stagger)adoptStaggerView(e.stagger??=newStagger(),snapshot.stagger,this.time); // the server's stagger meter (boss-stagger.ts)
     if(e.elite){const before=e.barrier?.open??0;applyEliteSnapshot(e,snapshot);const event=(snapshot.impact as {barrier?:BarrierEvent}|undefined)?.barrier;if(event&&snapshot.impactId&&!this.authorityImpacts?.has(snapshot.impactId))this.onEliteEvent?.(e,event);else if(before>0&&!(e.barrier?.open))this.onEliteEvent?.(e,'regrow');}
-    if(wasAlive&&e.hp<=0){const recent=(this.time??0)-(e.blowAt??-Infinity)<1.5;this.startDeathFling(e,recent?e.blowX??0:0,recent?e.blowZ??0:0,recent?e.blowS??0:0);e.telegraphs=[];e.skillEffects=[];e.titanAttacks=[];e.titanLift=0;e.knockVX=e.knockVZ=0;this.defeatFeedback(e);return;}
+    if(wasAlive&&e.hp<=0){const recent=(this.time??0)-(e.blowAt??-Infinity)<1.5;this.startDeathFling(e,recent?e.blowX??0:0,recent?e.blowZ??0:0,recent?e.blowS??0:0);e.telegraphs=[];e.skillEffects=[];e.titanAttacks=[];e.titanLift=0;e.signature=undefined;e.knockVX=e.knockVZ=0;this.defeatFeedback(e);return;}
     const impact=snapshot.impact;if(!impact||!Number.isFinite(impact.amount))return;
     this.authorityImpacts??=new Set();if(snapshot.impactId){if(this.authorityImpacts.has(snapshot.impactId))return;this.authorityImpacts.add(snapshot.impactId);if(this.authorityImpacts.size>512)this.authorityImpacts.delete(this.authorityImpacts.values().next().value!);}
     // A hard knock or a launch reads as the last hit of a chain, as main.ts hit() does; a boss also learns of its break (boss-stagger.ts).
@@ -1127,7 +1132,7 @@ export class World {
     if(impact.knock&&impact.direction)this.knockEnemy(e,impact.direction.x,impact.direction.z,impact.knock);
     if(impact.lift)this.knockUpEnemy(e,impact.lift,.8);
   }
-  applyEnemySnapshots(snapshots:EnemySnapshot[]){const own=`${this.planet}:`;for(const snapshot of snapshots){if(typeof snapshot.id!=='string'||!snapshot.id.startsWith(own)||!Number.isFinite(snapshot.x)||!Number.isFinite(snapshot.z)||!Number.isFinite(snapshot.hp))continue;let e=this.enemies.find(e=>e.id===snapshot.id);if(!e&&snapshot.type&&ENEMY_TYPES[snapshot.type]){e=this.spawnSpecies(snapshot.type,snapshot.x,snapshot.z,this.enemies.length)??undefined;if(e)e.id=snapshot.id;}if(!e)continue;e.x=snapshot.x;e.z=snapshot.z;e.hp=Math.max(0,snapshot.hp);e.maxHp=snapshot.maxHp;e.respawn=snapshot.respawn;e.phase=snapshot.phase;e.lift=snapshot.lift??0;e.stun=snapshot.stun??0;e.phaseTime=snapshot.phaseTime??0;if(Number.isFinite(snapshot.chaseGrace))e.lastHitAt=this.time-4+Math.max(0,Math.min(4,snapshot.chaseGrace!));e.cooldown=snapshot.cooldown??0;e.statuses={...snapshot.statuses};e.targetX=snapshot.targetX;e.targetZ=snapshot.targetZ;e.bossStage=snapshot.bossStage;e.skill=snapshot.skill;e.attackCount=snapshot.attackCount;e.skillCount=snapshot.skillCount;e.telegraphs=snapshot.telegraphs?.map(p=>({...p}));e.skillEffects=snapshot.skillEffects?.map(p=>({...p}));e.spinTick=snapshot.spinTick;e.damage=snapshot.damage??e.damage;e.titanAttacks=sanitizeTitanAttacks(snapshot.titanAttacks);e.titanLift=snapshot.titanLift??0;e.scaled=true;if(snapshot.stagger)adoptStaggerView(e.stagger??=newStagger(),snapshot.stagger,this.time);if(e.elite)applyEliteSnapshot(e,snapshot);e.mesh.position.set(e.x,terrainHeight(this.environment.layout,e)+(e.lift??0),e.z);e.mesh.rotation.y=snapshot.facing??0;e.mesh.visible=e.hp>0;
+  applyEnemySnapshots(snapshots:EnemySnapshot[]){const own=`${this.planet}:`;for(const snapshot of snapshots){if(typeof snapshot.id!=='string'||!snapshot.id.startsWith(own)||!Number.isFinite(snapshot.x)||!Number.isFinite(snapshot.z)||!Number.isFinite(snapshot.hp))continue;let e=this.enemies.find(e=>e.id===snapshot.id);if(!e&&snapshot.type&&ENEMY_TYPES[snapshot.type]){e=this.spawnSpecies(snapshot.type,snapshot.x,snapshot.z,this.enemies.length)??undefined;if(e)e.id=snapshot.id;}if(!e)continue;e.x=snapshot.x;e.z=snapshot.z;e.hp=Math.max(0,snapshot.hp);e.maxHp=snapshot.maxHp;e.respawn=snapshot.respawn;e.phase=snapshot.phase;e.lift=snapshot.lift??0;e.stun=snapshot.stun??0;e.phaseTime=snapshot.phaseTime??0;if(Number.isFinite(snapshot.chaseGrace))e.lastHitAt=this.time-4+Math.max(0,Math.min(4,snapshot.chaseGrace!));e.cooldown=snapshot.cooldown??0;e.statuses={...snapshot.statuses};e.targetX=snapshot.targetX;e.targetZ=snapshot.targetZ;e.bossStage=snapshot.bossStage;e.skill=snapshot.skill;e.attackCount=snapshot.attackCount;e.skillCount=snapshot.skillCount;e.telegraphs=snapshot.telegraphs?.map(p=>({...p}));e.skillEffects=snapshot.skillEffects?.map(p=>({...p}));e.spinTick=snapshot.spinTick;e.damage=snapshot.damage??e.damage;e.titanAttacks=sanitizeTitanAttacks(snapshot.titanAttacks);e.titanLift=snapshot.titanLift??0;this.signatures?.adopt(e,snapshot.signature);e.scaled=true;if(snapshot.stagger)adoptStaggerView(e.stagger??=newStagger(),snapshot.stagger,this.time);if(e.elite)applyEliteSnapshot(e,snapshot);e.mesh.position.set(e.x,terrainHeight(this.environment.layout,e)+(e.lift??0),e.z);e.mesh.rotation.y=snapshot.facing??0;e.mesh.visible=e.hp>0;
       if(snapshot.shots){this.enemyShots??=[];const ids=new Set(snapshot.shots.map(s=>s.id));for(let i=this.enemyShots.length-1;i>=0;i--)if(this.enemyShots[i].ownerId===e.id&&!ids.has(this.enemyShots[i].id)){const old=this.enemyShots[i];this.scene.remove(old.mesh);old.mesh.geometry.dispose();this.enemyShots.splice(i,1);}for(const source of snapshot.shots){if(![source.x,source.y,source.z,source.vx,source.vz,source.life,source.damage].every(Number.isFinite)||source.life<=0)continue;let shot=this.enemyShots.find(s=>s.id===source.id);if(!shot){const electric=e.type==='robot',model=ball(electric?'#e8fbff':e.definition?.accent??'#ffbb72',.17);this.scene.add(model);shot={...source,ownerId:e.id,mesh:model,...(electric?{electric}:{})};this.enemyShots.push(shot);}Object.assign(shot,{vx:source.vx,vz:source.vz,life:source.life,damage:source.damage,targetEnemyId:source.targetEnemyId});shot.mesh.position.set(source.x,source.y,source.z);}}
     }}
   /**
@@ -1352,14 +1357,14 @@ export class World {
    * uses it on every step, so the list is cached (by which pillars are lit) and never copied per call:
    * a new list would rebuild the navigation grid index over a thousand obstacles each time.
    */
-  private creatureObstacles(){
+  creatureObstacles(){
     const base=this.collisionObstacles();if(this.planet!=='shadow')return base;
     const light=this.environment.enemyLightObstacles();if(!light.length)return base;
     const lit=light.map(o=>o.x+','+o.z+','+o.r).join(';'),cached=this.creatureObstacleCache;
     if(cached&&cached.base===base&&cached.lit===lit)return cached.list;
     const list=base.concat(light);this.creatureObstacleCache={base,lit,list};return list;
   }
-  private navigationOptions(clearance=.36,allowVoid=false):NavigationOptions{if(this.interior)return {bounds:WORLD_BOUNDS,clearance,gridSize:.5,walkable:this.interior.walkable};return {bounds:WORLD_BOUNDS,clearance,walkable:p=>Math.hypot(p.x,p.z)<=WORLD_BOUNDS&&(allowVoid||this.playerFlying||!this.environment||environmentWalkable(this.environment.layout,p))};}
+  navigationOptions(clearance=.36,allowVoid=false):NavigationOptions{if(this.interior)return {bounds:WORLD_BOUNDS,clearance,gridSize:.5,walkable:this.interior.walkable};return {bounds:WORLD_BOUNDS,clearance,walkable:p=>Math.hypot(p.x,p.z)<=WORLD_BOUNDS&&(allowVoid||this.playerFlying||!this.environment||environmentWalkable(this.environment.layout,p))};}
   blocked(x:number,z:number) {return blocked({x,z},this.collisionObstacles(),this.navigationOptions());}
   walkTo(x:number,z:number,keepSelected=false) {
     const distance=Math.hypot(x,z);if(distance>WORLD_BOUNDS-1){x*=((WORLD_BOUNDS-1)/distance);z*=((WORLD_BOUNDS-1)/distance);}if(!keepSelected)this.selected=null;
@@ -1639,9 +1644,9 @@ export class World {
     // A hit never staggers a boss (its wind-up and skill go on, as in the reference); a hard stun only slows it.
     const control=hitControl(e.boss,stun);if(!hazard)e.lastHitAt=this.time??0;
     // A boss on its knees takes STAGGER.vulnerable times the damage; heavy blows and criticals fill its meter (not the Colossus: e.driver).
-    let broke=false;if(e.boss&&!e.driver&&!hazard){const s=e.stagger??=newStagger(),now=this.time??0;amount=staggerDamage(s,now,amount);broke=staggerHit(s,{...impact,stun},now,!!e.definition?.titan)==='break';}
+    let broke=false;if(e.boss&&!e.driver&&!hazard){const s=e.stagger??=newStagger(),now=this.time??0;amount=staggerDamage(s,now,amount);broke=staggerHit(s,{...impact,stun,open:signatureOpen(e.signature)},now,!!e.definition?.titan)==='break';}
     e.hp=Math.max(0,e.hp-amount);e.stun=Math.max(e.stun,control.stun);if(control.slow&&e.hp>0){e.statuses??={};e.statuses.slow=Math.max(e.statuses.slow??0,control.slow);this.resistFeedback(e);}this.burst(e.x,e.z,'#fff0bb',8);
-    if(e.hp===0){e.respawn=e.type==='minislime'||e.type==='dragon'||e.elite==='mini'?999999:e.definition?.titan?600:e.boss?90:22+Math.random()*10;e.dying=.3;if(e.fling)e.fling.d=0;e.knockVX=e.knockVZ=0;e.telegraphs=[];e.skillEffects=[];e.titanAttacks=[];e.titanLift=0;
+    if(e.hp===0){e.respawn=e.type==='minislime'||e.type==='dragon'||e.elite==='mini'?999999:e.definition?.titan?600:e.boss?90:22+Math.random()*10;e.dying=.3;if(e.fling)e.fling.d=0;e.knockVX=e.knockVZ=0;e.telegraphs=[];e.skillEffects=[];e.titanAttacks=[];e.titanLift=0;e.signature=undefined;
       if(e.type==='magmaslime'&&this.networkRole!=='peer')this.enemies.filter(m=>m.type==='minislime'&&m.hp<=0).slice(0,3).forEach((minion,index)=>{const a=index*Math.PI*2/3;minion.x=e.x+Math.cos(a)*.9;minion.z=e.z+Math.sin(a)*.9;this.resolveOverlap(minion,this.collisionObstacles(),minion.radius);minion.homeX=minion.x;minion.homeZ=minion.z;minion.hp=minion.maxHp;minion.phase='idle';minion.stun=0;minion.respawn=0;});
       if(e.elite&&this.networkRole!=='peer'&&splitWorld(e,this.enemies,(m,x,z)=>{m.x=x;m.z=z;this.resolveOverlap(m,this.collisionObstacles(),m.radius);m.homeX=m.x;m.homeZ=m.z;m.phase='chase';m.stun=0;m.lift=0;m.dying=0;}).length)this.onEliteEvent?.(e,'split');
       if(this.selected===e){this.selected=null;this.destination=null;this.route=[];this.ring.visible=false;}}
@@ -1650,7 +1655,7 @@ export class World {
   /** A boss's stagger meter is full: it kneels (a stun the AI already obeys: no wind-up, no skill), its telegraphs vanish. Online the server's stun arrives with the health. */
   staggerBreak(e:Enemy){
     const left=Math.max(0,(e.stagger?.until??0)-(this.time??0));if(this.networkRole!=='peer'&&!this.authoritativeAction)e.stun=Math.max(e.stun,left);
-    if(e.phase==='windup'||e.phase==='charge'||e.phase==='bspin')e.phase='chase';e.telegraphs=[];e.mesh.userData.slam=false;e.mesh.userData.chargeHit=true;e.windupTotal=0;
+    if(e.phase==='windup'||e.phase==='charge'||e.phase==='bspin'||e.signature)e.phase='chase';e.telegraphs=[];e.signature=undefined;e.mesh.userData.slam=false;e.mesh.userData.chargeHit=true;e.windupTotal=0;
     const fx=this.fx;if(!fx)return;const top=e.mesh.position.y+this.modelHeight(e)*.9;
     fx.text({x:e.x,y:e.mesh.position.y+this.modelHeight(e)*.35,z:e.z},t('BREAK!'),'crit big callout');fx.ring({x:e.x,z:e.z},{color:'#ffe14d',from:.4,to:3.4,life:.4,y:.15,thick:.3});
     fx.burst({x:e.x,y:top,z:e.z},{n:14,color:['#ffe14d','#fff7a8','#ffffff'],glow:true,size:.16,speed:5,up:4,y:0,life:.5});fx.shake(.35);
@@ -1671,14 +1676,14 @@ export class World {
   /** Solid bosses (boss-feel.ts): their circles near the explorer, its knockback and the boss wear view. */
   bossFeel?:BossFeel;
   private feelHost?:FeelHost&{scene:T.Scene;viewX:number;viewZ:number};
-  private feel(){const w=this;this.bossFeel??=new BossFeel();return this.feelHost??={get time(){return w.time;},get position(){return w.position;},get enemies(){return w.enemies;},get fx(){return w.fx??null;},get scene(){return w.scene;},get viewX(){return w.cameraTarget.x;},get viewZ(){return w.cameraTarget.z;},
+  feel(){const w=this;this.bossFeel??=new BossFeel();return this.feelHost??={get time(){return w.time;},get position(){return w.position;},get enemies(){return w.enemies;},get fx(){return w.fx??null;},get scene(){return w.scene;},get viewX(){return w.cameraTarget.x;},get viewZ(){return w.cameraTarget.z;},open:e=>w.signatures?.open(e as Enemy)??0,
     shove:(x,z,solid)=>{const was=this.passBodies;this.passBodies=!solid;try{this.move(x,z);}finally{this.passBodies=was;}},moveBoss:(e,x,z)=>{if(this.networkRole==='peer')return false;this.moveCreature(e as Enemy,x,z);return true;}};}
   dash() {for(let i=0;i<18;i++)this.move(Math.sin(this.facing)*.25,Math.cos(this.facing)*.25);this.burst(this.position.x,this.position.z,'#e8f5e1');}
   resolveOverlap(point:Point,obstacles:Obstacle[],clearance:number){
     // Only obstacles in nearby grid cells can touch the point (a push moves it, so each pass looks again).
     for(let pass=0;pass<8;pass++){let changed=false;for(const o of nearbyObstacles(obstacles,point.x,point.z,clearance+.015)){const distance=Math.hypot(point.x-o.x,point.z-o.z),minimum=o.r+clearance+.015;if(distance<minimum){const s=o as Partial<Solid>;/* a hedge or the river: straight out of its line, on the side it came from */if(s.nx!==undefined){const d=(point.x-o.x)*s.nx+(point.z-o.z)*s.nz!,by=(d<0?-minimum:minimum)-d;point.x+=s.nx*by;point.z+=s.nz!*by;changed=true;continue;}const angle=distance>.0001?Math.atan2(point.z-o.z,point.x-o.x):.73;point.x=o.x+Math.cos(angle)*minimum;point.z=o.z+Math.sin(angle)*minimum;changed=true;}}if(!changed)break;}
   }
-  private creatureWalkable(e:Enemy,point:Point,allowVoid=false){
+  creatureWalkable(e:Enemy,point:Point,allowVoid=false){
     if(Math.hypot(point.x,point.z)>=WORLD_BOUNDS)return false;
     // Path checks call this for every half metre, so the flyer test only runs where it matters (cloud and lava).
     const floating=(this.planet==='cloud'||this.planet==='lava')&&(e.definition?.flying||['firebat','thunderbird','jellyzap','wisp'].includes(e.type??''));
@@ -1690,7 +1695,7 @@ export class World {
     const safe=(this.planet==='home'?18:11)+1.5;
     return e.tutorial||Math.hypot(point.x,point.z)>=Math.min(safe,Math.hypot(e.x,e.z))-.001&&keepsOff(e,point); // the first fight's creatures live inside the village
   }
-  private moveCreature(e:Enemy,dx:number,dz:number,allowVoid=false){
+  moveCreature(e:Enemy,dx:number,dz:number,allowVoid=false){
     const obstacles=this.creatureObstacles(),options=this.navigationOptions(e.radius,true);
     options.walkable=p=>this.creatureWalkable(e,p,allowVoid);
     this.resolveOverlap(e,obstacles,options.clearance!);
@@ -1723,7 +1728,7 @@ export class World {
     // in the middle of a skill keeps its course and telegraphs.
     const px=this.position.x,pz=this.position.z;
     for(const e of living){
-      if(!((e.definition?.speed??2.4)>0)||e.phase==='charge'||e.boss&&(e.phase==='windup'&&!!e.skill||e.phase==='bspin')||isSolidBoss(e))continue; // a solid boss shoves the explorer instead (boss-feel.ts)
+      if(!((e.definition?.speed??2.4)>0)||e.phase==='charge'||e.boss&&(e.phase==='windup'&&!!e.skill||e.phase==='bspin'||!!e.signature)||isSolidBoss(e))continue; // a solid boss shoves the explorer instead (boss-feel.ts)
       const dx=e.x-px,dz=e.z-pz,d=Math.hypot(dx,dz),minimum=EXPLORER_RADIUS+e.radius;if(d>=minimum)continue;
       const nx=d>.0001?dx/d:Math.sin(this.facing),nz=d>.0001?dz/d:Math.cos(this.facing);this.moveCreature(e,nx*(minimum-d+.002),nz*(minimum-d+.002));
     }
@@ -1757,7 +1762,7 @@ export class World {
   }
   /** Other explorers' hittable summons from their poses (the server checked them; checked again here): for creatures to see and for drawing. */
   remoteDecoys(){const out:Array<DecoyPose&{owner:string}>=[];for(const [id,remote] of this.remotePlayers??[])if(remote.mesh.visible&&Array.isArray(remote.pose.decoys))for(const d of remote.pose.decoys.slice(0,DECOY.max))if(Number.isFinite(d?.x)&&Number.isFinite(d?.z)&&Number.isInteger(d?.id)&&d.hp>0&&Math.hypot(d.x-remote.pose.x,d.z-remote.pose.z)<30)out.push({...d,r:Math.min(1,Math.max(.2,d.r||.5)),owner:id});return out;}
-  private hitEnemyTarget(target:Point&{id?:string;enemy?:Enemy;decoy?:{owner:string|null;id:number}},amount:number,source:'melee'|'shot'|'hazard'='melee',enemyId?:string,cls:AttackClass='body'){if(target.decoy)this.onDecoyDamage?.(target.decoy.owner,target.decoy.id,amount,source,enemyId);else if(target.enemy)(this.onHazardEnemy??((e,d)=>this.damageEnemy(e,d)))(target.enemy,amount);else if(target.id){if(!this.remoteDodges(target.id,cls))this.onRemoteDamage?.(target.id,amount,source,enemyId);}else if(!this.playerSafe()&&(!this.playerFlying||source!=='melee'))this.onDamage(amount,source,enemyId,cls);}
+  hitEnemyTarget(target:Point&{id?:string;enemy?:Enemy;decoy?:{owner:string|null;id:number}},amount:number,source:'melee'|'shot'|'hazard'='melee',enemyId?:string,cls:AttackClass='body'){if(target.decoy)this.onDecoyDamage?.(target.decoy.owner,target.decoy.id,amount,source,enemyId);else if(target.enemy)(this.onHazardEnemy??((e,d)=>this.damageEnemy(e,d)))(target.enemy,amount);else if(target.id){if(!this.remoteDodges(target.id,cls))this.onRemoteDamage?.(target.id,amount,source,enemyId);}else if(!this.playerSafe()&&(!this.playerFlying||source!=='melee'))this.onDamage(amount,source,enemyId,cls);}
   /**
    * Another explorer is in the air over a ground attack, as this host sees it (jump-rules.ts poseAir): its pose height above
    * the ground it stands on, honoured for at most MAX_AIR_SECONDS in one go (updateRemotePlayer keeps the clock).
@@ -1778,7 +1783,7 @@ export class World {
     for(const d of this.decoyList??[])if(hit(d.ring?decoyPoint(d,{x,z}):d))this.onDecoyDamage?.(d.owner,d.id,e.damage*multiplier,source,e.id);
   }
   localPlayerId='local';
-  private titanTargets():TitanTarget[]{
+  titanTargets():TitanTarget[]{
     const safe=this.planet==='home'?18:11,targets:TitanTarget[]=[];
     if(this.state.hp>0&&!this.playerSafe())targets.push({id:this.localPlayerId??'local',x:this.position.x,z:this.position.z,airborne:this.playerFlying||this.environment.airborne});
     for(const[id,r]of this.remotePlayers??[])if(r.mesh.visible&&(r.pose.hp??1)>0&&Math.hypot(r.pose.x,r.pose.z)>=safe)targets.push({id,x:r.pose.x,z:r.pose.z,airborne:!!r.pose.visual?.flight});return targets;
@@ -1803,7 +1808,7 @@ export class World {
   private beginBossSkill(e:Enemy,target:Point){
     if(e.definition?.titan&&Math.hypot(target.x-e.x,target.z-e.z)>e.definition.reach+1)e.attackCount=(e.attackCount??0)|1;
     e.attackCount=(e.attackCount??0)+1;
-    e.skill=bossSkill(e.type??'',e.attackCount,e.hp/e.maxHp,e.skillCount??0)??undefined;
+    e.skill=bossSkill(e.type??'',e.attackCount,e.hp/e.maxHp,e.skillCount??0)??undefined;if(isSignature(e.skill)&&!this.signatures)e.skill=SIGNATURES[e.skill].replaces;
     if(!e.skill){e.telegraphs=[];return false;}
     e.skillCount=(e.skillCount??0)+1;e.phaseTime=BOSS_WINDUPS[e.skill]*(e.hp<e.maxHp*.3?.8:1);
     const phase=e.hp<e.maxHp*.5?Math.max(2,e.bossStage??1):e.bossStage??1;e.telegraphs=bossTelegraphs(e.skill,e,target,phase,e.attackCount);
@@ -1813,6 +1818,7 @@ export class World {
       targets.forEach((p,index)=>{for(let i=0;i<((e.bossStage??1)>=3?5:3);i++){const angle=random()*Math.PI*2,r=random()*4;this.environment.addFireRain({x:p.x+Math.cos(angle)*r,z:p.z+Math.sin(angle)*r},`dragon:${e.attackCount}:${index}:${i}`);}});
     }
     if(isTitanSkill(e.skill))e.telegraphs=titanTelegraphs(e.skill,{x:e.x,z:e.z,radius:e.radius,facing:e.mesh.rotation.y},target,this.titanTargets(),seeded(e.attackCount*91571));
+    if(isSignature(e.skill))this.signatures!.plan(e);
     this.bossCallout(e,e.skill);
     return true;
   }
@@ -1848,6 +1854,7 @@ export class World {
     const skill=e.skill;if(!skill)return;
     e.phase='recover';e.phaseTime=.7;e.cooldown=(e.definition?.cooldown??2)*bossCooldownScale(e)*((e.bossStage??1)>=3?.8:1);
     if(isTitanSkill(skill)){e.titanAttacks??=[];e.titanAttacks.push(beginTitanAttack(skill,{x:e.x,z:e.z,radius:e.radius,facing:e.mesh.rotation.y},e.telegraphs as TitanMark[]??[],this.titanTargets()));if(skill==='leap'){e.phase='titan-leap';e.phaseTime=.8;}e.telegraphs=[];return;}
+    if(isSignature(skill)){this.signatures?.cast(e);e.telegraphs=[];return;}
     if(skill==='slam'){this.areaDamage(e,e.x,e.z,4.8,1.6,0,attackClass('slam'));if(this.jumpRules)e.skillEffects=[{x:e.x,z:e.z,r:4.8,inner:0,remaining:AFTERSHOCK.delay,multiplier:1.6*AFTERSHOCK.power}];}
     if(skill==='quake')e.skillEffects=[3,6,9].map((r,index)=>({x:e.x,z:e.z,r:r+.4,inner:r-2.4,remaining:.12+index*.32,multiplier:1.1}));
     if(skill==='rain')for(const p of e.telegraphs??[])this.areaDamage(e,p.x,p.z,p.r,1.3);
@@ -1882,12 +1889,13 @@ export class World {
     const ground=(p:{x:number;z:number})=>Math.max(.04,terrainHeight(this.environment.layout,p)+.04);
     // With jumping on, every blow keeps its mark while it can still land (docs/FIGHT-PLAN.md section 6): a spinning boss carries its ring
     // along (it pulses with each hit), and a charger's lane stays down until its run ends.
+    if(e.signature){const low=!!this.jumpRules&&attackClass(e.signature.skill)==='ground';this.signatures?.marks(e,(m,r,fill,color)=>decals.draw(m.x,ground(m),m.z,r,fill,color,low));return;}
     if(this.jumpRules&&e.phase==='bspin'){decals.draw(e.x,ground(e),e.z,3.4,1-Math.max(0,e.spinTick??0)/.35,BOSS_TELEGRAPH_COLORS.spin);return;}
     if(this.jumpRules&&e.phase==='charge'&&!e.boss&&e.definition?.behavior==='charger'){this.drawLane(e,{x:e.targetX??e.x,z:e.targetZ??e.z},1);return;}
     if(e.phase!=='windup')return;
     const progress=this.windupProgress(e);
     // Ground-class attacks (jump-rules.ts) ripple: rings run out from the centre, so one look says 'jump over this'.
-    if(e.skill){const low=!!this.jumpRules&&attackClass(e.skill)==='ground';for(const mark of e.telegraphs??[]){const safe='safe' in mark&&!!mark.safe;decals.draw(mark.x,ground(mark),mark.z,mark.r,progress,safe?'#5aff9a':BOSS_TELEGRAPH_COLORS[e.skill],low&&!safe);}return;}
+    if(e.skill){const low=!!this.jumpRules&&attackClass(e.skill)==='ground';for(const mark of e.telegraphs??[]){const safe='safe' in mark&&!!mark.safe;decals.draw(mark.x,ground(mark),mark.z,mark.r,isSignature(e.skill)?progress*BOSS_WINDUPS[e.skill]/(mark.delay||1):progress,safe?'#5aff9a':BOSS_TELEGRAPH_COLORS[e.skill],low&&!safe);}return;}
     if(e.boss&&e.mesh.userData.slam){decals.draw(e.x,ground(e),e.z,4.8,progress,BOSS_TELEGRAPH_COLORS.slam,!!this.jumpRules);return;}
     const look=e.warn??CREATURE_TELEGRAPHS[e.type??''];
     // Every other ordinary melee creature lays a red arc of its real reach in front of itself (feel-rules.ts MELEE_ARC).
@@ -1940,6 +1948,8 @@ export class World {
       dt=lod.wait;lod.wait=0;lod.age=0;lod.x=e.x;lod.z=e.z;
     }else e.lod=undefined;
     if(e.boss){e.bossStage=e.type==='dragon'?bossPhase(e.hp,e.maxHp):1;for(const pulse of e.skillEffects??[]){pulse.remaining-=dt;if(pulse.remaining<=0){this.areaDamage(e,pulse.x,pulse.z,pulse.r,pulse.multiplier,pulse.inner,attackClass('quake'));this.burst(pulse.x,pulse.z,'#edb875',12);}}e.skillEffects=e.skillEffects?.filter(p=>p.remaining>0);}
+    // A guardian's own attack runs to its end, its moment of weakness too: a launch does not cut it short, only a break does (staggerBreak).
+    if(e.signature&&this.signatures){this.signatures.step(e,dt,true,(e.statuses?.blind??0)>0);return;}
     // A timid creature (creature-weight.ts TIMID) badly hurt for the first time runs for it for FLEE.time s: it neither attacks nor winds up meanwhile.
     if(e.hp<e.maxHp*FLEE.below&&startsFleeing(e.type,this.weightOf(e),e.hp,e.maxHp,!!e.fled)){e.fled=true;e.fleeT=FLEE.time;if(e.phase==='windup'||e.phase==='charge')e.phase='chase';e.telegraphs=[];}
     const fleeing=(e.fleeT??0)>0;
@@ -2035,7 +2045,7 @@ export class World {
       if(u.lastPhase==='windup'&&e.phase!=='windup'&&!((this.time??0)-(u.flinchAt??-Infinity)<.5))u.strikeT=.25;
       u.lastPhase=e.phase;
     }
-    const strike=(u.strikeT=Math.max(0,(u.strikeT??0)-dt))/.25,windup=e.phase==='windup'?Math.min(1,1-(e.phaseTime??0)/Math.max(.05,u.slam?1.1:def?.windup??.45)):0;
+    const strike=(u.strikeT=Math.max(0,(u.strikeT??0)-dt))/.25,windup=e.phase==='windup'?this.windupProgress(e):0;
     // A small creature's hop of surprise when it first notices an explorer.
     let lift=0;if(u.noticeT>0){u.noticeT=Math.max(0,u.noticeT-dt);const k=1-u.noticeT/HOP.noticeTime;lift=4*k*(1-k)*HOP.notice;}
     // A broken boss (boss-stagger.ts) drops to its knees; the stars are boss-wear-view.ts's.
@@ -2047,6 +2057,8 @@ export class World {
       const dx=this.position.x-m.position.x,dz=this.position.z-m.position.z,aim=Math.atan2(dx,dz)-m.rotation.y;mover.rig.ground=ground;mover.rig.scale=scale;
       CUE.dt=dt;CUE.time=this.time;CUE.seed=(e.homeX*3.7+e.homeZ)%60;CUE.windup=windup;CUE.strike=strike;CUE.charge=charge;CUE.stun=stun;CUE.broken=broken;CUE.calm=Number(u.calm)||0;CUE.air=lift>.04||(e.lift??0)>.05||(e.hopT??0)>0;CUE.spent=e.phase==='recover';
       CUE.hurt=e.flash??0;CUE.weak=e.hp<e.maxHp*HURT.below;CUE.angry=e.phase==='chase'||!!e.enraged;CUE.aim=Math.atan2(Math.sin(aim),Math.cos(aim));CUE.away=Math.hypot(dx,dz);
+      // A guardian's own attack: what its body does, and how high it is. The one body that may be under the ground is the diving crocodile's: the ground it stands on sinks with it, so its feet and trunk keep their places on it (rig.ts finish).
+      const high=this.signatures&&(e.signature||isSignature(e.skill))?this.signatures.cue(e,CUE,windup):(CUE.act=undefined,0);if(high){m.position.y+=high;if(high<0)mover.rig.ground=ground+high;}
       mover.pose(m,m.position.x,m.position.z,CUE);return;
     }
     const rooted=def?.behavior==='rooted';let lean=0,roll=0,sx=1,sy=1,shake=0;
@@ -2188,10 +2200,10 @@ export class World {
     // Solid bosses (boss-feel.ts): on every browser for its own explorer, a peer too (it sees the host's bosses move into it). Before the creatures are spaced, so none is left inside the explorer's new place.
     if(active||simulateWorld){const host=this.feel();this.bossFeel!.step(host,dt,active&&!this.interior&&!this.boarded);}
     if(simulateWorld&&this.networkRole!=='peer')this.separateCreatures();
-    if(simulateWorld&&this.networkRole==='peer')for(const enemy of this.enemies)this.updateTitanAttacks(enemy,dt,false);
+    if(simulateWorld&&this.networkRole==='peer')for(const enemy of this.enemies){this.updateTitanAttacks(enemy,dt,false);if(enemy.signature)this.signatures?.step(enemy,dt,false);}
     // Indoors the outdoor scene is not drawn: posing every creature there was a third of the cottage's frame on slow phones.
     if(active||simulateWorld)for(const enemy of this.enemies)this.stepCreatureMotion(enemy,dt);
-    if(!this.interior){this.drawTitanAttacks();this.decals?.begin();for(const enemy of this.enemies)this.updateEnemyVisual(enemy,active||simulateWorld?dt:0);
+    if(!this.interior){this.drawTitanAttacks();this.signatures?.draw(active||simulateWorld?dt:0);this.decals?.begin();for(const enemy of this.enemies)this.updateEnemyVisual(enemy,active||simulateWorld?dt:0);
       // The jump's blob shadow: under the explorer, smaller and fainter the higher the jump (one pooled disc, only while in the air).
       {const h=this.jump.height;if(h>.04&&!this.boarded){const k=Math.min(1,h/(MAX_HEIGHT+1));this.decals?.shadow(this.position.x,this.position.y+.05,this.position.z,.62*(1-.55*k),.42*(1-.5*k));}}
       this.decals?.end();}

@@ -23,17 +23,19 @@ export const STAGGER = {
   grace: 3, time: 2, forget: 15,
   /** Damage taken on its knees. */
   vulnerable: 1.25,
+  /** A guardian open after its own attack (signature-rules.ts): every blow fills a little, and what fills anyway fills half as much again. */
+  open: 5, openShare: 1.5,
   /** Titans: the meter is this many times bigger and the knees last `titanTime` s. */
   titan: 2, titanTime: 1.2,
 } as const;
 
 export interface Stagger { fill: number; need: number; breaks: number; start: number; last: number; until: number }
 export const newStagger = (): Stagger => ({ fill: 0, need: STAGGER.need, breaks: 0, start: -Infinity, last: -Infinity, until: -Infinity });
-export interface StaggerBlow { critical?: boolean; knock?: number; lift?: number; stun?: number }
-/** What a blow adds to the meter: nothing for an ordinary hit. */
+export interface StaggerBlow { critical?: boolean; knock?: number; lift?: number; stun?: number; /** The guardian is open (signatureOpen). */ open?: boolean }
+/** What a blow adds to the meter: nothing for an ordinary hit, unless the guardian is open. */
 export function staggerGain(hit: StaggerBlow) {
   const heavy = (hit.knock ?? 0) >= 2 || (hit.lift ?? 0) > 0 || (hit.stun ?? 0) >= HARD_STUN;
-  return (heavy ? STAGGER.heavy : 0) + (hit.critical ? STAGGER.critical : 0);
+  const gain = (heavy ? STAGGER.heavy : 0) + (hit.critical ? STAGGER.critical : 0); return hit.open ? STAGGER.open + gain * STAGGER.openShare : gain;
 }
 export const staggerBroken = (s: Stagger | undefined, now: number) => !!s && now < s.until;
 /** The damage a blow does: STAGGER.vulnerable times on its knees. */

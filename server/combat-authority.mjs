@@ -7,9 +7,11 @@ import {ENEMY_TYPES} from '../src/enemy-types.ts';
 import {enemyRoster} from '../src/enemy-roster.ts';
 import {zoneAt,createEnvironmentLayout,EnvironmentSimulation} from '../src/environments.ts';
 import {sanitizeTitanAttacks,beginTitanAttack,stepTitanAttack,titanTelegraphs,isTitanSkill} from '../src/titan-patterns.ts';
-import {BOSS_SKILLS,BOSS_WINDUPS,bossTelegraphs,bossPhase,hitControl,liftHeight} from '../src/boss-patterns.ts';
+import {knowsSkill,BOSS_WINDUPS,bossTelegraphs,bossPhase,hitControl,liftHeight} from '../src/boss-patterns.ts';
 import {atHome,homeRecoveryBonus} from '../src/home-care.ts';
 import {chargeTouches} from '../src/boss-body.ts';
+import {isSignature,signatureOpen} from '../src/signature-rules.ts';
+import {beginSignature,sanitizeSignature,stepSignature} from '../src/signature-attacks.ts';
 import {newStagger,staggerDamage,staggerHit,staggerView} from '../src/boss-stagger.ts';
 import {SPLIT,barrierHit,childSpot,newBarrier,splitChildren,stepBarrier} from '../src/elite-roles.ts';
 import {eliteDefeat} from '../src/elite-rewards.ts';
@@ -31,7 +33,7 @@ import {BREAK_PLANET,BreakLedger,breakClass,parsePieceId,inReach,bossHolds,fight
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 const finite=(value,fallback=0,min=-160,max=160)=>Number.isFinite(value)?Math.max(min,Math.min(max,value)):fallback;
 // A boss's stagger meter (boss-stagger.ts) goes out as its share and the seconds left on its knees, never the server's clock.
-const snapshot=enemy=>{const {roster,home,changedAt,deadUntil,generation,pending,contributors,scaled,damageAt,cast,nextCastAt,hostPhase,hostAttackCount,combatAttacks,lastHitAt,stagger,...publicState}=enemy;return {...publicState,...(stagger?{stagger:staggerView(stagger,Date.now()/1000)}:{}),chaseGrace:Math.max(0,Math.min(4,((lastHitAt||0)+4000-Date.now())/1000))};};
+const snapshot=enemy=>{const {roster,home,changedAt,deadUntil,generation,pending,contributors,scaled,damageAt,cast,nextCastAt,hostPhase,hostAttackCount,hostSignature,combatAttacks,lastHitAt,stagger,...publicState}=enemy;return {...publicState,...(stagger?{stagger:staggerView(stagger,Date.now()/1000)}:{}),chaseGrace:Math.max(0,Math.min(4,((lastHitAt||0)+4000-Date.now())/1000))};};
 const STATUS=['slow','blind'];
 
 /** The browser host animates navigation; the server owns HP, skill timing, stats, kills and rewards. */
@@ -62,6 +64,7 @@ export function createCombatAuthority({store,peers,rooms,remember,send,broadcast
     const now=Date.now();
     for(const enemy of state(room).enemies.values())if(enemy.combatAttacks){
       enemy.titanAttacks=enemy.combatAttacks.filter(c=>!c.done&&c.attack).map(c=>structuredClone(c.attack));
+      const own=enemy.combatAttacks.findLast(c=>!c.done&&c.signature);if(own)enemy.signature=structuredClone(own.signature);else delete enemy.signature;
       const pending=enemy.combatAttacks.find(c=>!c.done&&now<c.startsAt);
       if(pending){enemy.phase='windup';enemy.phaseTime=(pending.startsAt-now)/1000;enemy.skill=pending.skill;enemy.telegraphs=pending.marks.map(mark=>({...mark}));}
     }
@@ -72,7 +75,7 @@ export function createCombatAuthority({store,peers,rooms,remember,send,broadcast
   const randomFor=seed=>()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
   function observeCast(room,enemy,raw,now){
     const previousPhase=enemy.hostPhase,previousCount=enemy.hostAttackCount;enemy.hostPhase=raw.phase;enemy.hostAttackCount=raw.attackCount;
-    const skill=raw.skill;if(!enemy.boss||raw.phase!=='windup'||!BOSS_SKILLS[enemy.type]?.includes(skill)||enemy.hp<=0||now<(enemy.nextCastAt||0)||previousPhase==='windup'&&previousCount===raw.attackCount)return;
+    const skill=raw.skill;if(!enemy.boss||raw.phase!=='windup'||!knowsSkill(enemy.type,skill)||enemy.hp<=0||now<(enemy.nextCastAt||0)||previousPhase==='windup'&&previousCount===raw.attackCount)return;
     const targets=aliveTargets(room),target=targets.sort((a,b)=>dist(a.pose,enemy)-dist(b.pose,enemy))[0];if(!target||dist(target.pose,enemy)>35)return;
     const source={x:enemy.x,z:enemy.z,radius:enemy.radius,facing:finite(raw.facing,enemy.facing||0,-100,100)},players=targets.map(p=>({id:p.account.id,x:p.pose.x,z:p.pose.z,airborne:engineFor(p).sim.statuses.flight>0}));
     const telegraphPhase=enemy.type==='dragon'?bossPhase(enemy.hp,enemy.maxHp):enemy.hp<enemy.maxHp*.5?2:1;
@@ -84,7 +87,7 @@ export function createCombatAuthority({store,peers,rooms,remember,send,broadcast
       players.filter(p=>dist(p,enemy)<=25).forEach((p,index)=>{for(let i=0;i<(phase>=3?5:3);i++){const angle=random()*Math.PI*2,r=random()*4;environment.addFireRain({x:p.x+Math.cos(angle)*r,z:p.z+Math.sin(angle)*r},`dragon:${enemy.generation}:${raw.attackCount}:${index}:${i}`);}});
     }
     const windup=BOSS_WINDUPS[skill]*(enemy.hp<enemy.maxHp*.3?.8:1),cooldown=ENEMY_TYPES[enemy.type].cooldown*(enemy.hp<enemy.maxHp*.5?.7:1)*(enemy.hp<enemy.maxHp*.3?.6:1)*(phase>=3?.8:1);
-    enemy.cast={skill,source,marks,startsAt:now+windup*1000,elapsed:0,fired:[],shots:[],attack:null};
+    enemy.cast={skill,source,marks,id:finite(raw.attackCount,0,0,1e9),startsAt:now+windup*1000,elapsed:0,fired:[],shots:[],attack:null};
     // A new wind-up must not erase lingering orbs, poison pools or shockwaves.
     (enemy.combatAttacks??=[]).push(enemy.cast);enemy.nextCastAt=now+(windup+cooldown)*1000;
   }
@@ -137,6 +140,14 @@ export function createCombatAuthority({store,peers,rooms,remember,send,broadcast
     const targets=aliveTargets(room),points=targets.map(p=>({id:p.account.id,x:p.pose.x,z:p.pose.z,airborne:engineFor(p).sim.statuses.flight>0}));c.elapsed+=dt;
     const once=(id,time,fn)=>{if(c.elapsed>=time&&!c.fired.includes(id)){c.fired.push(id);fn();}};
     const area=(p,r,multiplier,source='melee',inner=-1)=>{for(const peer of targets){const d=dist(peer.pose,p);if(d<r&&d>inner)hurtEnemyTarget(peer,enemy,multiplier,source);for(const decoy of engineFor(peer).sim.decoys()){const q=dist(decoyPoint(decoy,p),p);if(q<r&&q>inner)hurtDecoy(peer,enemy,decoy.id,multiplier,source,true);}}};
+    // A guardian's own attack (signature-attacks.ts): the same steps as solo. The host walks it, so what stops the bear's run is the host's word; where it bounces and comes up is the server's.
+    if(isSignature(c.skill)){
+      for(const peer of targets)for(const decoy of engineFor(peer).sim.decoys()){const q=decoyPoint(decoy,enemy);points.push({id:'decoy',x:q.x,z:q.z,peer,decoy:decoy.id});}
+      const a=c.signature??=beginSignature(c.skill,enemy,c.marks,c.id),reached=points.map(p=>p.decoy===undefined?p:{...p,id:`decoy ${p.peer.account.id} ${p.decoy}`});
+      const result=stepSignature(a,dt,enemy,reached,{blocked:enemy.hostSignature?.id===c.id&&enemy.hostSignature.stage==='open'});
+      for(const hit of result.hits){const at=reached.find(p=>p.id===hit.id);if(!at)continue;if(at.peer)hurtDecoy(at.peer,enemy,at.decoy,hit.multiplier,'melee',true);else{const target=peers.get(hit.id);if(target?.room===room.id)hurtEnemyTarget(target,enemy,hit.multiplier);}}
+      if(result.at){enemy.x=result.at.x;enemy.z=result.at.z;}if(result.done){c.done=true;c.signature=null;}return;
+    }
     if(isTitanSkill(c.skill)){
       c.attack??=beginTitanAttack(c.skill,c.source,c.marks,points);const result=stepTitanAttack(c.attack,dt,enemy,points);
       for(const hit of result.hits){const target=peers.get(hit.id);if(target?.room===room.id)hurtEnemyTarget(target,enemy,hit.multiplier,hit.source);}
@@ -186,7 +197,9 @@ export function createCombatAuthority({store,peers,rooms,remember,send,broadcast
         enemy={...roster,roster,baseMaxHp,baseDamage,home:spawnHome(roster,raw,s.planet),x:raw.x,z:raw.z,hp:roster.dormant?0:baseMaxHp,maxHp:baseMaxHp,damage:baseDamage,respawn:roster.dormant?999999:0,deadUntil:roster.dormant?Infinity:0,generation:0,contributors:new Map(),changedAt:now,statuses:{},shots:[]};s.enemies.set(roster.id,enemy);
       }
       const elapsed=Math.max(.1,(now-enemy.changedAt)/1000),maximum=(ENEMY_TYPES[roster.type].speed+16)*elapsed+2;
-      if(dist(enemy,raw)<=maximum){enemy.x=raw.x;enemy.z=raw.z;}
+      // While the mushroom bounces the server knows better than a report that is a moment old.
+      enemy.hostSignature=sanitizeSignature(raw.signature);const held=enemy.combatAttacks?.some(c=>!c.done&&c.signature?.skill==='bounce'&&c.signature.stage!=='open');
+      if(!held&&dist(enemy,raw)<=maximum){enemy.x=raw.x;enemy.z=raw.z;}
       enemy.changedAt=now;observeCast(room,enemy,raw,now);
       // Only visual/AI state comes from the elected browser. Combat quantities are canonical.
       Object.assign(enemy,{y:finite(raw.y,0,-30,50),facing:finite(raw.facing,0,-100,100),phase:typeof raw.phase==='string'?raw.phase.slice(0,24):'idle',phaseTime:finite(raw.phaseTime,0,0,60),lift:finite(raw.lift,0,0,20),liftVelocity:finite(raw.liftVelocity,0,-30,30),cooldown:finite(raw.cooldown,0,0,60),targetX:finite(raw.targetX,enemy.x),targetZ:finite(raw.targetZ,enemy.z),skill:typeof raw.skill==='string'?raw.skill.slice(0,40):'',bossStage:finite(raw.bossStage,0,0,4),attackCount:finite(raw.attackCount,0,0,1e9),skillCount:finite(raw.skillCount,0,0,1e9),spinTick:finite(raw.spinTick,0,0,10),titanAttacks:sanitizeTitanAttacks(raw.titanAttacks),titanLift:finite(raw.titanLift,0,0,20)});
@@ -230,12 +243,12 @@ export function createCombatAuthority({store,peers,rooms,remember,send,broadcast
     if(!hazard&&enemy.type==='magmaturtle')impact={...impact,amount:impact.amount*(enemy.phase==='recover'?2:.12)};
     if(enemy.type===COLOSSUS_TYPE&&!hazard)impact={...impact,amount:colossus.incoming(room,enemy,peer,impact.amount)};
     // The stagger meter (boss-stagger.ts, the same rule as solo): a kneeling boss takes more, heavy blows and criticals fill it.
-    let broke=false;if(enemy.boss&&enemy.type!==COLOSSUS_TYPE&&!hazard){const st=enemy.stagger??=newStagger(),sec=Date.now()/1000;impact={...impact,amount:staggerDamage(st,sec,impact.amount)};broke=staggerHit(st,impact,sec,!!enemy.titan)==='break';}
+    let broke=false;if(enemy.boss&&enemy.type!==COLOSSUS_TYPE&&!hazard){const st=enemy.stagger??=newStagger(),sec=Date.now()/1000;impact={...impact,amount:staggerDamage(st,sec,impact.amount)};broke=staggerHit(st,{...impact,open:signatureOpen(enemy.signature)},sec,!!enemy.titan)==='break';}
     const dealt=Math.min(enemy.hp,Math.max(0,impact.amount));enemy.contributors.set(peer.account.id,Date.now());enemy.lastHitAt=Date.now();enemy.hp-=dealt;enemy.stun=Math.max(enemy.stun||0,control.stun);
     if(control.slow)enemy.statuses.slow=Math.max(enemy.statuses.slow||0,control.slow);
     if(impact.lift>0){enemy.liftVelocity=Math.max(enemy.liftVelocity||0,Math.sqrt(liftHeight(enemy.boss,impact.lift)*24));enemy.stun=Math.max(enemy.stun||0,.8);enemy.phase='chase';enemy.telegraphs=[];enemy.combatAttacks=(enemy.combatAttacks??[]).filter(c=>c.attack||c.elapsed>0);enemy.cast=enemy.combatAttacks.at(-1)??null;}
     // A break kneels the boss: a stun the host's creature AI obeys, and the wind-up and skill it was on are cancelled, as for a launch.
-    if(broke&&enemy.hp>0){enemy.stun=Math.max(enemy.stun||0,enemy.stagger.until-Date.now()/1000);enemy.phase='chase';enemy.telegraphs=[];enemy.combatAttacks=(enemy.combatAttacks??[]).filter(c=>c.attack||c.elapsed>0);enemy.cast=enemy.combatAttacks.at(-1)??null;impact={...impact,brk:true};}
+    if(broke&&enemy.hp>0){enemy.stun=Math.max(enemy.stun||0,enemy.stagger.until-Date.now()/1000);enemy.phase='chase';enemy.telegraphs=[];enemy.combatAttacks=(enemy.combatAttacks??[]).filter(c=>!c.signature&&(c.attack||c.elapsed>0));enemy.cast=enemy.combatAttacks.at(-1)??null;impact={...impact,brk:true};}
     if(enemy.hp<=0){enemy.hp=1;kill(room,enemy,peer);}health(room,enemy,impact);return dealt;
   }
   const epoch=account=>({adventure:account.adventureEpoch||0,life:account.lifeEpoch||0});
@@ -331,7 +344,7 @@ export function createCombatAuthority({store,peers,rooms,remember,send,broadcast
   function damage(peer,enemyId,source='melee',decoyId){
     if(peer.visit)return;const room=rooms.get(peer.room),enemy=room&&state(room).enemies.get(enemyId),e=engineFor(peer),now=Date.now();
     if(!enemy||enemy.hp<=0)return;
-    if(enemy.boss&&BOSS_SKILLS[enemy.type]?.includes(enemy.skill))return;
+    if(enemy.boss&&knowsSkill(enemy.type,enemy.skill))return;
     const def=ENEMY_TYPES[enemy.type];if(!def)return;const reach=source==='shot'?45:def.reach+enemy.radius+2;
     if(dist(peer.pose,enemy)>reach)return;
     // Aimed at a summon: it takes the blow, never the explorer (a summon already gone means the blow missed).
