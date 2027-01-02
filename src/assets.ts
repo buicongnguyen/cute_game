@@ -426,8 +426,11 @@ const EARLESS = new WeakMap<T.BufferGeometry, T.BufferGeometry>();
  */
 export function mergeEars(hero: T.Object3D) {
   const leaf = hero.getObjectByName('head-leaf'), head = hero.getObjectByName('head');
-  const ears = leaf?.children.find((o): o is T.Mesh => o instanceof T.Mesh), target = head?.children.find((o): o is T.Mesh => o instanceof T.Mesh && !Array.isArray(o.material) && (o.material as Plain).vertexColors && !!o.geometry.getAttribute('color'));
-  if (!leaf || !ears || !target || !ears.geometry.getAttribute('color')) return;
+  const bare = leaf instanceof T.Mesh ? leaf : null, ears = bare ?? leaf?.children.find((o): o is T.Mesh => o instanceof T.Mesh), target = head?.children.find((o): o is T.Mesh => o instanceof T.Mesh && !Array.isArray(o.material) && (o.material as Plain).vertexColors && !!o.geometry.getAttribute('color'));
+  if (!leaf || !ears || !target) return;
+  // The plain explorer's sprout is one unpainted mesh: it takes its colour along.
+  if (bare && !bare.geometry.getAttribute('color') && plainSignature(bare.material as T.Material)) { const g = bare.geometry.clone(); paintVertices(g, (bare.material as Plain).color, g); bare.geometry = g; }
+  if (!ears.geometry.getAttribute('color')) return;
   hero.updateMatrixWorld(true);
   let base = target.geometry, extra = ears.geometry.clone().applyMatrix4(target.matrixWorld.clone().invert().multiply(ears.matrixWorld));
   if (!base.index || !extra.index) { if (base.index) base = base.toNonIndexed(); if (extra.index) extra = extra.toNonIndexed(); }

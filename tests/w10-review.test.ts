@@ -11,7 +11,7 @@ import { penHtml, sitePenHtml, type FarmUi } from '../src/farm-ui.ts';
 import { autoFeedNote } from '../src/farm-helper-ui.ts';
 import { produceLots } from '../src/item-views.ts';
 import { checker } from '../src/ground.ts';
-import { mergeEars } from '../src/assets.ts';
+import { mergeEars, tuckEars } from '../src/assets.ts';
 import { FarmPenView } from '../src/farm-view.ts';
 import { setLanguage, t } from '../src/i18n.ts';
 import { VI_UI } from '../src/locales/vi-ui.ts';
@@ -175,6 +175,14 @@ test('14. mergeEars marks the earless head shared, so disposing one explorer kee
   const hero = new T.Group(), head = new T.Group(), leaf = new T.Group(); head.name = 'head'; leaf.name = 'head-leaf';
   const mesh = new T.Mesh(colored(), new T.MeshStandardMaterial({ vertexColors: true })), original = mesh.geometry; head.add(mesh); leaf.add(new T.Mesh(colored(), new T.MeshStandardMaterial())); hero.add(head, leaf);
   mergeEars(hero); assert.notEqual(mesh.geometry, original); assert.equal(original.userData.sharedKit, true);
+});
+test('14b. the plain explorer\'s sprout, one unpainted mesh, joins the head in its own colour and still tucks under a hat', () => {
+  const g = new T.BoxGeometry(); g.setAttribute('color', new T.Float32BufferAttribute(new Float32Array(g.attributes.position.count * 3).fill(1), 3));
+  const hero = new T.Group(), head = new T.Group(); head.name = 'head'; const face = new T.Mesh(g, new T.MeshStandardMaterial({ vertexColors: true }));
+  const leaf = new T.Mesh(new T.BoxGeometry(), new T.MeshStandardMaterial({ color: '#00ff00' })); leaf.name = 'head-leaf'; head.add(face, leaf); hero.add(head);
+  mergeEars(hero); assert.equal(hero.getObjectByName('head-leaf'), undefined, 'one draw for the head');
+  const c = face.geometry.getAttribute('color'), last = c.count - 1; assert.deepEqual([c.getX(0), c.getY(0), c.getZ(0)], [1, 1, 1]); assert.deepEqual([c.getX(last), c.getY(last), c.getZ(last)], [0, 1, 0]);
+  assert.notEqual(face.geometry, g); tuckEars(hero, true); assert.equal(face.geometry, g);
 });
 
 // 15. LOW: no getBoundingClientRect per frame for the discovery pill.

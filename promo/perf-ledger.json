@@ -637,6 +637,22 @@
     "programs": 1
    },
    "why": "The ground has a shader of its own: grass blades, sand ripples and the like from one 512-pixel pattern made at start (ground-pattern.ts). It compiles once while the world loads and adds no draw, no triangle and no download; each ground pixel reads one more texture."
+  },
+  {
+   "row": "bear/mid/frame/phone-high",
+   "name": "Villagers of their own",
+   "allow": {
+    "roamGeometries": 1
+   },
+   "why": "Each villager has a body of their own (people.glb): arms, legs and body are no longer the explorer's shared shapes, so up to three friends in view hold more small shapes. Fewer bytes in all than before (9.3 against 10.0 MB), no extra shader. Measured against 2dc3621 in whole page groups."
+  },
+  {
+   "row": "treant/mid/frame/phone-high",
+   "name": "Villagers of their own",
+   "allow": {
+    "roamGeometries": 7
+   },
+   "why": "Each villager has a body of their own (people.glb): arms, legs and body are no longer the explorer's shared shapes, so up to three friends in view hold more small shapes. Fewer bytes in all than before (9.3 against 10.0 MB), no extra shader. Measured against 2dc3621 in whole page groups."
   }
  ]
 }

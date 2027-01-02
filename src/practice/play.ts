@@ -15,7 +15,7 @@ import './practice.css';
 
 /** What stands in the yard: [model, x, z from its middle, how wide it is to walk round]. The gate's two posts are apart. */
 const THINGS = [['yard_gate', 0, 5.2, 0], ['yard_dummy', -2.9, -4, .55], ['yard_sack', 0, -4.3, .95], ['yard_rack', 3.2, -3.9, .9]] as const, POSTS = [-1.62, 1.62];
-const LEVELS = 5, /** The mats lie flatter than they were made: one walks over them. */ MAT = .5;
+const LEVELS = 5, /** The mats lie flatter than they were made: one walks over them. */ MAT = .5, /** From here (m) the yard may come into view (an upright phone sees 30 m ahead). */ SEEN = 32;
 export const esc = (v: string) => v.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 
 /** All of it as one mesh for each material: the yard is a draw or two. */
@@ -41,6 +41,13 @@ export function mount(s: GameServices) {
   const skill = (i: number) => i === 3 && w.jumpRules ? { name: 'Attack chain', icon: '⚔️' } : { name: EXERCISES[i].skill, icon: EXERCISES[i].skillIcon };
   const level = (i: number) => Math.max(0, Math.min(LEVELS, s.state().skillLevels?.[i] ?? 0));
   const here = () => w.planet === 'home' && !document.body.classList.contains('in-mode');
+  const far = () => Math.hypot(w.position.x - YARD.x, w.position.z - YARD.z);
+  /** The pictures only: put up when the explorer comes near, freed when they are far away (the posts and the mats' places stay). */
+  function show() {
+    const near = far(); if (meshes.length ? near > SEEN + 6 : near > SEEN) { for (const m of meshes) { m.removeFromParent(); m.geometry.dispose(); } meshes = []; return; }
+    if (!root || root !== w.root || meshes[0]?.parent === root) return; for (const m of meshes) m.removeFromParent();
+    if (!meshes.length) build(); for (const m of meshes) { m.updateMatrix(); m.matrixAutoUpdate = false; root.add(m); }
+  }
 
   function build() {
     meshes = joined([...THINGS.map(([name, x, z]) => ({ parts: landKit.mergedParts(name)!, at: new T.Matrix4().makeTranslation(YARD.x + x, 0, YARD.z + z) })),
@@ -49,8 +56,7 @@ export function mount(s: GameServices) {
   /** Puts the yard into the world as it stands now: after every build of home. */
   function raise() {
     if (!landKit.has('yard_gate')) return; if (root === w.root && mats.every(e => w.entities.includes(e)) && mats.length) return;
-    root = w.root; mats = []; for (const m of meshes) m.removeFromParent(); if (!here() || w.interior) { root = null; return; }
-    if (!meshes.length) build(); for (const m of meshes) { m.updateMatrix(); m.matrixAutoUpdate = false; w.root.add(m); }
+    root = w.root; mats = []; if (!here() || w.interior) { root = null; return; } show();
     for (const [name, x, z, r] of THINGS) if (r) w.obstacle(YARD.x + x, YARD.z + z, r); else if (name === 'yard_gate') for (const px of POSTS) w.obstacle(YARD.x + px, YARD.z + z, .24);
     EXERCISES.forEach((e, i) => { const box = new T.Mesh(new T.BoxGeometry(2, .5, 2).translate(0, .25, 0)), group = new T.Group(); box.visible = false; group.add(box); mats.push(w.addEntity('yard', e.name, e.icon, group, YARD.x + e.at[0], YARD.z + e.at[1], .7, i)); });
   }
@@ -74,7 +80,7 @@ export function mount(s: GameServices) {
   s.onFrame(dt => {
     round.frame(dt); if ((beat -= dt) > 0) return; beat = .5;
     const on = here(), at = ownGround.indexOf(YARD); if (on && at < 0) ownGround.push(YARD); else if (!on && at >= 0) ownGround.splice(at, 1);
-    if (on && !w.interior && root !== w.root) raise();
+    if (on && !w.interior) { if (root !== w.root) raise(); else show(); }
     // Once, when the first fight is behind them: where it is, in Pepper's words.
     if (!told && Math.hypot(w.position.x - YARD.x, w.position.z - YARD.z) < 12) { told = true; s.setPref('yard-told', '1'); }
     if (!told && on && !document.body.classList.contains('talking') && Math.hypot(w.position.x, w.position.z) < 17 && s.state().level >= 2 && !s.state().practice && s.story.free() && !document.body.classList.contains('in-film')) { told = true; s.setPref('yard-told', '1'); s.toast(t('Pepper: the old practice yard is open again, just outside the north gate. Train there and your skills grow!'), '🏋️'); }

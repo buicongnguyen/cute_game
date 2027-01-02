@@ -3,7 +3,7 @@ import type { PlaceDress } from './types.ts';
 /** What stands and grows in the places of home.ts, by place id. Loaded after Start with the models (features/home-map.ts). */
 export const HOME_DRESS: Readonly<Record<string, PlaceDress>> = {
   'practice-yard': {
-    props: [['lantern_post', -5.6, 2.6, 200, 1, .3], ['stump_seat', 5.5, -2.2, 60, 1, .5], ['bush', -5.4, -3.4, 0, 1.2, 0], ['bush', -.9, -6.6, 50, 1.3, 0], ['bush', 5.4, -4.6, 90, 1.1, 0]],
+    props: [['signpost', -5.6, 2.6, 200, 1, .3], ['stump_seat', 5.5, -2.2, 60, 1, .5], ['bush', -5.4, -3.4, 0, 1.2, 0], ['bush', -.9, -6.6, 50, 1.3, 0], ['bush', 5.4, -4.6, 90, 1.1, 0]],
     cover: [['flowers', 12, 5.4, 7.2], ['tuft', 10, 5.4, 7.4]],
     floor: [[0, -.4, 5.7, '#e2b063', .9]],
   },
