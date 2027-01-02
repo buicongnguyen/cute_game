@@ -53,6 +53,7 @@ export const HOME: MapData = {
   ],
   places: [
     { id: 'gate-green', name: 'Gate Green', icon: '🌀', region: 'meadow', x: 0, z: 29, r: 9, clear: 0, hint: 'Doors to other adventures' },
+    { id: 'practice-yard', name: 'Practice Yard', icon: '🏋️', region: 'swamp', x: -9.5, z: -26, r: 6, clear: 7.5, hint: 'Train here and your skills grow. Creatures keep away', way: 'Just outside the north gate, on the left.', flag: [-5.3, -1.3], safe: true },
     { id: 'old-bridge', name: 'Old Bridge', icon: '🌉', region: 'forest', x: -42, z: 2, r: 4, clear: 7, hint: 'The way over the river, into the forest', way: 'Follow the road from the west gate.', flag: [-5, -2.6] },
     { id: 'twin-pond', name: 'Twin Pond', icon: '🎣', region: 'forest', x: -70, z: 35, r: 11, clear: 11.5, hint: 'A quiet place to rest and fish', way: 'Over the Old Bridge, where the road bends.', flag: [-9.4, -3.2] },
     { id: 'wood-camp', name: "Woodcutter's Camp", icon: '⛺', region: 'forest', x: -68, z: -24, r: 8, clear: 9, hint: 'The fire is cold. Small footprints lead west', way: 'Turn right after the Old Bridge.', flag: [4.6, 4.6] },

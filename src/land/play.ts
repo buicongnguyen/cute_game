@@ -225,9 +225,10 @@ export function mount(s: GameServices) {
     else if (button.dataset.land === 'feed') give(id, meal(larder(), HUNGER[size(id) as 0] - (save().land?.[id]?.f ?? 0)));
     else { const f = larder().find(f => f.id === button.dataset.id); if (f) give(id, [{ ...f, count: 1 }]); }
   });
-  w.land = e => {
+  const before = w.land; w.land = e => {
     const friend = e.kind === 'friend' && folk.of(e); if (friend) { dialog(friend); return true; }
-    if (e.kind !== 'land' || e.index === undefined || growing || rise) return e.kind === 'land';
+    if (e.kind !== 'land') return before?.(e) ?? false;
+    if (e.index === undefined || growing || rise) return true;
     const id = IDS[e.index], tree = save().land?.[id];
     if (tree && Date.now() >= ripeAt(save().land, id)) {
       const item = TREES[id].fruit, count = fruitCount(tree.n) * Math.max(1, pickings(tree, Date.now())); let put: string | false = false;

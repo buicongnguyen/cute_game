@@ -1,0 +1,22 @@
+/** Vietnamese for the Practice Yard (src/practice/). The player is "sếp", as everywhere in the game. */
+export default {
+  'A full bar makes a skill stronger': 'Đầy thanh là kỹ năng mạnh lên',
+  'Jumping jacks': 'Bật nhảy dang tay', 'High knees': 'Chạy nâng gối', 'Squats': 'Đứng lên ngồi xuống', 'Push-ups': 'Hít đất',
+  'Weapon special': 'Chiêu đặc biệt của vũ khí', 'Highest level': 'Cấp cao nhất',
+  'Train': 'Tập', 'Train with the camera: {name}': 'Tập trước camera: {name}',
+  'Fresh muscles: {n} more rounds count double today': 'Cơ bắp còn khỏe: hôm nay còn {n} lượt tập được nhân đôi',
+  'Every round counts. Double rounds come back tomorrow.': 'Lượt nào cũng được tính. Mai lại có lượt nhân đôi.',
+  'Press in time with the beat, and your explorer does the exercise.': 'Bấm đúng nhịp, nhân vật của sếp sẽ tập theo.',
+  'Do it yourself in front of the camera. The picture stays on this device: nothing is saved or sent.': 'Tự tập trước camera. Hình chỉ ở trên máy này: không lưu, không gửi đi đâu.',
+  'Pepper: the old practice yard is open again, just outside the north gate. Train there and your skills grow!': 'Hạt Tiêu: sân tập cũ mở cửa lại rồi, ngay ngoài cổng bắc. Tập ở đó thì kỹ năng sẽ mạnh lên!',
+  'Jump and throw both arms up!': 'Nhảy lên và vung cả hai tay!', 'Lift one knee, then the other!': 'Nâng gối này, rồi gối kia!', 'Down low, and up again!': 'Ngồi thật thấp, rồi đứng lên!', 'Punch left, punch right!': 'Đấm trái, đấm phải!',
+  'Perfect!': 'Chuẩn!', 'Good!': 'Tốt!', 'Missed': 'Trượt rồi', '{n} in a row!': 'Liên tiếp {n} nhịp!',
+  'Tap on the beat': 'Chạm đúng nhịp', 'Click or press Space on the beat': 'Bấm chuột hoặc phím cách đúng nhịp', 'Stop training': 'Dừng tập',
+  'No camera here. The button works just as well!': 'Ở đây không có camera. Dùng nút bấm cũng tốt y như vậy!',
+  'Step back until I can see your head and your arms.': 'Lùi lại đến khi thấy rõ đầu và hai tay của sếp.', "I'm ready": 'Sẵn sàng rồi',
+  'I can not see you move. More light, or come a little closer.': 'Chưa thấy sếp cử động. Bật thêm đèn, hoặc lại gần một chút.',
+  'Not one beat missed! Are you made of carrots?': 'Không trượt nhịp nào! Sếp làm bằng cà rốt à?', 'My soup spoon tapped along the whole time.': 'Cái muôi múc súp của tôi gõ theo từ đầu đến cuối.',
+  'That looked almost easy. Almost.': 'Trông gần như dễ ợt. Gần như thôi.', 'Good! The mat is warm now, too.': 'Tốt! Tấm thảm cũng nóng lên rồi.', 'I counted along. We were both a little late.': 'Tôi cũng đếm theo. Cả hai ta đều hơi trễ nhịp.',
+  '{n} of 3 stars': '{n} trên 3 sao', '{skill} is now level {n}!': '{skill} đã lên cấp {n}!', 'double today': 'nhân đôi hôm nay',
+  'Warm muscles: +10% attack for 3 minutes': 'Cơ bắp nóng lên: +10% tấn công trong 3 phút', 'Again': 'Tập nữa',
+};

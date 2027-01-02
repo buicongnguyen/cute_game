@@ -3,8 +3,10 @@
  * outside it pays the explorer inside it.
  */
 export const safeRadius = (planet: string) => planet === 'home' ? 18 : 11;
-export const inSafeZone = (p: { x: number; z: number }, planet: string) => Math.hypot(p.x, p.z) < safeRadius(planet) || onOwnGround(p.x, p.z);
-/** The player's own land (src/land/ fills it, and empties it away from home and online): circles as safe as the village. */
+export const inSafeZone = (p: { x: number; z: number }, planet: string) => Math.hypot(p.x, p.z) < safeRadius(planet) || planet === 'home' && Math.hypot(p.x - YARD.x, p.z - YARD.z) < YARD.r || onOwnGround(p.x, p.z);
+/** The Practice Yard outside the north gate (src/practice/): nobody is attacked while training. */
+export const YARD = { x: -9.5, z: -26, r: 6 };
+/** The player's own land (src/land/ fills it, and empties it away from home and online) and, at home, the Practice Yard: circles as safe as the village. */
 export const ownGround: { x: number; z: number; r: number }[] = [];
 export function onOwnGround(x: number, z: number, wider = 0) { for (const g of ownGround) if (Math.hypot(x - g.x, z - g.z) < g.r + wider) return true; return false; }
 /** A creature keeps a metre off the player's land; one that is on it already may only walk outwards. */

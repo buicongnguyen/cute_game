@@ -80,6 +80,7 @@ pet-slots.ts
 pet-surge.ts
 place-flags.ts
 power-rules.ts
+practice-rules.ts
 progression.ts
 ranking-logic.ts
 refusals.ts

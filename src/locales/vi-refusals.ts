@@ -50,6 +50,7 @@ export const VI_REFUSALS: Record<string, string> = {
   'That cannot be used.': 'Thứ này không dùng được.',
   'You can use that again in {minutes} min.': 'Bạn có thể dùng lại sau {minutes} phút.',
   'That cannot be used right now.': 'Bây giờ chưa dùng thứ này được.',
+  'Catch your breath first, then train again.': 'Nghỉ lấy hơi một chút rồi tập tiếp nhé.',
   'Nothing is waiting there right now.': 'Ở đó chưa có gì đang chờ sếp cả.',
   'Take it off before selling it.': 'Hãy tháo ra trước khi bán.',
   'You have none of that left to sell.': 'Bạn không còn món này để bán.',

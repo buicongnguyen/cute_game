@@ -18,6 +18,8 @@ export interface MapPlace {
   hint: string; way?: string;
   /** Where the arrival flag stands (metres from the centre); without it the place plants none. */
   flag?: Dot;
+  /** Creatures keep out (safe-zone.ts): its sign says so instead of the danger of the region. */
+  safe?: true;
 }
 /** A model standing in a place: [model, metres east and south of the centre, degrees turned, scale, solid radius (0 = walk through)]. */
 export type Prop = readonly [model: string, dx: number, dz: number, turn?: number, scale?: number, solid?: number];

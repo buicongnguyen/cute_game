@@ -259,6 +259,7 @@ export const REFUSALS: Record<string, Reason> = {
   die: 'That cannot happen right now.',
   houseUse: houseReason,
   houseUpgrade: s => s.planet !== 'home' ? home : 'You need more energy or materials to upgrade that.',
+  practiceDone: s => s.planet !== 'home' ? home : 'Catch your breath first, then train again.',
   houseFind: s => s.planet !== 'home' ? home : 'Nothing is waiting there right now.',
   houseClean: s => s.planet !== 'home' ? home : 'That cannot be used right now.',
   rest: home,

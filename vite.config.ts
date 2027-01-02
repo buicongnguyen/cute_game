@@ -28,6 +28,7 @@ const CHUNK_NAMES: Array<[string, RegExp]> = [
   ['features-story', /\/src\/story\/play\.ts$/], // the story, asked for by the features chunk (src/features/story.ts)
   ['features-stage', /\/src\/story\/stage\.ts$/], // the story's cast, book and films, asked for by the story
   ['features-land', /\/src\/land\/play\.ts$/], // the player's own land, asked for by the features chunk (src/features/land.ts)
+  ['features-practice', /\/src\/practice\/play\.ts$/], // the Practice Yard, asked for by the features chunk (src/features/practice.ts)
   ['features-looks', /\/src\/skill-visuals\.ts$/], // how the costume skills look, asked for by the world once it stands (src/disguise-fx.ts)
   ['features-audio', /\/src\/features-audio\.ts$/], // the audio features, asked for by the features chunk once it has mounted
 ];

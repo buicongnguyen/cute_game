@@ -16,6 +16,7 @@ import {besideWalls} from '../src/maps/bake.ts';
 import {activity} from '../src/house-activities.ts';
 import { SECRETS } from '../src/house-upgrades.ts';
 import {INDOOR_Y} from '../src/house.ts';
+import {YARD} from '../src/safe-zone.ts';
 import {noteProgress} from './ranking.mjs';
 
 const fail=(status,message)=>{throw Object.assign(new Error(message),{status});};
@@ -25,7 +26,7 @@ export const commandHash=value=>createHash('sha256').update(JSON.stringify(canon
 const validId=value=>typeof value==='string'&&/^[a-zA-Z0-9:_-]{1,100}$/.test(value)&&!['constructor','prototype','__proto__'].includes(value);
 const point=value=>value&&Number.isFinite(value.x)&&Number.isFinite(value.z);
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
-const farmActions=new Set(['plant','plantAll','harvest','harvestAll','fertilize','expandGarden','buyBedKit','wakeGarden','storeBed','upgradeBed','moveBed','placeDecoration','moveDecoration','removeDecoration','buildPen','buyAnimal','feedAnimal','feedAll','collectProducts','expandPen','buildSpeciesPen','buyHelper','setHelperPaused','setHelperSeed','setAutoPlant','clearBedChoices','helperHarvest','helperPlant','rest','houseUse','houseUpgrade','houseFind','houseClean','cook','cookDish','cookSellProduce','friendsArrive','callHelper','callFriend','friendOutfit','welcomeStart','setFriendPaused','setFriendAutoFeed','friendWork','friendsCatchUp','helperCatchUp','giveFriendGear','takeFriendGear','friendLook','ackStored']);
+const farmActions=new Set(['plant','plantAll','harvest','harvestAll','fertilize','expandGarden','buyBedKit','wakeGarden','storeBed','upgradeBed','moveBed','placeDecoration','moveDecoration','removeDecoration','buildPen','buyAnimal','feedAnimal','feedAll','collectProducts','expandPen','buildSpeciesPen','buyHelper','setHelperPaused','setHelperSeed','setAutoPlant','clearBedChoices','helperHarvest','helperPlant','rest','practiceDone','houseUse','houseUpgrade','houseFind','houseClean','cook','cookDish','cookSellProduce','friendsArrive','callHelper','callFriend','friendOutfit','welcomeStart','setFriendPaused','setFriendAutoFeed','friendWork','friendsCatchUp','helperCatchUp','giveFriendGear','takeFriendGear','friendLook','ackStored']);
 /** What happens at a piece of the cottage (house-activities.ts, house-upgrades.ts): only inside, beside it. */
 const HOUSE_ACTIONS=new Set(['houseUse','houseUpgrade','houseFind','houseClean']);
 const farmHelperActions=new Set(['buyFarmHelper','setFarmHelperPaused','setFarmHelperAutoFeed','farmHelperCollect','farmHelperFeed','farmHelperCatchUp','upgradeFarmRestock','setFarmRestock','farmHelperRestock']);
@@ -215,6 +216,7 @@ export function createActionService({store,getPeer,getWorld=()=>null,afterCommit
         if(data.type==='rest')requireNear(peer,{x:0,z:-8},7);
         // Cottage activities: in your own cottage (an indoor pose is raised by INDOOR_Y) and within reach of the thing.
         if(HOUSE_ACTIONS.has(data.type)){if(!peer||peer.visit||state.planet!=='home'||!(peer.pose.y>=INDOOR_Y-1))fail(409,'Go inside your cottage first.');const spot=activity(data.type==='houseFind'?SECRETS.find(x=>x.id===p.id)?.at??'':typeof p.id==='string'?p.id:'');if(!spot||distance(peer.pose,spot.at)>3)fail(409,'Walk up to it first.');}
+        if(data.type==='practiceDone')requireNear(peer,YARD,YARD.r+2);
         // The upgrade bench stands in the cottage's craft room (upgrade-bench.ts).
         if(data.type==='upgradeGear'||data.type==='upgradeSkill'||data.type==='upgradeJump'){const bench=activity('bench');if(!peer||peer.visit||state.planet!=='home'||!(peer.pose.y>=INDOOR_Y-1))fail(409,'Go inside your cottage first.');if(!bench||distance(peer.pose,bench.at)>3)fail(409,'Walk up to it first.');}
         // A dropped bag (death-bags.ts): only the owner's own save holds it; the server's pose must be beside it, within its 24 hours.

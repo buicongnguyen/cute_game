@@ -13,6 +13,7 @@ import { setFriendLook } from './friend-looks.ts';
 import { huntFish } from './fish-hunting.ts';
 import { useActivity } from './house-activities.ts';
 import { cleanPiece, findSecret, upgradePiece } from './house-upgrades.ts';
+import { practiceDone } from './practice-rules.ts';
 import { sellProduce, cookSellProduce } from './item-views.ts';
 import { applyAudio } from './audio-settings.ts';
 import { upgradeGear, upgradeSkill, upgradeJump } from './upgrades.ts';
@@ -76,6 +77,8 @@ function reduceAction(state: Game.SaveState, intent: GameIntent, context: Action
     case 'upgradeGear': result = upgradeGear(state, id()); break;
     case 'upgradeSkill': result = upgradeSkill(state, index()); break;
     case 'upgradeJump': result = upgradeJump(state); break;
+    // A round at the Practice Yard (practice-rules.ts) fills a skill's bar.
+    case 'practiceDone': result = practiceDone(state, index(), integer(p.score), now); break;
     // Taking the weapon off by hand means fists, saved so a reload and the server's combat honour it; a combat weapon put on ends it.
     case 'equip': if (p.slot !== undefined && typeof p.slot !== 'string') return invalid(); result = Game.equip(state, id(), p.slot as Game.GearSlot | undefined); if (result && ['sword', 'gun', 'fist'].includes(Game.ITEMS[state.gear.weapon ?? '']?.weapon?.kind ?? '') && Game.ITEMS[id()]?.slot === 'weapon') delete state.fists; break;
     case 'unequip': result = Game.unequip(state, string(p.slot) as Game.GearSlot); if (result && p.slot === 'weapon') state.fists = true; break;

@@ -563,6 +563,12 @@ The village landmark (it stands where the old well's dialog is opened), the keep
 - The material `Land cloth` is white here and gets the explorer's colour in the game; `Mushroom spots` are the posts, `Hand gold` the knobs and every second flag. `src/land/ground.ts` merges flags, board and flowers of one land into one mesh.
 - 112 KB after compression, 54 KB after gzip. Preview: `land.webp`.
 
+## Practice yard (`build_yard.py` → `yard.glb`)
+
+- `yard_gate` (858 triangles): an entrance with a barbell of two pumpkins for a sign. `yard_mat` (270): a round mat whose cushion is `Land cloth` and takes the colour of its exercise; the game shows it at half height (`MAT` in `src/practice/play.ts`), so that feet stand on it and not in it. `yard_dummy` (894), `yard_sack` (523) and `yard_rack` (884): scenery.
+- All stand on the ground at the origin, front to the south. Heights, half widths and triangle limits are the `CONTRACT` table in the script, which fails when a piece breaks its row.
+- 46 KB after compression, 20 KB after gzip. Preview: `yard.webp`.
+
 ## Homes kit (`build_homes.py` → `land-homes.glb`)
 
 - `home_cabin` (784 triangles): origin on the ground under the middle of the balcony, floor at 2.45 m; it stands at `PLACE` from its giant tree (`src/land/homes.ts` `at`). The roof is `Land cloth` and gets the colour of `roof`. `home_lights` (390): lanterns and lamp strings, same origin. Only the windows and lamps glow (`Lamp glow`).

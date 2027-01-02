@@ -31,6 +31,7 @@ import { WAKE_ORDER, bedsAwake, parseFirstRun, tutorialGrow, type FirstRun } fro
 import { parsePlaceFlags, type PlaceFlags } from './place-flags.ts';
 import { newTale, parseTale, type TaleSave } from './tale-save.ts';
 import { onLand, parseLand, type LandSave } from './land-save.ts';
+import { parsePractice, type PracticeSave } from './practice-rules.ts';
 import { fits, noteFull, noteDelivered, clearFullNote, delivering, chestFits, nextExpansion, hasExpansionMaterials, isStorageKind, type StorageKind } from './storage-slots.ts';
 import { pruneBags, bagId, parseDeathBags, MAX_DEATH_BAGS, type DeathBag } from './death-bags.ts';
 export * from './storage-slots.ts';
@@ -215,6 +216,8 @@ export interface SaveState {
     tale?: TaleSave;
     /** The player's own land outside the village (land-save.ts); missing = nothing planted yet. */
     land?: LandSave;
+    /** The Practice Yard (practice-rules.ts): bars, today's rounds, best scores; missing = never trained. */
+    practice?: PracticeSave;
 }
 export const COLORS = ['#4aa8ff', '#ff7ab0', '#6fd35a', '#ffb13d', '#a07bff', '#ff5a5a'];
 export const SAVE_KEY = 'cute-game-save-v1';
@@ -1067,6 +1070,7 @@ export function parseSave(raw: string | null): SaveState | null {
         clearHand(s);
         { const run = parseFirstRun(v.firstRun); if (run) s.firstRun = run; else delete s.firstRun; } // older saves: no tutorial, full HUD
         { const flags = parsePlaceFlags(v.placeFlags); if (flags) s.placeFlags = flags; } // older saves: made on first use (place-flags.ts backfillFlags)
+        { const practice = parsePractice(v.practice); if (practice) s.practice = practice; else delete s.practice; }
         { const tale = parseTale(v.tale); if (tale) s.tale = tale; else delete s.tale; }
         const looks = parseLooks(v.looks); if (looks) s.looks = looks; else delete s.looks; // older saves keep the look they had: the default hero
         dropUnownedFriendLooks(s);

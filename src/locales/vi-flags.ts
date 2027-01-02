@@ -4,6 +4,7 @@ export const FLAGS_VI: Record<string, string> = {
   'Guardian Lake': 'Hồ Cá Thần',
   'Cinderpeak': 'Núi Tro',
   'Out of the west gate.': 'Ra khỏi cổng tây.',
+  'Practice Yard': 'Sân Tập', 'Train here and your skills grow. Creatures keep away': 'Tập ở đây để kỹ năng mạnh lên. Quái vật không dám lại gần', 'Just outside the north gate, on the left.': 'Ngay ngoài cổng bắc, phía bên trái.',
   'Gate Green': 'Bãi Cổng', 'Old Bridge': 'Cầu Cũ', 'Twin Pond': 'Ao Đôi', "Woodcutter's Camp": 'Trại Tiều Phu', "Sprout's Hollow": 'Thung Lũng Mầm Non',
   'Red Arch': 'Cổng Đá Đỏ', "Farmer's Cart": 'Cỗ Xe Nông Trại', "King Bear's Den": 'Hang Gấu Vua', 'Turtle Basin': 'Lòng Chảo Rùa', 'Crocodile Lagoon': 'Đầm Cá Sấu', 'Mushroom Court': 'Sân Chầu Vua Nấm',
   'The door to the canyon. It gets hot, and loud': 'Lối vào hẻm núi. Trong đó nóng và ồn lắm',

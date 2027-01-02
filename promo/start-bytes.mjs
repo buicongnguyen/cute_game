@@ -26,6 +26,7 @@ export const LAZY_HOMES = [
   ['features-stage', /^src\/story\/(stage|films|cast|actor|book)\.ts$/],
   ['features-story', /^src\/story\//],
   ['features-land', /^src\/land\//],
+  ['features-practice', /^src\/practice\//],
   ['features-looks', /^src\/(skill-visuals|own-looks)\.ts$/],
   ['features', /^src\/(features\.ts$|features\/)/],
 ];

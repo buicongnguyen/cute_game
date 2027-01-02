@@ -1,0 +1,76 @@
+/* The yard's window: four exercises, the skill each one trains, its bar. */
+.yard-page { display: grid; gap: 8px; }
+.yard-page p, .yard-page ul { margin: 0; }
+.yard-fresh { padding: 7px 12px; border-radius: 99px; background: linear-gradient(180deg, #ffe27a, #ffb347); color: #4a2408; font-size: 14px; font-weight: 900; text-align: center; }
+.yard-row { display: grid; grid-template-columns: 50px 1fr auto; align-items: center; gap: 4px 10px; padding: 8px 10px 8px 8px; border: 2px solid #e7d5ad; border-left: 8px solid var(--mat); border-radius: 16px; background: #fffaf0; color: #3a2433; }
+.yard-row.chosen { border-color: var(--mat); background: #fff3cf; }
+.yard-icon { font-size: 34px; line-height: 1; text-align: center; }
+.yard-row > div { display: grid; gap: 3px; min-width: 0; }
+.yard-row b { font-size: 16px; line-height: 1.1; }
+.yard-row small { font-size: 12.5px; font-weight: 800; color: #6b5340; line-height: 1.2; }
+.yard-go { display: flex; gap: 6px; }
+.yard-go button { min-width: 46px; min-height: 46px; } .yard-go [data-yard="camera"] { padding: 0 8px; font-size: 24px; line-height: 1; }
+.yard-bar { position: relative; display: block; height: 20px; border-radius: 10px; overflow: hidden; background: #ead9b8; box-shadow: inset 0 2px 0 rgba(58, 36, 51, .18); }
+.yard-bar i { display: block; height: 100%; border-radius: 10px; background: linear-gradient(180deg, #ffd34a, #ff9a1f); transition: width .9s cubic-bezier(.2, .8, .3, 1); }
+.yard-bar em { position: absolute; inset: 0; display: grid; place-items: center; font: 900 12px/1 inherit; font-family: inherit; color: #3a2433; }
+.yard-page .yard-how { display: grid; gap: 4px; padding: 0 4px; list-style: none; font-size: 13px; font-weight: 700; line-height: 1.35; color: #6b5340; }
+.yard-how b { color: #3a2433; }
+@media (max-width: 430px) { .yard-row { grid-template-columns: 40px 1fr auto; gap: 4px 8px; padding-right: 8px; } .yard-icon { font-size: 28px; } .yard-go { flex-direction: column; } .yard-go button { min-height: 44px; padding: 0 10px; } }
+
+/* A round: the world itself, a ring that closes, and nothing else. */
+body.in-practice #app #hud, body.in-practice #world-labels, body.in-practice .player-plate, body.in-practice #app #toasts { visibility: hidden !important; opacity: 0; }
+.yard-round { position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: none; color: #3a2433; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; }
+.yard-round::backdrop { background: none; }
+.yard-round [hidden] { display: none !important; }
+.yard-round button { font-family: inherit; cursor: pointer; }
+.yr-top { position: absolute; z-index: 2; top: calc(10px + env(safe-area-inset-top)); left: calc(12px + env(safe-area-inset-left)); right: calc(12px + env(safe-area-inset-right)); display: flex; align-items: center; gap: 10px; }
+.yr-name { padding: 9px 14px; border-radius: 99px; border: 2px solid #fff; background: var(--mat); color: #fff; font-size: 16px; font-weight: 900; line-height: 1.1; text-shadow: 0 1px 2px rgba(50, 20, 0, .55); white-space: nowrap; }
+.yr-pips { flex: 1; display: flex; justify-content: center; flex-wrap: wrap; gap: 4px; }
+.yr-pips i { width: 10px; height: 10px; border-radius: 50%; background: rgba(255, 255, 255, .65); box-shadow: 0 0 0 1.5px rgba(74, 36, 8, .35); }
+.yr-pips .perfect { background: #ffd21f; box-shadow: 0 0 0 2px #c97e00; } .yr-pips .good { background: #6fd23a; box-shadow: 0 0 0 2px #2f7d14; } .yr-pips .miss { background: #8d7a68; }
+.yr-quit { flex: none; width: 46px; height: 46px; border-radius: 50%; border: 2px solid #fff; background: #5b3a22; color: #fff; font-size: 18px; font-weight: 900; }
+.yr-word { position: absolute; z-index: 2; left: 0; right: 0; top: 15%; margin: 0; text-align: center; font-size: clamp(34px, 7vmin, 64px); font-weight: 900; line-height: 1; color: #fff; -webkit-text-stroke: 6px #4a2408; paint-order: stroke fill; pointer-events: none; animation: yr-pop .32s cubic-bezier(.2, 1.6, .4, 1) both; }
+.yr-word.perfect { color: #ffe14d; } .yr-word.good, .yr-word.go { color: #b9f26a; } .yr-word.miss { color: #ffd9c2; font-size: clamp(24px, 5vmin, 40px); } .yr-word.count { top: auto; bottom: calc(5vh + 24px + env(safe-area-inset-bottom)); font-size: 84px; }
+@keyframes yr-pop { from { scale: .5; opacity: 0; } }
+.yr-streak { position: absolute; z-index: 2; left: 0; right: 0; top: calc(15% + clamp(40px, 8vmin, 74px)); margin: 0; text-align: center; font-size: 18px; font-weight: 900; color: #fff; -webkit-text-stroke: 4px #4a2408; paint-order: stroke fill; pointer-events: none; }
+.yard-round:has(.yr-word.count) .yr-core { font-size: 0; }
+.yr-hit { position: absolute; left: 50%; bottom: calc(5vh + env(safe-area-inset-bottom)); translate: -50% 0; width: 132px; height: 132px; padding: 0; border: 0; background: none; color: inherit; }
+.yr-hit:focus-visible { outline: none; }
+.yr-core { position: absolute; inset: 6px; display: grid; place-items: center; border-radius: 50%; border: 5px solid #fff; background: radial-gradient(circle at 38% 30%, #fff3b0, #ffc02e 45%, #ff8a1f); box-shadow: 0 7px 0 #b4530a, 0 12px 20px rgba(70, 30, 0, .35); font-size: 58px; line-height: 1; }
+.yr-hit.now .yr-core { background: radial-gradient(circle at 38% 30%, #f4ffd0, #a6ee4a 45%, #4fbf1f); box-shadow: 0 7px 0 #2f7d14, 0 12px 20px rgba(70, 30, 0, .35); }
+.yr-hit:active .yr-core { translate: 0 4px; box-shadow: 0 3px 0 #b4530a; }
+.yr-hit.hit .yr-core { animation: yr-hit .22s ease-out; }
+@keyframes yr-hit { 40% { scale: 1.14; } }
+.yr-ring { position: absolute; inset: 0; border-radius: 50%; border: 6px solid #fff; box-shadow: 0 0 0 2.5px #c2410c, inset 0 0 0 2.5px #c2410c; pointer-events: none; }
+.yr-hit small { position: absolute; left: 50%; top: 100%; translate: -50% 10px; padding: 3px 12px; border-radius: 99px; background: #4a2408; color: #fff; font-size: 13px; font-weight: 800; white-space: nowrap; }
+/* The player's own picture, a mirror, with the bubbles to hit. */
+.yr-cam { position: absolute; left: 50%; top: calc(68px + env(safe-area-inset-top)); translate: -50% 0; width: min(92vw, 56vh); aspect-ratio: 4 / 3; border-radius: 26px; border: 5px solid #fff; background: #ffe6b0; box-shadow: 0 8px 24px rgba(70, 30, 0, .35); }
+.yr-cam video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: 21px; transform: scaleX(-1); }
+.yr-say { position: absolute; z-index: 1; left: 50%; bottom: -18px; translate: -50% 0; width: max-content; max-width: 94%; padding: 7px 14px; border-radius: 18px; background: #fff; box-shadow: 0 3px 0 #e0b25c; color: #4a2408; font-size: 15px; font-weight: 900; line-height: 1.25; text-align: center; }
+.yr-ready { display: block; width: 100%; min-height: 48px; margin-top: 7px; border: 0; border-radius: 14px; background: linear-gradient(180deg, #7ddb3c, #43a91d); box-shadow: 0 4px 0 #2a7412; color: #fff; font-size: 17px; font-weight: 900; text-shadow: 0 1px 2px rgba(0, 50, 0, .5); }
+.yr-bubble { position: absolute; width: 24%; aspect-ratio: 1; border-radius: 50%; border: 5px solid #fff; background: radial-gradient(circle at 35% 30%, rgba(255, 255, 255, .95), var(--mat) 60%); opacity: .8; }
+.yr-bubble.now { opacity: 1; box-shadow: 0 0 0 6px #ffe14d; }
+.yr-cam.waiting .yr-bubble { display: none; }
+/* What the round was worth. */
+.yr-card { position: absolute; z-index: 3; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom)); translate: -50% 0; box-sizing: border-box; width: min(430px, calc(100vw - 24px)); max-height: calc(100dvh - 84px); overflow: auto; padding: 14px 18px 18px; border: 4px solid #fff; border-radius: 28px; background: linear-gradient(180deg, #fffaf0, #ffe9bd); box-shadow: 0 10px 30px rgba(70, 30, 0, .4); text-align: center; animation: yr-pop .35s cubic-bezier(.2, 1.3, .4, 1) both; touch-action: pan-y; }
+.yr-card h2 { margin: 0; font-size: 30px; line-height: 1.1; color: #4a2408; } .yr-card h2 small { font-size: 15px; color: #c2410c; }
+.yr-stars { font-size: 46px; line-height: 1; } .yr-stars i { font-style: normal; color: #e0cba0; } .yr-stars .on { color: #ffb81f; -webkit-text-stroke: 2px #c97e00; }
+.yr-card p { margin: 6px 0; font-size: 15px; font-weight: 700; line-height: 1.3; }
+.yr-skill { display: grid; gap: 5px; margin: 10px 0 6px; padding: 10px 12px; border-radius: 18px; background: #fff; font-size: 16px; } .yr-skill small { font-size: 14px; font-weight: 900; color: #b4430f; }
+.yr-skill.up { background: linear-gradient(180deg, #fff0a3, #ffc94a); box-shadow: 0 0 0 3px #ff9a1f; }
+.yr-card .yr-warm { font-size: 14px; color: #a33c0c; }
+.yr-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+.yr-buttons button { min-height: 50px; border: 0; border-radius: 16px; color: #fff; font-size: 17px; font-weight: 900; text-shadow: 0 1px 2px rgba(50, 20, 0, .5); }
+.yr-more { background: linear-gradient(180deg, #ffb938, #f08a12); box-shadow: 0 4px 0 #b45f05; } .yr-done { background: linear-gradient(180deg, #7ddb3c, #43a91d); box-shadow: 0 4px 0 #2a7412; }
+.yard-round button:focus-visible { outline: 3px solid #2f6bff; outline-offset: 2px; } .yard-round .yr-hit:focus-visible { outline: none; }
+@media (max-width: 600px) { .yr-pips { display: grid; grid-template-columns: repeat(10, 9px); justify-content: center; } .yr-pips i { width: 9px; height: 9px; } .yr-name { font-size: 14px; padding: 8px 11px; } .yr-word { top: calc(70px + env(safe-area-inset-top)); font-size: 32px; } .yr-streak { top: calc(104px + env(safe-area-inset-top)); font-size: 16px; } }
+@media (orientation: landscape) {
+  .yr-hit { left: auto; right: calc(7vw + env(safe-area-inset-right)); bottom: auto; top: 50%; translate: 0 -46%; }
+  .yr-cam { left: calc(4vw + env(safe-area-inset-left)); top: 54%; translate: 0 -50%; width: min(44vw, 96vh); }
+  .yr-card { left: auto; right: calc(5vw + env(safe-area-inset-right)); bottom: auto; top: 54%; translate: 0 -50%; }
+  .yr-word { left: auto; right: calc(7vw + 66px + env(safe-area-inset-right)); width: 0; overflow: visible; display: grid; justify-content: center; white-space: nowrap; top: calc(50% - 190px); font-size: clamp(30px, 6vmin, 50px); } .yr-word.count { top: calc(50% - 38px); bottom: auto; }
+  .yr-streak { left: auto; right: calc(7vw + 66px + env(safe-area-inset-right)); width: 0; display: grid; justify-content: center; white-space: nowrap; top: calc(50% + 122px); }
+  .yard-round[data-mode="camera"] .yr-word, .yard-round[data-mode="camera"] .yr-streak { right: 26vw; } .yard-round[data-mode="camera"] .yr-word { top: 14%; } .yard-round[data-mode="camera"] .yr-streak { top: 88%; }
+}
+@media (orientation: landscape) and (max-height: 460px) { .yr-word, .yr-streak { right: calc(7vw + 58px + env(safe-area-inset-right)); } .yr-word { top: calc(50% - 132px); font-size: 28px; } .yr-word.count { top: calc(50% - 30px); font-size: 64px; } .yr-streak { top: calc(50% + 96px); font-size: 15px; } .yr-stars { font-size: 30px; } .yr-card { padding: 8px 14px 12px; } .yr-card h2 { font-size: 23px; } .yr-card p { margin: 3px 0; font-size: 13.5px; } .yr-skill { margin: 5px 0; padding: 6px 10px; } .yr-buttons { margin-top: 6px; } .yr-buttons button { min-height: 44px; } .yr-hit { width: 116px; height: 116px; } .yr-core { font-size: 48px; } }
+@media (prefers-reduced-motion: reduce) { .yr-word, .yr-card, .yr-hit.hit .yr-core { animation: none; } }
