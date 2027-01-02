@@ -421,7 +421,8 @@ for (const size of ['390x844', '320x568', '844x390']) for (const hand of ['right
       const m = await page.evaluate(measureHud), g = m.groups;
       assert.deepEqual(findings(m), [], `charged at ${size}, ${hand}-handed`);
       assert.equal(await page.evaluate(() => document.querySelectorAll('#power-pad, .power-pad, [data-action="power"]').length), 0, 'no button of its own'); assert.equal(g.counter.length, 1, 'the counter shows');
-      assert.equal(await page.evaluate(() => { const c = document.querySelector('#combo-counter'); return !!c.querySelector('.cc-shield') && Number(c.querySelector('.cc-n').textContent) === window.__zoo.fight.streak.count; }), true, 'the counter shows the untouched streak, with its shield');
+      // The number is written on the game's next frame after a hit, and this test lands a hit itself every quarter of a second: wait for a moment when both agree.
+      assert.equal(await page.waitForFunction(() => { const c = document.querySelector('#combo-counter'); return !!c.querySelector('.cc-shield') && Number(c.querySelector('.cc-n').textContent) === window.__zoo.fight.streak.count; }, null, { polling: 20, timeout: 5000 }).then(() => true, () => false), true, 'the counter shows the untouched streak, with its shield');
       const look = () => page.evaluate(() => { const p = document.querySelector('#hud .attack-pad'), ring = p.querySelector('.ap-ring').getBoundingClientRect(), f = window.__zoo.fight; return { cls: p.className, ring: [ring.left, ring.top, ring.right, ring.bottom], level: f.powerCharge.level, held: f.attackHold.held }; });
       const ready = await look(); assert.match(ready.cls, /\bready\b/, 'the pad glows when the strike is charged');
       // The ring round the pad touches neither Jump nor a special.
